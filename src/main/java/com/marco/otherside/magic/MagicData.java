@@ -11,7 +11,8 @@ import org.jetbrains.annotations.UnknownNullability;
  * level of every spell.
  * <ul>
  *   <li><b>Mana</b> refills by itself and spells spend it. Its maximum grows with use: every
- *       {@link #MANA_PER_GROWTH} mana spent adds 1, from {@link #START_MAX_MANA} up to {@link #MAX_MAX_MANA}.</li>
+ *       {@link #MANA_PER_GROWTH} mana spent adds 1, from {@link #START_MAX_MANA} up to {@link #MAX_MAX_MANA}; the
+ *       Magic Practice makes it refill faster ({@link #regenBoost}).</li>
  *   <li><b>Magic XP</b> is earned by casting (more when the spell hits a hostile mob) and spent in the magic screen
  *       to learn and train spells.</li>
  *   <li><b>Magic Practice</b> is bought with Magic XP in the magic screen ({@link #PRACTICE_COST} XP a point), up to
@@ -23,7 +24,7 @@ import org.jetbrains.annotations.UnknownNullability;
 public class MagicData implements INBTSerializable<CompoundTag> {
 
     public static final int START_MAX_MANA = 20;
-    public static final int MAX_MAX_MANA = 1000;
+    public static final int MAX_MAX_MANA = 3000;
     public static final float MANA_PER_GROWTH = 10.0F;
     /** Magic XP for one point of Magic Practice (a level takes 3 points at first, more later). */
     public static final int PRACTICE_COST = 10;
@@ -80,11 +81,19 @@ public class MagicData implements INBTSerializable<CompoundTag> {
     }
 
     /**
-     * Mana refilled per tick: faster as the mana bar grows (about 1 a second at the start, 2.4 at 100, 7.8 at the most,
-     * so a full bar of 1000 takes about two minutes).
+     * Mana refilled per tick: faster as the mana bar grows (about 1 a second at the start, 2.4 at 100, 7.8 at 1000, 20
+     * at 3000, so a full bar takes two and a half minutes), and faster again with Magic Practice ({@link #regenBoost}).
      */
     public float regenPerTick() {
-        return 0.04F + Math.min(this.maxMana, 100) * 0.0008F + Math.max(0, this.maxMana - 100) * 0.0003F;
+        return (0.04F + Math.min(this.maxMana, 100) * 0.0008F + Math.max(0, this.maxMana - 100) * 0.0003F) * regenBoost(practiceLevel());
+    }
+
+    /**
+     * How many times faster the mana refills at Magic Practice {@code practiceLevel}: 1 with none, about 1.4 at 100,
+     * 2.3 at 1000 and 5 at 10000.
+     */
+    public static float regenBoost(int practiceLevel) {
+        return 1.0F + Mth.sqrt(Math.max(0, practiceLevel)) / 25.0F;
     }
 
     /** Spends {@code amount} mana; spending trains the mana bar. */

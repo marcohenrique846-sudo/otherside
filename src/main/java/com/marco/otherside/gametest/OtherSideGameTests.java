@@ -2155,7 +2155,8 @@ public class OtherSideGameTests {
         }
         helper.assertTrue(full.rows() == 3 && rowOf.get(com.marco.otherside.magic.SpellGroup.BASIC) == 0 && rowOf.get(com.marco.otherside.magic.SpellGroup.ADVANCED) == 0
                 && rowOf.get(com.marco.otherside.magic.SpellGroup.GRIMOIRE_BASIC) == 1 && rowOf.get(com.marco.otherside.magic.SpellGroup.GRIMOIRE_ADVANCED) == 1
-                && rowOf.get(com.marco.otherside.magic.SpellGroup.UTILITY) == 2, "Common, grimoire, utility: three rows, got " + full.rows());
+                && rowOf.get(com.marco.otherside.magic.SpellGroup.UTILITY) == 2 && rowOf.get(com.marco.otherside.magic.SpellGroup.UTILITY_ADVANCED) == 2,
+                "Common, grimoire, utility: three rows, got " + full.rows());
         for (int i = 0; i < all.length; i++) {
             if (full.row()[i] == 0) {
                 for (int j = 0; j < all.length; j++) {
@@ -2516,22 +2517,169 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
-    /** The mana bar grows with use up to 1000 (and the command can raise it there); a big bar refills faster. */
+    /** The mana bar grows with use up to 3000 (and the command can raise it there); a big bar refills faster. */
     @GameTest(template = "empty3x3")
-    public static void testManaGrowsTo1000(GameTestHelper helper) {
-        helper.assertTrue(MagicData.MAX_MAX_MANA == 1000, "The mana bar goes up to 1000");
+    public static void testManaGrowsTo3000(GameTestHelper helper) {
+        helper.assertTrue(MagicData.MAX_MAX_MANA == 3000, "The mana bar goes up to 3000");
         MagicData data = new MagicData();
         data.unlock();
-        for (int i = 0; i < 2000; i++) {
+        for (int i = 0; i < 4000; i++) {
             data.spend(10.0F);
         }
-        helper.assertTrue(data.getMaxMana() == 1000, "Spending grows it to 1000 and no further, got " + data.getMaxMana());
+        helper.assertTrue(data.getMaxMana() == 3000, "Spending grows it to 3000 and no further, got " + data.getMaxMana());
         float big = data.regenPerTick();
         MagicData small = new MagicData();
-        helper.assertTrue(big > small.regenPerTick() * 3.0F && 1000.0F / big < 200.0F * 20.0F, "1000 mana refills in under 200 s, " + big + "/tick");
+        helper.assertTrue(big > small.regenPerTick() * 3.0F && 3000.0F / big < 200.0F * 20.0F, "3000 mana refills in under 200 s, " + big + "/tick");
         data.setManaRaising(5000);
-        helper.assertTrue(data.getMana() == 1000.0F, "Never above 1000, got " + data.getMana());
+        helper.assertTrue(data.getMana() == 3000.0F && data.getMaxMana() == 3000, "Never above 3000, got " + data.getMana());
+        // kept when saved
+        MagicData copy = new MagicData();
+        copy.deserializeNBT(helper.getLevel().registryAccess(), data.serializeNBT(helper.getLevel().registryAccess()));
+        helper.assertTrue(copy.getMaxMana() == 3000, "A bar of 3000 is kept when saved, got " + copy.getMaxMana());
         helper.succeed();
+    }
+
+    /** The higher the Magic Practice, the faster the mana refills: the same bar, 5 times as fast at the top level. */
+    @GameTest(template = "empty3x3")
+    public static void testPracticeRefillsMana(GameTestHelper helper) {
+        helper.assertTrue(MagicData.regenBoost(0) == 1.0F, "No practice: as before");
+        float last = 1.0F;
+        for (int level : new int[]{1, 10, 100, 500, 1000, 5000, MagicData.MAX_PRACTICE_LEVEL}) {
+            float boost = MagicData.regenBoost(level);
+            helper.assertTrue(boost > last, "Faster at practice " + level + ", got " + boost);
+            last = boost;
+        }
+        helper.assertTrue(Math.abs(MagicData.regenBoost(MagicData.MAX_PRACTICE_LEVEL) - 5.0F) < 0.01F, "5 times as fast at the top, got " + last);
+        MagicData novice = new MagicData();
+        MagicData master = new MagicData();
+        novice.unlock();
+        master.unlock();
+        master.setPracticeLevel(1000);
+        helper.assertTrue(master.regenPerTick() > novice.regenPerTick() * 2.0F, "Practice 1000: over twice as fast, " + master.regenPerTick()
+                + " against " + novice.regenPerTick());
+        helper.assertTrue(master.getMaxMana() == novice.getMaxMana(), "The same bar");
+        helper.succeed();
+    }
+
+    /**
+     * Meteor: an advanced grimoire spell grown from Frost (Magic Practice 150, 300 mana). Cast at the ground, a meteor
+     * falls there a moment later: the creature there is hurt, the caster is not, the ground is blown in and a magma
+     * meteorite is left. Smaller meteors fall around at levels 2 and 3.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 200, batch = "meteor") // alone: an explosion
+    public static void testMeteor(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(1, 2, 1));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setXp(100000);
+        helper.assertTrue(Spell.METEOR.practice == 150 && Spell.METEOR.manaCost == 300 && !Spell.METEOR.held()
+                && Spell.METEOR.group == com.marco.otherside.magic.SpellGroup.GRIMOIRE_ADVANCED && Spell.METEOR.parent() == Spell.FROST,
+                "An advanced grimoire spell from Frost, Magic Practice 150, 300 mana");
+        helper.assertTrue(Spell.METEOR.power(1) == 40.0F && Spell.METEOR.power(3) == 60.0F, "40 to 60 damage");
+        helper.assertTrue(com.marco.otherside.magic.Meteor.smaller(1) == 0 && com.marco.otherside.magic.Meteor.smaller(3) == 4, "More meteors at higher levels");
+        data.setPracticeLevel(149);
+        Magic.train(player, Spell.FLAME);
+        Magic.train(player, Spell.FROST);
+        helper.assertFalse(Magic.train(player, Spell.METEOR), "Not before Magic Practice 150");
+        data.setPracticeLevel(150);
+        helper.assertTrue(Magic.train(player, Spell.METEOR), "Learned at Magic Practice 150");
+        data.select(Spell.METEOR);
+        data.setManaRaising(1000);
+        BlockPos target = new BlockPos(13, 1, 13);
+        var ground = helper.getBlockState(target).getBlock();
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(target)).add(0.0D, 0.5D, 0.0D));
+        helper.assertFalse(Magic.cast(player), "Not without a grimoire");
+        Accessories.of(player).setStackInSlot(Accessories.GRIMOIRE, new ItemStack(OtherSide.GRIMOIRE.get()));
+        var husk = helper.spawnWithNoFreeWill(EntityType.HUSK, target.above());
+        float huskHealth = husk.getHealth();
+        helper.assertTrue(Magic.cast(player), "Cast at the ground");
+        helper.assertTrue(data.getMana() == 1000.0F - Spell.METEOR.manaCost && com.marco.otherside.magic.Meteor.falling() == 1, "Its mana spent, one meteor falling");
+        helper.assertTrue(husk.getHealth() == huskHealth && helper.getBlockState(target).is(ground), "Nothing yet: it is still falling");
+        helper.runAfterDelay(com.marco.otherside.magic.Meteor.FALL + 4, () -> {
+            helper.assertTrue(com.marco.otherside.magic.Meteor.falling() == 0, "It hit");
+            helper.assertTrue(!husk.isAlive() || husk.getHealth() < huskHealth, "The husk was hit");
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "The caster is not hurt");
+            helper.assertFalse(helper.getBlockState(target).is(ground), "The ground is blown in");
+            BlockPos at = helper.absolutePos(target);
+            boolean magma = false;
+            for (BlockPos pos : BlockPos.betweenClosed(at.offset(-3, -14, -3), at.offset(3, 3, 3))) {
+                magma |= helper.getLevel().getBlockState(pos).is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK);
+            }
+            helper.assertTrue(magma, "A magma meteorite is left in the crater");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Building: the advanced utility spell, from Item Transfer (Magic Practice 60). The block in hand flies out and builds
+     * a 5 by 5 wall where the caster looks, taken from the inventory; sneaking and casting changes the shape (free); with
+     * no block, nothing is cast; a bridge with too few blocks builds as many as there are.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testBuilding(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 2));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setXp(10000);
+        data.setPracticeLevel(60);
+        helper.assertTrue(Spell.BUILD.group == com.marco.otherside.magic.SpellGroup.UTILITY_ADVANCED && Spell.BUILD.group.advanced()
+                && Spell.BUILD.parent() == Spell.TRANSFER && Spell.BUILD.practice == 60, "The advanced utility spell, from Item Transfer");
+        helper.assertTrue(Spell.BUILD.power(1) == 5.0F && Spell.BUILD.power(3) == 9.0F, "Size 5 to 9");
+        Magic.train(player, Spell.TRANSFER);
+        helper.assertTrue(Magic.train(player, Spell.BUILD) && data.getSelected() == Spell.BUILD, "Learned and chosen");
+        data.setManaRaising(200);
+        BlockPos ground = new BlockPos(8, 1, 9);
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(ground)).add(0.0D, 0.5D, 0.0D));
+        // nothing to build with: not cast
+        helper.assertFalse(Magic.cast(player), "No block: not cast");
+        helper.assertTrue(data.getMana() == 200.0F, "Nothing spent");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STONE_BRICKS, 64));
+        // sneaking: the shape changes, nothing spent
+        helper.assertTrue(com.marco.otherside.magic.Building.shape(player) == com.marco.otherside.magic.Building.Shape.WALL, "A wall at first");
+        player.setShiftKeyDown(true);
+        Magic.cast(player);
+        player.setShiftKeyDown(false);
+        helper.assertTrue(com.marco.otherside.magic.Building.shape(player) == com.marco.otherside.magic.Building.Shape.FLOOR && data.getMana() == 200.0F
+                && player.getMainHandItem().getCount() == 64, "Sneaking: a floor next, nothing spent");
+        com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.WALL);
+        // the wall: 25 blocks taken, flying
+        helper.assertTrue(Magic.cast(player), "Cast at the ground");
+        helper.assertTrue(player.getMainHandItem().getCount() == 64 - 25, "25 blocks taken, " + player.getMainHandItem().getCount() + " left");
+        helper.assertTrue(data.getMana() == 200.0F - Spell.BUILD.manaCost && com.marco.otherside.magic.Building.pending() == 25, "Its mana spent, 25 flying");
+        helper.assertTrue(helper.getBlockState(new BlockPos(8, 2, 9)).isAir(), "Not there yet: flying");
+        helper.runAfterDelay(60, () -> {
+            for (int x = 6; x <= 10; x++) {
+                for (int y = 2; y <= 6; y++) {
+                    helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.STONE_BRICKS, new BlockPos(x, y, 9));
+                }
+            }
+            helper.assertTrue(helper.getBlockState(new BlockPos(5, 2, 9)).isAir() && helper.getBlockState(new BlockPos(8, 7, 9)).isAir()
+                    && helper.getBlockState(new BlockPos(8, 2, 10)).isAir(), "A 5 by 5 wall, nothing more");
+            // a bridge over a hole, with 4 blocks: as many as there are
+            for (int x = 7; x <= 9; x++) {
+                for (int z = 0; z <= 1; z++) {
+                    helper.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.AIR);
+                }
+            }
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 4));
+            player.setYRot(180.0F); // away from the wall
+            player.setXRot(0.0F);
+            com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.BRIDGE);
+            data.setNoCooldown(true);
+            helper.assertTrue(Magic.cast(player), "The bridge");
+            helper.assertTrue(player.getMainHandItem().isEmpty() && com.marco.otherside.magic.Building.pending() == 4, "The blocks ran out: 4 flying");
+            helper.runAfterDelay(40, () -> {
+                for (int x = 7; x <= 9; x++) {
+                    helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.OAK_PLANKS, new BlockPos(x, 1, 1));
+                }
+                helper.assertTrue(helper.getBlockState(new BlockPos(7, 1, 0)).is(net.minecraft.world.level.block.Blocks.OAK_PLANKS)
+                        && helper.getBlockState(new BlockPos(8, 1, 0)).isAir() && helper.getBlockState(new BlockPos(9, 1, 0)).isAir(),
+                        "The first row, then one more: 4 in all, " + helper.getBlockState(new BlockPos(7, 1, 0)));
+                helper.succeed();
+            });
+        });
     }
 
     /** 9 Souls make a Solid Soul, and a Solid Soul gives the 9 back. */

@@ -108,10 +108,10 @@ public final class Additions {
             Map.entry("item:xray_monocle", List.of("1.21.0", "1.32.2")),
             Map.entry("item:otherside", List.of("1.22.0", "1.24.3")),
             Map.entry("item:ethereal_goggles", List.of("1.23.0", "1.30.2")),
-            Map.entry("item:magic_book", List.of("1.24.0", "1.31.0", "1.32.3", "1.32.4")),
+            Map.entry("item:magic_book", List.of("1.24.0", "1.31.0", "1.32.3", "1.32.4", "1.32.5")),
             Map.entry("item:portal_key", List.of("1.24.1", "1.28.5")),
             Map.entry("item:soul", List.of("1.24.3", "1.30.2", "1.31.0")),
-            Map.entry("item:grimoire", List.of("1.25.0", "1.28.1", "1.28.5", "1.28.6", "1.31.0", "1.32.2", "1.32.4")),
+            Map.entry("item:grimoire", List.of("1.25.0", "1.28.1", "1.28.5", "1.28.6", "1.31.0", "1.32.2", "1.32.4", "1.32.5")),
             Map.entry("item:solar_panel", List.of("1.26.0", "1.28.0", "1.28.2")),
             Map.entry("item:battery_pack", List.of("1.26.0", "1.26.1")),
             Map.entry("item:efficiency_chip", List.of("1.26.0")),
@@ -180,7 +180,8 @@ public final class Additions {
             Map.entry("1.32.1", "2026-10-19"),
             Map.entry("1.32.2", "2026-10-19"),
             Map.entry("1.32.3", "2026-10-19"),
-            Map.entry("1.32.4", "2026-10-19"));
+            Map.entry("1.32.4", "2026-10-19"),
+            Map.entry("1.32.5", "2026-10-19"));
 
     private Additions() {
     }

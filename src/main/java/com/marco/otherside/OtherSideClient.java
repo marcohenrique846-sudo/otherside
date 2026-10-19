@@ -146,6 +146,8 @@ public class OtherSideClient {
         com.marco.otherside.client.magic.JudgmentRenderer.init();
         com.marco.otherside.client.DamageNumbers.init();
         com.marco.otherside.client.magic.TransferRenderer.init();
+        com.marco.otherside.client.magic.MeteorRenderer.init();
+        com.marco.otherside.client.magic.BuildRenderer.init();
         // Shapeshift: players drawn as their creature; falling leaves
         com.marco.otherside.client.MorphClient.init();
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.MorphClient::onClientTick);
@@ -182,6 +184,11 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.DamageNumbers::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.TransferRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.TransferRenderer::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.MeteorRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.MeteorRenderer::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.MeteorRenderer::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.BuildRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.BuildRenderer::onClientTick);
         AccessoryHud.init();
 
         NeoForge.EVENT_BUS.addListener(BossMusicController::onClientTick);

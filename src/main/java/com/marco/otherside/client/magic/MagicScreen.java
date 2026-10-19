@@ -1984,6 +1984,12 @@ public class MagicScreen extends Screen {
             this.small(g, Component.translatable("screen.otherside.magic.grow", Math.round(MagicData.MANA_PER_GROWTH - state.growth()), MagicData.MAX_MAX_MANA).getString(),
                     x, top + 22, barW, 0xFF8A7AA8);
         }
+        // the Magic Practice refills the mana faster
+        float boost = MagicData.regenBoost(practiceLevel(state));
+        if (boost >= 1.01F) {
+            this.small(g, Component.translatable("screen.otherside.magic.regen", String.format(java.util.Locale.ROOT, "%.1f", boost)).getString(),
+                    x, top + (state.maxMana() < MagicData.MAX_MAX_MANA ? 30 : 22), barW, 0xFF7FB8E8);
+        }
 
         int px = x + barW + 16;
         int level = practiceLevel(state);

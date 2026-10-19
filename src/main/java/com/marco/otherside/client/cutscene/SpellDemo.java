@@ -33,7 +33,8 @@ import java.util.List;
  * grimoire taken off, the magic screen's cards (the spells tab and the XP shop's panel), a level 2 X-Ray Vision
  * inspecting a zombie that casts, and the menu again without the grimoire's spells. Then a Training Dummy hit twice (its
  * damage numbers), Item Transfer from a chest to another (the items flying), and the Celestial Judgment 70 blocks ahead
- * (charging, the laser, the blast, the crater; it stays there). Screenshots {@code run/screenshots/spells_*.png}; then
+ * (charging, the laser, the blast, the crater; it stays there); back on the ground, a Meteor with its smaller ones and a
+ * wall of bricks built by the Building spell. Screenshots {@code run/screenshots/spells_*.png}; then
  * puts the player's magic and accessories back and quits.
  */
 public final class SpellDemo {
@@ -187,8 +188,20 @@ public final class SpellDemo {
             case 392 -> shot(mc, "spells_judgment_wave");
             case 418 -> look(mc, 0.0F, 30.0F);
             case 428 -> shot(mc, "spells_judgment_crater");
-            case 432 -> server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
-            case 442 -> {
+            case 432 -> server.execute(() -> meteor(server.getPlayerList().getPlayer(uuid)));
+            case 434 -> look(mc, 180.0F, -12.0F);
+            case 456 -> shot(mc, "spells_meteor_falling");
+            case 468 -> look(mc, 180.0F, 14.0F);
+            case 473 -> shot(mc, "spells_meteor_impact");
+            case 488 -> shot(mc, "spells_meteor_small");
+            case 500 -> look(mc, 180.0F, 22.0F);
+            case 506 -> shot(mc, "spells_meteor_crater");
+            case 510 -> server.execute(() -> build(server.getPlayerList().getPlayer(uuid)));
+            case 512 -> look(mc, 180.0F, 22.0F);
+            case 520 -> shot(mc, "spells_build_flying");
+            case 548 -> shot(mc, "spells_build_wall");
+            case 552 -> server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
+            case 562 -> {
                 OtherSide.LOGGER.info("[spell demo] done");
                 mc.stop();
             }
@@ -403,24 +416,87 @@ public final class SpellDemo {
         Magic.sync(player);
     }
 
-    private static void restore(ServerPlayer player) {
-        ZOMBIES.forEach(z -> z.discard());
-        ZOMBIES.clear();
+    /** What the player held before the Building spell's bricks. */
+    private static net.minecraft.world.item.ItemStack previousHand = net.minecraft.world.item.ItemStack.EMPTY;
+
+    /**
+     * Back on the ground, turned away from the Judgment's crater: a Meteor (level 3, so four smaller ones fall around it)
+     * called down 35 blocks ahead.
+     */
+    private static void meteor(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        clearProps(level);
+        int x = Mth.floor(player.getX());
+        int z = Mth.floor(player.getZ());
+        // hovering over the trees, to see it all
+        player.teleportTo(x + 0.5D, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) + 10.0D, z + 0.5D);
+        player.setYRot(180.0F);
+        MagicData data = Magic.of(player);
+        data.setLevel(Spell.METEOR, 3);
+        data.select(Spell.METEOR);
+        data.setManaRaising(3000);
+        int tx = x + 4;
+        int tz = z - 35;
+        com.marco.otherside.magic.Meteor.castAt(player, 3, new Vec3(tx + 0.5D, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, tx, tz), tz + 0.5D));
+        Magic.sync(player);
+    }
+
+    /** Building (level 2): back on the ground, a wall of stone bricks 7 blocks ahead, the bricks flying out of the player. */
+    private static void build(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        player.getAbilities().flying = false;
+        player.getAbilities().mayfly = false;
+        player.onUpdateAbilities();
+        int fx = Mth.floor(player.getX());
+        int fz = Mth.floor(player.getZ());
+        player.teleportTo(fx + 0.5D, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, fx, fz), fz + 0.5D);
+        MagicData data = Magic.of(player);
+        data.setLevel(Spell.BUILD, 2);
+        data.select(Spell.BUILD);
+        data.setNoCooldown(true);
+        previousHand = player.getMainHandItem().copy();
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_BRICKS, 64));
+        com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.WALL);
+        int x = Mth.floor(player.getX());
+        int z = Mth.floor(player.getZ()) - 7;
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                new Vec3(x + 0.5D, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 0.01D, z + 0.5D));
+        Magic.cast(player);
+        Magic.sync(player);
+    }
+
+    /** Takes the Training Dummy and the two chests away. */
+    private static void clearProps(ServerLevel level) {
         if (dummy != null) {
             dummy.discard();
             dummy = null;
         }
-        if (player != null && CHEST_A != null) {
+        if (CHEST_A != null) {
             for (net.minecraft.core.BlockPos pos : new net.minecraft.core.BlockPos[]{CHEST_A, CHEST_B}) {
-                if (player.serverLevel().getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+                if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
                     chest.clearContent();
                 }
-                player.serverLevel().setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             }
+            CHEST_A = null;
+            CHEST_B = null;
         }
+    }
+
+    private static void restore(ServerPlayer player) {
+        ZOMBIES.forEach(z -> z.discard());
+        ZOMBIES.clear();
         if (player == null) {
             return;
         }
+        clearProps(player.serverLevel());
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, previousHand);
         var accessories = com.marco.otherside.accessory.Accessories.of(player);
         accessories.setStackInSlot(com.marco.otherside.accessory.Accessories.GRIMOIRE, previousGrimoire);
         accessories.setStackInSlot(com.marco.otherside.accessory.Accessories.HEAD, previousHead);

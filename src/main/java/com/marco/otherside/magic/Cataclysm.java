@@ -139,18 +139,7 @@ public final class Cataclysm {
             victim.hurtMarked = true;
         }
         // the crater: a real explosion (blocks broken, fires lit) that spares the caster
-        net.minecraft.world.level.ExplosionDamageCalculator sparing = new net.minecraft.world.level.ExplosionDamageCalculator() {
-            @Override
-            public boolean shouldDamageEntity(net.minecraft.world.level.Explosion explosion, Entity entity) {
-                return !entity.getUUID().equals(c.caster()) && !MagicPower.immune(entity);
-            }
-
-            @Override
-            public float getKnockbackMultiplier(Entity entity) {
-                return entity.getUUID().equals(c.caster()) || MagicPower.immune(entity) ? 0.0F : 1.0F;
-            }
-        };
-        world.explode(caster, null, sparing, at.x, at.y + 0.5D, at.z, c.blast(), true, Level.ExplosionInteraction.TNT);
+        world.explode(caster, null, sparing(c.caster()), at.x, at.y + 0.5D, at.z, c.blast(), true, Level.ExplosionInteraction.TNT);
         world.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 1.0D, at.z, 3, r * 0.3D, 0.5D, r * 0.3D, 0.0D);
         world.sendParticles(ParticleTypes.FLASH, at.x, at.y + 1.0D, at.z, 2, 0.0D, 0.0D, 0.0D, 0.0D);
         world.sendParticles(CRIMSON, at.x, at.y + 1.0D, at.z, 160, r * 0.5D, 1.5D, r * 0.5D, 0.0D);
@@ -159,6 +148,21 @@ public final class Cataclysm {
         world.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 6.0F, 0.6F);
         world.playSound(null, at.x, at.y, at.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 3.0F, 0.7F);
         world.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 4.0F, 0.8F);
+    }
+
+    /** An explosion's rules that leave {@code caster} (and those magic cannot touch) unhurt and unpushed. */
+    static net.minecraft.world.level.ExplosionDamageCalculator sparing(UUID caster) {
+        return new net.minecraft.world.level.ExplosionDamageCalculator() {
+            @Override
+            public boolean shouldDamageEntity(net.minecraft.world.level.Explosion explosion, Entity entity) {
+                return !entity.getUUID().equals(caster) && !MagicPower.immune(entity);
+            }
+
+            @Override
+            public float getKnockbackMultiplier(Entity entity) {
+                return entity.getUUID().equals(caster) || MagicPower.immune(entity) ? 0.0F : 1.0F;
+            }
+        };
     }
 
     /** Server to client: a pentagram opened at ({@code x}, {@code y}, {@code z}), bursting in {@code fuse} ticks. */

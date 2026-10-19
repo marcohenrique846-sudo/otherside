@@ -6,6 +6,48 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.32.5] - 2026-10-19
+
+### Nova magia: Meteoro (Magia Avançada de Grimório)
+- **Um meteoro em chamas cai do céu onde você olha** (até 64 blocos). Ele vem inclinado de longe, girando, envolto numa bola de fogo com uma cauda longa, soltando chamas e fumaça. Um anel vermelho no chão marca onde ele vai cair e se fecha conforme ele chega.
+- **No impacto:**
+  - Explode numa cratera em chamas.
+  - Dá dano mágico forte (40/50/60, mais com o Grimório) e arremessa as criaturas em volta.
+  - A câmera treme para quem está perto.
+  - Deixa um **meteorito de magma, pedra-negra e basalto** no fundo da cratera.
+- **Nos níveis 2 e 3, mais 2 e 4 meteoros menores caem em volta** logo depois.
+- Você não se machuca.
+- **Custo e requisitos:** Prática 150, 300 de mana e recarga de 1 minuto. Nasce do Gelo na árvore e precisa de um Grimório equipado.
+
+### Nova magia: Construção (Magia Utilitária Avançada)
+- **O bloco na sua mão sai voando de você, bloco por bloco, e constrói** (se a mão estiver vazia, usa o primeiro bloco da barra). Os blocos saem pequenos e girando, voam em arco com um brilho verde, crescem no caminho e se encaixam no lugar.
+- **Quatro formas.** Para trocar, **agache e lance** (de graça):
+  - **Parede** virada para você, onde você olha.
+  - **Piso** onde você olha.
+  - **Ponte** saindo dos seus pés para a frente, com 3 de largura.
+  - **Escada** subindo à sua frente, com 3 de largura. Com blocos de escada, os degraus ficam virados para subir.
+- **Tamanho:** 5, 7 ou 9 blocos, conforme o nível. A ponte é 3 vezes mais longa.
+- **Blocos usados:**
+  - Gasta os blocos do inventário; no criativo, nada.
+  - Se acabarem, constrói só o que der.
+  - Um bloco que não puder ser colocado quando chegar volta para você.
+- **Onde constrói:** só no ar, na água ou em plantas. Nunca onde há uma criatura ou onde você não pode construir.
+- **Blocos que não servem:** os que guardam coisas (baús, fornalhas...) e os de dois blocos de altura (portas, camas).
+- **Custo e requisitos:** Prática 60, 30 de mana. Nasce da Transferência de Itens na árvore.
+- Ela abre um grupo novo, **Magia Utilitária Avançada**, que aparece junto das utilitárias no menu Alt.
+
+### Mana
+- **A mana máxima agora vai até 3000** (antes 1000). Ela continua crescendo com o uso: +1 a cada 10 de mana gasta.
+- **Quanto maior a Prática de Magia, mais rápido a mana recarrega:**
+
+  | Prática | Recarga |
+  |---|---|
+  | 100 | ×1,4 |
+  | 1000 | ×2,3 |
+  | 10000 | ×5 |
+
+  A tela de magia (F6) mostra o multiplicador embaixo da barra de mana.
+
 ## [1.32.4] - 2026-10-19
 
 ### Nova magia: Julgamento Celestial (Magia Avançada de Grimório)

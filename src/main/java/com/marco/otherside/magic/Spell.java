@@ -11,7 +11,8 @@ import net.minecraft.world.item.Items;
  * {@link #treeY}): a spell can only be learned once the one it grows from is known. Each belongs to a
  * {@link SpellGroup}: basic or advanced, common or of the grimoire, or a utility one. The grimoire's spells (their own
  * branch, to the left) are only cast with a grimoire equipped and are stronger than the common ones of their rank;
- * {@link #MORPH} only with the Druid Gem Necklace worn. The utility spells (below the book) help rather than fight.
+ * {@link #MORPH} only with the Druid Gem Necklace worn. The utility spells (below the book) help rather than fight;
+ * Building is the advanced one.
  */
 public enum Spell {
     /** A bolt of arcane light at what the caster looks at. Known as soon as the book is read. */
@@ -59,7 +60,18 @@ public enum Spell {
      * caster looks; then a yellow laser falls from them and blasts a crater 100 blocks across (see {@link Judgment}). The
      * grimoire's second advanced spell (it grows from the Cataclysm).
      */
-    JUDGMENT("judgment", Items.BEACON, 800, 3600, 1000, 300, 0xFFE040, 9, -7.0F, -1.3F, SpellGroup.GRIMOIRE_ADVANCED);
+    JUDGMENT("judgment", Items.BEACON, 800, 3600, 1000, 300, 0xFFE040, 9, -7.0F, -1.3F, SpellGroup.GRIMOIRE_ADVANCED),
+    /**
+     * Meteor: a burning rock falls from the sky onto where the caster looks and blows a crater, leaving a smouldering
+     * meteorite in it; smaller ones fall around it at levels 2 and 3 (see {@link Meteor}). An advanced grimoire spell (it
+     * grows from Frost).
+     */
+    METEOR("meteor", Items.MAGMA_BLOCK, 300, 1200, 400, 150, 0xFF7A2A, 7, -5.2F, 1.3F, SpellGroup.GRIMOIRE_ADVANCED),
+    /**
+     * Building: the block in hand flies out and builds a wall, a floor, a bridge or a staircase, block by block (sneak
+     * and cast to change the shape; see {@link Building}). The advanced utility spell (it grows from Item Transfer).
+     */
+    BUILD("build", Items.BRICKS, 30, 40, 120, 60, 0x7FE0A0, 10, 0.0F, 3.8F, SpellGroup.UTILITY_ADVANCED);
 
     public static final int MAX_LEVEL = 3;
     /** Every this many Magic Practice levels shorten all the cooldowns a little ({@link #COOLDOWN_STEP} more of a cut). */
@@ -160,6 +172,8 @@ public enum Spell {
             case TRANSFER -> 4.0F + 4.0F * l;      // range 8 / 12 / 16
             case FLIGHT -> 2.0F * (3 - l);         // mana a second 4 / 2 / 0
             case JUDGMENT -> 40.0F + 20.0F * l;    // damage 60 / 80 / 100 (the crater is always 100 blocks across)
+            case METEOR -> 30.0F + 10.0F * l;      // damage 40 / 50 / 60 (and 0 / 2 / 4 smaller meteors around)
+            case BUILD -> 3.0F + 2.0F * l;         // size 5 / 7 / 9 (a wall or floor that wide, a bridge three times as long)
         };
     }
 
@@ -168,9 +182,9 @@ public enum Spell {
         return this == JUDGMENT;
     }
 
-    /** Whether a grimoire makes it stronger (not Flight: its number is what it spends). */
+    /** Whether a grimoire makes it stronger (not Flight: its number is what it spends; not Building: it is a size). */
     public boolean boosted() {
-        return this != FLIGHT;
+        return this != FLIGHT && this != BUILD;
     }
 
     public static Spell byIndex(int index) {

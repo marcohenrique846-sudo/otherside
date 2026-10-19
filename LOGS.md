@@ -5,14 +5,57 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.32.4
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.4.jar` (gerado 2026-10-19)
+- **Versão:** 1.32.5
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.5.jar` (gerado 2026-10-19)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 139/139 GameTests e testes unitários passando; cliente abre sem erros
+- **Build:** OK — 142/142 GameTests e testes unitários passando; cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-19 ("1.32.5": Magia Utilitária Avançada de construção com animação dos blocos; Magia Avançada de Grimório de meteoro; mana máxima 3000; mana recarrega mais rápido com a prática) **concluído**:
+- **Mana (`MagicData`):**
+  - `MAX_MAX_MANA` 3000.
+  - `regenPerTick()` = fórmula antiga × `regenBoost(practiceLevel())`, com `regenBoost(l) = 1 + sqrt(l)/25` (×1,4 em 100, ×2,3 em 1000, ×5 em 10000).
+  - Uma barra de 3000 sem prática enche em uns 150 s.
+  - A F6 mostra "Recarga da mana ×N pela Prática de Magia" embaixo da barra (`screen.otherside.magic.regen`).
+- **Meteoro (`Spell.METEOR`, `magic/Meteor`):**
+  - Enum: ordinal 13, bloco de magma, 300 de mana, recarga 1200, XP 400, Prática 150, pai FROST, árvore (−5,2; 1,3), `GRIMOIRE_ADVANCED`. `power` = dano 40/50/60 (× Grimório).
+  - `cast` mira com clip até `RANGE` 64 mais queda até o chão; `castAt(player, level, at)` serve aos testes e à demo.
+  - `Falling` sai de `at + away×35 + lado×12 + 75 para cima` (tamanho 4; os pequenos 1,8) e cai em `FALL` (40 ticks).
+  - `smaller(level)` = 0/2/4 meteoros pequenos, a 7–15 blocos, 8+ ticks depois (dano ×0,4, explosão 3).
+  - `impact`: dano com queda até a borda, fogo e empurrão; `world.explode` com `Cataclysm.sparing(caster)` (extraído do Cataclismo), potência `blast` 7/8/9.
+  - `meteorite`: desce até o fundo e põe um caroço de magma com pedra-negra e basalto (o grande) ou um magma (o pequeno), só em bloco substituível.
+  - `Shown(from, to, size, fall)` vai para quem está a até 256 blocos.
+  - Cliente `client/magic/MeteorRenderer`:
+    - Bloco de magma girando (`renderSingleBlock`, luz cheia) e bola de fogo de 3 discos virados para a câmera.
+    - Cauda com 2 fitas cruzadas ao longo da direção, anel vermelho no alvo que se fecha, anel de choque no impacto.
+    - Partículas de chama, fumaça e lava; tremor de câmera.
+- **Construção (`Spell.BUILD`, `magic/Building`):**
+  - Enum: ordinal 14, tijolos, 30 de mana, recarga 40, XP 120, Prática 60, pai TRANSFER, árvore (0; 3,8). Grupo novo `SpellGroup.UTILITY_ADVANCED` (moldura 0xFF1F8A8A, `advanced()`). `power` = tamanho 5/7/9, sem bônus do Grimório (`boosted`).
+  - Formas `Shape` WALL/FLOOR/BRIDGE/STAIRS, guardadas por UUID em `SHAPES` (não salvas). Em `Magic.cast`, agachado chama `Building.cycle` antes da recarga (de graça).
+  - `blocks(player)`: mão principal, mão secundária ou o primeiro bloco da barra. `buildable` recusa `EntityBlock`, `DOUBLE_BLOCK_HALF` e `BED_PART`.
+  - `plan(player, shape, size)`, na ordem de construção:
+    - Parede/piso: no `relative(face)` do bloco mirado (clip `OUTLINE` até 24). A parede vai de baixo para cima; o piso, do meio para fora.
+    - Ponte: na camada sob os pés, `size × 3` à frente, 3 de largura.
+    - Escada: degrau `i` em `pés + frente(i+1) + i para cima`, 3 de largura. `StairBlock` recebe `FACING` = frente.
+  - `build`:
+    - Filtra por `mayBuild`, `mayInteract` e `free` (dentro do mundo, carregado, substituível, `canSurvive`, `isUnobstructed`) e corta no que o inventário tem.
+    - Tira os blocos (`take`: primeiro a pilha usada, depois o resto) e agenda `Pending` em `now + i/perTick + flightTicks`.
+    - Retorna quantos foram; 0 não gasta.
+  - `onServerTick`: coloca o bloco com som e partículas; se não couber mais, devolve o item ao dono (ou dropa).
+  - `perTick` = ⌈n/30⌉; `flightTicks` = 0,8 × distância, entre 6 e 20.
+  - `Built(from, stateId, positions, perTick)` vai para quem está a até 96 blocos.
+  - Cliente `client/magic/BuildRenderer`: o bloco sai pequeno (0,3) e girando, em arco (altura 1 + 0,15 × distância), cresce até 1 e para de girar ao chegar. Continua desenhado até o bloco real aparecer (no máximo 10 ticks).
+  - O menu Alt continua com 3 fileiras: comuns 4+2, Grimório 3+3, utilitárias 2+1.
+- **Lang:** magias, grupo, formas e mensagens (`message.otherside.build.*`) em pt-BR e inglês. Histórico 1.32.5 do Livro de Magia e do Grimório em `tools/bestiary_texts.py`.
+- **Demo `spells`:** depois da cratera do Julgamento, o jogador desce, um Meteoro nível 3 cai 35 blocos à frente, visto de 10 blocos acima das árvores (`spells_meteor_falling/_impact/_small/_crater`) e a Construção nível 2 ergue uma parede de tijolos 7 blocos à frente (`spells_build_flying/_wall`). Termina no tick 562.
+- **Testes:**
+  - `testManaGrowsTo1000` virou `testManaGrowsTo3000`.
+  - Novos: `testPracticeRefillsMana`, `testMeteor` (batch próprio "meteor") e `testBuilding` (parede 5×5, troca de forma agachado, sem bloco não lança, ponte que acaba os blocos).
+  - `testSpellMenu` aceita o grupo novo na fileira de baixo.
+  - 142/142.
 
 Pedido de 2026-10-19 ("1.32.4": magias separadas no menu; Magia Avançada de Grimório segurada com pentagramas amarelos e laser de 100×100 blocos; descrição avançada do bestiário só depois de matar; manequim que mostra o dano; Transferência de Itens de baú para baú com animação) **concluído**:
 - **Julgamento Celestial (`Spell.JUDGMENT`, `magic/Judgment`):**
@@ -923,6 +966,8 @@ Para recriar os OGGs do tema (precisa de `pip install numpy imageio-ffmpeg`):
 | Espada Ancestral (pet) | `item/AncientSwordItem.java`, `entity/BladeFamiliarEntity.java`, `client/model/BladeFamiliarModel.java` |
 | Manequim de Treino (números de dano) | `entity/TrainingDummyEntity.java`, `item/TrainingDummyItem.java`, `client/DamageNumbers.java`, `client/model/TrainingDummyModel.java` |
 | Julgamento Celestial (magia segurada, cratera 100×100) | `magic/Judgment.java`, `client/magic/JudgmentRenderer.java` |
+| Meteoro (magia de Grimório) | `magic/Meteor.java`, `client/magic/MeteorRenderer.java` |
+| Construção (magia utilitária avançada, blocos voando) | `magic/Building.java`, `client/magic/BuildRenderer.java` |
 
 ## Comandos úteis
 
@@ -996,3 +1041,4 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-19 | 1.32.2 | Magias em cartas no F6 e no Alt (animadas; mão de cartas em leque); grupos de magias (Básica, Avançada, de Grimório) com o Cataclismo como Avançada de Grimório; Prática até 10000 e recarga menor a cada 50 níveis; `/magic cooldown off/on`; chefes se adaptam à prática de quem ataca; 1 em 30 monstros usa magia fraca; Visão Raio X nível 2 inspeciona quem você olha |
 | 2026-10-19 | 1.32.4 | Julgamento Celestial (segurado; pentagramas amarelos no céu e laser que abre cratera de 100×100); menu Alt separado por grupo; Transferência de Itens de baú para baú com itens voando; Manequim de Treino com números de dano; bestiário só mostra a descrição completa depois de derrotar a criatura |
 | 2026-10-19 | 1.32.3 | Animação de lançar magia (braço erguido; os dois nas avançadas); grupo Magias Utilitárias com Transferência de Itens e Voo (mana por segundo, de graça no nível 3); chefes cortam o voo por 5 s; magias inusáveis fora do menu Alt; cartas com espaço e em fileiras; correções das cartas (F6 cortada pelo fundo, texto/ícone sumindo nas escurecidas, Grimório na frente); painel do Raio X transparente; mobs comuns com Prática 0–20 |
+| 2026-10-19 | 1.32.5 | Meteoro (Magia Avançada de Grimório: meteoro em chamas, cratera e meteorito; menores em volta nos níveis 2 e 3); Construção (Magia Utilitária Avançada: parede, piso, ponte ou escada com os blocos voando até o lugar); mana máxima 3000; mana recarrega mais rápido com a Prática (até ×5) |
