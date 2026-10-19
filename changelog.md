@@ -6,6 +6,60 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.31.0] - 2026-10-19
+
+### Menu F6 (Grimório) refeito
+- **Abre sem o Livro de Magia:** o F6 funciona desde o começo. Enquanto o livro não foi lido, a guia **Magia** fica com um cadeado e indisponível ("Leia o Livro de Magia para liberar a magia").
+- **Três guias, cada uma com seu tema:**
+  - **Magia** (igual ao navegador violeta de antes), com duas subguias na barra de favoritos: **Loja de XP** (a árvore de magias) e **Magias Compradas** (os cartões das magias aprendidas; clicar escolhe a magia do V).
+  - **Bestiário**, com cara de **livro antigo**: faixa de couro com detalhes dourados, página de pergaminho envelhecido com manchas, tinta marrom e fitas marcadoras como subguias:
+    - **Encontrados:** os chefes e as criaturas vistas;
+    - **Derrotados:** só as criaturas que você derrotou, das mais abatidas para as menos;
+    - **Itens:** os itens do Other Side que você já carregou no inventário (os outros aparecem como "???").
+    - Cada cartão mostra **em qual atualização** a criatura ou o item foi adicionado (por exemplo "Adicionado na 1.18.0"); os mobs do jogo aparecem como "Do Minecraft".
+  - **Missões** (nova), com cara de **mapa de explorador**: os 5 chefes do mod como medalhas ligadas por uma trilha, na ordem Guardião das Areias → Agente B-75 → Lâmina Ancestral → Guardião do Portal → Pesadelo Ósseo.
+    - Os derrotados ficam dourados com um ✔, o chefe da vez pulsa com um "!" em cima, e os próximos ficam **trancados** ("???") até você vencer o anterior.
+    - Clicando numa medalha aparece o chefe girando, onde ele vive, uma dica para despertá-lo e as **coordenadas aproximadas** da estrutura dele (arredondadas para 50 blocos), com a distância e uma seta apontando para lá.
+    - A busca olha até cerca de 2000 blocos em volta, só no Overworld, e roda em segundo plano (o jogo não trava). O botão "Procurar de novo" refaz a busca de onde você está.
+    - Um chefe conta como derrotado para **todos os jogadores a até 64 blocos** dele quando morre, não só para quem deu o último golpe.
+- **Letras animadas:** ao abrir o menu ou trocar de guia, os textos aparecem letra por letra, cada uma surgindo e subindo para o lugar, numa onda que desce pela página.
+
+### Magia
+- **Não dá para usar magia enquanto defende com o escudo** (qualquer escudo, inclusive o do Guardião do Portal). O ícone da magia escurece e aparece um aviso.
+- **A mana máxima agora evolui até 1000** (antes 100), do mesmo jeito: +1 a cada 10 de mana gasta. Acima de 100 a mana também se recupera mais rápido (a barra cheia de 1000 enche em cerca de 2 minutos). O `/magic mana set` também vai até 1000.
+- **Cada magia abre a cada 5 níveis de Prática de Magia** (antes 10):
+  | Magia | Antes | Agora |
+  |---|---|---|
+  | Escudo de Mana | 10 | 5 |
+  | Passo Etéreo | 20 | 10 |
+  | Cura | 30 | 15 |
+  | Raízes Espirituais | 40 | 20 |
+  | Metamorfose | 50 | 25 |
+  | Rajada / Toque Gélido (Grimório) | 5 / 5 | 5 / 10 |
+  - Os níveis 2 e 3 de cada magia continuam pedindo 5 níveis de Prática a mais cada um.
+- **HUD de magia:** a barra de XP de Magia saiu; agora aparece só o número ("XP de Magia: 362") embaixo da barra de mana.
+- **Grimório voador:** só fica quase transparente **para quem está usando e em primeira pessoa**. Em terceira pessoa, e para os outros jogadores, ele aparece normal.
+
+### Cutscenes dos chefes
+- **Cada cutscene aparece só uma vez por jogador** (a do Agente B-75, da Lâmina Ancestral, do Guardião do Portal e do Pesadelo Ósseo). Assistir até o fim ou pular conta.
+- Quando todos os jogadores por perto já viram a cutscene, o chefe não espera mais os 6 segundos da apresentação: começa a lutar assim que acorda.
+
+### Novos itens
+- **Alma Sólida:** 9 Almas na mesa de trabalho (3×3) viram 1 Alma Sólida; ela também volta a ser 9 Almas.
+- **Gancho:** clique direito lança um gancho preso a uma corda (até 32 blocos). Quando ele crava num bloco, **puxa você até lá**, mais rápido de longe. Para soltar: agache, clique de novo ou troque de item; ele também solta sozinho ao chegar ou depois de 4 segundos. Enquanto o gancho puxa, você não leva dano de queda.
+  - **Receita:** gancho de armadilha e barra de ferro em cima, linha e barra de ferro no meio, linha embaixo (na diagonal, como uma vara de pescar).
+  - Durabilidade 256 (1 por lançamento).
+
+### Balanceamento
+- **Baú do Templo de Pedra (Lâmina Ancestral / Espada Ancestral) bem mais modesto:**
+  - 3 a 5 itens por baú (antes 4 a 7);
+  - saíram as espadas de diamante encantadas; a espada de ferro encantada ficou rara e mais fraca;
+  - diamante, maçã dourada, livro encantado, cota de malha e etiqueta ficaram raros (1 por vez);
+  - menos frascos de experiência; entraram flechas, ossos e livros comuns;
+  - fragmento de netherite: 5% por baú (antes 20%).
+
+---
+
 ## [1.30.3] - 2026-10-17
 
 ### Correção

@@ -173,8 +173,8 @@ public final class BossCutscene {
     }
 
     private static void start(Minecraft mc, CutsceneKind next, LivingEntity boss) {
-        if (kind != null || mc.player.isSpectator()) {
-            return;
+        if (kind != null || mc.player.isSpectator() || com.marco.otherside.magic.Bestiary.clientCutscenes.contains(next.id)) {
+            return; // each boss's cutscene plays once
         }
         kind = next;
         bossId = boss.getId();
@@ -186,6 +186,13 @@ public final class BossCutscene {
     }
 
     private static void stop() {
+        if (kind != null) {
+            // watched (or skipped): it will not play again; the server stops holding the boss for it
+            com.marco.otherside.magic.Bestiary.clientCutscenes.add(kind.id);
+            if (Minecraft.getInstance().getConnection() != null) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.marco.otherside.magic.Bestiary.Watched(kind.id));
+            }
+        }
         pendingShot = null;
         kind = null;
         bossId = -1;

@@ -578,6 +578,30 @@ public class OtherSide {
         }
     });
 
+    // Solid Soul: 9 souls packed together (and back)
+    public static final DeferredItem<Item> SOLID_SOUL = ITEMS.register("solid_soul", () -> new Item(new Item.Properties().rarity(Rarity.RARE)) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack stack, Item.TooltipContext context, java.util.List<net.minecraft.network.chat.Component> tooltip,
+                net.minecraft.world.item.TooltipFlag flag) {
+            tooltip.add(net.minecraft.network.chat.Component.translatable("item.otherside.solid_soul.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    });
+
+    // Grappling Hook: throws a hook that pulls the player to the block it catches on
+    public static final DeferredItem<com.marco.otherside.item.GrapplingHookItem> GRAPPLING_HOOK = ITEMS.register(
+            "grappling_hook",
+            () -> new com.marco.otherside.item.GrapplingHookItem(new Item.Properties().durability(256).rarity(Rarity.UNCOMMON))
+    );
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.GrapplingHookEntity>> GRAPPLING_HOOK_ENTITY = ENTITY_TYPES.register(
+            "grappling_hook",
+            () -> EntityType.Builder.<com.marco.otherside.entity.GrapplingHookEntity>of(com.marco.otherside.entity.GrapplingHookEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .noSave()
+                    .clientTrackingRange(6)
+                    .updateInterval(2)
+                    .build("grappling_hook")
+    );
+
     // Grimoire: The Truth of Potential, worn in the accessory panel's book slot
     public static final DeferredItem<com.marco.otherside.item.GrimoireItem> GRIMOIRE = ITEMS.register(
             "grimoire",
@@ -649,6 +673,7 @@ public class OtherSide {
                     new com.marco.otherside.item.SectionMarkerItem.Section("otherside", java.util.List.of(
                             () -> new net.minecraft.world.item.ItemStack(OTHERSIDE.get()),
                             () -> new net.minecraft.world.item.ItemStack(SOUL.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SOLID_SOUL.get()),
                             () -> new net.minecraft.world.item.ItemStack(ETHEREAL_GOGGLES.get()),
                             () -> new net.minecraft.world.item.ItemStack(MAGIC_BOOK.get()),
                             () -> new net.minecraft.world.item.ItemStack(GRIMOIRE.get()),
@@ -661,6 +686,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(ANCIENT_SWORD.get()),
                             () -> new net.minecraft.world.item.ItemStack(POWER_BRIBE.get()),
                             () -> new net.minecraft.world.item.ItemStack(SENTINEL_SHIELD.get()),
+                            () -> new net.minecraft.world.item.ItemStack(GRAPPLING_HOOK.get()),
                             () -> new net.minecraft.world.item.ItemStack(DUNE_CORE.get()),
                             () -> new net.minecraft.world.item.ItemStack(LAB_KEYCARD.get()),
                             () -> new net.minecraft.world.item.ItemStack(FAIRY_CRYSTAL.get()),
@@ -718,6 +744,7 @@ public class OtherSide {
         com.marco.otherside.magic.Magic.register(modEventBus);
         com.marco.otherside.magic.Bestiary.register(modEventBus);
         com.marco.otherside.magic.Morph.register(modEventBus);
+        com.marco.otherside.magic.Missions.register(modEventBus);
         com.marco.otherside.world.WaterParticles.register(modEventBus);
         SpiritDimension.register();
         com.marco.otherside.world.GuardianTemple.register();

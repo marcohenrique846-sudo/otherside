@@ -91,7 +91,7 @@ public final class Magic {
 
     /**
      * {@code /magic xp set|add <amount> [targets]} and {@code /magic mana set <amount> [targets]} (operators): set the
-     * Magic XP, or the mana (above the mana bar's maximum, the maximum goes up with it, to 100).
+     * Magic XP, or the mana (above the mana bar's maximum, the maximum goes up with it, to 1000).
      */
     private static void registerCommands(net.neoforged.neoforge.event.RegisterCommandsEvent event) {
         event.getDispatcher().register(net.minecraft.commands.Commands.literal("magic").requires(source -> source.hasPermission(2))
@@ -325,6 +325,11 @@ public final class Magic {
             player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.5F, 0.6F);
             return false;
         }
+        if (defending(player)) {
+            player.displayClientMessage(Component.translatable("message.otherside.no_magic_shield").withStyle(ChatFormatting.GRAY), true);
+            player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.5F, 0.6F);
+            return false;
+        }
         if (data.getMana() < spell.manaCost && !player.getAbilities().instabuild) {
             player.displayClientMessage(Component.translatable("message.otherside.no_mana").withStyle(ChatFormatting.AQUA), true);
             player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.5F, 0.6F);
@@ -360,6 +365,11 @@ public final class Magic {
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         sync(player);
         return true;
+    }
+
+    /** Whether {@code player} is holding a shield up (from the moment it is raised): no magic then. */
+    public static boolean defending(Player player) {
+        return player.isUsingItem() && player.getUseItem().canPerformAction(net.neoforged.neoforge.common.ItemAbilities.SHIELD_BLOCK);
     }
 
     private static void sound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {

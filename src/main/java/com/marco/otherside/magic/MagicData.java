@@ -21,7 +21,7 @@ import org.jetbrains.annotations.UnknownNullability;
 public class MagicData implements INBTSerializable<CompoundTag> {
 
     public static final int START_MAX_MANA = 20;
-    public static final int MAX_MAX_MANA = 100;
+    public static final int MAX_MAX_MANA = 1000;
     public static final float MANA_PER_GROWTH = 10.0F;
     /** Magic XP for one point of Magic Practice (a level takes 3 points at first, more later). */
     public static final int PRACTICE_COST = 10;
@@ -69,9 +69,12 @@ public class MagicData implements INBTSerializable<CompoundTag> {
         return this.growth;
     }
 
-    /** Mana refilled per tick: faster as the mana bar grows (about 1 a second at the start, 2.5 at the most). */
+    /**
+     * Mana refilled per tick: faster as the mana bar grows (about 1 a second at the start, 2.4 at 100, 7.8 at the most,
+     * so a full bar of 1000 takes about two minutes).
+     */
     public float regenPerTick() {
-        return 0.04F + this.maxMana * 0.0008F;
+        return 0.04F + Math.min(this.maxMana, 100) * 0.0008F + Math.max(0, this.maxMana - 100) * 0.0003F;
     }
 
     /** Spends {@code amount} mana; spending trains the mana bar. */

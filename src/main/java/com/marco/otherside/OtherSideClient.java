@@ -235,6 +235,9 @@ public class OtherSideClient {
         if (com.marco.otherside.client.cutscene.PortalDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PortalDemo::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.MenuDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.MenuDemo::onClientTick);
+        }
         if (com.marco.otherside.client.cutscene.MagicDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.MagicDemo::onClientTick);
         }
@@ -269,6 +272,7 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.DUNE_GUARDIAN.get(), DuneGuardianRenderer::new);
         event.registerEntityRenderer(OtherSide.SPIRIT_RIFT.get(), com.marco.otherside.client.renderer.SpiritRiftRenderer::new);
         event.registerEntityRenderer(OtherSide.SAND_BOULDER.get(), SandBoulderRenderer::new);
+        event.registerEntityRenderer(OtherSide.GRAPPLING_HOOK_ENTITY.get(), com.marco.otherside.client.renderer.GrapplingHookRenderer::new);
         event.registerEntityRenderer(OtherSide.FLESH_FISH.get(), FleshFishRenderer::new);
         event.registerEntityRenderer(OtherSide.FLESH_RAT.get(), FleshRatRenderer::new);
         event.registerEntityRenderer(OtherSide.AGENT_B75.get(), AgentB75Renderer::new);

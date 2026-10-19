@@ -30,7 +30,7 @@ import java.util.List;
  * The magic system on the client: the player's magic as last sent by the server, the keys (F6: magic screen,
  * V: cast the chosen spell, Alt + mouse wheel: the spell selector above the hotbar) and the HUD beside the hotbar (or in the bottom-left corner when the GUI is too wide for
  * that), shown once magic is unlocked: the chosen spell (darkened while it recharges) with the mana bar and the
- * Magic XP bar. It slides away below the screen when magic has not been used for {@link #HUD_IDLE_TICKS} (mana full,
+ * Magic XP (only its number). It slides away below the screen when magic has not been used for {@link #HUD_IDLE_TICKS} (mana full,
  * nothing recharging, nothing changed) and comes back as soon as it is.
  */
 public final class MagicClient {
@@ -125,14 +125,12 @@ public final class MagicClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
             state = null;
+            com.marco.otherside.magic.Missions.client.clear(); // another world: its own structures
             return;
         }
         while (SCREEN_KEY.consumeClick()) {
-            if (unlocked()) {
-                mc.setScreen(new MagicScreen());
-            } else {
-                mc.player.displayClientMessage(Component.translatable("message.otherside.magic_locked").withStyle(ChatFormatting.GRAY), true);
-            }
+            // opens without the book too: the magic tab is locked until it is read
+            mc.setScreen(new MagicScreen());
         }
         if (unlocked() && mc.screen == null && altDown(mc)) {
             selectorShown = Math.max(selectorShown, 2); // up while Alt is held
@@ -348,8 +346,11 @@ public final class MagicClient {
         choose(mc, known.get(Math.floorMod(at + by, known.size())));
     }
 
-    /** False for a grimoire spell while no grimoire is equipped. */
+    /** False for a grimoire spell while no grimoire is equipped, and for every spell while a shield is held up. */
     private static boolean castable(Minecraft mc, Spell spell) {
+        if (mc.player != null && Magic.defending(mc.player)) {
+            return false;
+        }
         if (spell == Spell.MORPH) {
             return mc.player != null && (com.marco.otherside.magic.Morph.isMorphed(mc.player) || com.marco.otherside.magic.Morph.hasNecklace(mc.player));
         }
@@ -417,19 +418,20 @@ public final class MagicClient {
             g.fill(x + 1, y + 2, x + 19, y + 20, 0x70000000);
         }
 
-        // Mana and Magic XP
+        // Mana (a bar) and Magic XP (just the number, under it)
         int bx = x + 24;
         float mana = state.mana() / Math.max(1, state.maxMana());
-        int cost = nextCost();
-        float xp = cost <= 0 ? 1.0F : Math.min(1.0F, state.xp() / (float) cost);
         bar(g, bx, y + 4, mana, MANA_COLOR, MANA_LIGHT);
-        bar(g, bx, y + 13, xp, XP_COLOR, XP_LIGHT);
         var font = mc.font;
         g.pose().pushPose();
         g.pose().translate(bx + BAR_WIDTH + 3, y + 3.5F, 0.0F);
         g.pose().scale(0.75F, 0.75F, 1.0F);
         g.drawString(font, (int) state.mana() + "/" + state.maxMana(), 0, 0, MANA_LIGHT, true);
-        g.drawString(font, String.valueOf(state.xp()), 0, 12, XP_LIGHT, true);
+        g.pose().popPose();
+        g.pose().pushPose();
+        g.pose().translate(bx, y + 12.5F, 0.0F);
+        g.pose().scale(0.75F, 0.75F, 1.0F);
+        g.drawString(font, Component.translatable("hud.otherside.magic_xp", state.xp()), 0, 0, XP_LIGHT, true);
         g.pose().popPose();
     }
 

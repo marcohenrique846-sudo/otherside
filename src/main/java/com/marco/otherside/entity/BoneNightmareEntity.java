@@ -593,7 +593,7 @@ public class BoneNightmareEntity extends Monster {
         if (t >= WAKE_TICKS) {
             this.setState(STATE_HOVER);
             this.attackCooldown = 30;
-            this.introHold = Math.max(0, BossIntro.BONE_NIGHTMARE_TICKS - WAKE_TICKS);
+            this.introHold = BossIntro.hold(this, "bone_nightmare", BossIntro.BONE_NIGHTMARE_TICKS - WAKE_TICKS);
         }
     }
 

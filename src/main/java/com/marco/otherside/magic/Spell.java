@@ -6,7 +6,7 @@ import net.minecraft.world.item.Items;
 /**
  * The spells of the Magic Book. Each is learned with Magic XP in the magic screen (F6) and trained up to
  * {@link #MAX_LEVEL}; casting it costs {@link #manaCost} mana and starts its cooldown. A spell can only be learned
- * once the Magic Practice reaches {@link #practice} (one new spell every 10 practice levels), and each further level
+ * once the Magic Practice reaches {@link #practice} (one new spell every 5 practice levels), and each further level
  * of it needs 5 practice levels more. The spells form a tree in the magic screen ({@link #parent()}, {@link #treeX},
  * {@link #treeY}): a spell can only be learned once the one it grows from is known. The {@link #grimoire} spells
  * (their own branch) are only cast with a grimoire equipped; {@link #MORPH} only with the Druid Gem Necklace worn.
@@ -15,25 +15,25 @@ public enum Spell {
     /** A bolt of arcane light at what the caster looks at. Known as soon as the book is read. */
     ARCANE_BOLT("arcane_bolt", Items.AMETHYST_SHARD, 6, 12, 0, 0, 0x7FE8FF, -1, 1.8F, 0.0F, false),
     /** Absorption hearts for 10 seconds. */
-    MANA_SHIELD("mana_shield", Items.SHIELD, 15, 60, 12, 10, 0x5FA8FF, 0, 3.4F, -1.3F, false),
+    MANA_SHIELD("mana_shield", Items.SHIELD, 15, 60, 12, 5, 0x5FA8FF, 0, 3.4F, -1.3F, false),
     /** A short teleport forward, stopped by walls. */
-    BLINK("blink", Items.ENDER_PEARL, 12, 40, 16, 20, 0xB07FFF, 0, 3.4F, 1.3F, false),
+    BLINK("blink", Items.ENDER_PEARL, 12, 40, 16, 10, 0xB07FFF, 0, 3.4F, 1.3F, false),
     /** Heals the caster. */
-    HEAL("heal", Items.GLISTERING_MELON_SLICE, 18, 80, 20, 30, 0x7FFF9F, 1, 5.2F, -1.3F, false),
+    HEAL("heal", Items.GLISTERING_MELON_SLICE, 18, 80, 20, 15, 0x7FFF9F, 1, 5.2F, -1.3F, false),
     /** Spirit roots grab every hostile mob around: damage and a strong slow. */
-    SPIRIT_ROOTS("spirit_roots", Items.HANGING_ROOTS, 20, 100, 28, 40, 0x3FD8C8, 2, 5.2F, 1.3F, false),
+    SPIRIT_ROOTS("spirit_roots", Items.HANGING_ROOTS, 20, 100, 28, 20, 0x3FD8C8, 2, 5.2F, 1.3F, false),
     // The grimoire spells: basic, but only cast with a grimoire equipped (the book's own branch, to the left)
     /** A jet of arcane fire at what the caster looks at: damage and sets it alight. */
     FLAME("flame", Items.BLAZE_POWDER, 8, 30, 6, 0, 0xFF8A3F, -1, -1.8F, 0.0F, true),
     /** A gust of wind in front of the caster: pushes every creature there away. */
     GUST("gust", Items.WIND_CHARGE, 9, 50, 8, 5, 0xD8F0FF, 5, -3.4F, -1.3F, true),
     /** A frozen ray: damage, freezes and slows. */
-    FROST("frost", Items.SNOWBALL, 9, 40, 8, 5, 0x8FD8FF, 5, -3.4F, 1.3F, true),
+    FROST("frost", Items.SNOWBALL, 9, 40, 8, 10, 0x8FD8FF, 5, -3.4F, 1.3F, true),
     /**
      * Shapeshift: becomes a creature the caster has defeated, for some seconds (cast again to turn back). Needs the
      * Druid Gem Necklace worn (see {@link Morph}).
      */
-    MORPH("morph", Items.RABBIT_FOOT, 24, 200, 40, 50, 0x5FE87A, 4, 7.0F, 1.3F, false);
+    MORPH("morph", Items.RABBIT_FOOT, 24, 200, 40, 25, 0x5FE87A, 4, 7.0F, 1.3F, false);
 
     public static final int MAX_LEVEL = 3;
     private static final Spell[] VALUES = values();

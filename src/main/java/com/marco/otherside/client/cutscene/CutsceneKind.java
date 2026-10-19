@@ -21,6 +21,8 @@ public enum CutsceneKind {
     public static final int BADGE_WIDTH = 1024;
     public static final int BADGE_HEIGHT = 331;
 
+    /** The boss's name in the cutscene files, and what the bestiary remembers once it has been watched. */
+    public final String id;
     public final ResourceLocation title;
     public final String subtitleKey;
     public final int duration;
@@ -36,6 +38,7 @@ public enum CutsceneKind {
 
     CutsceneKind(String id, int duration, int titleWidth, int titleHeight, float titleScreenWidth, float focusHeight,
                  int accentColor, SoundEvent startSound, SoundEvent titleSound) {
+        this.id = id;
         this.title = tex(id + "_title");
         this.subtitleKey = "cutscene.otherside." + id + ".subtitle";
         this.duration = duration;

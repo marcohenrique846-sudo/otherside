@@ -533,7 +533,7 @@ public class StoneSentinelEntity extends Monster {
                 if (t >= WAKE_DURATION) {
                     this.setState(STATE_IDLE);
                     this.attackCooldown = 30;
-                    this.introHold = Math.max(0, BossIntro.PORTAL_GUARDIAN_TICKS - WAKE_DURATION);
+                    this.introHold = BossIntro.hold(this, "portal_guardian", BossIntro.PORTAL_GUARDIAN_TICKS - WAKE_DURATION);
                 }
             }
             case STATE_BASH -> tickBash(level, t);

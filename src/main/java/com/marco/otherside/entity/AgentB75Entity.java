@@ -480,7 +480,7 @@ public class AgentB75Entity extends Monster {
                 if (t >= WAKE_DURATION) {
                     this.setState(STATE_IDLE);
                     this.attackCooldown = 30;
-                    this.introHold = Math.max(0, BossIntro.AGENT_B75_TICKS - WAKE_DURATION);
+                    this.introHold = BossIntro.hold(this, "agent_b75", BossIntro.AGENT_B75_TICKS - WAKE_DURATION);
                 }
             }
             case STATE_PUNCH -> tickPunch(t, target);

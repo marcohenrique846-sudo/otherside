@@ -1685,7 +1685,7 @@ public class OtherSideGameTests {
     }
 
     /**
-     * Magic Practice is bought with Magic XP (10 a point), casting gives none; a spell opens for learning at its practice level (one every 10 levels) and
+     * Magic Practice is bought with Magic XP (10 a point), casting gives none; a spell opens for learning at its practice level (one every 5 levels) and
      * each further spell level needs 5 practice levels more.
      */
     @GameTest(template = "flat17")
@@ -1694,8 +1694,9 @@ public class OtherSideGameTests {
         Magic.unlock(player);
         MagicData data = Magic.of(player);
         helper.assertTrue(MagicData.practiceLevel(50) == 10 && MagicData.practiceLevel(49) == 9, "Practice level 10 at 50 points");
-        helper.assertTrue(Spell.MANA_SHIELD.practice == 10 && Spell.BLINK.practice == 20 && Spell.HEAL.practice == 30 && Spell.SPIRIT_ROOTS.practice == 40,
-                "A new spell every 10 practice levels");
+        helper.assertTrue(Spell.MANA_SHIELD.practice == 5 && Spell.BLINK.practice == 10 && Spell.HEAL.practice == 15 && Spell.SPIRIT_ROOTS.practice == 20
+                        && Spell.MORPH.practice == 25, "A new spell every 5 practice levels");
+        helper.assertTrue(Spell.FLAME.practice == 0 && Spell.GUST.practice == 5 && Spell.FROST.practice == 10, "The grimoire's spells too, 5 levels apart");
         data.addXp(500);
         helper.assertFalse(Magic.train(player, Spell.MANA_SHIELD), "Practice too low to learn it");
         Magic.cast(player);
@@ -1707,11 +1708,198 @@ public class OtherSideGameTests {
         helper.assertTrue(Magic.buyPractice(player, 1) == 0 && data.getPractice() == 3, "Not with less than 10 XP");
         data.addXp(500);
         practiceUpTo(data, Spell.MANA_SHIELD.practice);
-        helper.assertTrue(Magic.train(player, Spell.MANA_SHIELD), "Learned at practice level 10");
-        helper.assertFalse(Magic.train(player, Spell.MANA_SHIELD), "Level 2 needs practice level 15");
+        helper.assertTrue(Magic.train(player, Spell.MANA_SHIELD), "Learned at practice level 5");
+        helper.assertFalse(Magic.train(player, Spell.MANA_SHIELD), "Level 2 needs practice level 10");
         practiceUpTo(data, Spell.MANA_SHIELD.practiceFor(2));
-        helper.assertTrue(Magic.train(player, Spell.MANA_SHIELD) && data.level(Spell.MANA_SHIELD) == 2, "Trained at practice level 15");
+        helper.assertTrue(Magic.train(player, Spell.MANA_SHIELD) && data.level(Spell.MANA_SHIELD) == 2, "Trained at practice level 10");
         helper.succeed();
+    }
+
+    /** No magic while a shield is held up; lowering it, the spell is cast. */
+    @GameTest(template = "flat17")
+    public static void testNoMagicWhileBlocking(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(net.minecraft.world.item.Items.SHIELD));
+        player.startUsingItem(InteractionHand.OFF_HAND);
+        helper.assertTrue(Magic.defending(player), "The shield is up");
+        float mana = data.getMana();
+        helper.assertFalse(Magic.cast(player), "No casting behind the shield");
+        helper.assertTrue(data.getMana() == mana, "No mana spent");
+        player.stopUsingItem();
+        helper.assertTrue(Magic.cast(player), "Shield down: the spell is cast");
+        helper.succeed();
+    }
+
+    /** The mana bar grows with use up to 1000 (and the command can raise it there); a big bar refills faster. */
+    @GameTest(template = "empty3x3")
+    public static void testManaGrowsTo1000(GameTestHelper helper) {
+        helper.assertTrue(MagicData.MAX_MAX_MANA == 1000, "The mana bar goes up to 1000");
+        MagicData data = new MagicData();
+        data.unlock();
+        for (int i = 0; i < 2000; i++) {
+            data.spend(10.0F);
+        }
+        helper.assertTrue(data.getMaxMana() == 1000, "Spending grows it to 1000 and no further, got " + data.getMaxMana());
+        float big = data.regenPerTick();
+        MagicData small = new MagicData();
+        helper.assertTrue(big > small.regenPerTick() * 3.0F && 1000.0F / big < 200.0F * 20.0F, "1000 mana refills in under 200 s, " + big + "/tick");
+        data.setManaRaising(5000);
+        helper.assertTrue(data.getMana() == 1000.0F, "Never above 1000, got " + data.getMana());
+        helper.succeed();
+    }
+
+    /** 9 Souls make a Solid Soul, and a Solid Soul gives the 9 back. */
+    @GameTest(template = "empty3x3")
+    public static void testSolidSoulRecipes(GameTestHelper helper) {
+        var level = helper.getLevel();
+        List<ItemStack> souls = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            souls.add(new ItemStack(OtherSide.SOUL.get()));
+        }
+        var nine = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, souls);
+        var made = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, nine, level);
+        helper.assertTrue(made.isPresent() && made.get().value().assemble(nine, level.registryAccess()).is(OtherSide.SOLID_SOUL.get()), "9 souls: a Solid Soul");
+        var one = net.minecraft.world.item.crafting.CraftingInput.of(1, 1, List.of(new ItemStack(OtherSide.SOLID_SOUL.get())));
+        var back = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, one, level);
+        ItemStack result = back.isPresent() ? back.get().value().assemble(one, level.registryAccess()) : ItemStack.EMPTY;
+        helper.assertTrue(result.is(OtherSide.SOUL.get()) && result.getCount() == 9, "A Solid Soul: 9 souls back");
+        helper.succeed();
+    }
+
+    /** The Stone Temple's chests (the Ancient Blade's): no diamond swords, and diamonds, golden apples and netherite are rare. */
+    @GameTest(template = "empty3x3")
+    public static void testStoneTempleLootIsModest(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var table = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "chests/stone_temple")));
+        int chests = 500;
+        int diamonds = 0;
+        int apples = 0;
+        int netherite = 0;
+        for (int i = 0; i < chests; i++) {
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(helper.getLevel())
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            for (ItemStack stack : table.getRandomItems(params)) {
+                helper.assertFalse(stack.is(net.minecraft.world.item.Items.DIAMOND_SWORD), "No diamond swords");
+                if (stack.is(net.minecraft.world.item.Items.DIAMOND)) {
+                    diamonds += stack.getCount();
+                } else if (stack.is(net.minecraft.world.item.Items.GOLDEN_APPLE)) {
+                    apples += stack.getCount();
+                } else if (stack.is(net.minecraft.world.item.Items.NETHERITE_SCRAP)) {
+                    netherite += stack.getCount();
+                }
+            }
+        }
+        helper.assertTrue(diamonds < chests * 0.25F && apples < chests * 0.25F && netherite < chests * 0.1F,
+                "Rare treasures: " + diamonds + " diamonds, " + apples + " golden apples, " + netherite + " netherite in " + chests + " chests");
+        helper.succeed();
+    }
+
+    /**
+     * The bestiary: a boss dying counts for every player near it; the mod's items carried are found; the cutscenes
+     * watched are remembered (and saved), and a boss only waits for its intro if someone near has not watched it.
+     */
+    @GameTest(template = "flat17")
+    public static void testBestiaryBossesItemsAndCutscenes(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 2));
+        var bestiary = com.marco.otherside.magic.Bestiary.of(player);
+        var guardian = helper.spawn(OtherSide.DUNE_GUARDIAN.get(), new BlockPos(8, 2, 12));
+        var id = com.marco.otherside.magic.Bestiary.id(OtherSide.DUNE_GUARDIAN.get());
+        guardian.kill();
+        helper.assertTrue(bestiary.kills(id) == 1, "The boss counts for the player near it, who did not strike, got " + bestiary.kills(id));
+
+        player.getInventory().add(new ItemStack(OtherSide.SOLID_SOUL.get()));
+        player.tickCount = 10; // the inventory is looked at once a second, on this tick (a mock player's count does not run)
+        player.doTick();
+        var solid = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(OtherSide.SOLID_SOUL.get());
+        helper.assertTrue(bestiary.found(solid), "An item carried is found");
+
+        helper.assertTrue(com.marco.otherside.magic.Bestiary.introFor(List.of(player), "agent_b75"), "Not watched: the boss waits");
+        bestiary.watch("agent_b75");
+        helper.assertFalse(com.marco.otherside.magic.Bestiary.introFor(List.of(player), "agent_b75"), "Watched: it does not wait");
+        helper.assertTrue(com.marco.otherside.magic.Bestiary.introFor(List.of(), "agent_b75"), "Nobody near: as before");
+        var copy = new com.marco.otherside.magic.Bestiary.Data();
+        copy.deserializeNBT(helper.getLevel().registryAccess(), bestiary.serializeNBT(helper.getLevel().registryAccess()));
+        helper.assertTrue(copy.watched("agent_b75") && copy.found(solid) && copy.kills(id) == 1, "All of it is saved");
+        helper.succeed();
+    }
+
+    /** Every creature and item of the mod knows the update it came in (shown in the bestiary). */
+    @GameTest(template = "empty3x3")
+    public static void testEverythingHasItsUpdate(GameTestHelper helper) {
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+            if (key.getNamespace().equals(OtherSide.MODID) && item != OtherSide.SECTION_MARKER.get()) {
+                helper.assertTrue(com.marco.otherside.magic.Additions.item(key) != null, "No update for item " + key);
+            }
+        }
+        for (var type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
+            var key = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type);
+            if (key.getNamespace().equals(OtherSide.MODID) && type.getCategory() != net.minecraft.world.entity.MobCategory.MISC) {
+                helper.assertTrue(com.marco.otherside.magic.Additions.creature(key) != null, "No update for creature " + key);
+            }
+        }
+        helper.assertTrue("Minecraft".equals(com.marco.otherside.magic.Additions.creature(
+                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.ZOMBIE))), "Vanilla creatures: Minecraft");
+        helper.succeed();
+    }
+
+    /** The missions: the bosses in order, the first not defeated is the one now; the next ones are locked (not located). */
+    @GameTest(template = "flat17")
+    public static void testMissionsInOrder(GameTestHelper helper) {
+        var missions = com.marco.otherside.magic.Missions.ALL;
+        helper.assertTrue(missions.size() == 5 && missions.get(0).boss().getPath().equals("dune_guardian")
+                && missions.get(4).boss().getPath().equals("bone_nightmare"), "The five bosses of the mod");
+        var kills = new java.util.HashMap<net.minecraft.resources.ResourceLocation, Integer>();
+        helper.assertTrue(com.marco.otherside.magic.Missions.current(kills) == 0, "First the Dune Guardian");
+        kills.put(missions.get(0).boss(), 1);
+        kills.put(missions.get(2).boss(), 3);
+        helper.assertTrue(com.marco.otherside.magic.Missions.current(kills) == 1, "Then the Agent, even with a later boss defeated");
+        for (var mission : missions) {
+            kills.put(mission.boss(), 1);
+        }
+        helper.assertTrue(com.marco.otherside.magic.Missions.current(kills) == missions.size(), "All done");
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        helper.assertTrue(com.marco.otherside.magic.Missions.check(player, 3).state() == com.marco.otherside.magic.Missions.LOCKED, "A later mission is not located");
+        helper.assertTrue(com.marco.otherside.magic.Missions.approx(1274) == 1250 && com.marco.otherside.magic.Missions.approx(-326) == -350,
+                "Coordinates rounded to 50 blocks");
+        for (var mission : missions) {
+            helper.assertTrue(helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                    .containsKey(mission.structure()), "The structure exists: " + mission.structure().location());
+        }
+        helper.succeed();
+    }
+
+    /** The Grappling Hook: thrown at a wall it catches on it; its pull turns the player toward it, never too fast. */
+    @GameTest(template = "flat17", timeoutTicks = 60)
+    public static void testGrapplingHookCatches(GameTestHelper helper) {
+        for (int x = 6; x <= 10; x++) {
+            for (int y = 1; y <= 5; y++) {
+                helper.setBlock(new BlockPos(x, y, 14), Blocks.STONE);
+            }
+        }
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 3));
+        player.setYRot(0.0F); // toward +z
+        player.setYHeadRot(0.0F);
+        player.setXRot(0.0F);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.GRAPPLING_HOOK.get()));
+        player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(com.marco.otherside.item.GrapplingHookItem.hooksOf(player).size() == 1, "The hook is thrown");
+        Vec3 pull = com.marco.otherside.entity.GrapplingHookEntity.pull(Vec3.ZERO, new Vec3(0.0D, 2.0D, 20.0D));
+        helper.assertTrue(pull.z > 0.1D && pull.y > 0.0D && pull.length() <= com.marco.otherside.entity.GrapplingHookEntity.MAX_SPEED, "Pulled toward the hook: " + pull);
+        helper.runAfterDelay(15, () -> {
+            var hooks = com.marco.otherside.item.GrapplingHookItem.hooksOf(player);
+            helper.assertTrue(hooks.size() == 1 && hooks.get(0).isCaught(), "Caught on the wall");
+            helper.assertTrue(hooks.get(0).getZ() > helper.absolutePos(new BlockPos(8, 2, 13)).getZ(), "At the wall");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        });
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(com.marco.otherside.item.GrapplingHookItem.hooksOf(player).isEmpty(), "Let go of the item: the hook is gone");
+            helper.succeed();
+        });
     }
 
     /** The spell tree: a spell is only learned once the one it grows from is known. */

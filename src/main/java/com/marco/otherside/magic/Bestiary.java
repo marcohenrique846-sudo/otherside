@@ -33,9 +33,11 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * The bestiary shown in the magic screen's third tab: every kind of creature the player has met (seen within
- * {@link #SIGHT} blocks, in the line of sight, or fought) and how many of each they have defeated. Kept with the player
- * (through death) and sent to them when it changes. {@link #BOSSES} are listed apart, even before they are met.
+ * The bestiary shown in the magic screen's Bestiary tab: every kind of creature the player has met (seen within
+ * {@link #SIGHT} blocks, in the line of sight, or fought) and how many of each they have defeated, and every item of
+ * the mod they have carried. Kept with the player (through death) and sent to them when it changes. {@link #BOSSES} are
+ * listed apart, even before they are met; a boss counts as defeated for every player near it when it dies
+ * ({@link #BOSS_CREDIT}). It also remembers which boss intro cutscenes the player has watched (each plays once).
  */
 public final class Bestiary {
 
@@ -44,6 +46,8 @@ public final class Bestiary {
             () -> AttachmentType.serializable(Data::new).copyOnDeath().build());
     /** How far (blocks) a creature in sight counts as met; looked for once a second. */
     public static final double SIGHT = 24.0D;
+    /** A boss dying counts for every player this close to it (blocks). */
+    public static final double BOSS_CREDIT = 64.0D;
     /** The bosses: the mod's, then the vanilla ones. */
     public static final List<ResourceLocation> BOSSES = List.of(
             ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "dune_guardian"),
@@ -58,6 +62,9 @@ public final class Bestiary {
 
     /** Client: the local player's bestiary as last sent (kind -> defeated). */
     public static Map<ResourceLocation, Integer> client = new LinkedHashMap<>();
+    /** Client: the mod's items the local player has found, and the boss cutscenes they have watched. */
+    public static java.util.Set<ResourceLocation> clientItems = new java.util.LinkedHashSet<>();
+    public static java.util.Set<String> clientCutscenes = new java.util.HashSet<>();
 
     private Bestiary() {
     }
@@ -65,7 +72,33 @@ public final class Bestiary {
     /** A player's bestiary: each kind met, with how many were defeated (0: only seen). */
     public static final class Data implements INBTSerializable<CompoundTag> {
         final Map<ResourceLocation, Integer> met = new LinkedHashMap<>();
+        final java.util.Set<ResourceLocation> items = new java.util.LinkedHashSet<>();
+        final java.util.Set<String> cutscenes = new java.util.HashSet<>();
         boolean dirty = true;
+
+        public boolean found(ResourceLocation item) {
+            return this.items.contains(item);
+        }
+
+        /** Marks the mod's item {@code item} found; returns whether it is new. */
+        public boolean find(ResourceLocation item) {
+            if (this.items.add(item)) {
+                this.dirty = true;
+                return true;
+            }
+            return false;
+        }
+
+        public boolean watched(String cutscene) {
+            return this.cutscenes.contains(cutscene);
+        }
+
+        /** The boss cutscene {@code cutscene} has been watched: it will not play again. */
+        public void watch(String cutscene) {
+            if (this.cutscenes.add(cutscene)) {
+                this.dirty = true;
+            }
+        }
 
         public boolean has(ResourceLocation id) {
             return this.met.containsKey(id);
@@ -94,28 +127,51 @@ public final class Bestiary {
         public CompoundTag serializeNBT(HolderLookup.Provider provider) {
             CompoundTag tag = new CompoundTag();
             this.met.forEach((id, n) -> tag.putInt(id.toString(), n));
+            // under keys that are not ids, so older saves read the same
+            net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
+            this.items.forEach(id -> items.add(net.minecraft.nbt.StringTag.valueOf(id.toString())));
+            tag.put("#items", items);
+            net.minecraft.nbt.ListTag cutscenes = new net.minecraft.nbt.ListTag();
+            this.cutscenes.forEach(id -> cutscenes.add(net.minecraft.nbt.StringTag.valueOf(id)));
+            tag.put("#cutscenes", cutscenes);
             return tag;
         }
 
         @Override
         public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
             this.met.clear();
+            this.items.clear();
+            this.cutscenes.clear();
             for (String key : tag.getAllKeys()) {
-                ResourceLocation id = ResourceLocation.tryParse(key);
+                ResourceLocation id = key.startsWith("#") ? null : ResourceLocation.tryParse(key);
                 if (id != null) {
                     this.met.put(id, tag.getInt(key));
                 }
+            }
+            net.minecraft.nbt.ListTag items = tag.getList("#items", net.minecraft.nbt.Tag.TAG_STRING);
+            for (int i = 0; i < items.size(); i++) {
+                ResourceLocation id = ResourceLocation.tryParse(items.getString(i));
+                if (id != null) {
+                    this.items.add(id);
+                }
+            }
+            net.minecraft.nbt.ListTag cutscenes = tag.getList("#cutscenes", net.minecraft.nbt.Tag.TAG_STRING);
+            for (int i = 0; i < cutscenes.size(); i++) {
+                this.cutscenes.add(cutscenes.getString(i));
             }
             this.dirty = true;
         }
     }
 
-    /** Server to the player: their bestiary (kinds and kills, in the same order). */
-    public record Sync(List<ResourceLocation> kinds, List<Integer> kills) implements CustomPacketPayload {
+    /** Server to the player: their bestiary (kinds and kills, in the same order), the items found, the cutscenes watched. */
+    public record Sync(List<ResourceLocation> kinds, List<Integer> kills, List<ResourceLocation> items, List<String> cutscenes)
+            implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "bestiary"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Sync> CODEC = StreamCodec.composite(
                 ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), Sync::kinds,
                 ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Sync::kills,
+                ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), Sync::items,
+                ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), Sync::cutscenes,
                 Sync::new);
 
         @Override
@@ -126,13 +182,23 @@ public final class Bestiary {
 
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").playToClient(Sync.TYPE, Sync.CODEC, (payload, context) -> {
-            Map<ResourceLocation, Integer> map = new LinkedHashMap<>();
-            for (int i = 0; i < payload.kinds().size(); i++) {
-                map.put(payload.kinds().get(i), i < payload.kills().size() ? payload.kills().get(i) : 0);
-            }
-            client = map;
-        }));
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> {
+            var registrar = event.registrar("1");
+            registrar.playToClient(Sync.TYPE, Sync.CODEC, (payload, context) -> {
+                Map<ResourceLocation, Integer> map = new LinkedHashMap<>();
+                for (int i = 0; i < payload.kinds().size(); i++) {
+                    map.put(payload.kinds().get(i), i < payload.kills().size() ? payload.kills().get(i) : 0);
+                }
+                client = map;
+                clientItems = new java.util.LinkedHashSet<>(payload.items());
+                clientCutscenes = new java.util.HashSet<>(payload.cutscenes());
+            });
+            registrar.playToServer(Watched.TYPE, Watched.CODEC, (payload, context) -> {
+                if (context.player() instanceof ServerPlayer player && payload.cutscene().length() <= 64) {
+                    of(player).watch(payload.cutscene());
+                }
+            });
+        });
         NeoForge.EVENT_BUS.addListener(Bestiary::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(Bestiary::onDeath);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> of(e.getEntity()).dirty = true);
@@ -158,6 +224,19 @@ public final class Bestiary {
             return;
         }
         Data data = of(player);
+        if (player.tickCount % 20 == 10) {
+            // the mod's items carried count as found
+            var inventory = player.getInventory();
+            for (int i = 0; i < inventory.getContainerSize(); i++) {
+                var stack = inventory.getItem(i);
+                if (!stack.isEmpty()) {
+                    ResourceLocation item = BuiltInRegistries.ITEM.getKey(stack.getItem());
+                    if (item.getNamespace().equals(OtherSide.MODID) && !stack.is(OtherSide.SECTION_MARKER.get())) {
+                        data.find(item);
+                    }
+                }
+            }
+        }
         if (player.tickCount % 20 == 0 && !player.isSpectator()) {
             for (Mob mob : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(SIGHT),
                     m -> m.isAlive() && !data.has(id(m.getType())) && m.distanceToSqr(player) <= SIGHT * SIGHT)) {
@@ -170,17 +249,56 @@ public final class Bestiary {
             data.dirty = false;
             List<ResourceLocation> kinds = new ArrayList<>(data.met.keySet());
             List<Integer> kills = new ArrayList<>(data.met.values());
-            player.connection.send(new Sync(kinds, kills));
+            player.connection.send(new Sync(kinds, kills, new ArrayList<>(data.items), new ArrayList<>(data.cutscenes)));
         }
     }
 
-    /** A creature a player killed counts in their bestiary. */
+    /** A creature a player killed counts in their bestiary; a boss counts for every player near it. */
     private static void onDeath(LivingDeathEvent event) {
         LivingEntity dead = event.getEntity();
-        if (dead instanceof Player || !(event.getSource().getEntity() instanceof ServerPlayer player)) {
+        if (dead instanceof Player || dead.level().isClientSide) {
             return;
         }
-        of(player).kill(id(dead.getType()));
+        ResourceLocation id = id(dead.getType());
+        if (isBoss(id)) {
+            for (Player near : dead.level().players()) {
+                if (near instanceof ServerPlayer player && !player.isSpectator() && player.distanceToSqr(dead) <= BOSS_CREDIT * BOSS_CREDIT) {
+                    of(player).kill(id);
+                }
+            }
+            return;
+        }
+        if (event.getSource().getEntity() instanceof ServerPlayer player) {
+            of(player).kill(id);
+        }
+    }
+
+    /** Whether a boss waking now should hold its attacks for the intro cutscene: someone near has not watched it yet. */
+    public static boolean introFor(LivingEntity boss, String cutscene) {
+        List<Player> near = new ArrayList<>();
+        for (Player player : boss.level().players()) {
+            if (!player.isSpectator() && player.distanceToSqr(boss) <= 40.0D * 40.0D) {
+                near.add(player);
+            }
+        }
+        return introFor(near, cutscene);
+    }
+
+    /** Whether any of {@code near} has not watched {@code cutscene} yet (nobody near, as in a test: hold as before). */
+    public static boolean introFor(List<? extends Player> near, String cutscene) {
+        return near.isEmpty() || near.stream().anyMatch(player -> !of(player).watched(cutscene));
+    }
+
+    /** Client to server: the player watched the boss cutscene {@code cutscene} (it does not play for them again). */
+    public record Watched(String cutscene) implements CustomPacketPayload {
+        public static final Type<Watched> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "cutscene_watched"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Watched> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, Watched::cutscene, Watched::new);
+
+        @Override
+        public Type<Watched> type() {
+            return TYPE;
+        }
     }
 
     /** For tests and the demo: the met kinds of {@code player}. */

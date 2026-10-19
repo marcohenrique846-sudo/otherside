@@ -24,14 +24,16 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 /**
  * An equipped grimoire flies open around its owner ({@link Magic#grimoirePos}: circling them about shoulder high,
  * rising and dipping), its pages lifting now and then and a few sparks trailing behind it; it stands upright, open,
- * its pages turned toward the owner, banking into its turn; it is almost invisible ({@link #ALPHA}). It goes through walls and creatures. When a spell
+ * its pages turned toward the owner, banking into its turn. Only its owner, in first person, sees it almost invisible
+ * ({@link #ALPHA}), so it does not get in the way; everyone else (and the owner in third person) sees it solid. It goes
+ * through walls and creatures. When a spell
  * leaves it ({@link Magic#clientGrimoireCast}) it flares and turns a page. Drawn for every player (the owner too, in
  * first person) with the enchanting-table book model and the grimoire's own texture.
  */
 public final class GrimoireRenderer {
 
     public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/entity/grimoire_book.png");
-    /** How opaque the flying book is (0..255): almost invisible, like the ghost of a book. */
+    /** How opaque the flying book is to its owner in first person (0..255): almost invisible, like the ghost of a book. */
     static final int ALPHA = 40;
     /** Ticks a cast's flare and page turn take. */
     private static final float CAST_TICKS = 12.0F;
@@ -108,7 +110,9 @@ public final class GrimoireRenderer {
             int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(at));
             // a faint glow of its own
             light = LightTexture.pack(Math.max(LightTexture.block(light), 9), LightTexture.sky(light));
-            model.render(pose, buffers.getBuffer(RenderType.entityTranslucent(TEXTURE)), light, OverlayTexture.NO_OVERLAY, ALPHA << 24 | 0xFFFFFF);
+            boolean ghost = player == mc.player && mc.options.getCameraType().isFirstPerson();
+            model.render(pose, buffers.getBuffer(RenderType.entityTranslucent(TEXTURE)), light, OverlayTexture.NO_OVERLAY,
+                    (ghost ? ALPHA : 255) << 24 | 0xFFFFFF);
             if (since < CAST_TICKS) {
                 int c = (int) (255.0F * (1.0F - since / CAST_TICKS));
                 model.render(pose, buffers.getBuffer(RenderType.eyes(TEXTURE)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,

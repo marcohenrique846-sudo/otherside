@@ -447,7 +447,7 @@ public class AncientBladeEntity extends Monster {
         }
         if (t >= AWAKEN_DURATION) {
             this.attackCooldown = 20;
-            this.introHold = Math.max(0, BossIntro.ANCIENT_BLADE_TICKS - AWAKEN_DURATION);
+            this.introHold = BossIntro.hold(this, "ancient_blade", BossIntro.ANCIENT_BLADE_TICKS - AWAKEN_DURATION);
             this.setState(STATE_IDLE);
         }
     }
