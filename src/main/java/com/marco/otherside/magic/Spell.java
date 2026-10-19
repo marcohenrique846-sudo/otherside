@@ -8,39 +8,46 @@ import net.minecraft.world.item.Items;
  * {@link #MAX_LEVEL}; casting it costs {@link #manaCost} mana and starts its cooldown. A spell can only be learned
  * once the Magic Practice reaches {@link #practice} (one new spell every 5 practice levels), and each further level
  * of it needs 5 practice levels more. The spells form a tree in the magic screen ({@link #parent()}, {@link #treeX},
- * {@link #treeY}): a spell can only be learned once the one it grows from is known. The {@link #grimoire} spells
- * (their own branch) are only cast with a grimoire equipped; {@link #MORPH} only with the Druid Gem Necklace worn.
+ * {@link #treeY}): a spell can only be learned once the one it grows from is known. Each belongs to a
+ * {@link SpellGroup}: basic or advanced, common or of the grimoire. The grimoire's spells (their own branch, to the
+ * left) are only cast with a grimoire equipped and are stronger than the common ones of their rank; {@link #MORPH}
+ * only with the Druid Gem Necklace worn.
  */
 public enum Spell {
     /** A bolt of arcane light at what the caster looks at. Known as soon as the book is read. */
-    ARCANE_BOLT("arcane_bolt", Items.AMETHYST_SHARD, 6, 12, 0, 0, 0x7FE8FF, -1, 1.8F, 0.0F, false),
+    ARCANE_BOLT("arcane_bolt", Items.AMETHYST_SHARD, 6, 12, 0, 0, 0x7FE8FF, -1, 1.8F, 0.0F, SpellGroup.BASIC),
     /** Absorption hearts for 10 seconds. */
-    MANA_SHIELD("mana_shield", Items.SHIELD, 15, 60, 12, 5, 0x5FA8FF, 0, 3.4F, -1.3F, false),
+    MANA_SHIELD("mana_shield", Items.SHIELD, 15, 60, 12, 5, 0x5FA8FF, 0, 3.4F, -1.3F, SpellGroup.BASIC),
     /** A short teleport forward, stopped by walls. */
-    BLINK("blink", Items.ENDER_PEARL, 12, 40, 16, 10, 0xB07FFF, 0, 3.4F, 1.3F, false),
+    BLINK("blink", Items.ENDER_PEARL, 12, 40, 16, 10, 0xB07FFF, 0, 3.4F, 1.3F, SpellGroup.BASIC),
     /** Heals the caster. */
-    HEAL("heal", Items.GLISTERING_MELON_SLICE, 18, 80, 20, 15, 0x7FFF9F, 1, 5.2F, -1.3F, false),
+    HEAL("heal", Items.GLISTERING_MELON_SLICE, 18, 80, 20, 15, 0x7FFF9F, 1, 5.2F, -1.3F, SpellGroup.BASIC),
     /** Spirit roots grab every hostile mob around: damage and a strong slow. */
-    SPIRIT_ROOTS("spirit_roots", Items.HANGING_ROOTS, 20, 100, 28, 20, 0x3FD8C8, 2, 5.2F, 1.3F, false),
-    // The grimoire spells: basic, but only cast with a grimoire equipped (the book's own branch, to the left)
+    SPIRIT_ROOTS("spirit_roots", Items.HANGING_ROOTS, 20, 100, 28, 20, 0x3FD8C8, 2, 5.2F, 1.3F, SpellGroup.ADVANCED),
+    // The grimoire's basic spells: only cast with a grimoire equipped (the book's own branch, to the left), stronger
+    // than the common basic ones
     /** A jet of arcane fire at what the caster looks at: damage and sets it alight. */
-    FLAME("flame", Items.BLAZE_POWDER, 8, 30, 6, 0, 0xFF8A3F, -1, -1.8F, 0.0F, true),
+    FLAME("flame", Items.BLAZE_POWDER, 8, 30, 6, 0, 0xFF8A3F, -1, -1.8F, 0.0F, SpellGroup.GRIMOIRE_BASIC),
     /** A gust of wind in front of the caster: pushes every creature there away. */
-    GUST("gust", Items.WIND_CHARGE, 9, 50, 8, 5, 0xD8F0FF, 5, -3.4F, -1.3F, true),
+    GUST("gust", Items.WIND_CHARGE, 9, 50, 8, 5, 0xD8F0FF, 5, -3.4F, -1.3F, SpellGroup.GRIMOIRE_BASIC),
     /** A frozen ray: damage, freezes and slows. */
-    FROST("frost", Items.SNOWBALL, 9, 40, 8, 10, 0x8FD8FF, 5, -3.4F, 1.3F, true),
+    FROST("frost", Items.SNOWBALL, 9, 40, 8, 10, 0x8FD8FF, 5, -3.4F, 1.3F, SpellGroup.GRIMOIRE_BASIC),
     /**
      * Shapeshift: becomes a creature the caster has defeated, for some seconds (cast again to turn back). Needs the
      * Druid Gem Necklace worn (see {@link Morph}).
      */
-    MORPH("morph", Items.RABBIT_FOOT, 24, 200, 40, 25, 0x5FE87A, 4, 7.0F, 1.3F, false),
+    MORPH("morph", Items.RABBIT_FOOT, 24, 200, 40, 25, 0x5FE87A, 4, 7.0F, 1.3F, SpellGroup.ADVANCED),
     /**
      * Pentagram Cataclysm: a burning pentagram opens on the ground where the caster looks, charges for a moment and
-     * bursts in a huge explosion that blows a crater in the ground. The strongest spell: Magic Practice 200 and 500 mana.
+     * bursts in a huge explosion that blows a crater in the ground. The strongest spell: Magic Practice 200 and 500 mana,
+     * an advanced grimoire spell (it grows from Gust).
      */
-    CATACLYSM("cataclysm", Items.NETHER_STAR, 500, 1200, 500, 200, 0xFF3050, 3, 7.0F, -1.3F, false);
+    CATACLYSM("cataclysm", Items.NETHER_STAR, 500, 1200, 500, 200, 0xFF3050, 6, -5.2F, -1.3F, SpellGroup.GRIMOIRE_ADVANCED);
 
     public static final int MAX_LEVEL = 3;
+    /** Every this many Magic Practice levels shorten all the cooldowns a little ({@link #COOLDOWN_STEP} more of a cut). */
+    public static final int COOLDOWN_LEVELS = 50;
+    public static final float COOLDOWN_STEP = 0.04F;
     private static final Spell[] VALUES = values();
 
     public final String id;
@@ -57,11 +64,12 @@ public enum Spell {
     /** Where it sits in the magic screen's tree, in node steps from the book (x to the right, y down). */
     public final float treeX;
     public final float treeY;
-    /** Only cast with a grimoire equipped. */
+    public final SpellGroup group;
+    /** Only cast with a grimoire equipped (its group is the grimoire's). */
     public final boolean grimoire;
 
     Spell(String id, Item icon, int manaCost, int cooldown, int learnCost, int practice, int color, int parent, float treeX, float treeY,
-          boolean grimoire) {
+          SpellGroup group) {
         this.id = id;
         this.icon = icon;
         this.manaCost = manaCost;
@@ -72,7 +80,21 @@ public enum Spell {
         this.parent = parent;
         this.treeX = treeX;
         this.treeY = treeY;
-        this.grimoire = grimoire;
+        this.group = group;
+        this.grimoire = group.grimoire;
+    }
+
+    /**
+     * Ticks it recharges for a caster of Magic Practice {@code practiceLevel}: each {@link #COOLDOWN_LEVELS} levels cut it
+     * a little more (about 14% off at 200, half at 1250, about a ninth of it left at 10000); never under a tick.
+     */
+    public int cooldownAt(int practiceLevel) {
+        return Math.max(1, Math.round(this.cooldown / cooldownDivisor(practiceLevel)));
+    }
+
+    /** How many times shorter the cooldowns are at {@code practiceLevel}. */
+    public static float cooldownDivisor(int practiceLevel) {
+        return 1.0F + COOLDOWN_STEP * (Math.max(0, practiceLevel) / COOLDOWN_LEVELS);
     }
 
     /** The spell that must be known before this one can be learned (null: none, it grows from the book). */
@@ -113,9 +135,9 @@ public enum Spell {
             case BLINK -> 3.0F + 3.0F * l;         // blocks 6 / 9 / 12
             case HEAL -> 2.0F + 2.0F * l;          // health 4 / 6 / 8
             case SPIRIT_ROOTS -> 2.5F + 1.5F * l;  // radius 4 / 5.5 / 7
-            case FLAME -> 2.0F + l;                // damage 3 / 4 / 5 (and as many seconds on fire)
-            case GUST -> 0.6F + 0.4F * l;          // push 1 / 1.4 / 1.8
-            case FROST -> 2.0F + l;                // damage 3 / 4 / 5
+            case FLAME -> 3.0F + 2.0F * l;         // damage 5 / 7 / 9 (and as many seconds on fire)
+            case GUST -> 0.8F + 0.5F * l;          // push 1.3 / 1.8 / 2.3
+            case FROST -> 3.0F + 2.0F * l;         // damage 5 / 7 / 9
             case MORPH -> 15.0F * (1 << l);        // seconds 30 / 60 / 120
             case CATACLYSM -> 9.0F + 3.0F * l;      // radius 12 / 15 / 18
         };

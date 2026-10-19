@@ -6,6 +6,43 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.32.2] - 2026-10-19
+
+### Magias em cartas (F6 e Alt)
+- **Toda magia agora é uma carta**, como as de um jogo de cartas: moldura na cor do grupo, nome e custo de mana (numa gema azul) em cima, a arte com o ícone da magia flutuando num brilho da cor dela, a linha de tipo (o grupo e o nível), uma caixa de texto clara com o efeito e a descrição, e no rodapé o nível e a recarga.
+- **No F6, aba "Magias compradas":** as magias aparecem como cartas lado a lado. Elas **se mexem**: cada uma balança e flutua um pouco por conta própria, entram na tela distribuídas de baixo, girando, e a carta sob o mouse sobe, cresce, se inclina na direção do mouse e ganha um brilho que passa pela arte. Passe o mouse para ver a descrição inteira.
+- **No F6, Loja de XP:** o painel da direita mostra a magia escolhida na árvore como uma carta grande (as que você ainda não aprendeu aparecem apagadas).
+- **No menu Alt:** em vez da lista, as magias aparecem como **uma mão de cartas em leque** na sua frente (com muitas magias, elas se sobrepõem como numa mão de verdade). As cartas balançam sozinhas; a que você olha sobe, chega mais perto e brilha; a escolhida brilha na cor dela e **dá uma volta** quando você a escolhe. Abrindo, as cartas saem do seu peito uma a uma, girando até o lugar.
+- As cartas que você não pode lançar agora ficam escurecidas, e a arte escurece de cima para baixo enquanto a magia recarrega. Os outros jogadores veem a sua mão de cartas dos dois lados.
+
+### Grupos de magias
+- As magias agora são de quatro grupos: **Magia Básica**, **Magia Avançada**, **Magia Básica de Grimório** e **Magia Avançada de Grimório**. O grupo aparece na carta (cor da moldura e linha de tipo) e na dica da árvore.
+- As magias de Grimório só funcionam com um Grimório equipado e são **mais fortes que as comuns** do mesmo nível: a Chama Arcana e o Toque Gélido agora causam 5/7/9 de dano (antes 3/4/5), e a Rajada empurra mais longe e causa 2/3/4 de dano (antes 1).
+- **O Cataclismo do Pentagrama virou Magia Avançada de Grimório:** continua pedindo Prática 200 e 500 de mana, mas agora precisa de um Grimório equipado e nasce da Rajada na árvore (no ramo do Grimório, à esquerda). Quem já o tinha aprendido continua com ele.
+- Ainda são poucas magias; outras virão nos próximos grupos.
+
+### Prática de Magia até o nível 10000
+- A Prática de Magia agora vai **até o nível 10000** (antes não tinha teto ao comprar, e o comando parava em 1000). No topo não dá para comprar mais.
+- **A cada 50 níveis de Prática, todas as magias recarregam um pouco mais rápido:** cerca de 14% mais curto no nível 200, metade no nível 1250 e cerca de um nono no nível 10000. A carta e a dica da Prática no F6 mostram a recarga atual.
+- O comando `/magic practice set|add` aceita até 10000.
+
+### Comando para tirar a recarga
+- **`/magic cooldown off [jogadores]`** tira a recarga das magias: elas podem ser lançadas uma atrás da outra (a mana continua sendo gasta). **`/magic cooldown on`** devolve a recarga. Fica salvo no jogador.
+
+### Chefes se adaptam à sua prática
+- Quando um jogador com **mais Prática de Magia que o chefe** o ataca, o chefe se adapta um pouco: a prática dele sobe um décimo do caminho até a sua. Assim ele resiste um pouco mais às suas magias e a magia dele bate mais forte em você. A adaptação não volta atrás enquanto ele vive.
+- É leve: contra o Guardião das Areias, com Prática 1040 ele sobe de 40 para 140 e passa a resistir só cerca de 6% a mais.
+
+### Mobs raros que usam magias
+- Cerca de **1 em cada 30 monstros** (zumbis, esqueletos, aranhas e os do mod; não os chefes nem a bruxa) nasce sabendo uma **magia fraca**: Disparo Arcano, Toque Gélido (deixa lento) ou Chama Arcana (põe fogo por 2 s). A cada 3 a 5 segundos eles a lançam em quem estão atacando, de até 14 blocos.
+- Dá para reconhecê-los por umas partículas da cor da magia em volta. Eles têm Prática de Magia 15 e continuam assim depois de salvar o mundo.
+
+### Visão Raio X nível 2
+- A Visão Raio X agora sobe de nível: **25 revelações que encontram alguma criatura** a levam ao nível 2 (o Suborno do Poder também sobe na hora). No nível 2 ela brilha.
+- **No nível 2, olhando para um mob ou jogador** (até 32 blocos, mesmo através das paredes), aparece um painel ao lado da mira com: **nome, vida, mana, Prática de Magia, item na mão e magia escolhida**. Para mobs sem mana aparece "Sem mana"; os mobs que usam magias mostram a magia deles.
+
+---
+
 ## [1.32.1] - 2026-10-19
 
 ### Prática de Magia agora deixa a magia mais forte

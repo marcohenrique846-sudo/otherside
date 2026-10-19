@@ -260,6 +260,18 @@ for _id, _level in [('dune_guardian', 40), ('agent_b75', 80), ('ancient_blade', 
         'Got Magic Practice %d: it resists up to 75%% of the spells of anyone with less practice than that, and the resistance fades as you get there.' % _level))
 DATA[(C, 'fairy')][2].append(('1.32.1', 'Ganhou Prática de Magia 20: resiste a um pouco da magia.', 'Got Magic Practice 20: it resists a little magic.'))
 
+# 1.32.2: the bosses adapt to the practice of who hits them; the X-Ray Vision's level 2; the Cataclysm is the grimoire's
+for _id in ['dune_guardian', 'agent_b75', 'ancient_blade', 'stone_sentinel', 'bone_nightmare']:
+    DATA[(C, _id)][2].append(('1.32.2',
+        'Se adapta um pouco a quem tem mais Prática de Magia que ele: atingido por essa pessoa, sobe um décimo do caminho até a prática dela, resiste um pouco mais e a magia dele fica mais forte.',
+        'Adapts a little to anyone with more Magic Practice than it: hit by them, it climbs a tenth of the way to their practice, resists a little more and its magic grows stronger.'))
+DATA[(I, 'xray_monocle')][2].append(('1.32.2',
+    'Ganhou o nível 2 (25 revelações que encontram algo): olhando para uma criatura ou jogador, mostra nome, vida, mana, Prática de Magia, item na mão e magia escolhida.',
+    'Got level 2 (25 reveals that find something): looking at a creature or player shows its name, health, mana, Magic Practice, held item and chosen spell.'))
+DATA[(I, 'grimoire')][2].append(('1.32.2',
+    'As magias de Grimório agora são um grupo próprio (básicas e avançadas), mais fortes que as comuns; o Cataclismo do Pentagrama virou Magia Avançada de Grimório.',
+    'The grimoire spells are now groups of their own (basic and advanced), stronger than the common ones; Pentagram Cataclysm became an Advanced Grimoire Spell.'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -271,7 +283,7 @@ DATES = {
  '1.24.3': '2026-10-16', '1.25.0': '2026-10-17', '1.26.0': '2026-10-17', '1.26.1': '2026-10-17', '1.28.0': '2026-10-17',
  '1.28.1': '2026-10-17', '1.28.2': '2026-10-17', '1.28.3': '2026-10-17', '1.28.4': '2026-10-17', '1.28.5': '2026-10-17',
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
- '1.32.1': '2026-10-19',
+ '1.32.1': '2026-10-19', '1.32.2': '2026-10-19',
 }
 
 

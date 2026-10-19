@@ -309,6 +309,8 @@ public class OtherSideClient {
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "accessory_timers"), AccessoryHud::render);
         event.registerBelowAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "xray_flash"), XRayClient::renderFlash);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "xray_inspect"), XRayClient::renderInspect);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.magic.MagicClient.LAYER,
                 com.marco.otherside.client.magic.MagicClient::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.accessory.ElectricClient.LAYER,

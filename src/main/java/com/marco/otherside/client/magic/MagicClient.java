@@ -105,6 +105,14 @@ public final class MagicClient {
         return (int) Math.max(0L, state.cooldowns()[spell.ordinal()] - (mc.level.getGameTime() - receivedAt));
     }
 
+    /** Ticks {@code spell} recharges for us after a cast (shorter with Magic Practice; 0 with the cooldowns off). */
+    static int cooldownOf(Spell spell) {
+        if (state == null) {
+            return spell.cooldown;
+        }
+        return state.noCooldown() ? 0 : spell.cooldownAt(com.marco.otherside.magic.MagicData.practiceLevel(state.practice()));
+    }
+
     static void send(int action, Spell spell) {
         PacketDistributor.sendToServer(new MagicPayloads.Action(action, spell.ordinal()));
     }
@@ -238,7 +246,7 @@ public final class MagicClient {
     private static void choose(Minecraft mc, Spell next) {
         // shown at once; the server confirms with its next sync
         state = new MagicPayloads.Sync(state.unlocked(), state.mana(), state.maxMana(), state.growth(), state.xp(), state.levels(),
-                next.ordinal(), state.cooldowns(), state.practice());
+                next.ordinal(), state.cooldowns(), state.practice(), state.noCooldown());
         SpellMenuRenderer.chosenOwn(next.ordinal());
         send(MagicPayloads.Action.SELECT, next);
         mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_HIT, 1.6F, 0.6F));
@@ -315,7 +323,7 @@ public final class MagicClient {
         g.renderItem(new ItemStack(spell.icon), x + 2, y + 3);
         int left = cooldownLeft(spell);
         if (left > 0) {
-            int cover = Math.min(18, Math.round(18.0F * left / spell.cooldown));
+            int cover = Math.min(18, Math.round(18.0F * left / Math.max(1, cooldownOf(spell))));
             g.fill(x + 1, y + 2, x + 19, y + 2 + cover, 0xA0000000);
         } else if (state.mana() < spell.manaCost || !castable(mc, spell)) {
             g.fill(x + 1, y + 2, x + 19, y + 20, 0x70000000);

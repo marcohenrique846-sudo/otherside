@@ -25,17 +25,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=spells}): the spell menu of 1.32.0 and Pentagram
- * Cataclysm. Gives the player magic up to Magic Practice 200 with six spells, holds the menu open (from behind, from in
- * front as the others see it, and from the eyes pointing at a spell and picking it), then casts the Cataclysm among
- * a few still zombies (charging, bursting, after), 400 blocks from where the player stood (its crater stays there). Screenshots {@code run/screenshots/spells_*.png}; then puts the
- * player's magic back and quits.
+ * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=spells}): the spell menu's hand of cards and Pentagram
+ * Cataclysm. Gives the player magic up to Magic Practice 200 with every spell and a grimoire, holds the menu open (from
+ * behind, from in front as the others see it, and from the eyes pointing at a card and picking it), then casts the
+ * Cataclysm among a few still zombies (charging, bursting, after), 400 blocks from where the player stood (its crater
+ * stays there). Then the magic screen's cards (the spells tab and the XP shop's panel), and a level 2 X-Ray Vision
+ * inspecting a zombie that casts. Screenshots {@code run/screenshots/spells_*.png}; then puts the player's magic and
+ * accessories back and quits.
  */
 public final class SpellDemo {
 
     private static int ticks;
     private static int settle;
     private static CompoundTag previousMagic;
+    private static net.minecraft.world.item.ItemStack previousGrimoire = net.minecraft.world.item.ItemStack.EMPTY;
+    private static net.minecraft.world.item.ItemStack previousHead = net.minecraft.world.item.ItemStack.EMPTY;
     private static GameType previousMode = GameType.SURVIVAL;
     /** Where the player was: the demo runs 400 blocks away (the Cataclysm blows a crater) and comes back. */
     private static Vec3 startPos;
@@ -79,9 +83,9 @@ public final class SpellDemo {
             case 76 -> shot(mc, "spells_menu_front");
             case 78 -> {
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
-                // look at the second spell of the list
+                // look at the second card of the hand
                 int n = MagicClient.knownCount();
-                look(mc, 0.0F, SpellMenu.rowPitch(1, n));
+                look(mc, SpellMenu.cardYaw(1, n), SpellMenu.cardPitch(1, n));
             }
             case 84 -> shot(mc, "spells_menu_pointing");
             case 86 -> MagicClient.pickPointed();
@@ -109,8 +113,24 @@ public final class SpellDemo {
             case 158 -> shot(mc, "spells_cataclysm_burst");
             case 163 -> shot(mc, "spells_cataclysm_wave");
             case 178 -> shot(mc, "spells_cataclysm_after");
-            case 190 -> server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
-            case 200 -> {
+            case 182 -> {
+                com.marco.otherside.client.magic.MagicScreen.showTab(0);
+                mc.setScreen(new com.marco.otherside.client.magic.MagicScreen());
+            }
+            case 206 -> shot(mc, "spells_cards");
+            case 208 -> {
+                com.marco.otherside.client.magic.MagicScreen.showTab(1);
+                mc.setScreen(new com.marco.otherside.client.magic.MagicScreen());
+            }
+            case 232 -> shot(mc, "spells_card_panel");
+            case 234 -> {
+                mc.setScreen(null);
+                server.execute(() -> inspected(server.getPlayerList().getPlayer(uuid)));
+            }
+            case 238 -> look(mc, 0.0F, 12.0F);
+            case 252 -> shot(mc, "spells_xray_inspect");
+            case 260 -> server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
+            case 270 -> {
                 OtherSide.LOGGER.info("[spell demo] done");
                 mc.stop();
             }
@@ -166,7 +186,11 @@ public final class SpellDemo {
         MagicData data = Magic.of(player);
         data.setXp(100000);
         data.setPracticeLevel(200);
-        for (Spell spell : new Spell[]{Spell.MANA_SHIELD, Spell.BLINK, Spell.HEAL, Spell.SPIRIT_ROOTS, Spell.CATACLYSM}) {
+        var accessories = com.marco.otherside.accessory.Accessories.of(player);
+        previousGrimoire = accessories.getStackInSlot(com.marco.otherside.accessory.Accessories.GRIMOIRE).copy();
+        previousHead = accessories.getStackInSlot(com.marco.otherside.accessory.Accessories.HEAD).copy();
+        accessories.setStackInSlot(com.marco.otherside.accessory.Accessories.GRIMOIRE, new net.minecraft.world.item.ItemStack(OtherSide.GRIMOIRE.get()));
+        for (Spell spell : Spell.values()) {
             Magic.train(player, spell);
         }
         data.select(Spell.ARCANE_BOLT);
@@ -202,12 +226,40 @@ public final class SpellDemo {
         }
     }
 
+    /** A zombie that casts, a few blocks ahead, and a level 2 X-Ray Vision on the player's head to inspect it. */
+    private static void inspected(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        Vec3 at = player.position().add(0.0D, 0.0D, 4.0D);
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(at.x), Mth.floor(at.z));
+        net.minecraft.world.entity.monster.Zombie zombie = EntityType.ZOMBIE.create(level);
+        if (zombie != null) {
+            zombie.moveTo(at.x, y, at.z, 180.0F, 0.0F);
+            zombie.setNoAi(true);
+            zombie.setPersistenceRequired();
+            zombie.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            level.addFreshEntity(zombie);
+            com.marco.otherside.magic.MobSpells.makeCaster(zombie, Spell.FROST);
+            ZOMBIES.add(zombie);
+        }
+        net.minecraft.world.item.ItemStack lens = new net.minecraft.world.item.ItemStack(OtherSide.XRAY_MONOCLE.get());
+        lens.set(OtherSide.ACCESSORY_LEVEL.get(), new com.marco.otherside.accessory.AccessoryLevel(2, 0));
+        com.marco.otherside.accessory.Accessories.of(player).setStackInSlot(com.marco.otherside.accessory.Accessories.HEAD, lens);
+        player.setYRot(0.0F);
+        player.setXRot(12.0F);
+    }
+
     private static void restore(ServerPlayer player) {
         ZOMBIES.forEach(z -> z.discard());
         ZOMBIES.clear();
         if (player == null) {
             return;
         }
+        var accessories = com.marco.otherside.accessory.Accessories.of(player);
+        accessories.setStackInSlot(com.marco.otherside.accessory.Accessories.GRIMOIRE, previousGrimoire);
+        accessories.setStackInSlot(com.marco.otherside.accessory.Accessories.HEAD, previousHead);
         ServerLevel level = player.serverLevel();
         if (previousMagic != null) {
             Magic.of(player).deserializeNBT(level.registryAccess(), previousMagic);

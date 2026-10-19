@@ -86,6 +86,7 @@ public final class Magic {
         });
         NeoForge.EVENT_BUS.addListener(Cataclysm::onServerTick);
         MagicPower.register();
+        MobSpells.register();
     }
 
     public static MagicData of(Player player) {
@@ -116,11 +117,37 @@ public final class Magic {
                         .then(net.minecraft.commands.Commands.literal("set").then(amount(true, false))))
                 .then(net.minecraft.commands.Commands.literal("practice")
                         .then(net.minecraft.commands.Commands.literal("set").then(practice(false)))
-                        .then(net.minecraft.commands.Commands.literal("add").then(practice(true)))));
+                        .then(net.minecraft.commands.Commands.literal("add").then(practice(true))))
+                .then(net.minecraft.commands.Commands.literal("cooldown")
+                        .then(cooldown(false))
+                        .then(cooldown(true))));
     }
 
     /** The highest Magic Practice level the command sets. */
-    public static final int MAX_PRACTICE_LEVEL = 1000;
+    public static final int MAX_PRACTICE_LEVEL = MagicData.MAX_PRACTICE_LEVEL;
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> cooldown(boolean on) {
+        return net.minecraft.commands.Commands.literal(on ? "on" : "off")
+                .executes(c -> setCooldown(c.getSource(), java.util.List.of(c.getSource().getPlayerOrException()), !on))
+                .then(net.minecraft.commands.Commands.argument("targets", net.minecraft.commands.arguments.EntityArgument.players())
+                        .executes(c -> setCooldown(c.getSource(), net.minecraft.commands.arguments.EntityArgument.getPlayers(c, "targets"), !on)));
+    }
+
+    /** {@code /magic cooldown off|on [targets]}: the spells' cooldowns taken away (every spell ready at once, always) or back. */
+    public static int setCooldown(net.minecraft.commands.CommandSourceStack source, java.util.Collection<ServerPlayer> players, boolean off) {
+        for (ServerPlayer player : players) {
+            of(player).setNoCooldown(off);
+            sync(player);
+        }
+        String key = off ? "commands.otherside.magic.cooldown_off" : "commands.otherside.magic.cooldown_on";
+        if (players.size() == 1) {
+            ServerPlayer one = players.iterator().next();
+            source.sendSuccess(() -> Component.translatable(key, one.getDisplayName()), true);
+        } else {
+            source.sendSuccess(() -> Component.translatable(key + "_many", players.size()), true);
+        }
+        return players.size();
+    }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<net.minecraft.commands.CommandSourceStack, Integer> practice(boolean add) {
         return net.minecraft.commands.Commands.argument("level", com.mojang.brigadier.arguments.IntegerArgumentType.integer(add ? -MAX_PRACTICE_LEVEL : 0, MAX_PRACTICE_LEVEL))
@@ -273,7 +300,7 @@ public final class Magic {
             cooldowns[spell.ordinal()] = (int) Math.max(0L, data.readyAt(spell) - now);
         }
         sp.connection.send(new MagicPayloads.Sync(data.isUnlocked(), data.getMana(), data.getMaxMana(), data.getGrowth(), data.getXp(),
-                levels, data.getSelected().ordinal(), cooldowns, data.getPractice()));
+                levels, data.getSelected().ordinal(), cooldowns, data.getPractice(), data.noCooldown()));
     }
 
     // ---------------------------------------------------------------------
@@ -408,10 +435,12 @@ public final class Magic {
         if (hasGrimoire(player)) {
             fromGrimoire(player, spell);
         }
-        for (Spell other : Spell.values()) {
-            data.setReadyAt(other, Math.max(data.readyAt(other), now + GLOBAL_COOLDOWN));
+        if (!data.noCooldown()) {
+            for (Spell other : Spell.values()) {
+                data.setReadyAt(other, Math.max(data.readyAt(other), now + GLOBAL_COOLDOWN));
+            }
+            data.setReadyAt(spell, now + data.cooldown(spell));
         }
-        data.setReadyAt(spell, now + spell.cooldown);
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         sync(player);
         return true;
@@ -516,7 +545,7 @@ public final class Magic {
             Vec3 push = new Vec3(to.x, 0.0D, to.z).normalize().scale(power);
             victim.push(push.x, 0.35D + 0.1D * power, push.z);
             victim.hurtMarked = true;
-            victim.hurt(MagicPower.spell(player), 1.0F);
+            victim.hurt(MagicPower.spell(player), 1.0F + level);
             any |= victim instanceof Enemy;
         }
         Vec3 origin = castOrigin(player);

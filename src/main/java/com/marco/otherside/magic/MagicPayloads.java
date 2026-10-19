@@ -12,9 +12,9 @@ public final class MagicPayloads {
     private MagicPayloads() {
     }
 
-    /** Server to client: the player's own magic (cooldowns as ticks left per spell). */
+    /** Server to client: the player's own magic (cooldowns as ticks left per spell; {@code noCooldown}: the command took them away). */
     public record Sync(boolean unlocked, float mana, int maxMana, float growth, int xp, int[] levels, int selected,
-                       int[] cooldowns, int practice) implements CustomPacketPayload {
+                       int[] cooldowns, int practice, boolean noCooldown) implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "magic_sync"));
         public static final StreamCodec<FriendlyByteBuf, Sync> CODEC = CustomPacketPayload.codec(Sync::write, Sync::read);
 
@@ -28,11 +28,12 @@ public final class MagicPayloads {
             buf.writeVarInt(this.selected);
             buf.writeVarIntArray(this.cooldowns);
             buf.writeVarInt(this.practice);
+            buf.writeBoolean(this.noCooldown);
         }
 
         private static Sync read(FriendlyByteBuf buf) {
             return new Sync(buf.readBoolean(), buf.readFloat(), buf.readVarInt(), buf.readFloat(), buf.readVarInt(),
-                    buf.readVarIntArray(), buf.readVarInt(), buf.readVarIntArray(), buf.readVarInt());
+                    buf.readVarIntArray(), buf.readVarInt(), buf.readVarIntArray(), buf.readVarInt(), buf.readBoolean());
         }
 
         @Override

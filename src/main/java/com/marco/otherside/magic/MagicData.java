@@ -14,8 +14,10 @@ import org.jetbrains.annotations.UnknownNullability;
  *       {@link #MANA_PER_GROWTH} mana spent adds 1, from {@link #START_MAX_MANA} up to {@link #MAX_MAX_MANA}.</li>
  *   <li><b>Magic XP</b> is earned by casting (more when the spell hits a hostile mob) and spent in the magic screen
  *       to learn and train spells.</li>
- *   <li><b>Magic Practice</b> is bought with Magic XP in the magic screen ({@link #PRACTICE_COST} XP a point); its
- *       levels open the spells for learning ({@link Spell#practice}) and for training ({@link Spell#practiceFor}).</li>
+ *   <li><b>Magic Practice</b> is bought with Magic XP in the magic screen ({@link #PRACTICE_COST} XP a point), up to
+ *       level {@link #MAX_PRACTICE_LEVEL}; its levels open the spells for learning ({@link Spell#practice}) and for
+ *       training ({@link Spell#practiceFor}), and every 50 of them shorten all the cooldowns a little
+ *       ({@link Spell#cooldownAt}).</li>
  * </ul>
  */
 public class MagicData implements INBTSerializable<CompoundTag> {
@@ -25,6 +27,10 @@ public class MagicData implements INBTSerializable<CompoundTag> {
     public static final float MANA_PER_GROWTH = 10.0F;
     /** Magic XP for one point of Magic Practice (a level takes 3 points at first, more later). */
     public static final int PRACTICE_COST = 10;
+    /** The highest Magic Practice level. */
+    public static final int MAX_PRACTICE_LEVEL = 10000;
+    /** Magic Practice points at the highest level (no more can be bought). */
+    public static final int MAX_PRACTICE_POINTS = pointsFor(MAX_PRACTICE_LEVEL);
 
     private boolean unlocked;
     private float mana;
@@ -38,6 +44,8 @@ public class MagicData implements INBTSerializable<CompoundTag> {
     private int selected;
     /** Game time each spell is ready again (not saved: cooldowns are short). */
     private final long[] readyAt = new long[Spell.count()];
+    /** No cooldowns at all (the {@code /magic cooldown off} command). */
+    private boolean noCooldown;
 
     public boolean isUnlocked() {
         return this.unlocked;
@@ -105,12 +113,12 @@ public class MagicData implements INBTSerializable<CompoundTag> {
     }
 
     public void addPractice(int points) {
-        this.practice = Math.max(0, this.practice + points);
+        this.practice = Mth.clamp(this.practice + points, 0, MAX_PRACTICE_POINTS);
     }
 
-    /** Buys up to {@code points} points of Magic Practice with Magic XP; returns how many were bought. */
+    /** Buys up to {@code points} points of Magic Practice with Magic XP (never past the top level); returns how many were bought. */
     public int buyPractice(int points) {
-        int bought = Math.max(0, Math.min(points, this.xp / PRACTICE_COST));
+        int bought = Math.max(0, Math.min(Math.min(points, this.xp / PRACTICE_COST), MAX_PRACTICE_POINTS - this.practice));
         this.xp -= bought * PRACTICE_COST;
         this.practice += bought;
         return bought;
@@ -140,37 +148,36 @@ public class MagicData implements INBTSerializable<CompoundTag> {
         return 3 + level / 2;
     }
 
+    /** The practice level {@code points} make (at most {@link #MAX_PRACTICE_LEVEL}). */
     public static int practiceLevel(int points) {
-        int level = 0;
-        while (points >= pointsToNext(level)) {
-            points -= pointsToNext(level);
-            level++;
+        int low = 0;
+        int high = MAX_PRACTICE_LEVEL;
+        while (low < high) {
+            int mid = (low + high + 1) >>> 1;
+            if (pointsFor(mid) <= points) {
+                low = mid;
+            } else {
+                high = mid - 1;
+            }
         }
-        return level;
+        return low;
     }
 
-    /** Magic Practice points at the start of practice level {@code level}. */
+    /** Magic Practice points at the start of practice level {@code level}: 3 a level plus the half-levels already climbed. */
     public static int pointsFor(int level) {
-        int points = 0;
-        for (int l = 0; l < level; l++) {
-            points += pointsToNext(l);
-        }
-        return points;
+        int l = Math.max(0, level);
+        return 3 * l + (l / 2) * ((l - 1) / 2);
     }
 
-    /** Sets the Magic Practice to the start of practice level {@code level} (the command). */
+    /** Sets the Magic Practice to the start of practice level {@code level} (the command; at most the top level). */
     public void setPracticeLevel(int level) {
-        this.practice = pointsFor(Math.max(0, level));
+        this.practice = pointsFor(Mth.clamp(level, 0, MAX_PRACTICE_LEVEL));
     }
 
-    /** Points already made toward the next practice level. */
+    /** Points already made toward the next practice level (0 at the top level). */
     public static int practiceProgress(int points) {
-        int level = 0;
-        while (points >= pointsToNext(level)) {
-            points -= pointsToNext(level);
-            level++;
-        }
-        return points;
+        int level = practiceLevel(points);
+        return level >= MAX_PRACTICE_LEVEL ? 0 : points - pointsFor(level);
     }
 
     /** Whether the Magic Practice is high enough to take {@code spell} to its next level. */
@@ -224,6 +231,23 @@ public class MagicData implements INBTSerializable<CompoundTag> {
         this.readyAt[spell.ordinal()] = gameTime;
     }
 
+    public boolean noCooldown() {
+        return this.noCooldown;
+    }
+
+    /** Turns the cooldowns off (or back on); off, the spells recharging now are ready at once. */
+    public void setNoCooldown(boolean off) {
+        this.noCooldown = off;
+        if (off) {
+            java.util.Arrays.fill(this.readyAt, 0L);
+        }
+    }
+
+    /** Ticks {@code spell} recharges after a cast: shorter with Magic Practice, none with the cooldowns off. */
+    public int cooldown(Spell spell) {
+        return this.noCooldown ? 0 : spell.cooldownAt(practiceLevel());
+    }
+
     @Override
     public @UnknownNullability CompoundTag serializeNBT(HolderLookup.Provider provider) {
         CompoundTag tag = new CompoundTag();
@@ -235,6 +259,7 @@ public class MagicData implements INBTSerializable<CompoundTag> {
         tag.putInt("Practice", this.practice);
         tag.putIntArray("Levels", this.levels.clone());
         tag.putInt("Selected", this.selected);
+        tag.putBoolean("NoCooldown", this.noCooldown);
         return tag;
     }
 
@@ -245,11 +270,12 @@ public class MagicData implements INBTSerializable<CompoundTag> {
         this.mana = Mth.clamp(tag.getFloat("Mana"), 0.0F, this.maxMana);
         this.growth = Math.max(0.0F, tag.getFloat("Growth"));
         this.xp = Math.max(0, tag.getInt("Xp"));
-        this.practice = Math.max(0, tag.getInt("Practice"));
+        this.practice = Mth.clamp(tag.getInt("Practice"), 0, MAX_PRACTICE_POINTS);
         int[] saved = tag.getIntArray("Levels");
         for (int i = 0; i < this.levels.length; i++) {
             this.levels[i] = i < saved.length ? Mth.clamp(saved[i], 0, Spell.MAX_LEVEL) : 0;
         }
         this.selected = Mth.clamp(tag.getInt("Selected"), 0, Spell.count() - 1);
+        this.noCooldown = tag.getBoolean("NoCooldown");
     }
 }

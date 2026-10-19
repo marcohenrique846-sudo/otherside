@@ -144,6 +144,12 @@ public final class Accessories {
         return of(player).getStackInSlot(HEAD).is(OtherSide.XRAY_MONOCLE.get());
     }
 
+    /** The level of the X-Ray Vision worn (0: none worn). */
+    public static int xRayLevel(Player player) {
+        ItemStack head = of(player).getStackInSlot(HEAD);
+        return head.is(OtherSide.XRAY_MONOCLE.get()) ? AccessoryLevel.of(head).level() : 0;
+    }
+
     /** The grimoire equipped (empty if none). */
     public static ItemStack grimoire(Player player) {
         return of(player).getStackInSlot(GRIMOIRE);
@@ -201,6 +207,7 @@ public final class Accessories {
         tickTentaclePack(player, inv);
         tickBatWings(player, inv);
         ElectricForm.tick(player, inv);
+        XRayVision.tick(player);
         syncIfChanged(player, inv);
     }
 
@@ -457,6 +464,8 @@ public final class Accessories {
                 (payload, context) -> XRayVision.pulse((ServerPlayer) context.player()));
         registrar.playToClient(AccessoryPayloads.XRayReveal.TYPE, AccessoryPayloads.XRayReveal.CODEC,
                 (payload, context) -> XRayVision.clientReveal.accept(payload));
+        registrar.playToClient(AccessoryPayloads.XRayInspect.TYPE, AccessoryPayloads.XRayInspect.CODEC,
+                (payload, context) -> XRayVision.clientInspect.accept(payload));
     }
 
     private static void handleSync(AccessoryPayloads.Sync payload, IPayloadContext context) {

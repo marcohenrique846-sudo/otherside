@@ -20,7 +20,10 @@ import net.minecraft.world.item.ItemStack;
  *       around its owner in flight);</li>
  *   <li>the Battery Pack: every {@link ElectricForm#XP_TICKS} ticks in the Energy Form is one experience point, and
  *       {@link #BATTERY_XP_TO_LEVEL_2} of them make the Electric Ball (level 2: the wearer becomes a ball of
- *       electricity that shocks everything around, and is faster still).</li>
+ *       electricity that shocks everything around, and is faster still);</li>
+ *   <li>the X-Ray Vision: every reveal that finds a creature is one experience point, and
+ *       {@link #XRAY_REVEALS_TO_LEVEL_2} of them make level 2 (looking at a creature shows its name, health, mana,
+ *       Magic Practice, the item in its hand and its chosen spell).</li>
  * </ul>
  * A Power Bribe raises a worn accessory by one level at once.
  */
@@ -32,6 +35,8 @@ public record AccessoryLevel(int level, int xp) {
     public static final int FAIRY_FLIGHTS_TO_LEVEL_2 = 20;
     /** Experience (20 s of Energy Form each: 10 minutes in all) the Battery Pack needs for the Electric Ball (level 2). */
     public static final int BATTERY_XP_TO_LEVEL_2 = 30;
+    /** Reveals that found something the X-Ray Vision needs for level 2. */
+    public static final int XRAY_REVEALS_TO_LEVEL_2 = 25;
 
     public static final Codec<AccessoryLevel> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.intRange(1, 99).fieldOf("level").forGetter(AccessoryLevel::level),
@@ -46,7 +51,7 @@ public record AccessoryLevel(int level, int xp) {
 
     /** Highest level {@code item} can reach (1: it does not evolve yet). */
     public static int maxLevel(Item item) {
-        return item == OtherSide.FAIRY.get() || item == OtherSide.BATTERY_PACK.get() ? 2 : 1;
+        return item == OtherSide.FAIRY.get() || item == OtherSide.BATTERY_PACK.get() || item == OtherSide.XRAY_MONOCLE.get() ? 2 : 1;
     }
 
     /** Experience {@code item} needs to rise from {@code level} to the next one (0 at its top level). */
@@ -54,7 +59,8 @@ public record AccessoryLevel(int level, int xp) {
         if (level >= maxLevel(item)) {
             return 0;
         }
-        return item == OtherSide.FAIRY.get() ? FAIRY_FLIGHTS_TO_LEVEL_2 : item == OtherSide.BATTERY_PACK.get() ? BATTERY_XP_TO_LEVEL_2 : 0;
+        return item == OtherSide.FAIRY.get() ? FAIRY_FLIGHTS_TO_LEVEL_2 : item == OtherSide.BATTERY_PACK.get() ? BATTERY_XP_TO_LEVEL_2
+                : item == OtherSide.XRAY_MONOCLE.get() ? XRAY_REVEALS_TO_LEVEL_2 : 0;
     }
 
     public boolean isMax(Item item) {

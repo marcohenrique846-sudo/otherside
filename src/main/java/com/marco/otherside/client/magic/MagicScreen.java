@@ -891,8 +891,9 @@ public class MagicScreen extends Screen {
     // Magic: Spells Bought
     // ---------------------------------------------------------------------
 
-    private static final int CARD_W = 176;
-    private static final int CARD_H = 56;
+    /** Space between the cards, and under each (for its "in use" tag). */
+    private static final int CARD_GAP = 12;
+    private static final int CARD_FOOT = 12;
 
     private List<Spell> learned(MagicPayloads.Sync state) {
         List<Spell> known = new ArrayList<>();
@@ -904,83 +905,171 @@ public class MagicScreen extends Screen {
         return known;
     }
 
+    /** Pixels a card unit in the spells tab: two rows of cards fill the page's height (within limits). */
+    private float cardScale() {
+        float room = this.height - this.contentTop() - 22 - 2 * (CARD_GAP + CARD_FOOT);
+        return Mth.clamp(room / (2.0F * SpellCard.H), 1.5F, 2.6F);
+    }
+
+    private int cardW() {
+        return Math.round(SpellCard.W * this.cardScale());
+    }
+
+    private int cardH() {
+        return Math.round(SpellCard.H * this.cardScale());
+    }
+
     private int cardColumns() {
-        return Math.max(1, (this.width - 2 * MARGIN + 8) / (CARD_W + 8));
+        return Math.max(1, (this.width - 2 * MARGIN + CARD_GAP) / (this.cardW() + CARD_GAP));
+    }
+
+    /** Where the {@code i}-th card of {@code count} is: x, y (the grid centred on the page). */
+    private int[] cardPos(int i, int count) {
+        int cols = this.cardColumns();
+        int inRow = Math.min(cols, count);
+        int rowW = inRow * this.cardW() + (inRow - 1) * CARD_GAP;
+        int x0 = (this.width - rowW) / 2;
+        int x = x0 + (i % cols) * (this.cardW() + CARD_GAP);
+        int y = this.contentTop() + 26 + (i / cols) * (this.cardH() + CARD_GAP + CARD_FOOT) - this.scroll;
+        return new int[]{x, y};
     }
 
     @Nullable
     private Spell cardAt(double mouseX, double mouseY) {
         MagicPayloads.Sync state = MagicClient.state();
-        int top = this.contentTop();
-        if (state == null || mouseY < top + 22) {
+        if (state == null || mouseY < this.contentTop() + 22) {
             return null;
         }
         List<Spell> known = this.learned(state);
-        int cols = this.cardColumns();
         for (int i = 0; i < known.size(); i++) {
-            int x = MARGIN + (i % cols) * (CARD_W + 8);
-            int y = top + 22 + (i / cols) * (CARD_H + 8) - this.scroll;
-            if (mouseX >= x && mouseX < x + CARD_W && mouseY >= y && mouseY < y + CARD_H) {
+            int[] at = this.cardPos(i, known.size());
+            if (mouseX >= at[0] && mouseX < at[0] + this.cardW() && mouseY >= at[1] && mouseY < at[1] + this.cardH()) {
                 return known.get(i);
             }
         }
         return null;
     }
 
-    /** A card for each spell learned: its icon, name, level, what it does now, its cost; the one cast with V marked. */
+    /** What {@code spell}'s card shows to us. */
+    private SpellCard.Face face(MagicPayloads.Sync state, Spell spell, boolean lit, boolean detailed, float time) {
+        int level = state.levels()[spell.ordinal()];
+        int cooldown = MagicClient.cooldownOf(spell);
+        int left = MagicClient.cooldownLeft(spell);
+        boolean usable = level > 0 ? this.minecraft == null || MagicClient.castable(this.minecraft, spell) : open(state, spell);
+        return new SpellCard.Face(spell, level, state.selected() == spell.ordinal(), lit, usable,
+                left > 0 ? left / (float) Math.max(1, cooldown) : 0.0F, cooldown, spell.power(Math.max(1, level)) * this.grimoire(), detailed, time);
+    }
+
+    /**
+     * Draws a card whose resting place is {@code w} by {@code h} at ({@code x}, {@code y}), moving: it bobs and sways a
+     * little on its own; {@code lit}, it rises, grows a little and leans toward the mouse; {@code k} is how far it has
+     * been dealt in (from below, turning).
+     */
+    private void drawCard(GuiGraphics g, SpellCard.Face face, float x, float y, float w, float h, float k, int seed, int mouseX, int mouseY) {
+        float scale = w / SpellCard.W;
+        float time = face.time();
+        float cx = x + w / 2.0F;
+        float cy = y + h / 2.0F;
+        float bob = Mth.sin(time * 1.4F + seed * 1.1F) * 1.5F;
+        float roll = Mth.sin(time * 0.9F + seed * 1.7F) * 1.2F;
+        float tiltY = Mth.sin(time * 0.7F + seed * 0.8F) * 6.0F;
+        float tiltX = 0.0F;
+        float grow = 1.0F;
+        float z = 0.0F;
+        if (face.lit()) {
+            bob = -5.0F;
+            roll *= 0.3F;
+            tiltY = Mth.clamp((mouseX - cx) / (w / 2.0F), -1.0F, 1.0F) * 16.0F;
+            tiltX = -Mth.clamp((mouseY - cy) / (h / 2.0F), -1.0F, 1.0F) * 12.0F;
+            grow = 1.06F;
+            z = 300.0F;
+        }
+        // dealt in from below, turning
+        float ease = Mth.clamp(k, 0.0F, 1.2F);
+        bob += (1.0F - Math.min(1.0F, ease)) * 40.0F;
+        roll += (1.0F - Math.min(1.0F, ease)) * (seed % 2 == 0 ? -25.0F : 25.0F);
+        grow *= 0.6F + 0.4F * ease;
+        g.pose().pushPose();
+        g.pose().translate(cx, cy + bob, z);
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(roll));
+        g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(tiltY));
+        g.pose().mulPose(com.mojang.math.Axis.XP.rotationDegrees(tiltX));
+        g.pose().scale(scale * grow, scale * grow, 1.0F);
+        g.pose().translate(-SpellCard.W / 2.0F, -SpellCard.H / 2.0F, 0.0F);
+        SpellCard.draw(new SpellCard.Gui(g), face);
+        g.pose().popPose();
+    }
+
+    /** A card for each spell learned, dealt in one after another; the one cast marked; the one under the mouse lifted. */
     private void renderSpells(GuiGraphics g, MagicPayloads.Sync state, int mouseX, int mouseY) {
         List<Spell> known = this.learned(state);
         int top = this.contentTop();
         this.text(g, Component.translatable("screen.otherside.magic.my_spells", known.size()), MARGIN, top + 8, 0xFFA8F4FF, false);
         this.small(g, Component.translatable("screen.otherside.magic.my_spells_hint").getString(), MARGIN + 150, top + 9, this.width - MARGIN - 162, 0xFF8A7AA8);
-        int cols = this.cardColumns();
-        float boost = this.grimoire();
-        boolean hasGrimoire = boost > 1.0F;
+        float time = (Util.getMillis() % 1_000_000L) / 1000.0F;
         g.enableScissor(0, top + 20, this.width, this.height);
         Spell hovered = this.cardAt(mouseX, mouseY);
+        int w = this.cardW();
+        int h = this.cardH();
+        int hoveredAt = -1;
         for (int i = 0; i < known.size(); i++) {
             Spell spell = known.get(i);
-            int level = state.levels()[spell.ordinal()];
-            int x = MARGIN + (i % cols) * (CARD_W + 8);
-            int y = top + 22 + (i / cols) * (CARD_H + 8) - this.scroll;
-            boolean chosen = state.selected() == spell.ordinal();
             float k = this.appear(i);
             if (k <= 0.0F) {
                 continue;
             }
-            popIn(g, k, x + CARD_W / 2.0F, y + CARD_H / 2.0F);
+            int[] at = this.cardPos(i, known.size());
             if (spell == hovered) {
-                g.pose().translate(0.0F, -2.0F, 0.0F);
+                hoveredAt = i; // drawn last, over its neighbours
+                continue;
             }
-            g.fill(x, y, x + CARD_W, y + CARD_H, spell == hovered ? 0xE01A1426 : 0xD00F0C18);
-            g.renderOutline(x, y, CARD_W, CARD_H, chosen ? 0xFF000000 | spell.color : 0x80000000 | (spell.color & 0xFFFFFF));
-            if (chosen) {
-                g.renderOutline(x + 1, y + 1, CARD_W - 2, CARD_H - 2, 0xFF000000 | spell.color);
-                Component badge = Component.translatable("screen.otherside.magic.in_use");
-                int bw = this.font.width(badge) + 6;
-                g.fill(x + CARD_W - bw - 3, y + 3, x + CARD_W - 3, y + 13, 0xFF000000 | spell.color);
-                g.drawString(this.font, badge, x + CARD_W - bw, y + 4, 0xFF140C24, false);
-            }
-            g.fill(x + 6, y + 8, x + 40, y + 42, 0xA0080412);
-            g.pose().pushPose();
-            g.pose().translate(x + 7, y + 9, 0.0F);
-            g.pose().scale(2.0F, 2.0F, 1.0F);
-            g.renderItem(new ItemStack(spell.icon), 0, 0);
-            g.pose().popPose();
-            this.text(g, Component.translatable(spell.nameKey()), x + 46, y + 6, 0xFF000000 | spell.color, true);
-            pips(g, x + 46, y + 17, level, spell.color);
-            this.small(g, Component.translatable("screen.otherside.magic.now").append(Component.translatable(spell.effectKey(), number(spell.power(level) * boost))).getString(),
-                    x + 46, y + 27, CARD_W - 52, 0xFFFFFFFF);
-            this.small(g, Component.translatable("screen.otherside.magic.cost", spell.manaCost, seconds(spell.cooldown)).getString(), x + 46, y + 36, CARD_W - 52,
-                    MagicClient.MANA_LIGHT);
-            if (spell.grimoire) {
-                this.small(g, Component.translatable("screen.otherside.magic.needs_grimoire").getString(), x + 46, y + 45, CARD_W - 52,
-                        hasGrimoire ? 0xFF55FF55 : 0xFFFF7070);
-            }
-            g.pose().popPose();
+            this.drawCard(g, this.face(state, spell, false, true, time), at[0], at[1], w, h, k, i, mouseX, mouseY);
+            this.cardTag(g, state, spell, at[0], at[1] + h + 3, w);
+        }
+        if (hoveredAt >= 0) {
+            int[] at = this.cardPos(hoveredAt, known.size());
+            this.cardTag(g, state, hovered, at[0], at[1] + h + 3, w);
+            this.drawCard(g, this.face(state, hovered, true, true, time), at[0], at[1], w, h, this.appear(hoveredAt), hoveredAt, mouseX, mouseY);
         }
         g.disableScissor();
-        this.contentHeight = ((known.size() + cols - 1) / cols) * (CARD_H + 8) + 22;
+        int cols = this.cardColumns();
+        this.contentHeight = ((known.size() + cols - 1) / cols) * (h + CARD_GAP + CARD_FOOT) + 26;
+        if (hovered != null) {
+            this.setTooltipForNextRenderPass(this.cardTooltip(state, hovered), net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,
+                    true);
+        }
+    }
+
+    /** Under a card: "in use" for the one cast, "needs a grimoire" for the grimoire's without one. */
+    private void cardTag(GuiGraphics g, MagicPayloads.Sync state, Spell spell, int x, int y, int w) {
+        Component tag = null;
+        int color = 0;
+        if (state.selected() == spell.ordinal()) {
+            tag = Component.translatable("screen.otherside.magic.in_use");
+            color = 0xFF000000 | spell.color;
+        } else if (spell.grimoire && this.grimoire() <= 1.0F) {
+            tag = Component.translatable("screen.otherside.magic.needs_grimoire");
+            color = 0xFFFF7070;
+        }
+        if (tag != null) {
+            String text = this.font.plainSubstrByWidth(tag.getString(), (int) (w / 0.75F));
+            int tw = Math.round(this.font.width(text) * 0.75F);
+            this.small(g, text, x + (w - tw) / 2, y, w, color);
+        }
+    }
+
+    /** The card's tooltip: its name, group, full description and what it does now. */
+    private List<FormattedCharSequence> cardTooltip(MagicPayloads.Sync state, Spell spell) {
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        int level = state.levels()[spell.ordinal()];
+        lines.add(Component.translatable(spell.nameKey()).withColor(spell.color).getVisualOrderText());
+        lines.add(Component.translatable(spell.group.nameKey()).withColor(spell.group.frame & 0xFFFFFF).getVisualOrderText());
+        lines.addAll(this.font.split(Component.translatable(spell.descKey()).withStyle(ChatFormatting.GRAY), 220));
+        lines.add(Component.translatable("screen.otherside.magic.now").append(Component.translatable(spell.effectKey(),
+                number(spell.power(Math.max(1, level)) * this.grimoire()))).withStyle(ChatFormatting.WHITE).getVisualOrderText());
+        lines.add(Component.translatable("screen.otherside.magic.cost", spell.manaCost, seconds(MagicClient.cooldownOf(spell)))
+                .withStyle(ChatFormatting.AQUA).getVisualOrderText());
+        return lines;
     }
 
     // ---------------------------------------------------------------------
@@ -1904,7 +1993,8 @@ public class MagicScreen extends Screen {
             // what the practice does to magic damage
             this.setTooltipForNextRenderPass(Component.translatable("screen.otherside.magic.practice_power",
                     Math.round((com.marco.otherside.magic.MagicPower.damageFactor(level) - 1.0F) * 100.0F),
-                    Math.round(com.marco.otherside.magic.MagicPower.resistance(level) * 100.0F)));
+                    Math.round(com.marco.otherside.magic.MagicPower.resistance(level) * 100.0F),
+                    Math.round((1.0F - 1.0F / Spell.cooldownDivisor(level)) * 100.0F)));
         }
         Spell next = nextUnlock(level);
         this.small(g, next == null ? Component.translatable("screen.otherside.magic.practice_all").getString()
@@ -2076,6 +2166,7 @@ public class MagicScreen extends Screen {
         if (spell != null) {
             int level = state.levels()[spell.ordinal()];
             lines.add(Component.translatable(spell.nameKey()).withColor(spell.color));
+            lines.add(Component.translatable(spell.group.nameKey()).withColor(spell.group.frame & 0xFFFFFF));
             if (spell.grimoire) {
                 lines.add(Component.translatable("screen.otherside.magic.needs_grimoire")
                         .withStyle(this.grimoire() > 1.0F ? ChatFormatting.GREEN : ChatFormatting.LIGHT_PURPLE));
@@ -2103,35 +2194,18 @@ public class MagicScreen extends Screen {
         }
     }
 
-    /** The spell picked, in the panel on the right. */
+    /** The panel's card as last drawn: x, y, width, height. */
+    private final int[] panelCard = new int[4];
+
+    /** The spell picked, in the panel on the right: its card, what it does now and next, what learning it needs. */
     private void renderPanel(GuiGraphics g, MagicPayloads.Sync state) {
         Spell spell = this.shown;
         int level = state.levels()[spell.ordinal()];
         int practice = practiceLevel(state);
         int x = this.panelX + 8;
         int width = this.panelW - 16;
-        int y = this.contentTop() + 16;
+        int y = this.contentTop() + 10;
         int bottom = this.height - MARGIN - 52; // the buttons below
-
-        boolean roomy = this.height >= 300;
-        int box = roomy ? 44 : 30;
-        float scale = roomy ? 2.5F : 1.6F;
-        g.fill(x, y, x + box, y + box, 0xA0140C24);
-        g.renderOutline(x, y, box, box, 0xFF000000 | spell.color);
-        g.pose().pushPose();
-        g.pose().translate(x + (box - 16 * scale) / 2.0F, y + (box - 16 * scale) / 2.0F, 0.0F);
-        g.pose().scale(scale, scale, 1.0F);
-        g.renderItem(new ItemStack(spell.icon), 0, 0);
-        g.pose().popPose();
-        int nx = x + box + 6;
-        int nameW = width - box - 6;
-        Component name = Component.translatable(spell.nameKey());
-        float nameScale = roomy && this.font.width(name) * 1.5F <= nameW ? 1.5F : 1.0F;
-        this.text(g, name.getString(), nx, y + 1, 0xFF000000 | spell.color, true, nameScale);
-        pips(g, nx, y + (roomy ? 17 : 12), level, spell.color);
-        this.small(g, Component.translatable("screen.otherside.magic.cost", spell.manaCost, seconds(spell.cooldown)).getString(),
-                nx, y + (roomy ? 28 : 21), nameW, MagicClient.MANA_LIGHT);
-        y += box + 8;
 
         // what learning / training needs goes right above the buttons; the text above stops short of it
         List<Component> needs = new ArrayList<>();
@@ -2147,18 +2221,35 @@ public class MagicScreen extends Screen {
             needs.add(Component.translatable("screen.otherside.magic.needs_xp", cost).withStyle(state.xp() >= cost ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
         int textBottom = bottom - needs.size() * 9;
-        y = this.para(g, Component.translatable(spell.descKey()), x, y, width, 0xFFCFC4E6, textBottom);
         float boost = this.grimoire();
+        int below = 32 + (spell.grimoire || boost > 1.0F ? 10 : 0);
+
+        // the card, as big as fits
+        float scale = Mth.clamp(Math.min(width / SpellCard.W, (textBottom - y - below) / SpellCard.H), 0.5F, 3.2F);
+        int cw = Math.round(SpellCard.W * scale);
+        int ch = Math.round(SpellCard.H * scale);
+        int cx = x + (width - cw) / 2;
+        boolean over = this.mouseX >= cx && this.mouseX < cx + cw && this.mouseY >= y && this.mouseY < y + ch;
+        this.panelCard[0] = cx;
+        this.panelCard[1] = y;
+        this.panelCard[2] = cw;
+        this.panelCard[3] = ch;
+        float time = (Util.getMillis() % 1_000_000L) / 1000.0F;
+        this.drawCard(g, this.face(state, spell, over, true, time), cx, y, cw, ch, this.appear(0), spell.ordinal(), this.mouseX, this.mouseY);
+        if (over) {
+            this.setTooltipForNextRenderPass(this.cardTooltip(state, spell), net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,
+                    true);
+        }
+        y += ch + 6;
+
         if (spell.grimoire && y + 10 <= textBottom) {
             this.small(g, Component.translatable("screen.otherside.magic.needs_grimoire").getString(), x, y + 1, width, boost > 1.0F ? 0xFF55FF55 : 0xFFD080FF);
             y += 10;
-        }
-        if (boost > 1.0F && y + 10 <= textBottom) {
+        } else if (boost > 1.0F && y + 10 <= textBottom) {
             this.small(g, Component.translatable("screen.otherside.magic.grimoire_bonus", Math.round((boost - 1.0F) * 100.0F),
                     com.marco.otherside.magic.Magic.GRIMOIRE_TRAINING).getString(), x, y + 1, width, 0xFFFFD86A);
             y += 10;
         }
-        y += 4;
         if (level > 0) {
             y = this.para(g, Component.translatable("screen.otherside.magic.now").append(Component.translatable(spell.effectKey(), number(spell.power(level) * boost))),
                     x, y, width, 0xFFFFFFFF, textBottom);
@@ -2195,15 +2286,6 @@ public class MagicScreen extends Screen {
         int gr = (int) Mth.lerp(t, a >> 8 & 255, b >> 8 & 255);
         int bl = (int) Mth.lerp(t, a & 255, b & 255);
         return 0xFF000000 | r << 16 | gr << 8 | bl;
-    }
-
-    /** Three small squares: filled up to {@code level}. */
-    private static void pips(GuiGraphics g, int x, int y, int level, int color) {
-        for (int i = 0; i < Spell.MAX_LEVEL; i++) {
-            int px = x + i * 12;
-            g.fill(px, y, px + 10, y + 6, 0xFF000000);
-            g.fill(px + 1, y + 1, px + 9, y + 5, i < level ? 0xFF000000 | color : 0xFF2A2236);
-        }
     }
 
     private static String number(float value) {

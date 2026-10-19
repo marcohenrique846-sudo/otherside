@@ -5,14 +5,60 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.32.1
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.1.jar` (gerado 2026-10-19)
+- **Versão:** 1.32.2
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.2.jar` (gerado 2026-10-19)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 123/123 GameTests e testes unitários passando; cliente abre sem erros
+- **Build:** OK — 130/130 GameTests e testes unitários passando; cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-19 ("1.32.2": Prática até 10000; comando que tira a recarga; recarga menor a cada 50 de Prática; Visão Raio X nível 2 que mostra nome/vida/mana/prática/item/magia de quem se olha; mobs raros com magias fracas; tema de carta nas magias do F6 e do Alt, com animação; chefes se adaptam à prática do atacante; grupos de magias, com o Cataclismo como Magia Avançada de Grimório) **concluído**:
+- **Prática até 10000 (`MagicData`):**
+  - `MAX_PRACTICE_LEVEL` = 10000 e `MAX_PRACTICE_POINTS` = `pointsFor(10000)` (25.025.000).
+  - `pointsFor` agora é fórmula fechada: 3·L + ⌊L/2⌋·⌊(L−1)/2⌋. `practiceLevel` é busca binária, porque o laço antigo seria lento a 10000 e o dano chama isso a cada golpe.
+  - Os pontos são limitados em `addPractice`, `buyPractice`, `setPracticeLevel` e ao carregar. `Magic.MAX_PRACTICE_LEVEL` aponta para o de `MagicData`.
+- **Recarga:**
+  - `Spell.cooldownAt(prática)` = recarga / (1 + 0,04·⌊p/50⌋), mínimo 1 tick: −14% em 200, metade em 1250, 1/9 em 10000.
+  - `MagicData.cooldown(spell)` usa isso e dá 0 com `noCooldown`. `Magic.cast` usa `data.cooldown` e, com `noCooldown`, pula também a recarga global de 8 ticks.
+  - `/magic cooldown off|on [alvos]` (`Magic.setCooldown`) liga `noCooldown`, que é salvo (`NoCooldown`) e vai no `Sync` (campo novo `noCooldown`).
+  - No cliente, `MagicClient.cooldownOf(spell)` dá a recarga efetiva. O tooltip `practice_power` ganhou o 3º número (% mais curta).
+- **Grupos (`magic/SpellGroup`, novo):**
+  - BASIC, ADVANCED, GRIMOIRE_BASIC e GRIMOIRE_ADVANCED, cada um com a cor da moldura da carta e a flag `grimoire`.
+  - `Spell` recebe o grupo no lugar do boolean, e `grimoire` = `group.grimoire`.
+  - Básicas: Disparo, Escudo, Passo, Cura. Avançadas: Raízes, Metamorfose. Básicas de Grimório: Chama, Rajada, Toque Gélido. Avançada de Grimório: Cataclismo.
+  - As de Grimório ficaram mais fortes: Chama e Toque 5/7/9 (antes 3/4/5); Rajada empurra 1,3/1,8/2,3 e causa 1+nível de dano (antes 1).
+  - Cataclismo: pai GUST, posição na árvore (−5,2; −1,3), precisa de Grimório. Mantém Prática 200 e 500 de mana; o ordinal não mudou, então o save continua valendo.
+- **Chefes se adaptam (`MagicPower`):**
+  - Em `LivingIncomingDamageEvent`, se o atacante é jogador e a vítima é chefe, `adapt` grava em `PersistentData["OtherSideAdaptedPractice"]` o valor base + 0,1·(prática do jogador − base), só se o jogador tiver mais e só subindo.
+  - `practice(entity)` devolve o máximo entre base e adaptado (e `MobSpells.PRACTICE` para os mobs magos).
+  - Em `scale`, o chefe tem (1 − bossResistance)·(1 − `adaptResistance(adaptado − base)`), com `adaptResistance` = x/(x+1600). A magia do chefe usa a prática adaptada.
+- **Mobs que usam magias (`magic/MobSpells`, novo):**
+  - Em `EntityJoinLevelEvent`, cada `Monster` do minecraft/otherside que não é chefe e não tem prática própria (bruxa e evocador ficam de fora) sorteia uma vez (`OtherSideMobSpellRolled`) 1 em 30 para virar mago (`OtherSideMobSpell` = 1..3: Disparo, Toque Gélido, Chama).
+  - Ganha um `CastGoal` sem flags: partículas da cor da magia a cada 12 ticks e um lançamento a cada 3–5 s no alvo visível a até 14 blocos. O dano é 2 do tipo `spell`; o Toque deixa lento 2 s e a Chama põe fogo por 2 s.
+  - **No servidor de GameTest não há sorteio:** os husks dos testes atacavam e um mago aleatório deixava testes intermitentes (aconteceu com `testMagicPractice`). Os testes fazem os magos com `makeCaster`.
+- **Visão Raio X nível 2:**
+  - `AccessoryLevel`: `maxLevel(monóculo)` = 2 e `XRAY_REVEALS_TO_LEVEL_2` = 25. `XRayVision.pulse` dá 1 de XP quando encontra algo (`train`, com `celebrate`); o Suborno também sobe.
+  - `XRayVision.tick` (chamado em `Accessories.tick`) a cada 4 ticks, com nível 2: `lookedAt` (raio de 32 blocos, ignora paredes) e manda `AccessoryPayloads.XRayInspect` (entidade, prática, mana/máx ou −1, magia ou −1). "Nada" é mandado uma vez só.
+  - O cliente (`XRayClient.renderInspect`, camada acima de `CROSSHAIR`) desenha o painel ao lado da mira: nome, vida e barra, mana ou "Sem mana", prática, item na mão e magia. Aparece e some em 5 ticks. O item brilha (`isFoil`) no nível 2 e a dica mostra o nível 2.
+- **Cartas (`client/magic/SpellCard`, novo):**
+  - Layout em unidades de carta 63×88: borda, moldura do grupo (borda dourada no Avançado de Grimório), barra de título com nome e gema de mana, arte (degradê, anéis de brilho que respiram, faíscas subindo, ícone flutuando, brilho que passa quando acesa, escurece de cima conforme a recarga), linha de tipo (grupo e pips), caixa de pergaminho (efeito e descrição cortada com "…", ou custo e recarga) e rodapé (nível e recarga).
+  - Desenha por um `Canvas` com duas implementações:
+    - `Gui`: quads `RenderType.gui()` com `flush` a cada um; camadas de z 0,5. O item é achatado (escala z 0,05): sem isso, o escudo 3D atravessava as camadas e sumia.
+    - `World`: quads `textBackground` dos dois lados, buffer pedido de novo a cada fill, camadas de −0,12 unidade.
+- **F6:**
+  - "Magias compradas" virou uma grade de cartas centrada (`cardScale` cabe 2 fileiras, 1,5–2,6 px por unidade), dadas de baixo girando. Cada uma balança, flutua e inclina sozinha; a do mouse sobe, cresce, inclina para o mouse, vem por cima (z +300) e mostra tooltip com a descrição inteira. Embaixo, a etiqueta "Em uso" ou "Só com Grimório".
+  - O painel da Loja de XP mostra a magia como carta (escala 0,5–3,2 para caber), com Agora/Próximo e os requisitos embaixo.
+  - O tooltip da árvore mostra o grupo.
+- **Alt (`SpellMenu` + `SpellMenuRenderer`):**
+  - Mão de cartas: `CARD_H` 0,5, `CARD_W` = 0,5·63/88, `SPREAD` 1,55, passo ≤ largura+0,04, `DROP` 0,14, `LIFT` 0,08.
+  - `slotAt` escolhe o centro mais próximo dentro de meia largura, numa altura de −H/2 até H/2+LIFT. Para a demo há `cardYaw` e `cardPitch`, e `right(yaw)` = `forward(yaw+90)`.
+  - Desenho: leque (mais baixo nas pontas, inclinado ±7°), cada carta mais perto do dono (`SPACING` 0,018, maior que as duas faces de 0,008), balanço próprio, carta apontada sobe/chega 0,09/cresce 10%. As cartas são dadas do peito girando. A escolhida dá uma volta em Y em 420 ms (`pickedAt`).
+  - Cada carta tem a mesma face dos dois lados (girada 180° em Y). Título e dica ficam centralizados.
+- **Testes novos:** `testPracticeCap`, `testCooldownShrinksWithPractice`, `testCooldownCommand`, `testSpellGroups`, `testBossAdapts`, `testMobCasters`, `testXRayLevel2Inspects`. `testSpellMenu` foi adaptado à mão (inclusive 10 cartas sobrepostas) e `testCataclysm` agora precisa de Rajada e de Grimório. Total: 130, todos passando.
+- **Demo `spells`:** treina todas as magias com Grimório, mira a 2ª carta com `cardYaw`/`cardPitch` e tira screenshots de `spells_cards`, `spells_card_panel` e `spells_xray_inspect` (zumbi mago com Toque Gélido e espada, monóculo nível 2). Acessórios restaurados no fim. Conferido nas screenshots: a mão, a vista de frente, a grade, o painel e o painel do Raio X.
+- **Não testado:** dois jogadores de verdade (inspecionar outro jogador e ver a mão dele); um mob mago lutando de verdade (só por GameTest); o texto das cartas no mundo é pequeno em janela baixa (a demo roda a 854×480).
 
 Pedido de 2026-10-19 ("1.32.1": chefes resistem à magia conforme a Prática de quem ataca; Prática de jogador/mob dá mais dano e mais resistência mágica; magias não ferem chefes de outros mods; menu de magias em lista, como o bestiário, mas físico) **concluído**:
 - **Força mágica (`magic/MagicPower`, novo):**
@@ -808,3 +854,4 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-19 | 1.31.1 | Dimensão Espiritual espelha toda mudança do Overworld (mixin no setBlock, placas, chunk novo copiado inteiro); página de cada criatura/item no bestiário (Sobre, números, receita, versão com data e histórico de versões); temas do F6 escuros e minimalistas; mais animações no F6; nomes de item inteiros (Suborno do Poder) |
 | 2026-10-19 | 1.32.0 | Menu de magias físico (Alt: arco de magias na frente do jogador, escolha com clique direito, visível para os outros); Cataclismo do Pentagrama (Prática 200, 500 de mana, pentagrama e explosão que destrói o terreno); `/magic practice set/add` |
 | 2026-10-19 | 1.32.1 | Prática de Magia dá mais dano e resistência mágica (jogadores e mobs); chefes resistem à magia de quem tem menos prática que eles; magias não ferem chefes de outros mods (tipo de dano `otherside:spell`); menu de magias em lista, como o bestiário |
+| 2026-10-19 | 1.32.2 | Magias em cartas no F6 e no Alt (animadas; mão de cartas em leque); grupos de magias (Básica, Avançada, de Grimório) com o Cataclismo como Avançada de Grimório; Prática até 10000 e recarga menor a cada 50 níveis; `/magic cooldown off/on`; chefes se adaptam à prática de quem ataca; 1 em 30 monstros usa magia fraca; Visão Raio X nível 2 inspeciona quem você olha |

@@ -1802,6 +1802,217 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /** Magic Practice goes up to level 10000 and no further: not by buying, not by the command, not from a save. */
+    @GameTest(template = "flat17")
+    public static void testPracticeCap(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        helper.assertTrue(MagicData.MAX_PRACTICE_LEVEL == 10000, "The top level is 10000");
+        // the levels' points: 3, 3, 4, 4, 5... as before
+        int points = 0;
+        for (int level = 0; level < 300; level++) {
+            helper.assertTrue(MagicData.pointsFor(level) == points, "Level " + level + " starts at " + points + " points");
+            helper.assertTrue(MagicData.practiceLevel(points) == level && MagicData.practiceLevel(points + MagicData.pointsToNext(level) - 1) == level,
+                    "Points " + points + " make level " + level);
+            points += MagicData.pointsToNext(level);
+        }
+        data.setPracticeLevel(20000);
+        helper.assertTrue(data.practiceLevel() == 10000 && MagicData.practiceProgress(data.getPractice()) == 0, "Set past the top: the top");
+        data.setXp(1000);
+        helper.assertTrue(Magic.buyPractice(player, 10) == 0 && data.getXp() == 1000, "Nothing more to buy at the top");
+        data.addPractice(1000);
+        helper.assertTrue(data.practiceLevel() == 10000, "Nor added");
+        Magic.setPractice(player.createCommandSourceStack(), java.util.List.of(player), 10000, false);
+        helper.assertTrue(data.practiceLevel() == 10000, "The command reaches it");
+        var tag = data.serializeNBT(player.registryAccess());
+        tag.putInt("Practice", Integer.MAX_VALUE);
+        data.deserializeNBT(player.registryAccess(), tag);
+        helper.assertTrue(data.practiceLevel() == 10000, "Nor from a save");
+        helper.succeed();
+    }
+
+    /** Every 50 Magic Practice levels shorten all the cooldowns a little: half at 1250; the cast uses it. */
+    @GameTest(template = "flat17")
+    public static void testCooldownShrinksWithPractice(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        Spell big = Spell.CATACLYSM;
+        helper.assertTrue(big.cooldownAt(0) == big.cooldown && big.cooldownAt(49) == big.cooldown, "Nothing before 50 levels");
+        helper.assertTrue(big.cooldownAt(50) < big.cooldown && big.cooldownAt(100) < big.cooldownAt(50), "A little shorter every 50");
+        helper.assertTrue(big.cooldownAt(1250) == big.cooldown / 2, "Half at 1250, got " + big.cooldownAt(1250));
+        int last = Integer.MAX_VALUE;
+        for (int level = 0; level <= MagicData.MAX_PRACTICE_LEVEL; level += 50) {
+            for (Spell spell : Spell.values()) {
+                helper.assertTrue(spell.cooldownAt(level) >= 1, "Never under a tick");
+            }
+            helper.assertTrue(big.cooldownAt(level) <= last, "Never longer with more practice");
+            last = big.cooldownAt(level);
+        }
+        data.setPracticeLevel(1250);
+        long now = player.level().getGameTime();
+        helper.assertTrue(Magic.cast(player), "Arcane Bolt cast");
+        helper.assertTrue(data.readyAt(Spell.ARCANE_BOLT) - now == Spell.ARCANE_BOLT.cooldownAt(1250), "Its cooldown is the shorter one");
+        helper.succeed();
+    }
+
+    /** {@code /magic cooldown off}: the spells are cast again and again with no wait; {@code on}: the cooldowns are back. */
+    @GameTest(template = "flat17")
+    public static void testCooldownCommand(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setManaRaising(1000);
+        helper.assertTrue(Magic.cast(player), "First cast");
+        helper.assertFalse(Magic.cast(player), "Recharging: no second cast");
+        var source = player.createCommandSourceStack();
+        Magic.setCooldown(source, java.util.List.of(player), true);
+        helper.assertTrue(data.noCooldown() && data.cooldown(Spell.CATACLYSM) == 0, "Cooldowns off");
+        for (int i = 0; i < 5; i++) {
+            helper.assertTrue(Magic.cast(player), "Cast " + (i + 2) + " at once");
+        }
+        var tag = data.serializeNBT(player.registryAccess());
+        MagicData copy = new MagicData();
+        copy.deserializeNBT(player.registryAccess(), tag);
+        helper.assertTrue(copy.noCooldown(), "Kept in the save");
+        Magic.setCooldown(source, java.util.List.of(player), false);
+        helper.assertTrue(Magic.cast(player), "Cooldowns on: one cast");
+        helper.assertFalse(Magic.cast(player), "Then it recharges again");
+        helper.succeed();
+    }
+
+    /**
+     * The spell groups: basic and advanced, common and of the grimoire; the grimoire's need a grimoire and are stronger
+     * than the common ones of their rank; Pentagram Cataclysm is the grimoire's advanced spell.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testSpellGroups(GameTestHelper helper) {
+        for (com.marco.otherside.magic.SpellGroup group : com.marco.otherside.magic.SpellGroup.values()) {
+            boolean any = false;
+            for (Spell spell : Spell.values()) {
+                any |= spell.group == group;
+            }
+            helper.assertTrue(any, "Group " + group + " has spells");
+        }
+        for (Spell spell : Spell.values()) {
+            helper.assertTrue(spell.grimoire == spell.group.grimoire, spell + ": a grimoire spell exactly when its group is the grimoire's");
+        }
+        helper.assertTrue(Spell.ARCANE_BOLT.group == com.marco.otherside.magic.SpellGroup.BASIC
+                && Spell.FLAME.group == com.marco.otherside.magic.SpellGroup.GRIMOIRE_BASIC
+                && Spell.SPIRIT_ROOTS.group == com.marco.otherside.magic.SpellGroup.ADVANCED
+                && Spell.CATACLYSM.group == com.marco.otherside.magic.SpellGroup.GRIMOIRE_ADVANCED, "The groups of the spells");
+        for (int level = 1; level <= Spell.MAX_LEVEL; level++) {
+            helper.assertTrue(Spell.FLAME.power(level) > Spell.ARCANE_BOLT.power(level) && Spell.FROST.power(level) > Spell.ARCANE_BOLT.power(level),
+                    "The grimoire's basic attacks hit harder than the Arcane Bolt at level " + level);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A boss adapts to a player who has practised more than it: hit by them, its practice climbs a tenth of the way to
+     * theirs (never back down), so it resists a little more and its magic hits harder.
+     */
+    @GameTest(template = "flat17")
+    public static void testBossAdapts(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        var guardian = helper.spawnWithNoFreeWill(OtherSide.DUNE_GUARDIAN.get(), new BlockPos(4, 2, 4));
+        int base = com.marco.otherside.magic.MagicPower.practice(guardian);
+        helper.assertTrue(base == 40, "The Dune Guardian starts at 40, got " + base);
+        Magic.of(player).setPracticeLevel(1040);
+        float fresh = com.marco.otherside.magic.MagicPower.scale(player, guardian, 10.0F);
+        float hitsBefore = com.marco.otherside.magic.MagicPower.scale(guardian, player, 10.0F);
+        guardian.hurt(com.marco.otherside.magic.MagicPower.spell(player), 1.0F);
+        int adapted = com.marco.otherside.magic.MagicPower.practice(guardian);
+        helper.assertTrue(adapted == 140, "A tenth of the way to 1040: 140, got " + adapted);
+        float after = com.marco.otherside.magic.MagicPower.scale(player, guardian, 10.0F);
+        helper.assertTrue(after < fresh && after > fresh * 0.9F, "It resists a little more: " + fresh + " -> " + after);
+        helper.assertTrue(com.marco.otherside.magic.MagicPower.scale(guardian, player, 10.0F) > hitsBefore, "Its magic hits harder");
+        // a weaker player does not bring it back down
+        var other = mockPlayerAt(helper, new BlockPos(9, 2, 8));
+        Magic.unlock(other);
+        Magic.of(other).setPracticeLevel(100);
+        guardian.invulnerableTime = 0;
+        guardian.hurt(com.marco.otherside.magic.MagicPower.spell(other), 1.0F);
+        helper.assertTrue(com.marco.otherside.magic.MagicPower.practice(guardian) == adapted, "Never back down");
+        // common mobs do not adapt
+        var husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(12, 2, 12));
+        husk.hurt(com.marco.otherside.magic.MagicPower.spell(player), 1.0F);
+        helper.assertTrue(com.marco.otherside.magic.MagicPower.practice(husk) == 0, "Common mobs do not adapt");
+        helper.succeed();
+    }
+
+    /**
+     * The rare monsters that cast: Minecraft's and the mod's monsters may (not bosses, not the witch); a caster has a
+     * little Magic Practice and its weak spell hurts and, for the frost, slows.
+     */
+    @GameTest(template = "flat17")
+    public static void testMobCasters(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+        helper.assertTrue(com.marco.otherside.magic.MobSpells.canCast(zombie), "A zombie may be born a caster");
+        helper.assertFalse(com.marco.otherside.magic.MobSpells.canCast(EntityType.WITCH.create(level)), "Not the witch: it casts already");
+        helper.assertFalse(com.marco.otherside.magic.MobSpells.canCast(OtherSide.DUNE_GUARDIAN.get().create(level)), "Not a boss");
+        helper.assertFalse(com.marco.otherside.magic.MobSpells.canCast(EntityType.COW.create(level)), "Not a peaceful animal");
+        helper.assertTrue(com.marco.otherside.magic.MobSpells.ONE_IN >= 10, "Rare");
+        if (!com.marco.otherside.magic.MobSpells.isCaster(zombie)) {
+            helper.assertTrue(com.marco.otherside.magic.MagicPower.practice(zombie) == 0, "A common zombie has no practice");
+        }
+        com.marco.otherside.magic.MobSpells.makeCaster(zombie, Spell.FROST);
+        helper.assertTrue(com.marco.otherside.magic.MobSpells.spell(zombie) == Spell.FROST
+                && com.marco.otherside.magic.MagicPower.practice(zombie) == com.marco.otherside.magic.MobSpells.PRACTICE, "A frost caster, with a little practice");
+        var husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 2, 4));
+        float full = husk.getHealth();
+        helper.assertTrue(com.marco.otherside.magic.MobSpells.cast(zombie, husk), "It casts");
+        float dealt = full - husk.getHealth();
+        helper.assertTrue(dealt > 0.0F && dealt < 4.0F, "Weak magic damage, got " + dealt);
+        helper.assertTrue(husk.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "The frost slows");
+        // it stays a caster when saved and loaded
+        var tag = new net.minecraft.nbt.CompoundTag();
+        zombie.saveWithoutId(tag);
+        var copy = EntityType.ZOMBIE.create(level);
+        copy.load(tag);
+        helper.assertTrue(com.marco.otherside.magic.MobSpells.spell(copy) == Spell.FROST, "Still a caster after a save");
+        helper.succeed();
+    }
+
+    /**
+     * The X-Ray Vision reaches level 2 after 25 reveals that find something; then it inspects what its wearer looks at:
+     * a creature's practice and spell, a player's mana and chosen spell (the client knows the rest).
+     */
+    @GameTest(template = "flat17")
+    public static void testXRayLevel2Inspects(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(2, 2, 8));
+        var item = OtherSide.XRAY_MONOCLE.get();
+        helper.assertTrue(com.marco.otherside.accessory.AccessoryLevel.maxLevel(item) == 2, "The X-Ray Vision has a level 2");
+        Accessories.of(player).setStackInSlot(Accessories.HEAD, new ItemStack(item));
+        Zombie husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 2, 8));
+        for (int i = 0; i < com.marco.otherside.accessory.AccessoryLevel.XRAY_REVEALS_TO_LEVEL_2 - 1; i++) {
+            player.getCooldowns().removeCooldown(item);
+            XRayVision.pulse(player);
+        }
+        helper.assertTrue(Accessories.xRayLevel(player) == 1, "Still level 1 one reveal short");
+        player.getCooldowns().removeCooldown(item);
+        XRayVision.pulse(player);
+        helper.assertTrue(Accessories.xRayLevel(player) == 2, "Level 2 after " + com.marco.otherside.accessory.AccessoryLevel.XRAY_REVEALS_TO_LEVEL_2);
+        // looking at the husk, it is inspected
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, husk.getBoundingBox().getCenter());
+        helper.assertTrue(XRayVision.lookedAt(player) == husk, "The husk is looked at");
+        com.marco.otherside.magic.MobSpells.makeCaster(husk, Spell.FLAME);
+        var info = XRayVision.inspect(husk);
+        helper.assertTrue(info.entity() == husk.getId() && info.practice() == com.marco.otherside.magic.MobSpells.PRACTICE
+                && info.spell() == Spell.FLAME.ordinal() && info.mana() < 0, "A casting husk: its practice and spell, no mana");
+        var other = mockPlayerAt(helper, new BlockPos(12, 2, 8));
+        Magic.unlock(other);
+        Magic.of(other).setPracticeLevel(30);
+        var mage = XRayVision.inspect(other);
+        helper.assertTrue(mage.mana() >= 0 && mage.maxMana() == Magic.of(other).getMaxMana() && mage.practice() == 30
+                && mage.spell() == Spell.ARCANE_BOLT.ordinal(), "A player: their mana, practice and chosen spell");
+        helper.succeed();
+    }
+
     /** {@code /magic practice set|add}: the Magic Practice level is set (or raised), within 0 and the top. */
     @GameTest(template = "flat17")
     public static void testPracticeCommand(GameTestHelper helper) {
@@ -1834,10 +2045,16 @@ public class OtherSideGameTests {
         data.setPracticeLevel(199);
         helper.assertFalse(Magic.train(player, Spell.CATACLYSM), "Not before Magic Practice 200");
         data.setPracticeLevel(200);
-        Magic.train(player, Spell.MANA_SHIELD);
-        Magic.train(player, Spell.HEAL);
+        helper.assertTrue(Spell.CATACLYSM.group == com.marco.otherside.magic.SpellGroup.GRIMOIRE_ADVANCED && Spell.CATACLYSM.grimoire
+                && Spell.CATACLYSM.parent() == Spell.GUST, "An advanced grimoire spell, grown from Gust");
+        helper.assertFalse(Magic.train(player, Spell.CATACLYSM), "Not before Gust");
+        Magic.train(player, Spell.FLAME);
+        Magic.train(player, Spell.GUST);
         helper.assertTrue(Magic.train(player, Spell.CATACLYSM), "Learned at Magic Practice 200");
         data.select(Spell.CATACLYSM);
+        data.setManaRaising(1000);
+        helper.assertFalse(Magic.cast(player), "Not without a grimoire");
+        Accessories.of(player).setStackInSlot(Accessories.GRIMOIRE, new ItemStack(OtherSide.GRIMOIRE.get()));
         data.setManaRaising(400);
         helper.assertFalse(Magic.cast(player), "Not with 400 mana");
         data.setManaRaising(1000);
@@ -1861,8 +2078,9 @@ public class OtherSideGameTests {
     }
 
     /**
-     * The spell menu: Alt opens it (only with spells known), it faces where the player faced, looking at a spell points
-     * at it; picking one is the server's SELECT; letting go closes it.
+     * The spell menu: Alt opens it (only with spells known), a hand of cards in front of where the player faced, side by
+     * side from left to right; looking at a card points at it (where many overlap, the visible strip of each); letting
+     * go closes it.
      */
     @GameTest(template = "flat17")
     public static void testSpellMenu(GameTestHelper helper) {
@@ -1882,23 +2100,33 @@ public class OtherSideGameTests {
         var eye = player.getEyePosition();
         float yaw = 30.0F;
         for (int i = 0; i < spells.length; i++) {
-            var row = com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, i, spells.length);
-            helper.assertTrue(Math.abs(row.subtract(eye).horizontalDistance() - com.marco.otherside.magic.SpellMenu.DISTANCE) < 0.01D,
-                    "The list floats at arm's length");
-            helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, row.subtract(eye), yaw, spells.length) == i, "Looking at row " + i + " points at it");
-            // the row's whole width counts, not just its middle
-            var edge = row.add(com.marco.otherside.magic.SpellMenu.forward(yaw + 90.0F).scale(com.marco.otherside.magic.SpellMenu.WIDTH * 0.45D));
-            helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, edge.subtract(eye), yaw, spells.length) == i, "Row " + i + "'s end points at it too");
+            var card = com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, i, spells.length);
+            helper.assertTrue(Math.abs(card.subtract(eye).dot(com.marco.otherside.magic.SpellMenu.forward(yaw)) - com.marco.otherside.magic.SpellMenu.DISTANCE) < 0.01D,
+                    "The cards float at arm's length");
+            helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, card.subtract(eye), yaw, spells.length) == i, "Looking at card " + i + " points at it");
+            // the card's top corner counts, not just its middle
+            var corner = card.add(com.marco.otherside.magic.SpellMenu.right(yaw).scale(com.marco.otherside.magic.SpellMenu.CARD_W * 0.15D))
+                    .add(0.0D, com.marco.otherside.magic.SpellMenu.CARD_H * 0.45D, 0.0D);
+            helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, corner.subtract(eye), yaw, spells.length) == i, "Card " + i + "'s top points at it too");
         }
-        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, 0, 3).y > com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, 2, 3).y,
-                "The first spell is at the top");
+        // the first card on the left, the last on the right
+        var right = com.marco.otherside.magic.SpellMenu.right(yaw);
+        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, 0, 3).subtract(eye).dot(right)
+                < com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, 2, 3).subtract(eye).dot(right), "The first spell is on the left");
         helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, new net.minecraft.world.phys.Vec3(0.0D, 1.0D, 0.0D), yaw, spells.length) == -1,
                 "Looking up points at none");
         helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, com.marco.otherside.magic.SpellMenu.forward(yaw + 60.0F), yaw, spells.length) == -1,
                 "Looking well aside points at none");
+        // ten cards overlap, but each can still be pointed at, and no wider than the hand's spread
+        for (int i = 0; i < 10; i++) {
+            var card = com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, i, 10);
+            helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, card.subtract(eye), yaw, 10) == i, "Card " + i + " of 10 can be pointed at");
+        }
+        helper.assertTrue(com.marco.otherside.magic.SpellMenu.cardX(9, 10) - com.marco.otherside.magic.SpellMenu.cardX(0, 10)
+                + com.marco.otherside.magic.SpellMenu.CARD_W <= com.marco.otherside.magic.SpellMenu.SPREAD + 1.0E-6D, "The hand stays within its spread");
         // straight ahead of the player (yaw 0 looks along +Z)
         var middle = com.marco.otherside.magic.SpellMenu.slotPos(eye, 0.0F, 1, 3);
-        helper.assertTrue(middle.z > eye.z + 1.5D && Math.abs(middle.x - eye.x) < 0.01D, "The list is in front");
+        helper.assertTrue(middle.z > eye.z + 1.5D && Math.abs(middle.x - eye.x) < 0.01D, "The hand is in front");
         com.marco.otherside.magic.SpellMenu.setOpen(player, false);
         helper.assertFalse(com.marco.otherside.magic.SpellMenu.isOpen(player), "Closed when Alt is let go");
         helper.succeed();

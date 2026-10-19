@@ -135,6 +135,28 @@ public final class AccessoryPayloads {
     }
 
     /**
+     * Server to the wearer of a level 2 X-Ray Vision: what the creature they look at ({@code entity}; -1: none) has that
+     * their client cannot know: its Magic Practice, its mana ({@code -1}: it has none) and the spell it has chosen or
+     * casts ({@code -1}: none).
+     */
+    public record XRayInspect(int entity, int practice, int mana, int maxMana, int spell) implements CustomPacketPayload {
+        public static final Type<XRayInspect> TYPE = payloadType("xray_inspect");
+        public static final StreamCodec<ByteBuf, XRayInspect> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, XRayInspect::entity,
+                ByteBufCodecs.VAR_INT, XRayInspect::practice,
+                ByteBufCodecs.VAR_INT, XRayInspect::mana,
+                ByteBufCodecs.VAR_INT, XRayInspect::maxMana,
+                ByteBufCodecs.VAR_INT, XRayInspect::spell,
+                XRayInspect::new);
+        public static final XRayInspect NONE = new XRayInspect(-1, 0, -1, 0, -1);
+
+        @Override
+        public Type<XRayInspect> type() {
+            return TYPE;
+        }
+    }
+
+    /**
      * Server to the owner: their fairy's phase ({@link FairyFlight.Phase} ordinal), the ticks it has left, its full
      * length (0 when it does not count down) and whether the fairy is the Dark Fairy. Sent only when the phase changes.
      */
