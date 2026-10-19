@@ -74,7 +74,17 @@ public final class Magic {
         NeoForge.EVENT_BUS.addListener(Magic::onPlayerTick);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> sync(e.getEntity()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> sync(e.getEntity()));
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> sync(e.getEntity()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> {
+            SpellMenu.forget(e.getEntity());
+            sync(e.getEntity());
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> SpellMenu.forget(e.getEntity()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
+            if (e.getEntity() instanceof Player player) {
+                SpellMenu.forget(player);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(Cataclysm::onServerTick);
     }
 
     public static MagicData of(Player player) {
@@ -87,6 +97,9 @@ public final class Magic {
         registrar.playToServer(MagicPayloads.Action.TYPE, MagicPayloads.Action.CODEC, Magic::handleAction);
         registrar.playToClient(MagicPayloads.GrimoireCast.TYPE, MagicPayloads.GrimoireCast.CODEC,
                 (payload, context) -> clientGrimoireCast.accept(payload.entity()));
+        registrar.playToServer(SpellMenu.Toggle.TYPE, SpellMenu.Toggle.CODEC, SpellMenu::handleToggle);
+        registrar.playToClient(SpellMenu.Shown.TYPE, SpellMenu.Shown.CODEC, (payload, context) -> SpellMenu.client.accept(payload));
+        registrar.playToClient(Cataclysm.Shown.TYPE, Cataclysm.Shown.CODEC, (payload, context) -> Cataclysm.client.accept(payload));
     }
 
     /**
@@ -99,7 +112,38 @@ public final class Magic {
                         .then(net.minecraft.commands.Commands.literal("set").then(amount(false, false)))
                         .then(net.minecraft.commands.Commands.literal("add").then(amount(false, true))))
                 .then(net.minecraft.commands.Commands.literal("mana")
-                        .then(net.minecraft.commands.Commands.literal("set").then(amount(true, false)))));
+                        .then(net.minecraft.commands.Commands.literal("set").then(amount(true, false))))
+                .then(net.minecraft.commands.Commands.literal("practice")
+                        .then(net.minecraft.commands.Commands.literal("set").then(practice(false)))
+                        .then(net.minecraft.commands.Commands.literal("add").then(practice(true)))));
+    }
+
+    /** The highest Magic Practice level the command sets. */
+    public static final int MAX_PRACTICE_LEVEL = 1000;
+
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<net.minecraft.commands.CommandSourceStack, Integer> practice(boolean add) {
+        return net.minecraft.commands.Commands.argument("level", com.mojang.brigadier.arguments.IntegerArgumentType.integer(add ? -MAX_PRACTICE_LEVEL : 0, MAX_PRACTICE_LEVEL))
+                .executes(c -> setPractice(c.getSource(), java.util.List.of(c.getSource().getPlayerOrException()),
+                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "level"), add))
+                .then(net.minecraft.commands.Commands.argument("targets", net.minecraft.commands.arguments.EntityArgument.players())
+                        .executes(c -> setPractice(c.getSource(), net.minecraft.commands.arguments.EntityArgument.getPlayers(c, "targets"),
+                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "level"), add)));
+    }
+
+    /** {@code /magic practice set|add <level> [targets]}: the Magic Practice level (set, or raised by that many levels). */
+    public static int setPractice(net.minecraft.commands.CommandSourceStack source, java.util.Collection<ServerPlayer> players, int level, boolean add) {
+        for (ServerPlayer player : players) {
+            MagicData data = of(player);
+            data.setPracticeLevel(Mth.clamp(add ? data.practiceLevel() + level : level, 0, MAX_PRACTICE_LEVEL));
+            sync(player);
+        }
+        if (players.size() == 1) {
+            ServerPlayer one = players.iterator().next();
+            source.sendSuccess(() -> Component.translatable("commands.otherside.magic.practice", one.getDisplayName(), of(one).practiceLevel()), true);
+        } else {
+            source.sendSuccess(() -> Component.translatable("commands.otherside.magic.practice_many", players.size()), true);
+        }
+        return players.size();
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<net.minecraft.commands.CommandSourceStack, Integer> amount(boolean mana, boolean add) {
@@ -143,6 +187,7 @@ public final class Magic {
             case MagicPayloads.Action.SELECT -> {
                 if (of(player).select(spell)) {
                     sync(player);
+                    SpellMenu.chosen(player);
                 }
             }
             default -> {
@@ -345,6 +390,10 @@ public final class Magic {
             case GUST -> gust(player, level);
             case FROST -> frost(player, level);
             case MORPH -> Morph.cast(player, level);
+            case CATACLYSM -> {
+                Cataclysm.cast(player, level);
+                yield false;
+            }
         };
         if (spell == Spell.MORPH && !Morph.isMorphed(player)) {
             return false; // nothing to become: nothing spent

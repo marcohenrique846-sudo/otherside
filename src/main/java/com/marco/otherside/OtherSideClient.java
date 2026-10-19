@@ -137,6 +137,8 @@ public class OtherSideClient {
         // The Spirit Dimension's Soul Force wind
         com.marco.otherside.client.SoulWindClient.init();
         com.marco.otherside.client.GrimoireRenderer.init();
+        com.marco.otherside.client.magic.SpellMenuRenderer.init();
+        com.marco.otherside.client.magic.CataclysmRenderer.init();
         // Shapeshift: players drawn as their creature; falling leaves
         com.marco.otherside.client.MorphClient.init();
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.MorphClient::onClientTick);
@@ -161,7 +163,11 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.CreativeSections::onTooltip);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.CreativeSections::onMouse);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.CreativeSections::onKey);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.MagicClient::onScroll);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.SpellMenuRenderer::onInteract);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.SpellMenuRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CataclysmRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CataclysmRenderer::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CataclysmRenderer::onClientTick);
         AccessoryHud.init();
 
         NeoForge.EVENT_BUS.addListener(BossMusicController::onClientTick);
@@ -234,6 +240,9 @@ public class OtherSideClient {
         }
         if (com.marco.otherside.client.cutscene.PortalDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PortalDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.SpellDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SpellDemo::onClientTick);
         }
         if (com.marco.otherside.client.cutscene.MenuDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.MenuDemo::onClientTick);

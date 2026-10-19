@@ -5,14 +5,44 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.31.1
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.31.1.jar` (gerado 2026-10-19)
+- **Versão:** 1.32.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.0.jar` (gerado 2026-10-19)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 119/119 GameTests e testes unitários passando; cliente abre sem erros
+- **Build:** OK — 122/122 GameTests e testes unitários passando; cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-19 ("1.32.0": menu de seleção de magia físico, magia muito forte de Prática 200 com 500 de mana, explosão e pentagrama, comando de Prática; no meio, "explosão maior e destruir") **concluído**:
+- **Menu físico (`magic/SpellMenu` + `client/magic/SpellMenuRenderer`):**
+  - Alt segurado → `MagicClient` manda `SpellMenu.Toggle` e já mostra o próprio menu (`openOwn`).
+  - O servidor guarda `OPEN` (UUID → yaw ao abrir) e manda `SpellMenu.Shown` (entidade, aberto, yaw, magias, escolhida) a todos a até 64 blocos, inclusive ao dono.
+  - A geometria é compartilhada: `slotYaw`/`slotPos` (arco a `RADIUS` 1,7, `BELOW` 0,25, passo ≤26°, arco ≤150°) e `slotAt` (olhar a menos de 0,2 rad).
+  - Desenho em `RenderLevelStageEvent.AFTER_PARTICLES`: painel `textBackground` + moldura + ícone `ItemDisplayContext.GUI` + nome. As duas faces são desenhadas (os outros veem de frente). A linha do arco usa `lightning`.
+  - Clique direito: `InputEvent.InteractionKeyMappingTriggered` (só o dono; cancela o uso) → `MagicClient.pick` → `SELECT` → `SpellMenu.chosen` reenvia aos outros.
+  - O menu é fechado ao sair, morrer ou trocar de dimensão (`forget`).
+  - A roda antiga (`renderSelector`, `onScroll`, campos `wheel*`) foi removida. `showSelector(boolean)` e `turnSelector` ficaram como ajuda de demo.
+- **Cataclismo (`Spell.CATACLYSM`, `magic/Cataclysm`):**
+  - Prática 200, 500 de mana, 500 de XP, recarga 1200 ticks; nasce de HEAL na árvore (7,0; −1,3). `power` = raio 12/15/18.
+  - O alvo é a mira até 32 blocos, caindo até 24 para o chão. `CHARGING` é tickado em `ServerTickEvent`; estoura após `FUSE` (36).
+  - No estouro: dano `(24+8·nível)·grimório` com queda até 50% na borda, fogo 4 s e empurrão.
+  - Também `world.explode(..., blast(nível) = 8/10/12, fogo, ExplosionInteraction.TNT)`, com `ExplosionDamageCalculator` que poupa o lançador (sem dano nem empurrão).
+  - O cliente recebe `Cataclysm.Shown`, desenhado em `client/magic/CataclysmRenderer` (`lightning`, quads dos dois lados):
+    - círculos, estrela que se desenha, runas e colunas;
+    - no estouro: clarão, onda de choque e partículas;
+    - tremor de câmera (`ViewportEvent.ComputeCameraAngles`).
+- **Comando:** `/magic practice set|add <nível> [alvos]` (`Magic.setPractice`, `MagicData.setPracticeLevel`/`pointsFor`, máximo `MAX_PRACTICE_LEVEL` 1000).
+- **Testes novos:**
+  - `testPracticeCommand`.
+  - `testCataclysm`: batch próprio `cataclysm`, porque a cratera alcançaria os testes vizinhos; usa husk, que não queima no sol.
+  - `testSpellMenu`.
+  - Total: 122.
+- **Demo nova `-PcutsceneDemo=spells` (`SpellDemo`):**
+  - Vai 400+ blocos para longe do spawn (procura chão seco, espera o terreno carregar), porque a cratera fica no mundo.
+  - Fotos `spells_*.png`: menu abrindo, de trás, de frente, apontando/escolhendo, fechando; Cataclismo abrindo/estrela/carregado/estouro/onda/depois.
+  - `MagicDemo` foi adaptada.
+- **Não testado:** dois jogadores de verdade vendo o menu um do outro (só a visão de frente do próprio jogador foi verificada).
 
 Pedido de 2026-10-19 ("1.31.1": versão específica de cada mob/item, página ao clicar, Dimensão Espiritual espelho do Overworld, mais animações no F6, "Suborno do Pode" → "Suborno do Poder", mudanças de cada versão dos mobs/itens; no meio, "temas do F6 mais minimalistas e escuros") **concluído**:
 - **Espelho (`world/SpiritDimension`):** agora toda mudança de bloco no Overworld é marcada pelo mixin `mixin/core/LevelMixin` (`Level.setBlock` → `SpiritDimension.changed`, só no thread do servidor), em vez dos eventos de quebrar/colocar/clicar/explodir (removidos). Também foi criado `SignBlockEntityMixin` (`setText`/`setWaxed`). Config nova `otherside.core.mixins.json` (`required: true`), declarada no `neoforge.mods.toml`. `copy` copia o estado e os dados de placa/estandarte/cabeça (`copyData`, nunca contêineres). `Pending` agora guarda só **posições** por chunk (o bloco é lido do Overworld quando o chunk espiritual carrega, que é carregado do disco se preciso). Acima de `WHOLE_CHUNK` (4096) posições, o chunk inteiro é comparado. Saves antigos (`Chunks`/`Blocks` com estados) são convertidos para posições. Chunk espiritual **novo** (`ChunkEvent.Load#isNewChunk`) com o do Overworld carregado → `mirrorChunk` (compara seção a seção pela altura e copia só o que difere). Limite de `CHUNKS_PER_TICK` (6) chunks por tick.
@@ -755,3 +785,4 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-17 | 1.30.3 | Correção: crash na Dimensão Espiritual com mobs segurando/vestindo itens encantados (brilho não é mais desenhado nos fantasmas) |
 | 2026-10-19 | 1.31.0 | F6 abre sem o livro; guias com temas (Magia, Bestiário como livro antigo, Missões como mapa) e subguias; letras animadas; missões com coordenadas; bestiário com derrotados, itens e versão; cutscene só uma vez; magia bloqueada com escudo; mana até 1000; magia a cada 5 níveis; HUD só com o número do XP; Grimório opaco para os outros; Alma Sólida; Gancho; loot do Templo de Pedra mais modesto |
 | 2026-10-19 | 1.31.1 | Dimensão Espiritual espelha toda mudança do Overworld (mixin no setBlock, placas, chunk novo copiado inteiro); página de cada criatura/item no bestiário (Sobre, números, receita, versão com data e histórico de versões); temas do F6 escuros e minimalistas; mais animações no F6; nomes de item inteiros (Suborno do Poder) |
+| 2026-10-19 | 1.32.0 | Menu de magias físico (Alt: arco de magias na frente do jogador, escolha com clique direito, visível para os outros); Cataclismo do Pentagrama (Prática 200, 500 de mana, pentagrama e explosão que destrói o terreno); `/magic practice set/add` |

@@ -33,7 +33,12 @@ public enum Spell {
      * Shapeshift: becomes a creature the caster has defeated, for some seconds (cast again to turn back). Needs the
      * Druid Gem Necklace worn (see {@link Morph}).
      */
-    MORPH("morph", Items.RABBIT_FOOT, 24, 200, 40, 25, 0x5FE87A, 4, 7.0F, 1.3F, false);
+    MORPH("morph", Items.RABBIT_FOOT, 24, 200, 40, 25, 0x5FE87A, 4, 7.0F, 1.3F, false),
+    /**
+     * Pentagram Cataclysm: a burning pentagram opens on the ground where the caster looks, charges for a moment and
+     * bursts in a huge explosion that blows a crater in the ground. The strongest spell: Magic Practice 200 and 500 mana.
+     */
+    CATACLYSM("cataclysm", Items.NETHER_STAR, 500, 1200, 500, 200, 0xFF3050, 3, 7.0F, -1.3F, false);
 
     public static final int MAX_LEVEL = 3;
     private static final Spell[] VALUES = values();
@@ -112,6 +117,7 @@ public enum Spell {
             case GUST -> 0.6F + 0.4F * l;          // push 1 / 1.4 / 1.8
             case FROST -> 2.0F + l;                // damage 3 / 4 / 5
             case MORPH -> 15.0F * (1 << l);        // seconds 30 / 60 / 120
+            case CATACLYSM -> 9.0F + 3.0F * l;      // radius 12 / 15 / 18
         };
     }
 

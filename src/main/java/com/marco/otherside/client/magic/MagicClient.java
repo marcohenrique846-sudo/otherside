@@ -28,7 +28,7 @@ import java.util.List;
 
 /**
  * The magic system on the client: the player's magic as last sent by the server, the keys (F6: magic screen,
- * V: cast the chosen spell, Alt + mouse wheel: the spell selector above the hotbar) and the HUD beside the hotbar (or in the bottom-left corner when the GUI is too wide for
+ * V: cast the chosen spell, Alt: the spell menu in front of the player, picked with a right-click; see SpellMenuRenderer) and the HUD beside the hotbar (or in the bottom-left corner when the GUI is too wide for
  * that), shown once magic is unlocked: the chosen spell (darkened while it recharges) with the mana bar and the
  * Magic XP (only its number). It slides away below the screen when magic has not been used for {@link #HUD_IDLE_TICKS} (mana full,
  * nothing recharging, nothing changed) and comes back as soon as it is.
@@ -48,8 +48,6 @@ public final class MagicClient {
     private static final int BAR_WIDTH = 56;
     private static final int HUD_WIDTH = 24 + BAR_WIDTH + 32;
 
-    /** Ticks the spell selector stays up after the last turn of the wheel. */
-    private static final int SELECTOR_TICKS = 30;
     /** Ticks without magic in use before the HUD slides away, and how far it slides. */
     static final int HUD_IDLE_TICKS = 100;
     private static final int HUD_SLIDE = 32;
@@ -63,23 +61,13 @@ public final class MagicClient {
 
     @Nullable
     private static MagicPayloads.Sync state;
-    private static int selectorShown;
+    /** Alt held (the spell menu open) as last sent to the server; forced open by the demos. */
+    private static boolean menuSent;
+    private static boolean menuForced;
     /** V pressed with Shapeshift chosen: ticks it has been held (held {@link #MORPH_HOLD} ticks: the shape menu). */
     private static boolean morphPressed;
     private static int morphHeld;
     static final int MORPH_HOLD = 6;
-    /** The wheel of the selector: where it is turned to (a spell's place, between two while it turns) and how far open. */
-    private static float wheelAt;
-    private static float wheelOpen;
-    private static long wheelFrame;
-    /** The wheel's size (GUI pixels), the angle between two spells, how far round they are shown (radians). */
-    private static final float WHEEL_RADIUS = 80.0F;
-    private static final float WHEEL_STEP = 0.55F;
-    private static final float WHEEL_LIMIT = 1.25F;
-    /** How fast it turns and opens (per second), and the ticks it takes to close. */
-    private static final float WHEEL_TURN = 11.0F;
-    private static final float WHEEL_OPEN = 9.0F;
-    private static final int SELECTOR_CLOSE = 6;
     /** Client game time the state arrived (cooldowns count down from it). */
     private static long receivedAt;
 
@@ -132,10 +120,12 @@ public final class MagicClient {
             // opens without the book too: the magic tab is locked until it is read
             mc.setScreen(new MagicScreen());
         }
-        if (unlocked() && mc.screen == null && altDown(mc)) {
-            selectorShown = Math.max(selectorShown, 2); // up while Alt is held
-        } else if (selectorShown > 0) {
-            selectorShown--;
+        // the spell menu: in front of the player while Alt is held (everyone around sees it)
+        boolean menu = unlocked() && mc.screen == null && !mc.player.isSpectator() && (altDown(mc) || menuForced);
+        if (menu != menuSent) {
+            menuSent = menu;
+            SpellMenuRenderer.openOwn(menu);
+            PacketDistributor.sendToServer(new com.marco.otherside.magic.SpellMenu.Toggle(menu));
         }
         while (CAST_KEY.consumeClick()) {
             if (unlocked() && mc.screen == null) {
@@ -172,7 +162,7 @@ public final class MagicClient {
             hidden = hiddenO = 1.0F;
             return;
         }
-        boolean busy = selectorShown > 0 || state.mana() < state.maxMana() || changed(lastSeen, state);
+        boolean busy = menuSent || state.mana() < state.maxMana() || changed(lastSeen, state);
         for (Spell spell : Spell.values()) {
             busy |= cooldownLeft(spell) > 0;
         }
@@ -216,138 +206,57 @@ public final class MagicClient {
         return known;
     }
 
-    /** Development aid (the magic demo): shows the spell selector as if the wheel had just turned. */
-    public static void showSelector() {
-        selectorShown = SELECTOR_TICKS;
+    /** Development aid (the demos): holds the spell menu open as if Alt were held. */
+    public static void showSelector(boolean open) {
+        menuForced = open;
     }
 
-    /** Alt + mouse wheel (in game): turns through the learned spells instead of the hotbar. */
-    public static void onScroll(InputEvent.MouseScrollingEvent event) {
+    /** Development aid (the spell demo): how many spells the menu shows. */
+    public static int knownCount() {
+        return known().size();
+    }
+
+    /** Development aid (the spell demo): picks the spell the open menu is pointed at, as a right-click would. */
+    public static void pickPointed() {
+        Spell spell = SpellMenuRenderer.pointed(1.0F);
+        if (spell != null) {
+            pick(spell);
+        }
+    }
+
+    /** A spell picked in the spell menu (right-click on it): chosen at once, the server confirms. */
+    static void pick(Spell spell) {
         Minecraft mc = Minecraft.getInstance();
-        if (!unlocked() || mc.screen != null || mc.player == null || !altDown(mc) || event.getScrollDeltaY() == 0.0D) {
+        if (state == null || state.levels()[spell.ordinal()] <= 0) {
             return;
         }
-        event.setCanceled(true);
-        selectorShown = SELECTOR_TICKS;
-        List<Spell> known = known();
-        if (known.size() < 2) {
-            return;
+        if (spell.ordinal() != state.selected()) {
+            choose(mc, spell);
         }
-        int at = Math.max(0, known.indexOf(Spell.byIndex(state.selected())));
-        choose(mc, known.get(Math.floorMod(at + (event.getScrollDeltaY() > 0.0D ? -1 : 1), known.size())));
     }
 
     private static void choose(Minecraft mc, Spell next) {
         // shown at once; the server confirms with its next sync
         state = new MagicPayloads.Sync(state.unlocked(), state.mana(), state.maxMana(), state.growth(), state.xp(), state.levels(),
                 next.ordinal(), state.cooldowns(), state.practice());
+        SpellMenuRenderer.chosenOwn(next.ordinal());
         send(MagicPayloads.Action.SELECT, next);
         mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_HIT, 1.6F, 0.6F));
     }
 
-    /**
-     * The spell selector, a wheel: the learned spells sit on the rim of a wheel turned upright above the hotbar, the
-     * chosen one at the top, framed and named. Opening it, the spells move apart from the top to their places on the rim;
-     * turning the mouse wheel turns it smoothly to the next spell (the slots tilt with the rim, smaller and darker the
-     * farther round they are); letting go of Alt, they close up again.
-     */
-    private static void renderSelector(GuiGraphics g, Minecraft mc, int w, int h) {
-        List<Spell> known = known();
-        if (known.isEmpty()) {
-            return;
-        }
-        int n = known.size();
-        Spell chosen = Spell.byIndex(state.selected());
-        int target = Math.max(0, known.indexOf(chosen));
-        long now = net.minecraft.Util.getMillis();
-        if (wheelFrame == 0L) {
-            wheelAt = target; // just opened: already turned to the chosen spell
-        }
-        float dt = wheelFrame == 0L ? 0.0F : Math.min(0.1F, (now - wheelFrame) / 1000.0F);
-        wheelFrame = now;
-        // turn toward the chosen spell the short way round
-        float diff = wrap(target - wheelAt, n);
-        wheelAt = Math.abs(diff) < 0.001F ? target : wheelAt + diff * (1.0F - (float) Math.exp(-WHEEL_TURN * dt));
-        wheelAt = ((wheelAt % n) + n) % n;
-        float open = selectorShown > SELECTOR_CLOSE ? 1.0F : selectorShown / (float) SELECTOR_CLOSE;
-        wheelOpen += (open - wheelOpen) * (1.0F - (float) Math.exp(-WHEEL_OPEN * dt));
-        float spread = 1.0F - (1.0F - wheelOpen) * (1.0F - wheelOpen);
-
-        float cx = w / 2.0F;
-        float cy = h - 96 + 11 + WHEEL_RADIUS;
-        float step = Math.min(WHEEL_STEP, Mth.TWO_PI / n);
-        // the rim: a faint arc of dots
-        for (int i = -40; i <= 40; i++) {
-            float a = i * WHEEL_LIMIT / 40.0F * spread;
-            float fade = 1.0F - Math.abs(i) / 40.0F;
-            int px = Math.round(cx + Mth.sin(a) * (WHEEL_RADIUS + 15));
-            int py = Math.round(cy - Mth.cos(a) * (WHEEL_RADIUS + 15));
-            g.fill(px, py, px + 1, py + 1, (Math.round(fade * 0x90 * spread) << 24) | 0x3FD8FF);
-            int qx = Math.round(cx + Mth.sin(a) * (WHEEL_RADIUS - 15));
-            int qy = Math.round(cy - Mth.cos(a) * (WHEEL_RADIUS - 15));
-            g.fill(qx, qy, qx + 1, qy + 1, (Math.round(fade * 0x50 * spread) << 24) | 0xB86BFF);
-        }
-        // the slots, the farthest first
-        List<float[]> slots = new ArrayList<>();
-        for (int i = 0; i < n; i++) {
-            float angle = wrap(i - wheelAt, n) * step * spread;
-            if (Math.abs(angle) <= WHEEL_LIMIT + 0.2F) {
-                slots.add(new float[]{i, angle});
-            }
-        }
-        slots.sort((a, b) -> Float.compare(Math.abs(b[1]), Math.abs(a[1])));
-        for (float[] slot : slots) {
-            Spell spell = known.get((int) slot[0]);
-            float angle = slot[1];
-            float near = Mth.clamp(1.0F - Math.abs(angle) / (WHEEL_LIMIT + 0.2F), 0.0F, 1.0F);
-            float scale = 0.6F + 0.4F * Mth.cos(Math.min(Math.abs(angle), Mth.HALF_PI));
-            boolean on = spell == chosen;
-            g.pose().pushPose();
-            g.pose().translate(cx + Mth.sin(angle) * WHEEL_RADIUS, cy - Mth.cos(angle) * WHEEL_RADIUS, 0.0F);
-            g.pose().mulPose(com.mojang.math.Axis.ZP.rotation(angle));
-            g.pose().scale(scale, scale, 1.0F);
-            g.fill(-11, -11, 11, 11, on ? 0xC02A1848 : 0x90140C24);
-            g.renderOutline(-11, -11, 22, 22, on ? 0xFF000000 | spell.color : 0x60FFFFFF);
-            g.renderItem(new ItemStack(spell.icon), -8, -8);
-            g.pose().translate(0.0F, 0.0F, 200.0F);
-            if (cooldownLeft(spell) > 0 || state.mana() < spell.manaCost || !castable(mc, spell)) {
-                g.fill(-10, -10, 10, 10, 0x70000000);
-            }
-            int shade = Math.round((1.0F - near) * 0xC0);
-            if (shade > 0) {
-                g.fill(-11, -11, 11, 11, shade << 24 | 0x05030A);
-            }
-            g.pose().popPose();
-        }
-        if (spread > 0.5F) {
-            Component name = Component.translatable(chosen.nameKey());
-            int alpha = Math.round(Mth.clamp((spread - 0.5F) * 2.0F, 0.0F, 1.0F) * 255.0F);
-            if (alpha > 8) {
-                g.drawCenteredString(mc.font, name, w / 2, Math.round(cy - WHEEL_RADIUS - 26), alpha << 24 | chosen.color & 0xFFFFFF);
-            }
-        }
-    }
-
-    /** {@code d} brought into (-n/2, n/2]: the short way round a wheel of {@code n}. */
-    static float wrap(float d, int n) {
-        float r = ((d % n) + n) % n;
-        return r > n / 2.0F ? r - n : r;
-    }
-
-    /** Development aid (the magic demo): turns the selector as Alt + mouse wheel would ({@code 1}: the next spell). */
+    /** Development aid (the demos): chooses the next ({@code 1}) or the last ({@code -1}) learned spell, as a pick in the menu would. */
     public static void turnSelector(int by) {
         Minecraft mc = Minecraft.getInstance();
         List<Spell> known = known();
         if (state == null || known.size() < 2) {
             return;
         }
-        selectorShown = SELECTOR_TICKS;
         int at = Math.max(0, known.indexOf(Spell.byIndex(state.selected())));
         choose(mc, known.get(Math.floorMod(at + by, known.size())));
     }
 
     /** False for a grimoire spell while no grimoire is equipped, and for every spell while a shield is held up. */
-    private static boolean castable(Minecraft mc, Spell spell) {
+    static boolean castable(Minecraft mc, Spell spell) {
         if (mc.player != null && Magic.defending(mc.player)) {
             return false;
         }
@@ -386,12 +295,6 @@ public final class MagicClient {
         }
         int w = g.guiWidth();
         int h = g.guiHeight();
-        if (selectorShown > 0) {
-            renderSelector(g, mc, w, h);
-        } else {
-            wheelOpen = 0.0F;
-            wheelFrame = 0L;
-        }
         float slide = Mth.lerp(delta.getGameTimeDeltaPartialTick(true), hiddenO, hidden);
         if (slide >= 1.0F) {
             return;

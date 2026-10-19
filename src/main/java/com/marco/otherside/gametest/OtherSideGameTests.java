@@ -1753,6 +1753,101 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /** {@code /magic practice set|add}: the Magic Practice level is set (or raised), within 0 and the top. */
+    @GameTest(template = "flat17")
+    public static void testPracticeCommand(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        var source = player.createCommandSourceStack();
+        Magic.setPractice(source, java.util.List.of(player), 200, false);
+        helper.assertTrue(data.practiceLevel() == 200, "Set to 200, got " + data.practiceLevel());
+        Magic.setPractice(source, java.util.List.of(player), 15, true);
+        helper.assertTrue(data.practiceLevel() == 215, "Raised by 15, got " + data.practiceLevel());
+        Magic.setPractice(source, java.util.List.of(player), -1000, true);
+        helper.assertTrue(data.practiceLevel() == 0 && data.getPractice() == 0, "Never below 0");
+        Magic.setPractice(source, java.util.List.of(player), 37, false);
+        helper.assertTrue(data.practiceLevel() == 37 && MagicData.practiceProgress(data.getPractice()) == 0, "At the start of the level");
+        helper.succeed();
+    }
+
+    /**
+     * Pentagram Cataclysm: only learned at Magic Practice 200, costs 500 mana; the pentagram bursts after its fuse,
+     * hurting the creatures around but not the caster, and blowing a crater.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 200, batch = "cataclysm") // alone: its crater would reach the tests beside it
+    public static void testCataclysm(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        helper.assertTrue(Spell.CATACLYSM.practice == 200 && Spell.CATACLYSM.manaCost == 500, "Practice 200, 500 mana");
+        data.setXp(100000);
+        data.setPracticeLevel(199);
+        helper.assertFalse(Magic.train(player, Spell.CATACLYSM), "Not before Magic Practice 200");
+        data.setPracticeLevel(200);
+        Magic.train(player, Spell.MANA_SHIELD);
+        Magic.train(player, Spell.HEAL);
+        helper.assertTrue(Magic.train(player, Spell.CATACLYSM), "Learned at Magic Practice 200");
+        data.select(Spell.CATACLYSM);
+        data.setManaRaising(400);
+        helper.assertFalse(Magic.cast(player), "Not with 400 mana");
+        data.setManaRaising(1000);
+        var zombie = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(11, 2, 8)); // a husk: no burning in the sun
+        float zombieHealth = zombie.getHealth();
+        float playerHealth = player.getHealth();
+        player.setXRot(90.0F); // looking at the ground at their feet
+        int before = com.marco.otherside.magic.Cataclysm.charging();
+        helper.assertTrue(Magic.cast(player), "Cast with 1000 mana");
+        helper.assertTrue(data.getMana() <= 500.0F + 1.0F, "500 mana spent, left " + data.getMana());
+        helper.assertTrue(com.marco.otherside.magic.Cataclysm.charging() == before + 1, "The pentagram charges");
+        helper.runAfterDelay(com.marco.otherside.magic.Cataclysm.FUSE - 6, () ->
+                helper.assertTrue(zombie.getHealth() == zombieHealth, "Nothing before the burst"));
+        helper.runAfterDelay(com.marco.otherside.magic.Cataclysm.FUSE + 4, () -> {
+            helper.assertTrue(!zombie.isAlive() || zombie.getHealth() < zombieHealth - 10.0F, "The burst hits hard");
+            helper.assertTrue(player.getHealth() == playerHealth, "The caster is spared");
+            helper.assertTrue(helper.getBlockState(new BlockPos(9, 1, 9)).isAir() || helper.getBlockState(new BlockPos(10, 1, 8)).isAir(),
+                    "The burst blows a crater in the ground");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The spell menu: Alt opens it (only with spells known), it faces where the player faced, looking at a spell points
+     * at it; picking one is the server's SELECT; letting go closes it.
+     */
+    @GameTest(template = "flat17")
+    public static void testSpellMenu(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        com.marco.otherside.magic.SpellMenu.setOpen(player, true);
+        helper.assertFalse(com.marco.otherside.magic.SpellMenu.isOpen(player), "No magic, no menu");
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setXp(1000);
+        data.setPracticeLevel(10);
+        Magic.train(player, Spell.MANA_SHIELD);
+        Magic.train(player, Spell.BLINK);
+        int[] spells = com.marco.otherside.magic.SpellMenu.spells(data);
+        helper.assertTrue(spells.length == 3, "Bolt, Shield, Step, got " + spells.length);
+        com.marco.otherside.magic.SpellMenu.setOpen(player, true);
+        helper.assertTrue(com.marco.otherside.magic.SpellMenu.isOpen(player), "Open while Alt is held");
+        var eye = player.getEyePosition();
+        float yaw = 30.0F;
+        for (int i = 0; i < spells.length; i++) {
+            var slot = com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, i, spells.length);
+            helper.assertTrue(Math.abs(slot.distanceTo(eye) - Math.hypot(com.marco.otherside.magic.SpellMenu.RADIUS, com.marco.otherside.magic.SpellMenu.BELOW)) < 0.01D,
+                    "Each spell floats at arm's length");
+            helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, slot.subtract(eye), yaw, spells.length) == i, "Looking at spell " + i + " points at it");
+        }
+        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, new net.minecraft.world.phys.Vec3(0.0D, 1.0D, 0.0D), yaw, spells.length) == -1,
+                "Looking up points at none");
+        // straight ahead of the player (yaw 0 looks along +Z) is the middle one
+        var middle = com.marco.otherside.magic.SpellMenu.slotPos(eye, 0.0F, 1, 3);
+        helper.assertTrue(middle.z > eye.z + 1.5D && Math.abs(middle.x - eye.x) < 0.01D, "The middle spell is in front");
+        com.marco.otherside.magic.SpellMenu.setOpen(player, false);
+        helper.assertFalse(com.marco.otherside.magic.SpellMenu.isOpen(player), "Closed when Alt is let go");
+        helper.succeed();
+    }
+
     /** The mana bar grows with use up to 1000 (and the command can raise it there); a big bar refills faster. */
     @GameTest(template = "empty3x3")
     public static void testManaGrowsTo1000(GameTestHelper helper) {

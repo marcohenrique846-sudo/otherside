@@ -6,6 +6,35 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.32.0] - 2026-10-19
+
+### Menu de magias físico (Alt)
+- **O seletor de magias agora aparece no mundo:** segurando **Alt**, as magias que você conhece flutuam num arco na sua frente, na altura dos olhos, em painéis escuros com o ícone de cada uma, ligados por uma linha de luz.
+- **Para escolher:** olhe para a magia (ela acende com moldura branca e mostra o nome) e **clique com o botão direito**. A magia escolhida fica com a moldura na cor dela e o nome em cima.
+- O menu abre saindo do seu peito, uma magia depois da outra, e fecha de volta quando você solta o Alt. Ele fica na direção em que você olhava ao abrir e anda com você.
+- **Outros jogadores veem o seu menu** (de frente também), mas **não podem mexer nele**: só você escolhe.
+- Magias que você não pode lançar agora (recarregando, sem mana, sem Grimório, com escudo levantado) aparecem escurecidas.
+- A antiga roda acima da hotbar (Alt + rodinha do mouse) saiu.
+
+### Nova magia: Cataclismo do Pentagrama
+- A magia mais forte do mod: pede **Prática de Magia nível 200**, custa **500 de mana** e 500 de XP de Magia para aprender. Recarrega em 60 s. Fica na árvore depois da Cura.
+- Um **pentagrama em chamas** se abre no chão onde você olha (até 32 blocos):
+  - um círculo duplo cresce e uma estrela de cinco pontas se desenha dentro dele, girando cada vez mais rápido;
+  - runas acendem em volta e cinco colunas de luz sobem das pontas, mais uma no meio.
+- Depois de quase 2 segundos, **explode**:
+  - **dano mágico enorme** (32 / 40 / 48 por nível, menor na borda);
+  - fogo e uma onda que arremessa tudo para cima e para longe;
+  - um clarão, uma onda de choque correndo pelo chão e a câmera tremendo para quem está perto;
+  - uma **explosão de verdade** que **destrói o terreno** e abre uma cratera em chamas (força 8 / 10 / 12; uma TNT é 4).
+- **Raio de 12 / 15 / 18 blocos**, conforme o nível da magia.
+- **Você nunca se machuca** com ela, nem é arremessado.
+
+### Comandos
+- **`/magic practice set <nível> [jogadores]`:** coloca a Prática de Magia no nível pedido (de 0 a 1000).
+- **`/magic practice add <níveis> [jogadores]`:** sobe (ou desce, com número negativo) tantos níveis.
+
+---
+
 ## [1.31.1] - 2026-10-19
 
 ### Dimensão Espiritual: um espelho de verdade do Overworld

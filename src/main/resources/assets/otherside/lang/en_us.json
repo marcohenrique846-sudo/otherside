@@ -605,5 +605,10 @@
   "screen.otherside.magic.date": "%1$s-%2$s-%3$s",
   "screen.otherside.magic.recipe": "Recipe",
   "screen.otherside.magic.form_use": "Use as Shapeshift form",
-  "screen.otherside.magic.form_current": "Current form (click to drop)"
+  "screen.otherside.magic.form_current": "Current form (click to drop)",
+  "spell.otherside.cataclysm": "Pentagram Cataclysm",
+  "spell.otherside.cataclysm.desc": "Opens a burning pentagram on the ground where you look (up to 32 blocks). It charges for almost 2 seconds and bursts: huge magic damage, fire, a shockwave that flings everything around and an explosion that blows a crater in the ground (you are not hurt).",
+  "spell.otherside.cataclysm.effect": "Radius %s blocks",
+  "commands.otherside.magic.practice": "%s's Magic Practice is now level %s",
+  "commands.otherside.magic.practice_many": "Magic Practice of %s players changed"
 }

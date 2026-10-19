@@ -149,6 +149,20 @@ public class MagicData implements INBTSerializable<CompoundTag> {
         return level;
     }
 
+    /** Magic Practice points at the start of practice level {@code level}. */
+    public static int pointsFor(int level) {
+        int points = 0;
+        for (int l = 0; l < level; l++) {
+            points += pointsToNext(l);
+        }
+        return points;
+    }
+
+    /** Sets the Magic Practice to the start of practice level {@code level} (the command). */
+    public void setPracticeLevel(int level) {
+        this.practice = pointsFor(Math.max(0, level));
+    }
+
     /** Points already made toward the next practice level. */
     public static int practiceProgress(int points) {
         int level = 0;

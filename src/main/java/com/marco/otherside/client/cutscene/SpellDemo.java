@@ -1,0 +1,219 @@
+package com.marco.otherside.client.cutscene;
+
+import com.marco.otherside.OtherSide;
+import com.marco.otherside.client.magic.MagicClient;
+import com.marco.otherside.magic.Magic;
+import com.marco.otherside.magic.MagicData;
+import com.marco.otherside.magic.Spell;
+import com.marco.otherside.magic.SpellMenu;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=spells}): the spell menu of 1.32.0 and Pentagram
+ * Cataclysm. Gives the player magic up to Magic Practice 200 with six spells, holds the menu open (from behind, from in
+ * front as the others see it, and from the eyes pointing at a spell and picking it), then casts the Cataclysm among
+ * a few still zombies (charging, bursting, after), 400 blocks from where the player stood (its crater stays there). Screenshots {@code run/screenshots/spells_*.png}; then puts the
+ * player's magic back and quits.
+ */
+public final class SpellDemo {
+
+    private static int ticks;
+    private static int settle;
+    private static CompoundTag previousMagic;
+    private static GameType previousMode = GameType.SURVIVAL;
+    /** Where the player was: the demo runs 400 blocks away (the Cataclysm blows a crater) and comes back. */
+    private static Vec3 startPos;
+    private static final List<Mob> ZOMBIES = new ArrayList<>();
+
+    private SpellDemo() {
+    }
+
+    public static boolean enabled() {
+        return "spells".equals(System.getProperty("otherside.cutsceneDemo", ""));
+    }
+
+    public static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) {
+            return;
+        }
+        mc.options.pauseOnLostFocus = false;
+        MinecraftServer server = mc.getSingleplayerServer();
+        var uuid = mc.player.getUUID();
+        ticks++;
+        if (ticks == 40 && settle++ < 240) {
+            ticks--; // far from spawn: the new terrain loads first
+            return;
+        }
+        switch (ticks) {
+            case 20 -> {
+                mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.options.hideGui = false;
+            }
+            case 30 -> server.execute(() -> setUp(server.getPlayerList().getPlayer(uuid)));
+            case 60 -> {
+                look(mc, 0.0F, 10.0F);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                MagicClient.showSelector(true);
+            }
+            case 62 -> shot(mc, "spells_menu_opening");
+            case 66 -> shot(mc, "spells_menu_back");
+            case 68 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            case 76 -> shot(mc, "spells_menu_front");
+            case 78 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                // look at the second spell of the arc
+                int n = MagicClient.knownCount();
+                look(mc, SpellMenu.slotYaw(0.0F, 1, n), (float) Math.toDegrees(Math.atan2(SpellMenu.BELOW, SpellMenu.RADIUS)));
+            }
+            case 84 -> shot(mc, "spells_menu_pointing");
+            case 86 -> MagicClient.pickPointed();
+            case 92 -> shot(mc, "spells_menu_picked");
+            case 94 -> look(mc, 0.0F, 10.0F);
+            case 96 -> MagicClient.showSelector(false);
+            case 98 -> shot(mc, "spells_menu_closing");
+            case 110 -> server.execute(() -> zombies(server.getPlayerList().getPlayer(uuid)));
+            case 114 -> {
+                look(mc, 0.0F, 10.5F);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            }
+            case 120 -> server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                if (player != null) {
+                    player.setYRot(0.0F);
+                    player.setXRot(10.5F);
+                    Magic.of(player).select(Spell.CATACLYSM);
+                    Magic.cast(player);
+                }
+            });
+            case 126 -> shot(mc, "spells_cataclysm_opening");
+            case 140 -> shot(mc, "spells_cataclysm_star");
+            case 153 -> shot(mc, "spells_cataclysm_charged");
+            case 158 -> shot(mc, "spells_cataclysm_burst");
+            case 163 -> shot(mc, "spells_cataclysm_wave");
+            case 178 -> shot(mc, "spells_cataclysm_after");
+            case 190 -> server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
+            case 200 -> {
+                OtherSide.LOGGER.info("[spell demo] done");
+                mc.stop();
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** Turns the player's view (both sides, so the client draws it at once). */
+    private static void look(Minecraft mc, float yaw, float pitch) {
+        mc.player.setYRot(yaw);
+        mc.player.setYHeadRot(yaw);
+        mc.player.yRotO = yaw;
+        mc.player.setXRot(pitch);
+        mc.player.xRotO = pitch;
+    }
+
+    private static void shot(Minecraft mc, String name) {
+        Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(),
+                msg -> OtherSide.LOGGER.info("[spell demo] {}", msg.getString()));
+    }
+
+    private static void setUp(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        level.setDayTime(12600L);
+        level.setWeatherParameters(6000, 0, false, false);
+        previousMode = player.gameMode.getGameModeForPlayer();
+        startPos = player.position();
+        // dry ground (an explosion in water breaks nothing), 400 blocks or more away
+        int x = Mth.floor(startPos.x) + 400;
+        int z = Mth.floor(startPos.z);
+        for (int tries = 0; tries < 40; tries++) {
+            level.getChunk(x >> 4, z >> 4);
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+            if (level.getFluidState(new net.minecraft.core.BlockPos(x, y - 1, z)).isEmpty()
+                    && level.getFluidState(new net.minecraft.core.BlockPos(x, y - 1, z + 9)).isEmpty()) {
+                break;
+            }
+            x += 48;
+        }
+        player.teleportTo(x + 0.5D, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5D);
+        previousMagic = Magic.of(player).serializeNBT(level.registryAccess());
+        Magic.of(player).deserializeNBT(level.registryAccess(), new CompoundTag());
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setXp(100000);
+        data.setPracticeLevel(200);
+        for (Spell spell : new Spell[]{Spell.MANA_SHIELD, Spell.BLINK, Spell.HEAL, Spell.SPIRIT_ROOTS, Spell.CATACLYSM}) {
+            Magic.train(player, spell);
+        }
+        data.select(Spell.ARCANE_BOLT);
+        data.setManaRaising(1000);
+        player.setGameMode(GameType.SURVIVAL);
+        player.getAbilities().invulnerable = true;
+        player.onUpdateAbilities();
+        player.setYRot(0.0F);
+        player.setXRot(10.0F);
+        Magic.sync(player);
+    }
+
+    /** Five zombies standing still where the pentagram will open (about 9 blocks ahead). */
+    private static void zombies(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        Vec3 center = player.position().add(0.0D, 0.0D, 9.0D);
+        for (int i = 0; i < 5; i++) {
+            float a = i * Mth.TWO_PI / 5.0F;
+            double x = center.x + Mth.cos(a) * 3.0D;
+            double z = center.z + Mth.sin(a) * 3.0D;
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
+            Mob zombie = EntityType.ZOMBIE.create(level);
+            if (zombie != null) {
+                zombie.moveTo(x, y, z, 180.0F, 0.0F);
+                zombie.setNoAi(true);
+                zombie.setPersistenceRequired();
+                level.addFreshEntity(zombie);
+                ZOMBIES.add(zombie);
+            }
+        }
+    }
+
+    private static void restore(ServerPlayer player) {
+        ZOMBIES.forEach(z -> z.discard());
+        ZOMBIES.clear();
+        if (player == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        if (previousMagic != null) {
+            Magic.of(player).deserializeNBT(level.registryAccess(), previousMagic);
+            Magic.sync(player);
+        }
+        player.setGameMode(previousMode);
+        if (startPos != null) {
+            player.teleportTo(startPos.x, startPos.y, startPos.z);
+        }
+        player.getAbilities().invulnerable = false;
+        player.onUpdateAbilities();
+        level.setDayTime(6000L);
+    }
+}

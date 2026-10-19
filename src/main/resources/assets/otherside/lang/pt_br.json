@@ -605,5 +605,10 @@
   "screen.otherside.magic.date": "%3$s/%2$s/%1$s",
   "screen.otherside.magic.recipe": "Receita",
   "screen.otherside.magic.form_use": "Usar como forma da Metamorfose",
-  "screen.otherside.magic.form_current": "Forma atual (clique para tirar)"
+  "screen.otherside.magic.form_current": "Forma atual (clique para tirar)",
+  "spell.otherside.cataclysm": "Cataclismo do Pentagrama",
+  "spell.otherside.cataclysm.desc": "Abre um pentagrama em chamas no chão onde você olha (até 32 blocos). Ele carrega por quase 2 segundos e explode: dano mágico enorme, fogo, uma onda que arremessa tudo em volta e uma explosão que abre uma cratera no terreno (você não se machuca).",
+  "spell.otherside.cataclysm.effect": "Raio de %s blocos",
+  "commands.otherside.magic.practice": "Prática de Magia de %s agora é nível %s",
+  "commands.otherside.magic.practice_many": "Prática de Magia de %s jogadores mudada"
 }

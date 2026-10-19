@@ -103,7 +103,7 @@ public final class MagicDemo {
             case 128 -> shot(mc, "magic_screen");
             case 130 -> {
                 mc.setScreen(null);
-                com.marco.otherside.client.magic.MagicClient.showSelector();
+                com.marco.otherside.client.magic.MagicClient.showSelector(true);
             }
             case 131 -> shot(mc, "magic_selector_opening");
             case 132 -> server.execute(() -> husks(server.getPlayerList().getPlayer(uuid)));
@@ -111,7 +111,10 @@ public final class MagicDemo {
             case 141 -> com.marco.otherside.client.magic.MagicClient.turnSelector(1);
             case 142 -> shot(mc, "magic_selector_turning");
             case 145 -> shot(mc, "magic_selector_turned");
-            case 146 -> com.marco.otherside.client.magic.MagicClient.turnSelector(-1);
+            case 146 -> {
+                com.marco.otherside.client.magic.MagicClient.turnSelector(-1);
+                com.marco.otherside.client.magic.MagicClient.showSelector(false);
+            }
             case 150 -> server.execute(() -> Magic.cast(server.getPlayerList().getPlayer(uuid)));
             case 152 -> shot(mc, "magic_arcane_bolt");
             case 170 -> server.execute(() -> {

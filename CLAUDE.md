@@ -59,7 +59,7 @@ entre as contas do Claude.
   estranho, ignore (ou rode só `./gradlew jar`/`test`).
 - `./gradlew runGameTestServer` — GameTests (estado atual: todos passando, ver `LOGS.md`).
 - `./gradlew runClient -PcutsceneDemo=<nome>` — abre o jogo numa demo que tira screenshots
-  (agent, blade, ghosts, particles, menu…; lista em `build.gradle` e no `LOGS.md`).
+  (agent, blade, ghosts, particles, menu, spells…; lista em `build.gradle` e no `LOGS.md`).
 - Windows: se o Gradle falhar com "Unable to establish loopback connection", use
   `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=F:\Mod\.gradle-tmp`.
 
