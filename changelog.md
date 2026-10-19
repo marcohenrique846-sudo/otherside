@@ -6,6 +6,16 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.32.6] - 2026-10-19
+
+> Pedida como 1.32.5; numerada 1.32.6.
+
+### Configurações
+- **Tamanho e distância do menu de magias (Alt).** As duas opções novas ficam nas configurações do mod (Mods → Other Side → Config → Cliente):
+  - **Tamanho:** de 0,5 a 2,0; o normal é 1,0.
+  - **Distância dos olhos:** de 0,8 a 4,0 blocos; o normal é 1,6.
+- É uma configuração sua: muda como você vê todos os menus, inclusive os de outros jogadores, e não afeta ninguém mais.
+
 ## [1.32.5] - 2026-10-19
 
 ### Nova magia: Meteoro (Magia Avançada de Grimório)

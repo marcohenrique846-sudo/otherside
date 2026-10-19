@@ -167,7 +167,12 @@ public final class SpellMenu {
 
     /** The middle of the hand (at eye height), for eyes at {@code eye} and a menu opened facing {@code yaw}. */
     public static Vec3 center(Vec3 eye, float yaw) {
-        return eye.add(forward(yaw).scale(DISTANCE));
+        return center(eye, yaw, DISTANCE);
+    }
+
+    /** The same, with the hand {@code distance} blocks from the eyes (the client's own setting). */
+    public static Vec3 center(Vec3 eye, float yaw, double distance) {
+        return eye.add(forward(yaw).scale(distance));
     }
 
     /** The middle of the {@code i}-th card of {@code layout}. */
@@ -190,13 +195,18 @@ public final class SpellMenu {
      * gap between two cards points at the nearer one; a card rises when pointed at, so the space just above it counts too.
      */
     public static int slotAt(Vec3 eye, Vec3 look, float yaw, Layout layout) {
+        return slotAt(eye, look, yaw, layout, DISTANCE, 1.0D);
+    }
+
+    /** The same, for a hand {@code distance} blocks from the eyes and {@code scale} times the normal size. */
+    public static int slotAt(Vec3 eye, Vec3 look, float yaw, Layout layout, double distance, double scale) {
         Vec3 f = forward(yaw);
         Vec3 dir = look.normalize();
         double facing = dir.dot(f);
         if (facing <= 0.05D || layout.count() <= 0) {
             return -1;
         }
-        Vec3 hit = eye.add(dir.scale(DISTANCE / facing)).subtract(center(eye, yaw));
+        Vec3 hit = eye.add(dir.scale(distance / facing)).subtract(center(eye, yaw, distance)).scale(1.0D / scale);
         double side = hit.dot(right(yaw));
         int best = -1;
         double nearest = Double.MAX_VALUE;

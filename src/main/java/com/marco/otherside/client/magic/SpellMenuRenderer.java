@@ -162,7 +162,8 @@ public final class SpellMenuRenderer {
         if (menu == null || !menu.open || menu.amount(Util.getMillis()) < 0.8F) {
             return null;
         }
-        int slot = SpellMenu.slotAt(mc.player.getEyePosition(partialTick), mc.player.getViewVector(partialTick), menu.yaw, menu.layout);
+        int slot = SpellMenu.slotAt(mc.player.getEyePosition(partialTick), mc.player.getViewVector(partialTick), menu.yaw, menu.layout,
+                com.marco.otherside.client.ParticleSettings.menuDistance(), com.marco.otherside.client.ParticleSettings.menuScale());
         return slot < 0 ? null : Spell.byIndex(menu.spells[slot]);
     }
 
@@ -213,14 +214,17 @@ public final class SpellMenuRenderer {
     private static void drawMenu(Minecraft mc, PoseStack pose, MultiBufferSource buffers, Vec3 camera, Player owner, Menu menu, float open,
                                  @Nullable Spell pointed, boolean own, float partialTick, long now) {
         Vec3 eye = owner.getEyePosition(partialTick);
-        Vec3 center = SpellMenu.center(eye, menu.yaw);
+        // the player's own size and distance (client config), for every menu they see
+        double distance = com.marco.otherside.client.ParticleSettings.menuDistance();
+        float size = (float) com.marco.otherside.client.ParticleSettings.menuScale();
+        Vec3 center = SpellMenu.center(eye, menu.yaw, distance);
         float time = (now % 100_000L) / 1000.0F;
         pose.pushPose();
         pose.translate(center.x - camera.x, center.y - camera.y, center.z - camera.z);
         // turned toward the owner
         pose.mulPose(Axis.YP.rotation((float) -Math.atan2(eye.z - center.z, eye.x - center.x) - Mth.HALF_PI));
         // turned like that, +x is on the owner's left: flipped, +x is on their right (and -z toward them)
-        pose.scale(-1.0F, 1.0F, 1.0F);
+        pose.scale(-size, size, size);
         int n = menu.spells.length;
         SpellMenu.Layout layout = menu.layout;
         if (layout.count() != n) {
@@ -255,7 +259,7 @@ public final class SpellMenuRenderer {
         }
         // where the cards come from: the owner's chest (not so near the eyes that they fly into the face)
         float chestY = -0.55F;
-        float chestZ = -(float) SpellMenu.DISTANCE + 0.8F;
+        float chestZ = (-(float) distance + 0.8F) / size;
         for (int i = 0; i < n; i++) {
             // dealt one after the other
             float k = Mth.clamp(open * 1.7F - 0.2F - i * 0.5F / Math.max(1, n), 0.0F, 1.0F);

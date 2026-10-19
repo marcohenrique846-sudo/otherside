@@ -5,14 +5,20 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.32.5
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.5.jar` (gerado 2026-10-19)
+- **Versão:** 1.32.6
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.6.jar` (gerado 2026-10-19)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
 - **Build:** OK — 142/142 GameTests e testes unitários passando; cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-19 ("1.32.5", numerado 1.32.6: configuração de tamanho e distância do menu de seleção de magia (Alt), no menu de configurações do mod) **concluído**:
+- `client/ParticleSettings` (config de cliente `otherside-client.toml`) ganhou `spellMenuScale` (0,5–2,0, padrão 1) e `spellMenuDistance` (0,8–4,0, padrão `SpellMenu.DISTANCE` 1,6), com `menuScale()`/`menuDistance()`. Aparecem sozinhas na `ConfigurationScreen` do NeoForge (Mods → Config), com nomes e dicas em `options.otherside.spell_menu_*`.
+- `SpellMenu`: sobrecargas `center(eye, yaw, distance)` e `slotAt(eye, look, yaw, layout, distance, scale)` (o ponto mirado é dividido pela escala). As antigas usam os valores padrão (os GameTests não mudam).
+- `SpellMenuRenderer`: centro na distância configurada, `pose.scale(-size, size, size)`, origem das cartas no peito corrigida pela escala; `pointed` usa os mesmos valores.
+- Sem GameTests rodados nesta versão (pedido do usuário, para economizar); só compilado.
 
 Pedido de 2026-10-19 ("1.32.5": Magia Utilitária Avançada de construção com animação dos blocos; Magia Avançada de Grimório de meteoro; mana máxima 3000; mana recarrega mais rápido com a prática) **concluído**:
 - **Mana (`MagicData`):**
@@ -1042,3 +1048,4 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-19 | 1.32.4 | Julgamento Celestial (segurado; pentagramas amarelos no céu e laser que abre cratera de 100×100); menu Alt separado por grupo; Transferência de Itens de baú para baú com itens voando; Manequim de Treino com números de dano; bestiário só mostra a descrição completa depois de derrotar a criatura |
 | 2026-10-19 | 1.32.3 | Animação de lançar magia (braço erguido; os dois nas avançadas); grupo Magias Utilitárias com Transferência de Itens e Voo (mana por segundo, de graça no nível 3); chefes cortam o voo por 5 s; magias inusáveis fora do menu Alt; cartas com espaço e em fileiras; correções das cartas (F6 cortada pelo fundo, texto/ícone sumindo nas escurecidas, Grimório na frente); painel do Raio X transparente; mobs comuns com Prática 0–20 |
 | 2026-10-19 | 1.32.5 | Meteoro (Magia Avançada de Grimório: meteoro em chamas, cratera e meteorito; menores em volta nos níveis 2 e 3); Construção (Magia Utilitária Avançada: parede, piso, ponte ou escada com os blocos voando até o lugar); mana máxima 3000; mana recarrega mais rápido com a Prática (até ×5) |
+| 2026-10-19 | 1.32.6 | Configuração de tamanho e distância do menu de magias (Alt) nas configurações do mod |

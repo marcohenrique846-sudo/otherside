@@ -41,6 +41,18 @@ public final class ParticleSettings {
             .translation("options.otherside.particles")
             .defineEnum("particleEffects", Level.OFF);
 
+    /** The spell menu (Alt): how big the cards are, against the normal size. */
+    public static final ModConfigSpec.DoubleValue MENU_SCALE = BUILDER
+            .comment("Size of the spell menu (Alt), against the normal size")
+            .translation("options.otherside.spell_menu_scale")
+            .defineInRange("spellMenuScale", 1.0D, 0.5D, 2.0D);
+
+    /** The spell menu (Alt): how far from the eyes the cards float, in blocks. */
+    public static final ModConfigSpec.DoubleValue MENU_DISTANCE = BUILDER
+            .comment("Distance of the spell menu (Alt) from the eyes, in blocks")
+            .translation("options.otherside.spell_menu_distance")
+            .defineInRange("spellMenuDistance", com.marco.otherside.magic.SpellMenu.DISTANCE, 0.8D, 4.0D);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** Set by the dev demos (which show the effects whatever the config says). */
@@ -54,6 +66,14 @@ public final class ParticleSettings {
             return forced;
         }
         return SPEC.isLoaded() ? LEVEL.get() : LEVEL.getDefault();
+    }
+
+    public static double menuScale() {
+        return SPEC.isLoaded() ? MENU_SCALE.get() : MENU_SCALE.getDefault();
+    }
+
+    public static double menuDistance() {
+        return SPEC.isLoaded() ? MENU_DISTANCE.get() : MENU_DISTANCE.getDefault();
     }
 
     public static void set(Level level) {
