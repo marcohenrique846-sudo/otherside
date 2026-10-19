@@ -21,21 +21,20 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /**
- * The spell menu in the world: while its owner holds Alt, the spells they know float in an arc in front of them, at eye
- * height, turned toward them; they pick one by looking at it and right-clicking. Everyone around sees it (the server
- * tells them: {@link Shown}); only its owner can pick from it. The arc stays where the owner faced when it opened and
- * moves with them.
+ * The spell menu in the world: while its owner holds Alt, a list of the spells they know floats in front of them, a
+ * dark panel at arm's length, one row per spell (like the bestiary's); they pick one by looking at its row and
+ * right-clicking. Everyone around sees it (the server tells them: {@link Shown}); only its owner can pick from it. The
+ * panel stays the way the owner faced when it opened and moves with them.
  */
 public final class SpellMenu {
 
-    /** How far the spells float from the eyes, how far below them, and the widest angle between two (degrees). */
-    public static final double RADIUS = 1.7D;
-    public static final double BELOW = 0.25D;
-    private static final float STEP = 26.0F;
-    /** The arc's widest spread (degrees, end to end). */
-    private static final float SPREAD = 150.0F;
-    /** How close (radians) the owner's look must come to a spell to point at it. */
-    private static final double POINT = 0.2D;
+    /** How far in front of the eyes the panel floats, and how wide it is (blocks). */
+    public static final double DISTANCE = 1.6D;
+    public static final double WIDTH = 1.5D;
+    /** A row's height, the title's above the rows, and how far below the eyes the rows' middle is (blocks). */
+    public static final double ROW = 0.15D;
+    public static final double HEADER = 0.17D;
+    public static final double DROP = 0.12D;
     /** Players this far away are told. */
     private static final double SEEN = 64.0D;
 
@@ -50,38 +49,50 @@ public final class SpellMenu {
     }
 
     // ---------------------------------------------------------------------
-    // Where the spells are (the same on the server and the clients)
+    // Where the rows are (the same on the server and the clients)
     // ---------------------------------------------------------------------
 
-    /** Degrees between two of the {@code count} spells of the arc. */
-    public static float step(int count) {
-        return count < 2 ? 0.0F : Math.min(STEP, SPREAD / (count - 1));
+    /** The way a menu opened facing {@code yaw} faces (flat). */
+    public static Vec3 forward(float yaw) {
+        float a = yaw * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.sin(a), 0.0D, Mth.cos(a));
     }
 
-    /** The way (yaw, degrees) the {@code i}-th of {@code count} spells is, from a menu opened facing {@code yaw}. */
-    public static float slotYaw(float yaw, int i, int count) {
-        return yaw + (i - (count - 1) / 2.0F) * step(count);
+    /** Height of the {@code i}-th of {@code count} rows' middle, from the eyes. */
+    public static double rowY(int i, int count) {
+        return -DROP + (count - 1) / 2.0D * ROW - i * ROW;
     }
 
-    /** Where the {@code i}-th of {@code count} spells floats, for eyes at {@code eye} and a menu opened facing {@code yaw}. */
+    /** The middle of the panel (at eye height), for eyes at {@code eye} and a menu opened facing {@code yaw}. */
+    public static Vec3 center(Vec3 eye, float yaw) {
+        return eye.add(forward(yaw).scale(DISTANCE));
+    }
+
+    /** The middle of the {@code i}-th of {@code count} rows. */
     public static Vec3 slotPos(Vec3 eye, float yaw, int i, int count) {
-        float a = slotYaw(yaw, i, count) * Mth.DEG_TO_RAD;
-        return eye.add(-Mth.sin(a) * RADIUS, -BELOW, Mth.cos(a) * RADIUS);
+        return center(eye, yaw).add(0.0D, rowY(i, count), 0.0D);
     }
 
-    /** The spell (its place in the arc) that eyes at {@code eye} looking along {@code look} point at; -1: none. */
+    /** How far down (pitch, degrees) to look from the eyes at the {@code i}-th of {@code count} rows. */
+    public static float rowPitch(int i, int count) {
+        return (float) Math.toDegrees(Math.atan2(-rowY(i, count), DISTANCE));
+    }
+
+    /** The row that eyes at {@code eye} looking along {@code look} point at; -1: none. */
     public static int slotAt(Vec3 eye, Vec3 look, float yaw, int count) {
-        int best = -1;
-        double bestAngle = POINT;
-        for (int i = 0; i < count; i++) {
-            Vec3 to = slotPos(eye, yaw, i, count).subtract(eye).normalize();
-            double angle = Math.acos(Mth.clamp(to.dot(look.normalize()), -1.0D, 1.0D));
-            if (angle < bestAngle) {
-                bestAngle = angle;
-                best = i;
-            }
+        Vec3 f = forward(yaw);
+        Vec3 dir = look.normalize();
+        double facing = dir.dot(f);
+        if (facing <= 0.05D || count <= 0) {
+            return -1;
         }
-        return best;
+        Vec3 hit = eye.add(dir.scale(DISTANCE / facing)).subtract(center(eye, yaw));
+        double across = hit.x * f.z - hit.z * f.x;
+        if (Math.abs(across) > WIDTH / 2.0D) {
+            return -1;
+        }
+        int i = (int) Math.floor((rowY(0, count) + ROW / 2.0D - hit.y) / ROW);
+        return i >= 0 && i < count ? i : -1;
     }
 
     /** The spells {@code data} knows, in their order (what the arc shows). */
@@ -140,7 +151,12 @@ public final class SpellMenu {
     private static void tell(ServerPlayer player) {
         Float yaw = OPEN.get(player.getUUID());
         MagicData data = Magic.of(player);
-        Shown shown = new Shown(player.getId(), yaw != null, yaw != null ? yaw : 0.0F, spells(data), data.getSelected().ordinal());
+        int[] spells = spells(data);
+        int[] levels = new int[spells.length];
+        for (int i = 0; i < spells.length; i++) {
+            levels[i] = data.level(Spell.byIndex(spells[i]));
+        }
+        Shown shown = new Shown(player.getId(), yaw != null, yaw != null ? yaw : 0.0F, spells, levels, data.getSelected().ordinal());
         for (ServerPlayer viewer : player.serverLevel().players()) {
             if ((viewer == player || viewer.distanceToSqr(player) < SEEN * SEEN) && viewer.connection != null && viewer.connection.hasChannel(Shown.TYPE)) {
                 viewer.connection.send(shown);
@@ -170,8 +186,8 @@ public final class SpellMenu {
         }
     }
 
-    /** Server to client: the menu of player {@code entity}: open or not, the way it faces, its spells and the chosen one. */
-    public record Shown(int entity, boolean open, float yaw, int[] spells, int selected) implements CustomPacketPayload {
+    /** Server to client: the menu of player {@code entity}: open or not, the way it faces, its spells (and their levels) and the chosen one. */
+    public record Shown(int entity, boolean open, float yaw, int[] spells, int[] levels, int selected) implements CustomPacketPayload {
         public static final Type<Shown> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "spell_menu"));
         public static final StreamCodec<FriendlyByteBuf, Shown> CODEC = CustomPacketPayload.codec(
                 (p, buf) -> {
@@ -179,9 +195,10 @@ public final class SpellMenu {
                     buf.writeBoolean(p.open);
                     buf.writeFloat(p.yaw);
                     buf.writeVarIntArray(p.spells);
+                    buf.writeVarIntArray(p.levels);
                     buf.writeVarInt(p.selected);
                 },
-                buf -> new Shown(buf.readVarInt(), buf.readBoolean(), buf.readFloat(), buf.readVarIntArray(), buf.readVarInt()));
+                buf -> new Shown(buf.readVarInt(), buf.readBoolean(), buf.readFloat(), buf.readVarIntArray(), buf.readVarIntArray(), buf.readVarInt()));
 
         @Override
         public Type<Shown> type() {

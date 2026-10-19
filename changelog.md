@@ -6,6 +6,36 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.32.1] - 2026-10-19
+
+### Prática de Magia agora deixa a magia mais forte
+- **Quanto mais Prática de Magia, mais dano mágico você causa:** cada 400 níveis somam +100% (nível 200: +50%; nível 1000: +250%).
+- **E menos dano mágico você recebe:** nível 200 resiste a 33% da magia que te atinge, nível 400 a 50%, e assim por diante (nunca chega a 100%).
+- Vale para **mobs também**. Alguns têm Prática de Magia própria: Bruxa e Fada 20, Evocador e Ilusionista 40, e os chefes (abaixo). Isso deixa a magia deles mais forte e a sua um pouco mais fraca contra eles.
+- Conta como dano mágico: as magias do mod, poções de dano, presas do Evocador, raios dos Guardiões e os ataques mágicos dos chefes.
+- No F6, passe o mouse sobre a Prática de Magia para ver o seu bônus de dano e a sua resistência.
+
+### Chefes resistem à magia de quem tem pouca prática
+- Cada chefe tem um nível de Prática de Magia: Guardião das Areias 40, Agente B-75 80, Lâmina Ancestral 120, Sentinela de Pedra 160, Bone Nightmare 200, Guardião Ancião 60, Warden 100, Wither 120 e Dragão do Ender 150.
+- **Contra um chefe, a resistência depende da SUA prática:** sem prática nenhuma, ele ignora 75% da sua magia; quanto mais perto você chega do nível dele, menos ele resiste, e no nível dele ou acima a magia entra inteira (com o seu bônus de dano).
+- A página de cada criatura no bestiário mostra a Prática de Magia dela e quanto das suas magias ela resiste agora.
+
+### Magias não ferem chefes de outros mods
+- As magias do mod **não causam dano** em chefes de outros mods (os que o mod marca como chefe, tag `c:bosses`). O fogo da Chama Arcana não acende neles e o Cataclismo do Pentagrama nem os atinge, nem com a explosão.
+- Os chefes do Minecraft e do Other Side continuam levando dano normalmente.
+- Quem monta modpacks pode pôr mais criaturas nessa lista com a tag `otherside:spell_immune`.
+- As magias agora têm um tipo de dano próprio, com mensagem de morte própria ("foi desfeito pela magia de…"). Continuam atravessando armadura, como antes.
+
+### Menu de magias (Alt) em lista
+- O menu no mundo deixou de ser um arco de ícones: agora é um **painel escuro em lista, como o bestiário**, flutuando na sua frente.
+- Cada magia é uma linha com ícone, nome, nível (três marcadores na cor da magia) e custo de mana. A escolhida tem uma barra na cor dela à esquerda.
+- **Para escolher:** olhe para a linha (ela acende e se aproxima um pouco de você) e clique com o botão direito. A linha inteira conta, não só o ícone.
+- Uma linha fina embaixo mostra quanto falta para a magia recarregar. Magias que você não pode lançar agora ficam com o texto apagado.
+- Abrindo, o painel sai do seu peito, se desdobra e as linhas entram deslizando uma depois da outra. Embaixo aparece a dica "Olhe para uma magia e clique com o botão direito".
+- Outros jogadores continuam vendo o seu menu (com o título "Magias de <seu nome>"), mas não podem escolher nele.
+
+---
+
 ## [1.32.0] - 2026-10-19
 
 ### Menu de magias físico (Alt)

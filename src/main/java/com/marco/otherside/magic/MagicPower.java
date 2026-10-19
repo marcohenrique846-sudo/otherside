@@ -1,0 +1,138 @@
+package com.marco.otherside.magic;
+
+import com.marco.otherside.OtherSide;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+
+import javax.annotation.Nullable;
+import java.util.Map;
+
+/**
+ * How strong magic is, from Magic Practice: whoever deals magic damage deals more the more they have practised, and
+ * whoever takes it takes less. Players have their Magic Practice level ({@link MagicData#practiceLevel()}); creatures a
+ * fixed one ({@link #MOBS}: the bosses and the spell-casting mobs; the others 0).
+ * <p>
+ * Bosses ({@link Bestiary#BOSSES}) are different: they shrug most magic off until the one casting it has practised as
+ * much as they have ({@link #bossFactor}). The bosses of other mods take no damage from spells at all ({@link #immune}).
+ */
+public final class MagicPower {
+
+    /** The spells' damage (the mod's spells only: not potions or other mods' magic). */
+    public static final ResourceKey<DamageType> SPELL = ResourceKey.create(Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "spell"));
+    /** What counts as magic damage here: magic, indirect magic (potions, evoker fangs, guardians' beams…) and the spells. */
+    public static final TagKey<DamageType> MAGIC = TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "magic"));
+    /** Creatures the spells cannot hurt: by default every boss ({@code c:bosses}) not of this mod or Minecraft. */
+    public static final TagKey<EntityType<?>> SPELL_IMMUNE = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "spell_immune"));
+
+    /** Each this many Practice levels add 100% to the magic damage dealt. */
+    public static final float DAMAGE_PER = 400.0F;
+    /** Practice level at which half the magic damage taken is resisted (it nears all, never reaches it). */
+    public static final float RESIST_HALF = 400.0F;
+    /** The most of a boss's magic damage resisted (when the caster has no practice at all). */
+    public static final float BOSS_RESIST = 0.75F;
+
+    /** The creatures' Magic Practice (those not here: 0). */
+    public static final Map<ResourceLocation, Integer> MOBS = Map.ofEntries(
+            Map.entry(id(OtherSide.MODID, "dune_guardian"), 40),
+            Map.entry(id(OtherSide.MODID, "agent_b75"), 80),
+            Map.entry(id(OtherSide.MODID, "ancient_blade"), 120),
+            Map.entry(id(OtherSide.MODID, "stone_sentinel"), 160),
+            Map.entry(id(OtherSide.MODID, "bone_nightmare"), 200),
+            Map.entry(id(OtherSide.MODID, "fairy"), 20),
+            Map.entry(id("minecraft", "elder_guardian"), 60),
+            Map.entry(id("minecraft", "warden"), 100),
+            Map.entry(id("minecraft", "wither"), 120),
+            Map.entry(id("minecraft", "ender_dragon"), 150),
+            Map.entry(id("minecraft", "witch"), 20),
+            Map.entry(id("minecraft", "evoker"), 40),
+            Map.entry(id("minecraft", "illusioner"), 40));
+
+    private MagicPower() {
+    }
+
+    private static ResourceLocation id(String namespace, String path) {
+        return ResourceLocation.fromNamespaceAndPath(namespace, path);
+    }
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(MagicPower::onIncomingDamage);
+    }
+
+    /** {@code caster}'s spells' damage source. */
+    public static DamageSource spell(Entity caster) {
+        return new DamageSource(caster.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(SPELL), caster, caster);
+    }
+
+    /** {@code entity}'s Magic Practice level: a player's own, a creature's from {@link #MOBS}. */
+    public static int practice(@Nullable Entity entity) {
+        if (entity instanceof Player player) {
+            return Magic.of(player).practiceLevel();
+        }
+        return entity == null ? 0 : practice(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
+    }
+
+    public static int practice(ResourceLocation type) {
+        return MOBS.getOrDefault(type, 0);
+    }
+
+    /** How much more magic damage someone with {@code practice} deals (1: as is). */
+    public static float damageFactor(int practice) {
+        return 1.0F + Math.max(0, practice) / DAMAGE_PER;
+    }
+
+    /** The part of magic damage someone with {@code practice} resists (0 to almost 1). */
+    public static float resistance(int practice) {
+        return Math.max(0, practice) / (Math.max(0, practice) + RESIST_HALF);
+    }
+
+    /** The part of magic damage a boss of practice {@code boss} resists from a caster of practice {@code caster}. */
+    public static float bossResistance(int caster, int boss) {
+        if (boss <= 0) {
+            return 0.0F;
+        }
+        return BOSS_RESIST * Math.max(0.0F, 1.0F - Math.max(0, caster) / (float) boss);
+    }
+
+    public static boolean isBoss(LivingEntity entity) {
+        return Bestiary.isBoss(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
+    }
+
+    /** Whether the spells cannot hurt {@code entity}: another mod's boss. */
+    public static boolean immune(Entity entity) {
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        String namespace = id.getNamespace();
+        return !namespace.equals(OtherSide.MODID) && !namespace.equals("minecraft") && entity.getType().is(SPELL_IMMUNE);
+    }
+
+    /** What {@code amount} of magic damage from {@code attacker} (null: nobody) to {@code victim} comes to. */
+    public static float scale(@Nullable Entity attacker, LivingEntity victim, float amount) {
+        int caster = practice(attacker);
+        float dealt = amount * damageFactor(caster);
+        float resisted = isBoss(victim) ? bossResistance(caster, practice(victim)) : resistance(practice(victim));
+        return dealt * (1.0F - resisted);
+    }
+
+    private static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        DamageSource source = event.getSource();
+        LivingEntity victim = event.getEntity();
+        if (source.is(SPELL) && immune(victim)) {
+            event.setCanceled(true);
+            return;
+        }
+        if (source.is(MAGIC)) {
+            event.setAmount(scale(source.getEntity(), victim, event.getAmount()));
+        }
+    }
+}

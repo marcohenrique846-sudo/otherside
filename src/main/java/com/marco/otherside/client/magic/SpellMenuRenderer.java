@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -31,23 +32,33 @@ import java.util.Iterator;
 import java.util.Map;
 
 /**
- * Draws the players' spell menus in the world ({@link SpellMenu}): the spells float in an arc in front of each owner,
- * small dark panels with the spell's icon, the chosen one framed in its colour and named above it. Opening, they fly out
- * from the owner's chest; closing, back in. The owner's own menu also lights the spell they look at; a right-click
- * then picks it (only theirs: the others' menus cannot be used).
+ * Draws the players' spell menus in the world ({@link SpellMenu}): a dark panel floating in front of each owner, a title
+ * and one row per spell, like the bestiary's list: the spell's icon, its name, its level (pips) and its mana cost. The
+ * chosen row is marked in the spell's colour, the row looked at lit and lifted toward its owner. Opening, the panel flies
+ * out of the owner's chest and unfolds, the rows sliding in one after the other; closing, it folds back. Only the owner
+ * can pick from it (look at a row, right-click); the owner's own panel also shows which spells are recharging.
  */
 public final class SpellMenuRenderer {
 
     /** Milliseconds the menu takes to open or close. */
-    private static final float OPEN_MS = 220.0F;
-    /** Size of a spell's panel (blocks). */
-    private static final float PANEL = 0.42F;
+    private static final float OPEN_MS = 260.0F;
+    /** The hint's strip under the rows (blocks). */
+    private static final float FOOT = 0.09F;
+    /** Text sizes: names, small print, the title (blocks per font pixel). */
+    private static final float NAME = 0.0072F;
+    private static final float SMALL = 0.0055F;
+    private static final float TITLE = 0.0085F;
+    private static final int GOLD = 0xFFD8B860;
+    private static final int TEXT = 0xFFE8E2D6;
+    private static final int FADED = 0xFF77716A;
+    private static final int MANA = 0xFF7FC8FF;
 
-    /** A menu as last told: open or closing, its arc and spells, when it last opened or closed. */
+    /** A menu as last told: open or closing, its place and spells, when it last opened or closed. */
     private static final class Menu {
         boolean open;
         float yaw;
         int[] spells = new int[0];
+        int[] levels = new int[0];
         int selected;
         long changedAt;
         /** How far open (0 to 1) when it last opened or closed (it eases on from there). */
@@ -76,13 +87,14 @@ public final class SpellMenuRenderer {
             // our own, already shown at once when Alt went down: keep its place, take the server's spells
             Menu own = MENUS.get(shown.entity());
             own.spells = shown.spells();
+            own.levels = shown.levels();
             own.selected = shown.selected();
             return;
         }
-        set(shown.entity(), shown.open(), shown.yaw(), shown.spells(), shown.selected());
+        set(shown.entity(), shown.open(), shown.yaw(), shown.spells(), shown.levels(), shown.selected());
     }
 
-    private static void set(int entity, boolean open, float yaw, int[] spells, int selected) {
+    private static void set(int entity, boolean open, float yaw, int[] spells, int[] levels, int selected) {
         long now = Util.getMillis();
         Menu menu = MENUS.computeIfAbsent(entity, id -> new Menu());
         if (menu.open != open) {
@@ -93,6 +105,7 @@ public final class SpellMenuRenderer {
         if (open) {
             menu.yaw = yaw;
             menu.spells = spells;
+            menu.levels = levels;
         }
         menu.selected = selected;
     }
@@ -105,8 +118,12 @@ public final class SpellMenuRenderer {
             return;
         }
         int[] spells = MagicClient.known().stream().mapToInt(Spell::ordinal).toArray();
+        int[] levels = new int[spells.length];
+        for (int i = 0; i < spells.length; i++) {
+            levels[i] = state.levels()[spells[i]];
+        }
         Menu menu = MENUS.get(mc.player.getId());
-        set(mc.player.getId(), open && spells.length > 0, open ? mc.player.getYHeadRot() : menu != null ? menu.yaw : 0.0F, spells, state.selected());
+        set(mc.player.getId(), open && spells.length > 0, open ? mc.player.getYHeadRot() : menu != null ? menu.yaw : 0.0F, spells, levels, state.selected());
     }
 
     /** Our own menu's chosen spell changed (shown at once). */
@@ -183,93 +200,179 @@ public final class SpellMenuRenderer {
     private static void drawMenu(Minecraft mc, PoseStack pose, MultiBufferSource buffers, Vec3 camera, Player owner, Menu menu, float open,
                                  @Nullable Spell pointed, boolean own, float partialTick, long now) {
         Vec3 eye = owner.getEyePosition(partialTick);
-        int n = menu.spells.length;
-        float yawRad = menu.yaw * Mth.DEG_TO_RAD;
-        // they fly out from the chest
-        Vec3 chest = eye.add(-Mth.sin(yawRad) * 0.35D, -0.45D, Mth.cos(yawRad) * 0.35D);
+        Vec3 center = SpellMenu.center(eye, menu.yaw);
+        // it flies out of the chest
+        Vec3 chest = eye.add(SpellMenu.forward(menu.yaw).scale(0.35D)).add(0.0D, -0.45D, 0.0D);
+        Vec3 at = chest.lerp(center, open);
         float time = (now % 100_000L) / 1000.0F;
-        // the arc: a thin line of light joining the spells
-        if (n > 1) {
-            VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
-            int segments = 24;
-            Vec3 last = null;
-            for (int k = 0; k <= segments; k++) {
-                float slot = k / (float) segments * (n - 1);
-                float a = (menu.yaw + (slot - (n - 1) / 2.0F) * SpellMenu.step(n)) * Mth.DEG_TO_RAD;
-                Vec3 p = eye.add(-Mth.sin(a) * SpellMenu.RADIUS * open, -SpellMenu.BELOW - PANEL * 0.62D, Mth.cos(a) * SpellMenu.RADIUS * open);
-                if (last != null) {
-                    line(pose, glow, camera, last, p, 0.012F, 0.25F * open, 0.7F, 0.95F, 1.0F);
-                }
-                last = p;
+        float bob = Mth.sin(time * 1.6F) * 0.012F;
+        pose.pushPose();
+        pose.translate(at.x - camera.x, at.y - camera.y + bob, at.z - camera.z);
+        // turned toward the owner
+        pose.mulPose(Axis.YP.rotation((float) -Math.atan2(eye.z - center.z, eye.x - center.x) - Mth.HALF_PI));
+        float grow = 0.35F + 0.65F * open;
+        pose.scale(grow, grow, grow);
+        // turned like that, +x is on the owner's left: flipped, the rows read left to right
+        pose.scale(-1.0F, 1.0F, 1.0F);
+        // both faces: the owner reads one, those in front of them the other
+        for (int side = 0; side < 2; side++) {
+            pose.pushPose();
+            if (side == 1) {
+                pose.mulPose(Axis.YP.rotationDegrees(180.0F));
             }
+            face(mc, pose, buffers, owner, menu, open, pointed, own);
+            pose.popPose();
+        }
+        pose.popPose();
+    }
+
+    /** One face of the panel: its back, the title, the rows, the hint. Origin: the panel's middle at eye height. */
+    private static void face(Minecraft mc, PoseStack pose, MultiBufferSource buffers, Player owner, Menu menu, float open,
+                             @Nullable Spell pointed, boolean own) {
+        int n = menu.spells.length;
+        float w = (float) SpellMenu.WIDTH / 2.0F;
+        float row = (float) SpellMenu.ROW;
+        float rowsTop = (float) (SpellMenu.rowY(0, n) + SpellMenu.ROW / 2.0D);
+        float rowsBottom = (float) (SpellMenu.rowY(n - 1, n) - SpellMenu.ROW / 2.0D);
+        float top = rowsTop + (float) SpellMenu.HEADER;
+        float bottom = rowsBottom - FOOT;
+        // it unfolds from its middle
+        float unfold = Mth.clamp(open * 1.25F, 0.0F, 1.0F);
+        float mid = (top + bottom) / 2.0F;
+        pose.pushPose();
+        pose.translate(0.0F, mid, 0.0F);
+        pose.scale(1.0F, Math.max(0.02F, unfold), 1.0F);
+        pose.translate(0.0F, -mid, 0.0F);
+        Matrix4f m = pose.last().pose();
+        int light = LightTexture.FULL_BRIGHT;
+        VertexConsumer panel = buffers.getBuffer(RenderType.textBackground());
+        quad(panel, m, -w, bottom, w, top, 0.0F, 0xF20C0B10, light);
+        // the rest well in front of the back, so the other face's never shows through
+        pose.translate(0.0F, 0.0F, -0.01F);
+        m = pose.last().pose();
+        // a thin frame and the title's gold rule
+        float t = 0.006F;
+        int edge = 0x38E2D5BC;
+        quad(panel, m, -w, top - t, w, top, -0.001F, edge, light);
+        quad(panel, m, -w, bottom, w, bottom + t, -0.001F, edge, light);
+        quad(panel, m, -w, bottom, -w + t, top, -0.001F, edge, light);
+        quad(panel, m, w - t, bottom, w, top, -0.001F, edge, light);
+        float ruleW = (w * 2.0F - 0.16F) * Mth.clamp(open * 1.6F - 0.3F, 0.0F, 1.0F);
+        quad(panel, m, -w + 0.08F, rowsTop + 0.012F, -w + 0.08F + ruleW, rowsTop + 0.012F + 0.005F, -0.002F, 0xA0D8B860, light);
+
+        if (open > 0.45F) {
+            Component title = own ? Component.translatable("spell_menu.otherside.title")
+                    : Component.translatable("spell_menu.otherside.title_of", owner.getDisplayName());
+            text(mc, pose, buffers, title, -w + 0.08F, rowsTop + (float) SpellMenu.HEADER / 2.0F + 0.012F, TITLE, alpha(GOLD, open));
         }
         for (int i = 0; i < n; i++) {
-            Spell spell = Spell.byIndex(menu.spells[i]);
             // each a little after the one before
-            float k = Mth.clamp(open * 1.3F - i * 0.3F / Math.max(1, n), 0.0F, 1.0F);
+            float k = Mth.clamp(open * 1.6F - 0.3F - i * 0.5F / Math.max(1, n), 0.0F, 1.0F);
             if (k <= 0.0F) {
                 continue;
             }
-            Vec3 at = chest.lerp(SpellMenu.slotPos(eye, menu.yaw, i, n), k);
-            boolean chosen = spell.ordinal() == menu.selected;
-            boolean lit = spell == pointed;
-            float bob = Mth.sin(time * 2.2F + i * 0.9F) * 0.03F;
-            float size = PANEL * k * (lit ? 1.18F : 1.0F);
+            Spell spell = Spell.byIndex(menu.spells[i]);
+            int level = i < menu.levels.length ? menu.levels[i] : 1;
+            float c = (float) SpellMenu.rowY(i, n);
             pose.pushPose();
-            pose.translate(at.x - camera.x, at.y - camera.y + bob, at.z - camera.z);
-            // turned toward the owner
-            pose.mulPose(Axis.YP.rotation((float) -Math.atan2(eye.z - at.z, eye.x - at.x) - Mth.HALF_PI));
-            // both faces: the owner sees one, those in front of them the other
-            for (int side = 0; side < 2; side++) {
-                pose.pushPose();
-                if (side == 1) {
-                    pose.mulPose(Axis.YP.rotationDegrees(180.0F));
-                }
-                face(mc, pose, buffers, spell, size, chosen, lit, own, k);
-                pose.popPose();
-            }
+            // sliding in from the left
+            pose.translate(-(1.0F - k) * 0.12F, 0.0F, spell == pointed ? -0.025F : 0.0F);
+            row(mc, pose, buffers, spell, level, c, row, w, k, spell.ordinal() == menu.selected, spell == pointed, own, light);
             pose.popPose();
         }
+        if (own && open > 0.9F) {
+            text(mc, pose, buffers, Component.translatable("spell_menu.otherside.hint"), -w + 0.08F, rowsBottom - FOOT / 2.0F, SMALL, FADED);
+        }
+        pose.popPose();
     }
 
-    /** One face of a spell's panel: its back, frame, icon and (chosen or looked at) name. */
-    private static void face(Minecraft mc, PoseStack pose, MultiBufferSource buffers, Spell spell, float size, boolean chosen, boolean lit,
-                             boolean own, float k) {
-            Matrix4f m = pose.last().pose();
-            float h = size / 2.0F;
-            int light = LightTexture.FULL_BRIGHT;
-            VertexConsumer panel = buffers.getBuffer(RenderType.textBackground());
-            int back = lit ? 0xE0241838 : chosen ? 0xD01A1030 : 0xB00C0814;
-            quad(panel, m, -h, -h, h, h, 0.0F, back, light);
-            // the frame: the spell's colour when chosen, white when looked at
-            int frame = lit ? 0xFFFFFFFF : chosen ? 0xFF000000 | spell.color : 0x60FFFFFF;
-            float t = size * 0.06F;
-            quad(panel, m, -h, h - t, h, h, -0.002F, frame, light);
-            quad(panel, m, -h, -h, h, -h + t, -0.002F, frame, light);
-            quad(panel, m, -h, -h, -h + t, h, -0.002F, frame, light);
-            quad(panel, m, h - t, -h, h, h, -0.002F, frame, light);
-            if (own && !usable(mc, spell)) {
-                quad(panel, m, -h + t, -h + t, h - t, h - t, -0.006F, 0x80000000, light);
+    /** One spell's row, its middle at height {@code c}. */
+    private static void row(Minecraft mc, PoseStack pose, MultiBufferSource buffers, Spell spell, int level, float c, float row, float w, float k,
+                            boolean chosen, boolean lit, boolean own, int light) {
+        Matrix4f m = pose.last().pose();
+        VertexConsumer panel = buffers.getBuffer(RenderType.textBackground());
+        float y0 = c - row / 2.0F + 0.008F;
+        float y1 = c + row / 2.0F - 0.008F;
+        float x0 = -w + 0.04F;
+        float x1 = w - 0.04F;
+        boolean usable = !own || usable(mc, spell);
+        int back = lit ? 0x40FFFFFF : chosen ? (0x30 << 24) | spell.color : 0x10FFFFFF;
+        quad(panel, m, x0, y0, x1, y1, -0.003F, back, light);
+        if (chosen) {
+            // the chosen one's mark: a bar of its colour on the left
+            quad(panel, m, x0, y0, x0 + 0.014F, y1, -0.004F, 0xFF000000 | spell.color, light);
+        }
+        if (lit) {
+            float t = 0.005F;
+            quad(panel, m, x0, y1 - t, x1, y1, -0.004F, 0xFFFFFFFF, light);
+            quad(panel, m, x0, y0, x1, y0 + t, -0.004F, 0xFFFFFFFF, light);
+        }
+        if (own) {
+            // recharging: how long left, a thin line under the row
+            int left = MagicClient.cooldownLeft(spell);
+            if (left > 0 && spell.cooldown > 0) {
+                float part = Mth.clamp(left / (float) spell.cooldown, 0.0F, 1.0F);
+                quad(panel, m, x0, y0, x0 + (x1 - x0) * part, y0 + 0.007F, -0.005F, 0xC0000000 | spell.color & 0xFFFFFF, light);
             }
-            // the icon
-            pose.pushPose();
-            pose.translate(0.0F, 0.0F, -0.004F);
-            pose.scale(size * 0.7F, size * 0.7F, 0.001F);
-            pose.mulPose(Axis.YP.rotationDegrees(180.0F));
-            mc.getItemRenderer().renderStatic(new ItemStack(spell.icon), ItemDisplayContext.GUI, light, OverlayTexture.NO_OVERLAY, pose, buffers, mc.level, 0);
-            pose.popPose();
-            // the name over the chosen one (and over the one looked at)
-            if ((chosen || lit) && k > 0.9F) {
-                Component name = Component.translatable(spell.nameKey());
-                Font font = mc.font;
-                pose.pushPose();
-                pose.translate(0.0F, h + 0.12F, -0.004F);
-                pose.scale(0.012F, -0.012F, 0.012F);
-                float x = -font.width(name) / 2.0F;
-                font.drawInBatch(name, x, 0.0F, 0xFF000000 | (lit ? 0xFFFFFF : spell.color), false, pose.last().pose(), buffers,
-                        Font.DisplayMode.NORMAL, 0x80000000, light);
-                pose.popPose();
-            }
+        }
+        // the icon
+        float icon = row * 0.72F;
+        pose.pushPose();
+        pose.translate(x0 + 0.03F + icon / 2.0F, c, -0.006F);
+        pose.scale(icon * k, icon * k, 0.001F);
+        pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+        mc.getItemRenderer().renderStatic(new ItemStack(spell.icon), ItemDisplayContext.GUI, light, OverlayTexture.NO_OVERLAY, pose, buffers, mc.level, 0);
+        pose.popPose();
+        if (k < 0.5F) {
+            return;
+        }
+        // the cost and the level pips, on the right
+        String mana = String.valueOf(spell.manaCost);
+        float manaX = x1 - 0.03F - mc.font.width(mana) * SMALL;
+        text(mc, pose, buffers, Component.literal(mana), manaX, c, SMALL, alpha(usable ? MANA : FADED, k));
+        // the icon and the text ended the panel's batch: a fresh one
+        panel = buffers.getBuffer(RenderType.textBackground());
+        float pip = 0.022F;
+        float px = manaX - 0.05F - Spell.MAX_LEVEL * (pip + 0.01F);
+        for (int l = 0; l < Spell.MAX_LEVEL; l++) {
+            float x = px + l * (pip + 0.01F);
+            int color = l < level ? (lit ? 0xFFFFFFFF : 0xFF000000 | spell.color) : 0x30FFFFFF;
+            quad(panel, pose.last().pose(), x, c - pip / 2.0F, x + pip, c + pip / 2.0F, -0.006F, color, light);
+        }
+        // the name, cut to fit
+        float nameX = x0 + 0.06F + icon;
+        int room = (int) ((px - 0.03F - nameX) / NAME);
+        String name = Component.translatable(spell.nameKey()).getString();
+        if (mc.font.width(name) > room) {
+            name = mc.font.plainSubstrByWidth(name, room - mc.font.width("…")) + "…";
+        }
+        int color = lit ? 0xFFFFFFFF : !usable ? FADED : chosen ? 0xFF000000 | brighten(spell.color) : TEXT;
+        text(mc, pose, buffers, Component.literal(name), nameX, c, NAME, alpha(color, k));
+    }
+
+    /** {@code text} at {@code scale}, its left end at {@code x} and its middle at height {@code y}. */
+    private static void text(Minecraft mc, PoseStack pose, MultiBufferSource buffers, Component text, float x, float y, float scale, int color) {
+        Font font = mc.font;
+        FormattedCharSequence line = text.getVisualOrderText();
+        pose.pushPose();
+        pose.translate(x, y + font.lineHeight * scale / 2.0F - scale, -0.007F);
+        pose.scale(scale, -scale, scale);
+        font.drawInBatch(line, 0.0F, 0.0F, color, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+        pose.popPose();
+    }
+
+    /** {@code argb} with its alpha scaled by {@code k} (never so low that the font draws it opaque). */
+    private static int alpha(int argb, float k) {
+        int a = Math.max(0x10, Math.round((argb >>> 24) * Mth.clamp(k, 0.0F, 1.0F)));
+        return a << 24 | argb & 0xFFFFFF;
+    }
+
+    /** A colour halfway to white (names on the dark panel). */
+    private static int brighten(int rgb) {
+        int r = (rgb >> 16 & 255) + 255 >> 1;
+        int g = (rgb >> 8 & 255) + 255 >> 1;
+        int b = (rgb & 255) + 255 >> 1;
+        return r << 16 | g << 8 | b;
     }
 
     /** False for a spell the owner cannot cast now (recharging, too little mana, no grimoire, a shield up). */
@@ -282,25 +385,15 @@ public final class SpellMenuRenderer {
                 && (!spell.grimoire || Magic.hasGrimoire(mc.player));
     }
 
+    /** A flat rectangle, seen from both sides. */
     private static void quad(VertexConsumer buffer, Matrix4f m, float x0, float y0, float x1, float y1, float z, int argb, int light) {
         buffer.addVertex(m, x0, y0, z).setColor(argb).setLight(light);
         buffer.addVertex(m, x0, y1, z).setColor(argb).setLight(light);
         buffer.addVertex(m, x1, y1, z).setColor(argb).setLight(light);
         buffer.addVertex(m, x1, y0, z).setColor(argb).setLight(light);
-    }
-
-    /** A thin glowing ribbon from {@code a} to {@code b}, flat and upright. */
-    static void line(PoseStack pose, VertexConsumer buffer, Vec3 camera, Vec3 a, Vec3 b, float width, float alpha, float r, float g, float bl) {
-        Matrix4f m = pose.last().pose();
-        float ax = (float) (a.x - camera.x);
-        float ay = (float) (a.y - camera.y);
-        float az = (float) (a.z - camera.z);
-        float bx = (float) (b.x - camera.x);
-        float by = (float) (b.y - camera.y);
-        float bz = (float) (b.z - camera.z);
-        buffer.addVertex(m, ax, ay - width, az).setColor(r, g, bl, alpha);
-        buffer.addVertex(m, ax, ay + width, az).setColor(r, g, bl, alpha);
-        buffer.addVertex(m, bx, by + width, bz).setColor(r, g, bl, alpha);
-        buffer.addVertex(m, bx, by - width, bz).setColor(r, g, bl, alpha);
+        buffer.addVertex(m, x1, y0, z).setColor(argb).setLight(light);
+        buffer.addVertex(m, x1, y1, z).setColor(argb).setLight(light);
+        buffer.addVertex(m, x0, y1, z).setColor(argb).setLight(light);
+        buffer.addVertex(m, x0, y0, z).setColor(argb).setLight(light);
     }
 }

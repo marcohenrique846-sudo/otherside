@@ -79,9 +79,9 @@ public final class SpellDemo {
             case 76 -> shot(mc, "spells_menu_front");
             case 78 -> {
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
-                // look at the second spell of the arc
+                // look at the second spell of the list
                 int n = MagicClient.knownCount();
-                look(mc, SpellMenu.slotYaw(0.0F, 1, n), (float) Math.toDegrees(Math.atan2(SpellMenu.BELOW, SpellMenu.RADIUS)));
+                look(mc, 0.0F, SpellMenu.rowPitch(1, n));
             }
             case 84 -> shot(mc, "spells_menu_pointing");
             case 86 -> MagicClient.pickPointed();
@@ -154,7 +154,12 @@ public final class SpellDemo {
             }
             x += 48;
         }
-        player.teleportTo(x + 0.5D, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5D);
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        // room to see the menu from in front and behind: no tree in the way
+        for (net.minecraft.core.BlockPos pos : net.minecraft.core.BlockPos.betweenClosed(x - 3, y, z - 6, x + 3, y + 5, z + 6)) {
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        }
+        player.teleportTo(x + 0.5D, y, z + 0.5D);
         previousMagic = Magic.of(player).serializeNBT(level.registryAccess());
         Magic.of(player).deserializeNBT(level.registryAccess(), new CompoundTag());
         Magic.unlock(player);

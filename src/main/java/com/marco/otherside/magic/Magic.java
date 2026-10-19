@@ -85,6 +85,7 @@ public final class Magic {
             }
         });
         NeoForge.EVENT_BUS.addListener(Cataclysm::onServerTick);
+        MagicPower.register();
     }
 
     public static MagicData of(Player player) {
@@ -441,7 +442,7 @@ public final class Magic {
         if (entityHit != null) {
             to = entityHit.getLocation();
             Entity target = entityHit.getEntity();
-            target.hurt(player.damageSources().indirectMagic(player, player), power(player, Spell.ARCANE_BOLT, level));
+            target.hurt(MagicPower.spell(player), power(player, Spell.ARCANE_BOLT, level));
             hostile = target instanceof Enemy;
             world.sendParticles(ParticleTypes.FLASH, to.x, to.y, to.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         }
@@ -492,8 +493,10 @@ public final class Magic {
         if (aim.target() == null) {
             return false;
         }
-        aim.target().hurt(player.damageSources().indirectMagic(player, player), power);
-        aim.target().igniteForSeconds(power);
+        aim.target().hurt(MagicPower.spell(player), power);
+        if (!MagicPower.immune(aim.target())) {
+            aim.target().igniteForSeconds(power);
+        }
         return aim.target() instanceof Enemy;
     }
 
@@ -513,7 +516,7 @@ public final class Magic {
             Vec3 push = new Vec3(to.x, 0.0D, to.z).normalize().scale(power);
             victim.push(push.x, 0.35D + 0.1D * power, push.z);
             victim.hurtMarked = true;
-            victim.hurt(player.damageSources().indirectMagic(player, player), 1.0F);
+            victim.hurt(MagicPower.spell(player), 1.0F);
             any |= victim instanceof Enemy;
         }
         Vec3 origin = castOrigin(player);
@@ -538,7 +541,7 @@ public final class Magic {
             return false;
         }
         LivingEntity target = aim.target();
-        target.hurt(player.damageSources().indirectMagic(player, player), power(player, Spell.FROST, level));
+        target.hurt(MagicPower.spell(player), power(player, Spell.FROST, level));
         target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze() + 60 + 20 * level));
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60 + 20 * level, 1, false, true), player);
         return target instanceof Enemy;
@@ -605,7 +608,7 @@ public final class Magic {
         boolean any = false;
         for (LivingEntity victim : world.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius),
                 e -> e instanceof Enemy && e.isAlive() && e.distanceToSqr(player) <= radius * radius)) {
-            victim.hurt(player.damageSources().indirectMagic(player, player), 1.0F + level);
+            victim.hurt(MagicPower.spell(player), 1.0F + level);
             victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40 + 20 * level, 3, false, true), player);
             for (int i = 0; i < 4; i++) {
                 world.sendParticles(CYAN, victim.getX(), victim.getY() + 0.2D + i * 0.35D, victim.getZ(), 4, 0.3D, 0.05D, 0.3D, 0.0D);

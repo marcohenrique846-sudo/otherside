@@ -128,10 +128,10 @@ public final class Cataclysm {
         double r = c.radius();
         Entity caster = world.getEntity(c.caster());
         for (LivingEntity victim : world.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(r, r, r),
-                e -> e.isAlive() && !e.isSpectator() && !e.getUUID().equals(c.caster()) && e.distanceToSqr(at) <= r * r)) {
+                e -> e.isAlive() && !e.isSpectator() && !e.getUUID().equals(c.caster()) && !MagicPower.immune(e) && e.distanceToSqr(at) <= r * r)) {
             double d = Math.sqrt(victim.distanceToSqr(at));
             float falloff = (float) (1.0D - 0.5D * d / r);
-            victim.hurt(caster != null ? world.damageSources().indirectMagic(caster, caster) : world.damageSources().magic(), c.damage() * falloff);
+            victim.hurt(caster != null ? MagicPower.spell(caster) : world.damageSources().magic(), c.damage() * falloff);
             victim.igniteForSeconds(4.0F);
             Vec3 away = victim.position().subtract(at);
             Vec3 flat = away.horizontalDistanceSqr() < 1.0E-4D ? Vec3.ZERO : new Vec3(away.x, 0.0D, away.z).normalize();
@@ -142,12 +142,12 @@ public final class Cataclysm {
         net.minecraft.world.level.ExplosionDamageCalculator sparing = new net.minecraft.world.level.ExplosionDamageCalculator() {
             @Override
             public boolean shouldDamageEntity(net.minecraft.world.level.Explosion explosion, Entity entity) {
-                return !entity.getUUID().equals(c.caster());
+                return !entity.getUUID().equals(c.caster()) && !MagicPower.immune(entity);
             }
 
             @Override
             public float getKnockbackMultiplier(Entity entity) {
-                return entity.getUUID().equals(c.caster()) ? 0.0F : 1.0F;
+                return entity.getUUID().equals(c.caster()) || MagicPower.immune(entity) ? 0.0F : 1.0F;
             }
         };
         world.explode(caster, null, sparing, at.x, at.y + 0.5D, at.z, c.blast(), true, Level.ExplosionInteraction.TNT);

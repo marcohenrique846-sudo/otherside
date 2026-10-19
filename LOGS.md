@@ -5,14 +5,35 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.32.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.0.jar` (gerado 2026-10-19)
+- **Versão:** 1.32.1
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.1.jar` (gerado 2026-10-19)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 122/122 GameTests e testes unitários passando; cliente abre sem erros
+- **Build:** OK — 123/123 GameTests e testes unitários passando; cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-19 ("1.32.1": chefes resistem à magia conforme a Prática de quem ataca; Prática de jogador/mob dá mais dano e mais resistência mágica; magias não ferem chefes de outros mods; menu de magias em lista, como o bestiário, mas físico) **concluído**:
+- **Força mágica (`magic/MagicPower`, novo):**
+  - Escuta `LivingIncomingDamageEvent`. Dano com a tag `otherside:magic` (`magic`, `indirect_magic`, `otherside:spell`) passa por `scale(atacante, vítima, valor)`.
+  - Fórmula: `damageFactor` = 1 + prática/400. Vítima comum: `resistance` = p/(p+400). Chefe (`Bestiary.BOSSES`): `bossResistance` = 0,75·max(0, 1 − prática do atacante/prática do chefe), sem a resistência comum.
+  - Prática: jogador = `MagicData.practiceLevel()`; mob = mapa `MOBS` por id (chefes do mod 40/80/120/160/200, vanilla 60/100/120/150, bruxa/fada 20, evocador/ilusionista 40; o resto 0). O atacante de poção/projétil é o dono (`source.getEntity()`).
+  - Tipo de dano novo `otherside:spell` (`data/otherside/damage_type/spell.json`, mensagem `death.attack.otherside.spell`). Está nas tags vanilla `bypasses_armor`, `bypasses_wolf_armor`, `panic_causes`, `witch_resistant_to` e `avoids_guardian_thorns`, e em `neoforge:is_magic`. `MagicPower.spell(caster)` substituiu `indirectMagic` em todas as magias e no Cataclismo.
+  - Imunes: `immune(entity)` = tag `otherside:spell_immune` (padrão `#c:bosses`, opcional) **e** namespace diferente de `minecraft`/`otherside`. O dano `spell` neles é cancelado; a Chama não acende; o Cataclismo os pula e o `ExplosionDamageCalculator` não os fere nem empurra.
+  - Os golpes mágicos do Agente B-75 e da Lâmina Ancestral (`indirectMagic`) agora também ganham o bônus da prática deles (×1,2 e ×1,3).
+- **F6:** tooltip na Prática (`practice_power`: bônus de dano e resistência). A página de criatura mostra `stat_practice` (prática e quanto resiste das magias do jogador, contando a prática dele no caso dos chefes). O histórico dos 5 chefes e da Fada ganhou a entrada 1.32.1 (`tools/bestiary_texts.py`).
+- **Menu em lista (`SpellMenu` + `SpellMenuRenderer`, refeitos):**
+  - Geometria: painel plano a `DISTANCE` 1,6 na direção ao abrir (`forward(yaw)`), largura `WIDTH` 1,5, linhas `ROW` 0,15 (`rowY`; centro `DROP` 0,12 abaixo dos olhos), título `HEADER` 0,17.
+  - `slotAt` intersecta o olhar com o plano (linha inteira conta). `rowPitch` é usado pela demo.
+  - `Shown` agora leva também os níveis (`levels`).
+  - Desenho: fundo `textBackground` quase opaco, título dourado ("Magias" / "Magias de X"), linhas com ícone, nome cortado com "…", 3 pips de nível, custo de mana, barra na cor da escolhida, linha acesa e adiantada, recarga como linha fina embaixo (só o dono), dica no rodapé (só o dono).
+  - Animação: sai do peito, desdobra (escala Y) e as linhas entram deslizando.
+  - **Pegadinha:** virado para o dono, o +x local fica à esquerda dele. Por isso há `scale(-1, 1, 1)`; sem isso o texto do dono sai espelhado e é cortado pelo culling. Os quads são desenhados dos dois lados, e o resto fica 0,01 à frente do fundo para a outra face não aparecer por trás.
+  - **Outra pegadinha:** depois de desenhar item ou texto, o `VertexConsumer` do `textBackground` antigo não vale mais ("Not building!"). Peça o buffer de novo.
+- **Testes:** `testMagicPractice` (novo: tipo de dano e tags, ×2 com prática 400, bruxa contra prática 400, chefe 25%/meio/110%, nenhum chefe vanilla/do mod imune). `testSpellMenu` adaptado à lista. Total: 123, todos passando.
+- **Demo `spells`:** limpa um espaço de 7×6×13 em volta do jogador, para nenhuma árvore tapar o menu, e mira a 2ª linha com `rowPitch`.
+- **Não testado:** chefe de outro mod de verdade (não há nenhum no ambiente; a regra é testada só pelo lado "não imune"); dois jogadores de verdade.
 
 Pedido de 2026-10-19 ("1.32.0": menu de seleção de magia físico, magia muito forte de Prática 200 com 500 de mana, explosão e pentagrama, comando de Prática; no meio, "explosão maior e destruir") **concluído**:
 - **Menu físico (`magic/SpellMenu` + `client/magic/SpellMenuRenderer`):**
@@ -786,3 +807,4 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-19 | 1.31.0 | F6 abre sem o livro; guias com temas (Magia, Bestiário como livro antigo, Missões como mapa) e subguias; letras animadas; missões com coordenadas; bestiário com derrotados, itens e versão; cutscene só uma vez; magia bloqueada com escudo; mana até 1000; magia a cada 5 níveis; HUD só com o número do XP; Grimório opaco para os outros; Alma Sólida; Gancho; loot do Templo de Pedra mais modesto |
 | 2026-10-19 | 1.31.1 | Dimensão Espiritual espelha toda mudança do Overworld (mixin no setBlock, placas, chunk novo copiado inteiro); página de cada criatura/item no bestiário (Sobre, números, receita, versão com data e histórico de versões); temas do F6 escuros e minimalistas; mais animações no F6; nomes de item inteiros (Suborno do Poder) |
 | 2026-10-19 | 1.32.0 | Menu de magias físico (Alt: arco de magias na frente do jogador, escolha com clique direito, visível para os outros); Cataclismo do Pentagrama (Prática 200, 500 de mana, pentagrama e explosão que destrói o terreno); `/magic practice set/add` |
+| 2026-10-19 | 1.32.1 | Prática de Magia dá mais dano e resistência mágica (jogadores e mobs); chefes resistem à magia de quem tem menos prática que eles; magias não ferem chefes de outros mods (tipo de dano `otherside:spell`); menu de magias em lista, como o bestiário |

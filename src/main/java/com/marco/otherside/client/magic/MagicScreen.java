@@ -1335,6 +1335,15 @@ public class MagicScreen extends Screen {
                 facts.add(Component.translatable("screen.otherside.magic.stat_attack", number((float) attack.getValue())).getString());
             }
             facts.add(Component.translatable("screen.otherside.magic.stat_size", number(model.getBbWidth()), number(model.getBbHeight())).getString());
+            int practice = com.marco.otherside.magic.MagicPower.practice(id);
+            if (practice > 0) {
+                // how much of the player's magic it shrugs off
+                MagicPayloads.Sync state = MagicClient.state();
+                int own = state == null ? 0 : practiceLevel(state);
+                float resisted = boss ? com.marco.otherside.magic.MagicPower.bossResistance(own, practice)
+                        : com.marco.otherside.magic.MagicPower.resistance(practice);
+                facts.add(Component.translatable("screen.otherside.magic.stat_practice", practice, Math.round(resisted * 100.0F)).getString());
+            }
             int kills = Bestiary.client.getOrDefault(id, 0);
             facts.add(kills > 0 ? Component.translatable("screen.otherside.magic.defeated", kills).getString()
                     : Component.translatable("screen.otherside.magic.seen").getString());
@@ -1891,6 +1900,12 @@ public class MagicScreen extends Screen {
             this.setTooltipForNextRenderPass(Component.translatable("screen.otherside.magic.buy_practice_hint", MagicData.PRACTICE_COST));
         }
         MagicClient.bar(g, px, top + 12, barW, progress / (float) need, PRACTICE_COLOR, PRACTICE_LIGHT);
+        if (this.mouseX >= px && this.mouseX < this.buyX - 2 && this.mouseY >= top - 2 && this.mouseY < top + 18) {
+            // what the practice does to magic damage
+            this.setTooltipForNextRenderPass(Component.translatable("screen.otherside.magic.practice_power",
+                    Math.round((com.marco.otherside.magic.MagicPower.damageFactor(level) - 1.0F) * 100.0F),
+                    Math.round(com.marco.otherside.magic.MagicPower.resistance(level) * 100.0F)));
+        }
         Spell next = nextUnlock(level);
         this.small(g, next == null ? Component.translatable("screen.otherside.magic.practice_all").getString()
                 : Component.translatable("screen.otherside.magic.practice_next", Component.translatable(next.nameKey()), next.practice).getString(),

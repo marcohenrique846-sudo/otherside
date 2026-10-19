@@ -1753,6 +1753,55 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /**
+     * Magic Practice makes magic stronger: the spells hit harder the more the caster has practised and a practised target
+     * takes less; bosses shrug most of it off until the caster has practised as much as they have; Minecraft's and the
+     * mod's bosses can always be hurt by spells.
+     */
+    @GameTest(template = "flat17")
+    public static void testMagicPractice(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        var types = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE);
+        var spellType = types.getHolder(com.marco.otherside.magic.MagicPower.SPELL);
+        helper.assertTrue(spellType.isPresent(), "The spell damage type is registered");
+        helper.assertTrue(spellType.get().is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR) && spellType.get().is(com.marco.otherside.magic.MagicPower.MAGIC),
+                "Spells go through armour and count as magic");
+        // a target: the same hit, from no practice and from 400
+        var husk = helper.spawn(EntityType.HUSK, new BlockPos(4, 2, 4));
+        husk.setNoAi(true);
+        float full = husk.getHealth();
+        husk.hurt(com.marco.otherside.magic.MagicPower.spell(player), 4.0F);
+        float weak = full - husk.getHealth();
+        helper.assertTrue(Math.abs(weak - 4.0F) < 0.01F, "No practice: the damage as is, got " + weak);
+        husk.setHealth(full);
+        husk.invulnerableTime = 0;
+        Magic.of(player).setPracticeLevel(400);
+        husk.hurt(com.marco.otherside.magic.MagicPower.spell(player), 4.0F);
+        float strong = full - husk.getHealth();
+        helper.assertTrue(Math.abs(strong - 8.0F) < 0.01F, "Practice 400: twice the damage, got " + strong);
+        // a practised target resists: a witch (20) against a player with 400
+        var witch = EntityType.WITCH.create(level);
+        helper.assertTrue(Math.abs(com.marco.otherside.magic.MagicPower.scale(witch, player, 10.0F) - 10.0F * 1.05F * 0.5F) < 0.01F,
+                "Practice 400 resists half of a witch's magic");
+        // bosses: most of it shrugged off with no practice, all of it once the caster has as much as they have
+        var guardian = OtherSide.DUNE_GUARDIAN.get().create(level);
+        Magic.of(player).setPracticeLevel(0);
+        float low = com.marco.otherside.magic.MagicPower.scale(player, guardian, 10.0F);
+        helper.assertTrue(Math.abs(low - 2.5F) < 0.01F, "No practice: a boss takes a quarter, got " + low);
+        Magic.of(player).setPracticeLevel(20);
+        float mid = com.marco.otherside.magic.MagicPower.scale(player, guardian, 10.0F);
+        helper.assertTrue(mid > low && mid < 10.0F, "Half the boss's practice: in between, got " + mid);
+        Magic.of(player).setPracticeLevel(40);
+        float high = com.marco.otherside.magic.MagicPower.scale(player, guardian, 10.0F);
+        helper.assertTrue(Math.abs(high - 11.0F) < 0.01F, "As much as the boss: all of it (and the practice bonus), got " + high);
+        // the bosses that spells can hurt: Minecraft's and the mod's, not other mods'
+        helper.assertFalse(com.marco.otherside.magic.MagicPower.immune(guardian), "The mod's bosses take spells");
+        helper.assertFalse(com.marco.otherside.magic.MagicPower.immune(EntityType.WITHER.create(level)), "Minecraft's bosses take spells");
+        helper.assertFalse(com.marco.otherside.magic.MagicPower.immune(husk), "Common mobs take spells");
+        helper.succeed();
+    }
+
     /** {@code /magic practice set|add}: the Magic Practice level is set (or raised), within 0 and the top. */
     @GameTest(template = "flat17")
     public static void testPracticeCommand(GameTestHelper helper) {
@@ -1833,16 +1882,23 @@ public class OtherSideGameTests {
         var eye = player.getEyePosition();
         float yaw = 30.0F;
         for (int i = 0; i < spells.length; i++) {
-            var slot = com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, i, spells.length);
-            helper.assertTrue(Math.abs(slot.distanceTo(eye) - Math.hypot(com.marco.otherside.magic.SpellMenu.RADIUS, com.marco.otherside.magic.SpellMenu.BELOW)) < 0.01D,
-                    "Each spell floats at arm's length");
-            helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, slot.subtract(eye), yaw, spells.length) == i, "Looking at spell " + i + " points at it");
+            var row = com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, i, spells.length);
+            helper.assertTrue(Math.abs(row.subtract(eye).horizontalDistance() - com.marco.otherside.magic.SpellMenu.DISTANCE) < 0.01D,
+                    "The list floats at arm's length");
+            helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, row.subtract(eye), yaw, spells.length) == i, "Looking at row " + i + " points at it");
+            // the row's whole width counts, not just its middle
+            var edge = row.add(com.marco.otherside.magic.SpellMenu.forward(yaw + 90.0F).scale(com.marco.otherside.magic.SpellMenu.WIDTH * 0.45D));
+            helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, edge.subtract(eye), yaw, spells.length) == i, "Row " + i + "'s end points at it too");
         }
+        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, 0, 3).y > com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, 2, 3).y,
+                "The first spell is at the top");
         helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, new net.minecraft.world.phys.Vec3(0.0D, 1.0D, 0.0D), yaw, spells.length) == -1,
                 "Looking up points at none");
-        // straight ahead of the player (yaw 0 looks along +Z) is the middle one
+        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, com.marco.otherside.magic.SpellMenu.forward(yaw + 60.0F), yaw, spells.length) == -1,
+                "Looking well aside points at none");
+        // straight ahead of the player (yaw 0 looks along +Z)
         var middle = com.marco.otherside.magic.SpellMenu.slotPos(eye, 0.0F, 1, 3);
-        helper.assertTrue(middle.z > eye.z + 1.5D && Math.abs(middle.x - eye.x) < 0.01D, "The middle spell is in front");
+        helper.assertTrue(middle.z > eye.z + 1.5D && Math.abs(middle.x - eye.x) < 0.01D, "The list is in front");
         com.marco.otherside.magic.SpellMenu.setOpen(player, false);
         helper.assertFalse(com.marco.otherside.magic.SpellMenu.isOpen(player), "Closed when Alt is let go");
         helper.succeed();

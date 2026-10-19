@@ -253,6 +253,13 @@ DATA = {
   [('1.31.0', 'Chegou.', 'Came.')]),
 }
 
+# 1.32.1: Magic Practice in the bosses (and the Fairy)
+for _id, _level in [('dune_guardian', 40), ('agent_b75', 80), ('ancient_blade', 120), ('stone_sentinel', 160), ('bone_nightmare', 200)]:
+    DATA[(C, _id)][2].append(('1.32.1',
+        'Ganhou Prática de Magia %d: resiste a até 75%% das magias de quem tem menos prática que isso, e a resistência some quando você chega lá.' % _level,
+        'Got Magic Practice %d: it resists up to 75%% of the spells of anyone with less practice than that, and the resistance fades as you get there.' % _level))
+DATA[(C, 'fairy')][2].append(('1.32.1', 'Ganhou Prática de Magia 20: resiste a um pouco da magia.', 'Got Magic Practice 20: it resists a little magic.'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -264,6 +271,7 @@ DATES = {
  '1.24.3': '2026-10-16', '1.25.0': '2026-10-17', '1.26.0': '2026-10-17', '1.26.1': '2026-10-17', '1.28.0': '2026-10-17',
  '1.28.1': '2026-10-17', '1.28.2': '2026-10-17', '1.28.3': '2026-10-17', '1.28.4': '2026-10-17', '1.28.5': '2026-10-17',
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
+ '1.32.1': '2026-10-19',
 }
 
 
