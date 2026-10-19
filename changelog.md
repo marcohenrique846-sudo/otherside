@@ -6,6 +6,39 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.31.1] - 2026-10-19
+
+### Dimensão Espiritual: um espelho de verdade do Overworld
+- **Tudo o que muda no Overworld muda lá também**, não só o que o jogador quebra e coloca: água e lava escorrendo, pistões, plantações e árvores crescendo, fogo, explosões, mobs mexendo em blocos, portas, alavancas…
+- **Placas, estandartes e cabeças** vão com o que está escrito ou desenhado neles. Baús, fornalhas e máquinas continuam sendo copiados **vazios** (nada é duplicado entre os mundos).
+- **Construções antigas aparecem:** quando um pedaço da Dimensão Espiritual é gerado pela primeira vez com o Overworld carregado ali, ele é copiado inteiro. Assim aparece também o que foi construído antes de você ir para lá (ou antes desta versão).
+- Mudanças em lugares da Espiritual que ainda não foram carregados ficam guardadas no mundo e entram quando você chega lá. Se forem muitas num pedaço só, o pedaço inteiro é comparado e copiado de uma vez.
+- O que você constrói **dentro** da Espiritual continua lá, até aquele mesmo bloco mudar no Overworld.
+
+### Bestiário: página de cada criatura e item
+- **Clique numa criatura ou num item** para abrir a página dele, que vira como a folha de um livro:
+  - à esquerda, a criatura girando (ou o item flutuando), o nome, o que ela é (chefe, criatura hostil, animal, bloco, item…) e os números: vida, dano e tamanho da criatura, quantas vezes você a derrotou, pilha ou durabilidade e raridade do item;
+  - a **atualização exata** em que chegou, com o dia (por exemplo "Adicionado na 1.18.0 · 16/10/2026");
+  - a **receita** de mesa de trabalho, quando o item tem uma;
+  - à direita, um texto **"Sobre"** explicando melhor a criatura ou o item;
+  - o **histórico de versões**: uma linha do tempo com cada atualização que mudou aquela criatura ou item e o que mudou (por exemplo, o Agente B-75 tem 6 atualizações, da 1.3.0 à 1.31.0).
+- **Voltar:** clique em "‹ Voltar", aperte Esc ou troque de subguia.
+- **Metamorfose:** agora é o **clique direito** numa criatura derrotada que a escolhe como forma. Na página dela também há um botão "Usar como forma da Metamorfose".
+- **Nomes inteiros nos itens:** os cartões da subguia Itens cortavam nomes longos ("Suborno do Pode…"). Agora o nome quebra em duas linhas e aparece inteiro ("Suborno do Poder").
+
+### Menu F6: temas mais escuros e minimalistas
+- As três guias ficaram quase pretas e mais limpas, cada uma no seu tom: violeta na Magia, castanho no Bestiário (tinta clara, sem pergaminho, manchas nem tachinhas) e verde-mar nas Missões.
+- Cada guia tem uma só linha dourada fina sob a faixa, e as linhas do mapa ficaram bem mais fracas.
+- As subguias viraram palavras simples com um sublinhado fino que **desliza** até a subguia aberta.
+
+### Menu F6: mais animações
+- **Cartões que surgem:** no bestiário, nos itens e nas magias compradas, os cartões aparecem um depois do outro, crescendo e subindo para o lugar. Ao passar o mouse, o cartão levanta um pouco.
+- **Árvore de magias:** os nós brotam um a um, saindo do livro.
+- **Missões:** as medalhas surgem em sequência, a trilha se desenha de uma medalha até a outra e o painel de detalhes desliza da direita.
+- **Página do bestiário:** vira como uma folha, e as partes dela aparecem uma depois da outra.
+
+---
+
 ## [1.31.0] - 2026-10-19
 
 ### Menu F6 (Grimório) refeito

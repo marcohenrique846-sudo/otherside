@@ -1,0 +1,303 @@
+# The bestiary's "about" texts and each entry's history (pt_br, en_us). Run from the repo root: python tools/bestiary_texts.py
+import json, re, sys
+
+C = 'creature'
+I = 'item'
+
+# (kind, id): (about_pt, about_en, [(version, pt, en), ...])  -- the first version is when it came
+DATA = {
+ (C, 'dune_guardian'): (
+  'O primeiro chefe do mod: um colosso de arenito que dorme no Santuário das Dunas, no deserto. Desperta quando um Núcleo das Dunas é posto no altar e luta com rochas, tempestades de areia e Servos das Areias.',
+  'The mod\'s first boss: a sandstone colossus asleep in the Dune Sanctuary, in the desert. It wakes when a Dune Core is placed on the altar and fights with boulders, sandstorms and Sand Servants.',
+  [('1.1.0', 'Chegou como chefe de um pequeno templo de arenito, invocado no Altar das Dunas.', 'Came as the boss of a small sandstone temple, summoned at the Dune Altar.'),
+   ('1.2.0', 'Refeito por inteiro: Santuário das Dunas com cofre selado, modelo novo, rochas, Chamado das Areias e revanche com um Núcleo das Dunas.', 'Remade from scratch: the Dune Sanctuary with a sealed vault, a new model, boulders, Call of the Sands and a rematch with a Dune Core.'),
+   ('1.31.0', 'Virou a 1ª missão do mapa de Missões; a vitória conta para todos os jogadores a até 64 blocos.', 'Became the 1st mission on the Missions map; the win counts for every player within 64 blocks.')]),
+ (C, 'flesh_fish'): (
+  'Um peixe feito de carne que caça qualquer criatura na água. Cresce a cada presa e, na quarta, pode se duplicar ou mutar num Rato de Carne.',
+  'A fish made of flesh that hunts any creature in the water. It grows with each prey and, on the fourth, may split in two or mutate into a Flesh Rat.',
+  [('1.2.0', 'Corrigido e registrado de vez (antes fazia o jogo fechar), com tradução e ovo gerador.', 'Fixed and properly registered (it used to crash the game), with its translation and spawn egg.'),
+   ('1.4.0', 'Na 4ª presa ele se duplica (até 12 por perto).', 'On its 4th prey it splits in two (up to 12 nearby).'),
+   ('1.4.1', 'Modelo e animação de nado vindos direto do Blockbench.', 'Model and swimming animation taken straight from Blockbench.'),
+   ('1.5.0', 'A 4ª presa pode causar uma mutação (30%): vira um Rato de Carne, com convulsões e sangue.', 'The 4th prey may cause a mutation (30%): it turns into a Flesh Rat, with convulsions and blood.'),
+   ('1.6.0', 'Aparece nas jaulas do Laboratório de Carne.', 'Shows up in the Flesh Lab\'s cages.')]),
+ (C, 'agent_b75'): (
+  'Um agente cibernético que espera sentado de pernas cruzadas no seu acampamento no deserto. Luta com socos, lasers, saltos, drones e um ataque orbital; abaixo de metade da vida entra em Sobrecarga.',
+  'A cyborg agent who waits cross-legged at his desert camp. He fights with punches, lasers, leaps, drones and an orbital strike; below half health he goes into Overload.',
+  [('1.3.0', 'Chegou com o acampamento no deserto, os Drones de Combate e duas fases de luta.', 'Came with his desert camp, the Combat Drones and two fight phases.'),
+   ('1.4.0', 'Espera sentado de pernas cruzadas e morre de joelhos, com efeitos.', 'Waits sitting cross-legged and dies on his knees, with effects.'),
+   ('1.9.0', 'Ganhou uma cutscene de entrada.', 'Got an entrance cutscene.'),
+   ('1.10.0', 'Ganhou um tema musical próprio.', 'Got his own music theme.'),
+   ('1.13.0', 'Novo golpe: o agarrão de tentáculos.', 'New attack: the tentacle grab.'),
+   ('1.31.0', 'A cutscene só aparece uma vez; virou a 2ª missão.', 'His cutscene plays only once; he became the 2nd mission.')]),
+ (C, 'agent_drone'): (
+  'Pequenos drones do Agente B-75. Voam baixo em volta do alvo e carregam lasers por um instante antes de atirar: dá para desviar se mexendo.',
+  'Agent B-75\'s little drones. They fly low around their target and charge their lasers for a moment before firing: keep moving to dodge.',
+  [('1.3.0', 'Chegaram junto com o Agente B-75 (14 de vida, somem após 35 s ou quando o chefe morre).', 'Came with Agent B-75 (14 health, gone after 35 s or when the boss dies).')]),
+ (C, 'flesh_rat'): (
+  'O que sobra de um Peixe de Carne que mutou: um rato enorme e forte que pula em cima das presas e ataca qualquer criatura, menos os da sua espécie.',
+  'What is left of a Flesh Fish that mutated: a huge, strong rat that pounces on its prey and attacks any creature except its own kind.',
+  [('1.5.0', 'Chegou como a mutação do Peixe de Carne (50 de vida, 9 de dano).', 'Came as the Flesh Fish\'s mutation (50 health, 9 damage).'),
+   ('1.23.1', 'Orelha do modelo corrigida.', 'The model\'s ear was fixed.')]),
+ (C, 'ancient_blade'): (
+  'Uma espada antiga que voa sozinha e guarda o Templo de Pedra. Ataca com investidas, giros e chuva de lâminas.',
+  'An ancient sword that flies by itself and guards the Stone Temple. It strikes with dashes, spins and a rain of blades.',
+  [('1.7.0', 'Chegou com o Templo de Pedra; deixa cair a Espada Ancestral.', 'Came with the Stone Temple; drops the Ancient Sword.'),
+   ('1.8.0', 'Ganhou um tema musical próprio.', 'Got its own music theme.'),
+   ('1.9.0', 'Ganhou uma cutscene de entrada.', 'Got an entrance cutscene.'),
+   ('1.31.0', 'Baú do templo bem mais modesto; cutscene só uma vez; virou a 3ª missão.', 'Its temple chest is much more modest; cutscene only once; became the 3rd mission.')]),
+ (C, 'blade_familiar'): (
+  'A Espada Ancestral como companheira: flutua ao seu lado e ataca o que você ataca.',
+  'The Ancient Sword as a companion: it floats by your side and attacks what you attack.',
+  [('1.8.0', 'A Espada Ancestral virou um pet.', 'The Ancient Sword became a pet.'),
+   ('1.9.0', 'Atravessa paredes e o jogador e acerta de verdade o alvo do dono.', 'Goes through walls and the player and really hits its owner\'s target.'),
+   ('1.13.0', 'Vai no slot Lâmina do painel e ganhou o Ciclone Ancestral.', 'Goes in the panel\'s Blade slot and got the Ancient Cyclone.'),
+   ('1.23.1', 'Agora com 5 ataques diferentes.', 'Now with 5 different attacks.')]),
+ (C, 'butterfly'): (
+  'Borboletas coloridas que voam perto das flores. Inofensivas; deixam cair o Corpo de Borboleta.',
+  'Colourful butterflies that flutter near flowers. Harmless; they drop a Butterfly Body.',
+  [('1.11.0', 'Chegou junto com a Seiva Mística e o Caldeirão Místico.', 'Came with the Mystic Sap and the Mystic Cauldron.'),
+   ('1.22.0', 'Aparecem com mais frequência.', 'They show up more often.')]),
+ (C, 'fairy'): (
+  'Uma fada que segue você como um orbe de luz e deixa você voar por um tempo. No nível 2 vira a Fada Sombria, de voo infinito.',
+  'A fairy that follows you as an orb of light and lets you fly for a while. At level 2 it becomes the Shadow Fairy, with endless flight.',
+  [('1.12.0', 'Chegou como pet que segue o dono e dá 30 s de voo.', 'Came as a pet that follows its owner and gives 30 s of flight.'),
+   ('1.13.0', 'Vai nas Costas do painel; recarrega depois de pousar.', 'Goes on the panel\'s Back slot; recharges after landing.'),
+   ('1.15.0', 'Virou um orbe de luz com anéis, halo e faíscas.', 'Became an orb of light with rings, halo and sparks.'),
+   ('1.20.0', 'Nível 2: Fada Sombria (voo infinito, tom escuro, aura).', 'Level 2: Shadow Fairy (endless flight, dark tone, aura).'),
+   ('1.21.2', 'Sprites novos dos níveis 1 e 2.', 'New level 1 and 2 sprites.')]),
+ (C, 'stone_sentinel'): (
+  'O guardião do templo no alto das montanhas, de escudo enorme no antebraço. Defende o portal para a Dimensão Espiritual.',
+  'The guardian of the temple high in the mountains, with a huge shield on its forearm. It guards the portal to the Spirit Dimension.',
+  [('1.16.0', 'Chegou como Sentinela de Pedra, no templo no topo das montanhas.', 'Came as the Stone Sentinel, in the temple on the mountain tops.'),
+   ('1.17.0', 'Templo novo (feito pelo Marco) e luta refeita só com o escudo.', 'New temple (built by Marco) and a fight remade around its shield.'),
+   ('1.23.0', 'Virou o Guardião do Portal: modelo do Blockbench, escudo no antebraço e animações novas.', 'Became the Portal Guardian: Blockbench model, shield on its forearm and new animations.'),
+   ('1.23.1', 'Cutscene de entrada, arena e volta em 1 min se você fugir.', 'Entrance cutscene, an arena, and it comes back after 1 min if you run.'),
+   ('1.24.3', 'Não aparece mais na Dimensão Espiritual.', 'No longer appears in the Spirit Dimension.'),
+   ('1.31.0', 'Cutscene só uma vez; virou a 4ª missão.', 'Cutscene only once; became the 4th mission.')]),
+ (C, 'red_bat'): (
+  'Morcegos vermelhos que vivem em bandos nas cavernas e mordem. Suas asas fazem as Asas de Morcego.',
+  'Red bats that live in flocks in caves and bite. Their wings make the Bat Wings.',
+  [('1.18.0', 'Chegou junto com o Pesadelo Ósseo.', 'Came with the Bone Nightmare.'),
+   ('1.23.2', 'Aparecem em bandos maiores nas cavernas.', 'They show up in bigger flocks in caves.')]),
+ (C, 'bone_nightmare'): (
+  'Um pesadelo de ossos que voa sobre o Fosso do Pesadelo. Mergulha, conjura blocos e chama morcegos.',
+  'A nightmare of bones that flies over the Nightmare Pit. It dives, conjures blocks and calls bats.',
+  [('1.18.0', 'Chegou como chefe voador do Fosso do Pesadelo.', 'Came as the flying boss of the Nightmare Pit.'),
+   ('1.18.1', 'O Fosso só nasce em chão seco e plano.', 'The Pit only generates on dry, flat ground.'),
+   ('1.23.1', 'Ganhou uma cutscene de entrada.', 'Got an entrance cutscene.'),
+   ('1.28.5', 'Deixa cair o Colar de Gema de Druída.', 'Drops the Druid Gem Necklace.'),
+   ('1.31.0', 'Cutscene só uma vez; virou a 5ª missão.', 'Cutscene only once; became the 5th mission.')]),
+
+ (I, 'dune_altar'): (
+  'O altar do Santuário das Dunas. Ponha um Núcleo das Dunas nele para despertar o Guardião das Areias.',
+  'The Dune Sanctuary\'s altar. Place a Dune Core on it to wake the Dune Guardian.',
+  [('1.1.0', 'Chegou com o Guardião das Areias.', 'Came with the Dune Guardian.'),
+   ('1.2.0', 'Um altar já usado aceita outro Núcleo para a revanche.', 'A used altar takes another Core for a rematch.')]),
+ (I, 'dune_core'): (
+  'O coração do Guardião das Areias. Invoca o chefe no altar; com clique direito solta uma explosão de areia que empurra os inimigos.',
+  'The Dune Guardian\'s heart. It summons the boss at the altar; right-click to release a sand blast that pushes enemies away.',
+  [('1.1.0', 'Chegou como drop garantido do Guardião.', 'Came as the Guardian\'s guaranteed drop.'),
+   ('1.2.0', 'Serve para a revanche num altar já usado.', 'Used for a rematch at a used altar.')]),
+ (I, 'sand_seal'): (
+  'O bloco que tranca o cofre do Santuário das Dunas. Some quando o Guardião das Areias cai.',
+  'The block that seals the Dune Sanctuary\'s vault. It vanishes when the Dune Guardian falls.',
+  [('1.2.0', 'Chegou com o Santuário das Dunas.', 'Came with the Dune Sanctuary.')]),
+ (I, 'cage_glass'): (
+  'Vidro reforçado das jaulas do Laboratório de Carne.', 'Reinforced glass from the Flesh Lab\'s cages.',
+  [('1.6.0', 'Chegou com o Laboratório de Carne.', 'Came with the Flesh Lab.')]),
+ (I, 'keycard_reader'): (
+  'Abre as portas do Laboratório de Carne com o cartão certo.', 'Opens the Flesh Lab\'s doors with the right card.',
+  [('1.6.0', 'Chegou com o Laboratório de Carne.', 'Came with the Flesh Lab.')]),
+ (I, 'lab_keycard'): (
+  'O cartão de acesso do Laboratório de Carne, achado lá dentro.', 'The Flesh Lab\'s access card, found inside.',
+  [('1.6.0', 'Chegou com o Laboratório de Carne.', 'Came with the Flesh Lab.')]),
+ (I, 'ancient_sword'): (
+  'A espada da Lâmina Ancestral. Equipada no slot Lâmina, vira uma companheira que luta ao seu lado.',
+  'The Ancient Blade\'s sword. Worn in the Blade slot, it becomes a companion that fights by your side.',
+  [('1.7.0', 'Chegou como drop da Lâmina Ancestral.', 'Came as the Ancient Blade\'s drop.'),
+   ('1.8.0', 'Virou um pet.', 'Became a pet.'),
+   ('1.13.0', 'Vai no slot Lâmina; ganhou o Ciclone Ancestral.', 'Goes in the Blade slot; got the Ancient Cyclone.'),
+   ('1.14.0', 'Clique direito equipa.', 'Right-click equips it.'),
+   ('1.20.0', 'Sobe de nível como os outros acessórios.', 'Levels up like the other accessories.'),
+   ('1.23.1', 'Agora com 5 ataques diferentes.', 'Now with 5 different attacks.')]),
+ (I, 'butterfly_body'): (
+  'O que sobra de uma borboleta. Ingrediente do Caldeirão Místico.', 'What is left of a butterfly. An ingredient for the Mystic Cauldron.',
+  [('1.11.0', 'Chegou com a Borboleta.', 'Came with the Butterfly.'),
+   ('1.21.2', 'Sprite novo.', 'New sprite.')]),
+ (I, 'sap_log'): (
+  'Tronco de árvores caídas que guarda Seiva Mística.', 'A fallen tree\'s log that holds Mystic Sap.',
+  [('1.11.0', 'Chegou com as árvores caídas.', 'Came with the fallen trees.'),
+   ('1.22.0', 'Mais raro.', 'Rarer.'),
+   ('1.23.1', 'Textura nova.', 'New texture.')]),
+ (I, 'mystic_sap'): (
+  'Seiva brilhante tirada do Tronco Seivoso. Ingrediente do Caldeirão Místico.', 'Glowing sap taken from a Sap Log. An ingredient for the Mystic Cauldron.',
+  [('1.11.0', 'Chegou com as árvores caídas.', 'Came with the fallen trees.'),
+   ('1.28.5', 'Sprite novo.', 'New sprite.')]),
+ (I, 'mystic_cauldron'): (
+  'Caldeirão que mistura Seiva Mística e Corpo de Borboleta num Cristal Feérico.', 'A cauldron that brews Mystic Sap and Butterfly Bodies into a Fairy Crystal.',
+  [('1.11.0', 'Chegou junto com o Cristal Feérico.', 'Came with the Fairy Crystal.')]),
+ (I, 'fairy_crystal'): (
+  'Cristal feito no Caldeirão Místico; dele nasce a Fada.', 'A crystal made in the Mystic Cauldron; the Fairy is born from it.',
+  [('1.11.0', 'Chegou com o Caldeirão Místico.', 'Came with the Mystic Cauldron.')]),
+ (I, 'fairy'): (
+  'A Fada em forma de item. Equipe nas Costas: ela te segue e te deixa voar por 30 s.', 'The Fairy as an item. Wear it on your Back: it follows you and lets you fly for 30 s.',
+  [('1.12.0', 'Chegou como companheira.', 'Came as a companion.'),
+   ('1.13.0', 'Vai nas Costas, no painel de acessórios.', 'Goes on the Back, in the accessory panel.'),
+   ('1.14.0', 'Clique direito equipa.', 'Right-click equips it.'),
+   ('1.20.0', 'Nível 2: Fada Sombria.', 'Level 2: Shadow Fairy.'),
+   ('1.21.2', 'Sprites novos.', 'New sprites.')]),
+ (I, 'tentacle_pack'): (
+  'Os tentáculos do Agente B-75 numa mochila: corre mais, sobe blocos e escala paredes. Pule duas vezes para se erguer neles.',
+  'Agent B-75\'s tentacles in a backpack: run faster, step up blocks and climb walls. Double-jump to rise on them.',
+  [('1.13.0', 'Chegou como acessório das Costas.', 'Came as a Back accessory.'),
+   ('1.14.0', 'Estilo Dr. Octopus: pulo duplo para se erguer nos tentáculos.', 'Dr. Octopus style: double-jump to rise on the tentacles.'),
+   ('1.24.3', 'Sprite novo.', 'New sprite.')]),
+ (I, 'sentinel_shield'): (
+  'O escudo do Guardião do Portal. Defenda logo depois de erguer para um parry: anula o golpe, atordoa e dá Força.',
+  'The Portal Guardian\'s shield. Block right after raising it to parry: the hit is cancelled, the attacker stunned and you get Strength.',
+  [('1.16.0', 'Chegou como drop garantido do chefe, com parry.', 'Came as the boss\'s guaranteed drop, with parry.'),
+   ('1.23.0', 'Modelo novo.', 'New model.'),
+   ('1.23.1', 'Parry de 0,2 s com recarga e pose de defesa.', '0.2 s parry with a cooldown and a blocking pose.')]),
+ (I, 'red_bat_wing'): (
+  'A asa de um Morcego Vermelho. Faz as Asas de Morcego.', 'A Red Bat\'s wing. Makes the Bat Wings.',
+  [('1.18.0', 'Chegou com o Morcego Vermelho.', 'Came with the Red Bat.')]),
+ (I, 'bat_wings'): (
+  'Asas para as Costas: pule duas vezes para voar sem limite e plane como com uma elytra.', 'Wings for your Back: double-jump to fly with no limit and glide as with an elytra.',
+  [('1.18.0', 'Chegou com voo e planar.', 'Came with flying and gliding.'),
+   ('1.19.0', 'As duas asas aparecem, voo sem limite, planar acelera, efeitos carmesim.', 'Both wings show, unlimited flight, gliding speeds up, crimson effects.'),
+   ('1.21.2', 'Modelo e animação novos.', 'New model and animation.')]),
+ (I, 'power_bribe'): (
+  'Um suborno para os seus acessórios: clique direito com um equipado e ele sobe 1 nível na hora.', 'A bribe for your accessories: right-click with one worn and it rises 1 level at once.',
+  [('1.20.0', 'Chegou junto com os níveis dos acessórios.', 'Came with the accessory levels.')]),
+ (I, 'xray_monocle'): (
+  'Meio óculos de lente roxa para a Cabeça: revela as criaturas em volta através das paredes por 2 s.', 'Half a pair of glasses with a purple lens for your Head: reveals the creatures around through walls for 2 s.',
+  [('1.21.0', 'Chegou com o slot Cabeça.', 'Came with the Head slot.')]),
+ (I, 'otherside'): (
+  'A tesoura Otherside corta um rasgo entre o Overworld e a Dimensão Espiritual.', 'The Otherside scissors cut a rift between the Overworld and the Spirit Dimension.',
+  [('1.22.0', 'Chegou com a Dimensão Espiritual.', 'Came with the Spirit Dimension.'),
+   ('1.24.3', 'Receita: 2 barras de ferro e 5 Almas.', 'Recipe: 2 iron ingots and 5 Souls.')]),
+ (I, 'ethereal_goggles'): (
+  'Óculos para a Cabeça que mostram os animais invisíveis da Dimensão Espiritual.', 'Goggles for your Head that show the Spirit Dimension\'s invisible animals.',
+  [('1.23.0', 'Chegaram com os animais invisíveis da Espiritual.', 'Came with the Spirit Dimension\'s invisible animals.'),
+   ('1.30.2', 'Receita: 2 vidros, 1 ouro e 1 Alma.', 'Recipe: 2 glass, 1 gold and 1 Soul.')]),
+ (I, 'magic_book'): (
+  'Achado numa casa abandonada da taiga. Lido, libera a magia e a guia Magia do F6.', 'Found in an abandoned taiga house. Once read, it unlocks magic and the F6 Magic tab.',
+  [('1.24.0', 'Chegou com o sistema de magia e a Casa Abandonada.', 'Came with the magic system and the Abandoned House.'),
+   ('1.31.0', 'O F6 abre sem ele; só a guia Magia precisa do livro.', 'F6 opens without it; only the Magic tab needs the book.')]),
+ (I, 'portal_key'): (
+  'Acende o portal no arco do templo do Guardião do Portal, levando à Dimensão Espiritual.', 'Lights the portal in the Portal Guardian\'s temple arch, leading to the Spirit Dimension.',
+  [('1.24.1', 'Chegou com o portal do templo.', 'Came with the temple\'s portal.'),
+   ('1.28.5', 'Sprite novo.', 'New sprite.')]),
+ (I, 'soul'): (
+  'Deixada por toda criatura da Dimensão Espiritual e achada nos seus baús.', 'Left by every creature of the Spirit Dimension and found in its chests.',
+  [('1.24.3', 'Chegou como drop dos mobs da Espiritual.', 'Came as the Spirit mobs\' drop.'),
+   ('1.30.2', 'Também em baús (35% na Espiritual, 2% no Overworld).', 'Also in chests (35% in the Spirit Dimension, 2% in the Overworld).'),
+   ('1.31.0', '9 Almas viram uma Alma Sólida.', '9 Souls make a Solid Soul.')]),
+ (I, 'grimoire'): (
+  'O Grimório: A Verdade do Potencial. Equipado, dá +30% de poder às magias, treina mais rápido e libera as magias de Grimório.',
+  'The Grimoire: The Truth of Potential. Worn, it gives spells +30% power, trains faster and unlocks the Grimoire spells.',
+  [('1.25.0', 'Chegou com o slot do livro e as magias de Grimório.', 'Came with the book slot and the Grimoire spells.'),
+   ('1.28.1', 'Flutua em pé.', 'Floats upright.'),
+   ('1.28.5', 'Voa em volta do jogador.', 'Flies around the player.'),
+   ('1.28.6', 'Quase invisível.', 'Almost invisible.'),
+   ('1.31.0', 'Transparente só para o dono em primeira pessoa.', 'See-through only for its owner in first person.')]),
+ (I, 'solar_panel'): (
+  'Gera energia com o sol. Carrega a Mochila com Bateria e alimenta máquinas por cabo.', 'Makes energy from the sun. Charges the Battery Pack and powers machines by cable.',
+  [('1.26.0', 'Chegou com 3 slots de chip.', 'Came with 3 chip slots.'),
+   ('1.28.0', 'Alimenta máquinas encostadas ou por cabo.', 'Powers touching or cabled machines.'),
+   ('1.28.2', 'Tela nova de neon.', 'New neon screen.')]),
+ (I, 'battery_pack'): (
+  'Uma mochila de baterias para as Costas. Carregada, libera a Forma de Energia no G.', 'A backpack of batteries for your Back. Charged, it unlocks Energy Form on G.',
+  [('1.26.0', 'Chegou com a Forma de Energia.', 'Came with Energy Form.'),
+   ('1.26.1', 'Sobe de nível; nível 2: Bola Elétrica.', 'Levels up; level 2: Electric Ball.')]),
+ (I, 'efficiency_chip'): (
+  'Chip do Painel Solar: carrega mais rápido.', 'A Solar Panel chip: charges faster.',
+  [('1.26.0', 'Chegou com o Painel Solar.', 'Came with the Solar Panel.')]),
+ (I, 'creative_chip'): (
+  'Chip do Painel Solar: carrega a Mochila com Bateria na hora.', 'A Solar Panel chip: charges the Battery Pack at once.',
+  [('1.26.0', 'Chegou com o Painel Solar.', 'Came with the Solar Panel.')]),
+ (I, 'cable'): (
+  'Leva energia entre painéis e máquinas (até 256 blocos).', 'Carries energy between panels and machines (up to 256 blocks).',
+  [('1.28.0', 'Chegou com a Fornalha Elétrica.', 'Came with the Electric Furnace.'),
+   ('1.28.1', 'Efeitos de energia correndo.', 'Running-energy effects.')]),
+ (I, 'electric_furnace'): (
+  'Fornalha a energia, 2× mais rápida. Esquenta: use uma resistência, chips e um Esfriador.', 'An energy furnace, 2× faster. It heats up: use a heater, chips and a Cooler.',
+  [('1.28.0', 'Chegou (4 de energia por tick).', 'Came (4 energy per tick).'),
+   ('1.28.1', 'Calor: quebra no máximo.', 'Heat: it breaks at the top.'),
+   ('1.28.2', 'Tela nova de neon.', 'New neon screen.'),
+   ('1.28.3', 'Precisa de resistência; 3 slots de chip; modelo 3D.', 'Needs a heater; 3 chip slots; 3D model.'),
+   ('1.28.4', 'Modelo novo.', 'New model.')]),
+ (I, 'item_cable'): (
+  'Cabo transparente que leva itens entre blocos.', 'A see-through cable that carries items between blocks.',
+  [('1.28.1', 'Chegou.', 'Came.')]),
+ (I, 'furnace_cooler'): (
+  'Encostado na Fornalha Elétrica, tira o calor dela.', 'Next to the Electric Furnace, it draws its heat away.',
+  [('1.28.1', 'Chegou com o calor da fornalha.', 'Came with the furnace\'s heat.'),
+   ('1.28.3', 'Modelo 3D.', '3D model.'),
+   ('1.28.4', 'Virou uma laje.', 'Became a slab.')]),
+ (I, 'heater_1'): ('A resistência mais simples da Fornalha Elétrica.', 'The Electric Furnace\'s simplest heater.', [('1.28.3', 'Chegou.', 'Came.')]),
+ (I, 'heater_2'): ('Resistência mais rápida, que gasta e esquenta mais.', 'A faster heater that uses and heats more.', [('1.28.3', 'Chegou.', 'Came.')]),
+ (I, 'heater_3'): ('A resistência mais forte: rapidíssima, mas muito quente.', 'The strongest heater: very fast, but very hot.', [('1.28.3', 'Chegou.', 'Came.')]),
+ (I, 'speed_chip'): ('Chip da Fornalha Elétrica: cozinha mais rápido.', 'An Electric Furnace chip: cooks faster.', [('1.28.3', 'Chegou.', 'Came.')]),
+ (I, 'thermal_chip'): ('Chip da Fornalha Elétrica: menos calor.', 'An Electric Furnace chip: less heat.', [('1.28.3', 'Chegou.', 'Came.')]),
+ (I, 'economy_chip'): ('Chip da Fornalha Elétrica: menos energia.', 'An Electric Furnace chip: less energy.', [('1.28.3', 'Chegou.', 'Came.')]),
+ (I, 'druid_necklace'): (
+  'Uma gema verde numa corrente de ouro, para a Cabeça. Deixa a Metamorfose transformar você nas criaturas que derrotou.',
+  'A green gem on a gold chain, for your Head. Lets Shapeshift turn you into the creatures you defeated.',
+  [('1.28.5', 'Chegou como drop do Pesadelo Ósseo.', 'Came as the Bone Nightmare\'s drop.')]),
+ (I, 'solid_soul'): (
+  '9 Almas compactadas num cristal. Volta a ser 9 Almas na mesa de trabalho.', '9 Souls packed into a crystal. Turns back into 9 Souls at a crafting table.',
+  [('1.31.0', 'Chegou.', 'Came.')]),
+ (I, 'grappling_hook'): (
+  'Lança um gancho preso a uma corda; cravado num bloco, ele puxa você até lá.', 'Throws a hook on a rope; once it bites into a block, it pulls you there.',
+  [('1.31.0', 'Chegou.', 'Came.')]),
+}
+
+# The date of each update (from the changelog and LOGS)
+DATES = {
+ '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
+ '1.5.0': '2026-10-14', '1.6.0': '2026-10-14', '1.7.0': '2026-10-14', '1.8.0': '2026-10-15', '1.9.0': '2026-10-15',
+ '1.10.0': '2026-10-15', '1.11.0': '2026-10-15', '1.12.0': '2026-10-15', '1.13.0': '2026-10-15', '1.14.0': '2026-10-15',
+ '1.15.0': '2026-10-15', '1.16.0': '2026-10-15', '1.17.0': '2026-10-15', '1.18.0': '2026-10-16', '1.18.1': '2026-10-16',
+ '1.19.0': '2026-10-16', '1.20.0': '2026-10-16', '1.21.0': '2026-10-16', '1.21.2': '2026-10-16', '1.22.0': '2026-10-16',
+ '1.23.0': '2026-10-16', '1.23.1': '2026-10-16', '1.23.2': '2026-10-16', '1.24.0': '2026-10-16', '1.24.1': '2026-10-16',
+ '1.24.3': '2026-10-16', '1.25.0': '2026-10-17', '1.26.0': '2026-10-17', '1.26.1': '2026-10-17', '1.28.0': '2026-10-17',
+ '1.28.1': '2026-10-17', '1.28.2': '2026-10-17', '1.28.3': '2026-10-17', '1.28.4': '2026-10-17', '1.28.5': '2026-10-17',
+ '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
+}
+
+
+def lang(path, idx):
+    data = json.load(open(path, encoding='utf-8'))
+    data = {k: v for k, v in data.items() if not k.startswith(('about.otherside.', 'history.otherside.'))}
+    for (kind, id_), (apt, aen, hist) in DATA.items():
+        data['about.otherside.%s.%s' % (kind, id_)] = (apt, aen)[idx]
+        for v, pt, en in hist:
+            data['history.otherside.%s.%s.%s' % (kind, id_, v)] = (pt, en)[idx]
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+
+
+def java(path):
+    s = open(path, encoding='utf-8').read()
+    hist = ',\n'.join('            Map.entry("%s:%s", List.of(%s))' % (k, i, ', '.join('"%s"' % v for v, _, _ in h))
+                      for (k, i), (_, _, h) in DATA.items())
+    dates = ',\n'.join('            Map.entry("%s", "%s")' % (v, d) for v, d in DATES.items())
+    block = ('    // generated from the bestiary texts: the updates that changed each entry (the first is when it came)\n'
+             '    private static final Map<String, List<String>> HISTORY = Map.ofEntries(\n' + hist + ');\n\n'
+             '    /** The day each update came out. */\n'
+             '    private static final Map<String, String> DATES = Map.ofEntries(\n' + dates + ');\n')
+    s = re.sub(r'    // generated from the bestiary texts.*?\n(?=\n    private Additions\(\))', block, s, flags=re.S)
+    if 'private static final Map<String, List<String>> HISTORY' not in s:
+        s = s.replace('\n    private Additions() {', '\n' + block + '\n    private Additions() {')
+    open(path, 'w', encoding='utf-8', newline='\n').write(s)
+
+
+for (k, i), (_, _, h) in DATA.items():
+    for v, _, _ in h:
+        assert v in DATES, (k, i, v)
+lang('src/main/resources/assets/otherside/lang/pt_br.json', 0)
+lang('src/main/resources/assets/otherside/lang/en_us.json', 1)
+java('src/main/java/com/marco/otherside/magic/Additions.java')
+print(len(DATA), 'entries')

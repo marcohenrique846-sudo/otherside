@@ -137,10 +137,49 @@ public final class MenuDemo {
             case 382 -> {
                 mc.options.hideGui = false;
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
+                MagicScreen.showPage(Bestiary.id(OtherSide.AGENT_B75.get()), false);
+                mc.setScreen(new MagicScreen());
+            }
+            case 385 -> shot(mc, "menu_page_turning");
+            case 420 -> shot(mc, "menu_page_boss");
+            case 422 -> {
+                MagicScreen.showPage(Bestiary.id(OtherSide.FLESH_FISH.get()), false);
+                mc.setScreen(new MagicScreen());
+            }
+            case 455 -> shot(mc, "menu_page_creature");
+            case 457 -> {
+                MagicScreen.showPage(Bestiary.id(EntityType.ZOMBIE), false);
+                mc.setScreen(new MagicScreen());
+            }
+            case 490 -> shot(mc, "menu_page_vanilla");
+            case 492 -> {
+                MagicScreen.showPage(BuiltInRegistries.ITEM.getKey(OtherSide.GRAPPLING_HOOK.get()), true);
+                mc.setScreen(new MagicScreen());
+            }
+            case 525 -> shot(mc, "menu_page_item");
+            case 527 -> {
+                MagicScreen.show(1, 2);
+                mc.setScreen(new MagicScreen());
+            }
+            case 533 -> shot(mc, "menu_items_popping");
+            case 567 -> shot(mc, "menu_items_after");
+            case 570 -> {
+                MagicScreen.show(2, 0);
+                mc.setScreen(new MagicScreen());
+            }
+            case 576 -> shot(mc, "menu_missions_popping");
+            case 580 -> {
+                MagicScreen.show(0, 0);
+                mc.setScreen(new MagicScreen());
+            }
+            case 586 -> shot(mc, "menu_magic_popping");
+            case 600 -> {
+                mc.setScreen(null);
+                mc.options.hideGui = false;
                 server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
             }
-            case 384 -> server.execute(() -> compareSearches(server.getPlayerList().getPlayer(uuid)));
-            case 700 -> {
+            case 602 -> server.execute(() -> compareSearches(server.getPlayerList().getPlayer(uuid)));
+            case 900 -> {
                 OtherSide.LOGGER.info("[menu demo] done");
                 mc.stop();
             }
@@ -181,7 +220,7 @@ public final class MenuDemo {
         bestiary.see(Bestiary.id(EntityType.PIG));
         bestiary.see(Bestiary.id(OtherSide.BUTTERFLY.get()));
         for (var item : new net.minecraft.world.item.Item[]{OtherSide.SOUL.get(), OtherSide.SOLID_SOUL.get(), OtherSide.GRAPPLING_HOOK.get(),
-                OtherSide.DUNE_CORE.get(), OtherSide.MAGIC_BOOK.get(), OtherSide.FAIRY.get()}) {
+                OtherSide.DUNE_CORE.get(), OtherSide.MAGIC_BOOK.get(), OtherSide.FAIRY.get(), OtherSide.POWER_BRIBE.get()}) {
             bestiary.find(BuiltInRegistries.ITEM.getKey(item));
         }
         player.setGameMode(GameType.SURVIVAL);

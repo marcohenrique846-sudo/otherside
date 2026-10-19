@@ -86,16 +86,20 @@ public class MagicScreen extends Screen {
     private static final int[] sub = new int[TABS];
 
     // The looks: the violet browser (magic), the old book (bestiary), the explorer's map (missions)
-    private static final int INK = 0xFF3A2414;
-    private static final int INK_RED = 0xFF8A2A1A;
-    private static final int INK_GOLD = 0xFF8A5A10;
-    private static final int INK_FADED = 0xFF7A6040;
-    private static final int PARCHMENT = 0xFFEAD8AC;
-    private static final int PARCHMENT_DARK = 0xFFD2B67E;
-    private static final int LEATHER = 0xFF4A2A16;
-    private static final int WOOD = 0xFF5A3A1E;
-    private static final int MAP_SEA = 0xFF0E2A2E;
-    private static final int MAP_GOLD = 0xFFE8B850;
+    // The themes are dark and plain: a near-black page in each tab's own hue, light ink, one thin gilt rule
+    private static final int INK = 0xFFE2D5BC;
+    private static final int INK_RED = 0xFFE09878;
+    private static final int INK_GOLD = 0xFFD9B566;
+    private static final int INK_FADED = 0xFF857A6A;
+    private static final int INK_BLUE = 0xFF8AA6C8;
+    private static final int PAGE = 0xFF15120F;
+    private static final int PAGE_DARK = 0xFF0D0B0A;
+    private static final int BOOK_BAND = 0xFF1B1713;
+    private static final int MAGIC_BAND = 0xFF120F1A;
+    private static final int MAP_BAND = 0xFF0F181A;
+    private static final int MAP_SEA = 0xFF0B1214;
+    private static final int MAP_GOLD = 0xFFD8B055;
+    private static final int PANEL = 0xF0101719;
 
     /** Development aid: the tab the next screen opens on (old numbering: 0 Spells Bought, 1 XP Shop, 2 Bestiary). */
     public static void showTab(int which) {
@@ -110,6 +114,18 @@ public class MagicScreen extends Screen {
     public static void show(int which, int subTab) {
         tab = Mth.clamp(which, 0, TABS - 1);
         sub[tab] = Mth.clamp(subTab, 0, Math.max(0, SUB_KEYS[tab].length - 1));
+    }
+
+    /** Development aid: the bestiary page the next screen opens on. */
+    @Nullable
+    private static ResourceLocation pendingPage;
+    private static boolean pendingItem;
+
+    /** Development aid: the next screen opens on the bestiary's page of a creature (or an item). */
+    public static void showPage(ResourceLocation id, boolean item) {
+        show(TAB_BESTIARY, item ? SUB_ITEMS : SUB_MET);
+        pendingPage = id;
+        pendingItem = item;
     }
 
     private int header;
@@ -134,6 +150,21 @@ public class MagicScreen extends Screen {
     private long shownAt;
     /** The mission picked on the map (-1: the one now). */
     private int mission = -1;
+    /** The bestiary page open (a creature, or an item with {@link #detailItem}); null: the plates. */
+    @Nullable
+    private ResourceLocation detail;
+    private boolean detailItem;
+    private long detailAt;
+    /** The plates' scroll, back when the page closes. */
+    private int platesScroll;
+    /** The page's back link and Shapeshift button as last drawn: x0, y0, x1, y1. */
+    @Nullable
+    private int[] backHit;
+    @Nullable
+    private int[] formHit;
+    /** The sub-tab underline, sliding to the open sub-tab: left and right ends. */
+    private float underX0 = -1.0F;
+    private float underX1;
 
     public MagicScreen() {
         super(Component.translatable("screen.otherside.magic"));
@@ -161,6 +192,12 @@ public class MagicScreen extends Screen {
         this.fit();
         this.updateButtons();
         this.reveal();
+        if (pendingPage != null) {
+            this.detail = pendingPage;
+            this.detailItem = pendingItem;
+            this.detailAt = Util.getMillis();
+            pendingPage = null;
+        }
         if (tab == TAB_MISSIONS) {
             this.askWhere();
         }
@@ -252,6 +289,8 @@ public class MagicScreen extends Screen {
     private void open(int which) {
         tab = which;
         this.scroll = 0;
+        this.detail = null;
+        this.underX0 = -1.0F;
         this.updateButtons();
         this.reveal();
         if (tab == TAB_MISSIONS) {
@@ -327,9 +366,10 @@ public class MagicScreen extends Screen {
         if (button == 0 && mouseY >= this.header && mouseY < this.header + SUB) {
             for (int i = 0; i < this.subHits.size(); i++) {
                 int[] r = this.subHits.get(i);
-                if (mouseX >= r[0] && mouseX < r[1] && sub[tab] != i) {
+                if (mouseX >= r[0] && mouseX < r[1] && (sub[tab] != i || this.detail != null)) {
                     sub[tab] = i;
                     this.scroll = 0;
+                    this.detail = null;
                     this.updateButtons();
                     this.reveal();
                     this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(tab == TAB_BESTIARY ? SoundEvents.BOOK_PAGE_TURN : SoundEvents.UI_BUTTON_CLICK.value(),
@@ -346,14 +386,32 @@ public class MagicScreen extends Screen {
                 return true;
             }
         }
-        if (button == 0 && tab == TAB_BESTIARY && sub[TAB_BESTIARY] != SUB_ITEMS && knowsMorph() && mouseY > this.contentTop()) {
+        if (tab == TAB_BESTIARY && this.detail != null && button == 0) {
+            if (inside(this.backHit, mouseX, mouseY)) {
+                this.closeDetail();
+                return true;
+            }
+            if (inside(this.formHit, mouseX, mouseY)) {
+                this.chooseForm(this.detail);
+                return true;
+            }
+        } else if (tab == TAB_BESTIARY && mouseY > this.contentTop() && (button == 0 || button == 1)) {
             for (BeastCard card : this.beastCards) {
-                if (mouseX >= card.x() && mouseX < card.x() + BEAST_W && mouseY >= card.y() && mouseY < card.y() + BEAST_H
-                        && Bestiary.client.getOrDefault(card.id(), 0) > 0) {
-                    boolean same = card.id().equals(com.marco.otherside.magic.Morph.clientChosen);
-                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.marco.otherside.magic.Morph.Choose(same ? "" : card.id().toString()));
-                    this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, same ? 0.8F : 1.3F));
-                    return true;
+                if (mouseX >= card.x() && mouseX < card.x() + card.w() && mouseY >= card.y() && mouseY < card.y() + card.h()) {
+                    boolean known = card.item() ? Bestiary.clientItems.contains(card.id()) : Bestiary.client.containsKey(card.id());
+                    if (button == 1 && !card.item() && knowsMorph() && Bestiary.client.getOrDefault(card.id(), 0) > 0) {
+                        // right-click: the Shapeshift form at once
+                        this.chooseForm(card.id());
+                        return true;
+                    }
+                    if (button == 0 && known) {
+                        this.openDetail(card.id(), card.item());
+                        return true;
+                    }
+                    if (button == 0) {
+                        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6F));
+                        return true;
+                    }
                 }
             }
         }
@@ -427,8 +485,41 @@ public class MagicScreen extends Screen {
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
+    private static boolean inside(@Nullable int[] r, double mouseX, double mouseY) {
+        return r != null && mouseX >= r[0] && mouseX < r[2] && mouseY >= r[1] && mouseY < r[3];
+    }
+
+    /** Opens the bestiary's page on a creature or an item: it turns in like a page. */
+    private void openDetail(ResourceLocation id, boolean item) {
+        this.detail = id;
+        this.detailItem = item;
+        this.detailAt = Util.getMillis();
+        this.platesScroll = this.scroll;
+        this.scroll = 0;
+        this.reveal();
+        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
+    }
+
+    private void closeDetail() {
+        this.detail = null;
+        this.scroll = this.platesScroll;
+        this.reveal();
+        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.9F));
+    }
+
+    /** Shapeshift into {@code id} (or back to none if it already is the form). */
+    private void chooseForm(ResourceLocation id) {
+        boolean same = id.equals(com.marco.otherside.magic.Morph.clientChosen);
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.marco.otherside.magic.Morph.Choose(same ? "" : id.toString()));
+        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, same ? 0.8F : 1.3F));
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && this.detail != null && tab == TAB_BESTIARY) {
+            this.closeDetail();
+            return true;
+        }
         if (MagicClient.SCREEN_KEY.matches(keyCode, scanCode)) {
             this.onClose();
             return true;
@@ -501,6 +592,29 @@ public class MagicScreen extends Screen {
         return this.text(g, text.getString(), x, y, color, shadow, 1.0F);
     }
 
+    // ---------------------------------------------------------------------
+    // Things that pop in
+    // ---------------------------------------------------------------------
+
+    /**
+     * How far the {@code n}-th thing of the page has appeared, from 0 (not yet) to 1, overshooting a little on the way:
+     * one after another, each in 280 ms.
+     */
+    private float appear(int n) {
+        float t = Mth.clamp((Util.getMillis() - this.shownAt - 30.0F - n * 38.0F) / 280.0F, 0.0F, 1.0F);
+        float u = t - 1.0F;
+        return 1.0F + 2.6F * u * u * u + 1.6F * u * u;
+    }
+
+    /** Starts drawing a thing popping in about ({@code cx}, {@code cy}) at {@code k}: growing and rising into place. Pop the pose after. */
+    private static void popIn(GuiGraphics g, float k, float cx, float cy) {
+        g.pose().pushPose();
+        g.pose().translate(cx, cy + (1.0F - Math.min(1.0F, k)) * 8.0F, 0.0F);
+        float s = 0.6F + 0.4F * k;
+        g.pose().scale(s, s, 1.0F);
+        g.pose().translate(-cx, -cy, 0.0F);
+    }
+
     /** Text at three-quarter size, cut to {@code width}. */
     private void small(GuiGraphics g, String text, int x, int y, int width, int color) {
         this.text(g, this.font.plainSubstrByWidth(text, (int) (width / 0.75F)), x, y, color, false, 0.75F);
@@ -536,12 +650,12 @@ public class MagicScreen extends Screen {
         }
     }
 
-    /** The magic tab: deep violet, a faint grid under the tree that moves with it, a cyan rule under the header. */
+    /** The magic tab: near-black violet, a very faint grid under the tree that moves with it, a thin cyan rule. */
     private void magicBackground(GuiGraphics g) {
-        g.fillGradient(0, 0, this.width, this.height, 0xF4140A26, 0xF40A0614);
-        g.fillGradient(0, STRIP, this.width, this.header, 0xF42A1848, 0xF4140A26);
-        g.fill(0, this.header, this.width, this.header + SUB, 0xF41A1030);
-        g.fill(MARGIN, this.header + SUB, this.width - MARGIN, this.header + SUB + 1, 0x803FD8FF);
+        g.fillGradient(0, 0, this.width, this.height, 0xFA0D0B13, 0xFA08070C);
+        g.fill(0, STRIP, this.width, this.header, MAGIC_BAND);
+        g.fill(0, this.header, this.width, this.header + SUB, 0xFA0F0C16);
+        g.fill(MARGIN, this.header + SUB, this.width - MARGIN, this.header + SUB + 1, 0x403FD8FF);
         if (sub[TAB_MAGIC] != SUB_SHOP || !MagicClient.unlocked()) {
             return;
         }
@@ -549,65 +663,37 @@ public class MagicScreen extends Screen {
         if (grid >= 6.0F) {
             g.enableScissor(0, this.treeTop, this.treeRight, this.height);
             for (float x = this.rootX % grid - grid; x < this.treeRight; x += grid) {
-                g.fill(Math.round(x), this.treeTop, Math.round(x) + 1, this.height, 0x12FFFFFF);
+                g.fill(Math.round(x), this.treeTop, Math.round(x) + 1, this.height, 0x09FFFFFF);
             }
             for (float y = (this.rootY - this.treeTop) % grid + this.treeTop - grid; y < this.height; y += grid) {
-                g.fill(0, Math.round(y), this.treeRight, Math.round(y) + 1, 0x12FFFFFF);
+                g.fill(0, Math.round(y), this.treeRight, Math.round(y) + 1, 0x09FFFFFF);
             }
             g.disableScissor();
         }
         // the spell panel
-        g.fill(this.panelX, this.contentTop() + 8, this.width - MARGIN, this.height - MARGIN, 0xD0100A1E);
-        g.renderOutline(this.panelX, this.contentTop() + 8, this.panelW, this.height - MARGIN - this.contentTop() - 8, 0x603FD8FF);
+        g.fill(this.panelX, this.contentTop() + 8, this.width - MARGIN, this.height - MARGIN, 0xC00B0912);
+        g.renderOutline(this.panelX, this.contentTop() + 8, this.panelW, this.height - MARGIN - this.contentTop() - 8, 0x283FD8FF);
     }
 
-    /** The bestiary: a leather band with gilt rules, then a parchment page, darker toward its edges, with a few stains. */
+    /** The bestiary: a dark book, its band with a single thin gilt rule, then a near-black warm page. */
     private void bookBackground(GuiGraphics g) {
-        g.fill(0, 0, this.width, this.height, 0xFF2A160A);
-        g.fillGradient(0, STRIP, this.width, this.header, LEATHER, 0xFF2E180C);
-        // the band's tooling: a gilt double rule and small studs
-        g.fill(0, STRIP + 3, this.width, STRIP + 4, 0xFFB8903A);
-        g.fill(0, this.header - 4, this.width, this.header - 3, 0xFFB8903A);
-        for (int x = 18; x < this.width; x += 36) {
-            g.fill(x, STRIP + 6, x + 2, STRIP + 8, 0xFF8A6A2A);
-        }
-        int top = this.header;
-        g.fillGradient(0, top, this.width, this.height, PARCHMENT, PARCHMENT_DARK);
-        // darker toward the edges, as old paper is
-        for (int i = 0; i < 10; i++) {
-            int a = (10 - i) * 6 << 24;
-            g.fill(i, top, i + 1, this.height, a | 0x5A3A10);
-            g.fill(this.width - i - 1, top, this.width - i, this.height, a | 0x5A3A10);
-            g.fill(0, this.height - i - 1, this.width, this.height - i, a | 0x5A3A10);
-        }
-        // foxing: a few faint stains, always in the same places
-        java.util.Random random = new java.util.Random(7L);
-        for (int i = 0; i < 14; i++) {
-            int x = random.nextInt(Math.max(1, this.width));
-            int y = top + random.nextInt(Math.max(1, this.height - top));
-            int r = 3 + random.nextInt(9);
-            for (int dy = -r; dy <= r; dy++) {
-                int half = (int) Math.sqrt(r * r - dy * dy);
-                g.fill(x - half, y + dy, x + half, y + dy + 1, 0x0C6A4A1A);
-            }
-        }
-        // the ribbon row of the sub-tabs
-        g.fill(MARGIN, top + SUB - 1, this.width - MARGIN, top + SUB, 0x806A4A2A);
+        g.fill(0, 0, this.width, this.height, PAGE_DARK);
+        g.fill(0, STRIP, this.width, this.header, BOOK_BAND);
+        g.fill(0, this.header - 1, this.width, this.header, 0x50D9B566);
+        g.fillGradient(0, this.header, this.width, this.height, PAGE, PAGE_DARK);
+        g.fill(MARGIN, this.header + SUB - 1, this.width - MARGIN, this.header + SUB, 0x20E2D5BC);
     }
 
-    /** The missions: a deep sea-green chart with lines of latitude and longitude, a wooden band on top. */
+    /** The missions: a near-black sea-green chart with a few faint lines of latitude and longitude. */
     private void mapBackground(GuiGraphics g) {
-        g.fillGradient(0, 0, this.width, this.height, MAP_SEA, 0xFF061416);
-        g.fillGradient(0, STRIP, this.width, this.header, WOOD, 0xFF3A2410);
-        for (int y = STRIP + 7; y < this.header - 2; y += 9) {
-            g.fill(0, y, this.width, y + 1, 0x302A1608); // the planks
+        g.fillGradient(0, 0, this.width, this.height, MAP_SEA, 0xFF060A0B);
+        g.fill(0, STRIP, this.width, this.header, MAP_BAND);
+        g.fill(0, this.header - 1, this.width, this.header, 0x50D8B055);
+        for (int x = 24; x < this.width; x += 48) {
+            g.fill(x, this.header, x + 1, this.height, 0x0A3FD8C8);
         }
-        g.fill(0, this.header - 2, this.width, this.header, MAP_GOLD);
-        for (int x = 24; x < this.width; x += 32) {
-            g.fill(x, this.header, x + 1, this.height, 0x143FD8C8);
-        }
-        for (int y = this.header + 24; y < this.height; y += 32) {
-            g.fill(0, y, this.width, y + 1, 0x143FD8C8);
+        for (int y = this.header + 24; y < this.height; y += 48) {
+            g.fill(0, y, this.width, y + 1, 0x0A3FD8C8);
         }
     }
 
@@ -618,12 +704,15 @@ public class MagicScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         this.renderTabs(g, mouseX, mouseY);
         this.subHits.clear();
+        this.pops = 0;
         switch (tab) {
             case TAB_BESTIARY -> {
                 this.bookHeader(g);
                 this.renderSubTabs(g, mouseX, mouseY);
-                if (sub[TAB_BESTIARY] == SUB_ITEMS) {
-                    this.renderItems(g);
+                if (this.detail != null) {
+                    this.renderDetail(g, mouseX, mouseY);
+                } else if (sub[TAB_BESTIARY] == SUB_ITEMS) {
+                    this.renderItems(g, mouseX, mouseY);
                 } else {
                     this.renderBestiary(g, mouseX, mouseY, sub[TAB_BESTIARY] == SUB_DEFEATED);
                 }
@@ -685,16 +774,16 @@ public class MagicScreen extends Screen {
 
     /** The colour of the open tab: the same as its page's band. */
     private static int tabColor(int which) {
-        return which == TAB_BESTIARY ? LEATHER : which == TAB_MISSIONS ? WOOD : 0xFF2A1848;
+        return which == TAB_BESTIARY ? BOOK_BAND : which == TAB_MISSIONS ? MAP_BAND : MAGIC_BAND;
     }
 
     /** The tab strip: browser tabs (rounded tops; the open one joins the toolbar), the window buttons on the right. */
     private void renderTabs(GuiGraphics g, int mouseX, int mouseY) {
-        g.fill(0, 0, this.width, STRIP, 0xFF0C0716);
+        g.fill(0, 0, this.width, STRIP, 0xFF08070B);
         int hover = mouseY < STRIP ? this.tabAt(mouseX) : -1;
         for (int i = 0; i < TABS; i++) {
             if (i != tab) {
-                this.renderTab(g, i, i == hover ? 0xFF2A2040 : 0xFF181026, false);
+                this.renderTab(g, i, i == hover ? 0xFF1A1822 : 0xFF111016, false);
             }
         }
         this.renderTab(g, tab, tabColor(tab), true);
@@ -722,7 +811,7 @@ public class MagicScreen extends Screen {
             g.fill(x + inset, y, x + w - inset, y + 1, color);
         }
         if (!open) {
-            g.fill(x + w - 1, top + 5, x + w, STRIP - 4, 0xFF3A3050); // the separator
+            g.fill(x + w - 1, top + 5, x + w, STRIP - 4, 0xFF24222C); // the separator
         }
         boolean locked = i == TAB_MAGIC && !MagicClient.unlocked();
         g.pose().pushPose();
@@ -752,34 +841,31 @@ public class MagicScreen extends Screen {
         g.fill(x + 3, y + 4, x + 4, y + 6, 0xFF0C0716);
     }
 
-    /** The row of sub-tabs: bookmarks in the browser, ribbons in the book. Remembers where each is for clicks. */
+    /** The row of sub-tabs: plain words, the open one bright with a thin underline that slides to it. Remembers where each is for clicks. */
     private void renderSubTabs(GuiGraphics g, int mouseX, int mouseY) {
         String[] keys = SUB_KEYS[tab];
         int x = MARGIN;
         int y = this.header;
-        boolean book = tab == TAB_BESTIARY;
+        int accent = tab == TAB_BESTIARY ? INK_GOLD : 0xFF3FD8FF;
         for (int i = 0; i < keys.length; i++) {
             String label = Component.translatable("screen.otherside.magic.sub." + keys[i]).getString();
-            int w = this.font.width(label) + (book ? 16 : 22);
+            int w = this.font.width(label) + 16;
             boolean on = sub[tab] == i;
             boolean over = mouseY >= y && mouseY < y + SUB && mouseX >= x && mouseX < x + w;
-            if (book) {
-                // a ribbon hanging from the band, the open one longer and red
-                int color = on ? 0xFF8A2A1A : over ? 0xFF6A4A2A : 0xFF4A3A22;
-                g.fill(x, y, x + w, y + SUB - (on ? 1 : 3), color);
-                g.fill(x + 2, y, x + 3, y + SUB - (on ? 1 : 3), 0x40FFFFFF);
-                g.drawString(this.font, label, x + 8, y + 5, on ? 0xFFFFE8B0 : 0xFFE0C890, false);
-            } else {
-                // a bookmark: a star and the name, the open one lit
-                if (on || over) {
-                    g.fill(x, y + 2, x + w, y + SUB - 2, on ? 0xFF3A2468 : 0xFF2A1A48);
-                }
-                if (on) {
-                    g.fill(x, y + SUB - 3, x + w, y + SUB - 2, 0xFF3FD8FF);
-                }
-                g.drawString(this.font, "★", x + 5, y + 5, on ? PRACTICE_COLOR : 0xFF8A7AA8, false);
-                g.drawString(this.font, label, x + 16, y + 5, on ? 0xFFFFFFFF : 0xFFB8A8D8, false);
+            if (over && !on) {
+                g.fill(x, y + 2, x + w, y + SUB - 2, 0x10FFFFFF);
             }
+            if (on) {
+                // the underline eases toward the open sub-tab
+                if (this.underX0 < 0.0F) {
+                    this.underX0 = x + w / 2.0F;
+                    this.underX1 = this.underX0;
+                }
+                this.underX0 += (x + 4 - this.underX0) * 0.25F;
+                this.underX1 += (x + w - 4 - this.underX1) * 0.25F;
+                g.fill(Math.round(this.underX0), y + SUB - 3, Math.round(this.underX1), y + SUB - 2, accent);
+            }
+            g.drawString(this.font, label, x + 8, y + 5, on ? 0xFFF2ECE0 : over ? 0xFFC8C0B4 : 0xFF7E786E, false);
             this.subHits.add(new int[]{x, x + w});
             x += w + 4;
         }
@@ -792,8 +878,8 @@ public class MagicScreen extends Screen {
         g.drawString(this.font, "←  →  ↻", MARGIN, y + 3, 0xFF8A7AA8, false);
         int x = MARGIN + 44;
         int w = Mth.clamp((int) (this.width * 0.3F), 120, 260);
-        g.fill(x, y, x + w, y + 14, 0xFF1A1030);
-        g.renderOutline(x, y, w, 14, 0xFF5A3A90);
+        g.fill(x, y, x + w, y + 14, 0xFF15121F);
+        g.renderOutline(x, y, w, 14, 0xFF2C2640);
         g.fill(x + 5, y + 4, x + 9, y + 10, 0xFF6AE0A0); // the padlock
         g.fill(x + 6, y + 2, x + 8, y + 4, 0xFF6AE0A0);
         String url = "grimorio://" + Component.translatable("screen.otherside.magic.url." + SUB_KEYS[TAB_MAGIC][sub[TAB_MAGIC]]).getString();
@@ -858,7 +944,15 @@ public class MagicScreen extends Screen {
             int x = MARGIN + (i % cols) * (CARD_W + 8);
             int y = top + 22 + (i / cols) * (CARD_H + 8) - this.scroll;
             boolean chosen = state.selected() == spell.ordinal();
-            g.fill(x, y, x + CARD_W, y + CARD_H, spell == hovered ? 0xE0241838 : 0xD0140C24);
+            float k = this.appear(i);
+            if (k <= 0.0F) {
+                continue;
+            }
+            popIn(g, k, x + CARD_W / 2.0F, y + CARD_H / 2.0F);
+            if (spell == hovered) {
+                g.pose().translate(0.0F, -2.0F, 0.0F);
+            }
+            g.fill(x, y, x + CARD_W, y + CARD_H, spell == hovered ? 0xE01A1426 : 0xD00F0C18);
             g.renderOutline(x, y, CARD_W, CARD_H, chosen ? 0xFF000000 | spell.color : 0x80000000 | (spell.color & 0xFFFFFF));
             if (chosen) {
                 g.renderOutline(x + 1, y + 1, CARD_W - 2, CARD_H - 2, 0xFF000000 | spell.color);
@@ -883,6 +977,7 @@ public class MagicScreen extends Screen {
                 this.small(g, Component.translatable("screen.otherside.magic.needs_grimoire").getString(), x + 46, y + 45, CARD_W - 52,
                         hasGrimoire ? 0xFF55FF55 : 0xFFFF7070);
             }
+            g.pose().popPose();
         }
         g.disableScissor();
         this.contentHeight = ((known.size() + cols - 1) / cols) * (CARD_H + 8) + 22;
@@ -901,10 +996,12 @@ public class MagicScreen extends Screen {
 
     private static final int BEAST_W = 84;
     private static final int BEAST_H = 84;
-    /** The bestiary's cards as last drawn (for clicks): x, y and the creature. */
-    private record BeastCard(int x, int y, ResourceLocation id) {
+    /** The bestiary's cards as last drawn (for clicks): where, and the creature or item. */
+    private record BeastCard(int x, int y, int w, int h, ResourceLocation id, boolean item) {
     }
     private final List<BeastCard> beastCards = new ArrayList<>();
+    /** The things popped in so far this frame (each next one a little later). */
+    private int pops;
 
     /** Whether the Shapeshift spell is known (the bestiary then picks its form). */
     private static boolean knowsMorph() {
@@ -932,12 +1029,12 @@ public class MagicScreen extends Screen {
         boolean big = this.toolbar >= 64;
         int y = STRIP + (big ? 14 : 9);
         Component title = Component.translatable("screen.otherside.magic.bestiary_title");
-        this.text(g, title.getString(), MARGIN + 4, y, 0xFFE8C060, true, big ? 2.0F : 1.5F);
+        this.text(g, title.getString(), MARGIN + 4, y, 0xFFE8D4A8, false, big ? 2.0F : 1.5F);
         var met = Bestiary.client;
         long defeated = met.values().stream().filter(n -> n > 0).count();
         int items = Bestiary.clientItems.size();
         String line = Component.translatable("screen.otherside.magic.bestiary_count", met.size(), defeated, items, modItems().size()).getString();
-        this.text(g, line, MARGIN + 4, y + (big ? 22 : 16), 0xFFC8A870, false, 1.0F);
+        this.text(g, line, MARGIN + 4, y + (big ? 22 : 16), 0xFF8A7E6C, false, 1.0F);
     }
 
     /**
@@ -960,7 +1057,7 @@ public class MagicScreen extends Screen {
             });
             beaten.sort((a, b) -> met.get(b) - met.get(a) != 0 ? met.get(b) - met.get(a) : name(a).compareTo(name(b)));
             int total = beaten.stream().mapToInt(met::get).sum();
-            this.text(g, Component.translatable("screen.otherside.magic.defeated_title", beaten.size(), total), MARGIN, y, INK_RED, false);
+            this.text(g, Component.translatable("screen.otherside.magic.defeated_title", beaten.size(), total), MARGIN, y, INK_GOLD, false);
             y += 14;
             if (beaten.isEmpty()) {
                 this.small(g, Component.translatable("screen.otherside.magic.defeated_none").getString(), MARGIN, y, this.width - 2 * MARGIN, INK_FADED);
@@ -969,7 +1066,7 @@ public class MagicScreen extends Screen {
             y = this.beastGrid(g, beaten, met, cols, y, top, mouseX, mouseY, false);
         } else {
             long bossesMet = Bestiary.BOSSES.stream().filter(met::containsKey).count();
-            this.text(g, Component.translatable("screen.otherside.magic.bosses", bossesMet, Bestiary.BOSSES.size()), MARGIN, y, INK_RED, false);
+            this.text(g, Component.translatable("screen.otherside.magic.bosses", bossesMet, Bestiary.BOSSES.size()), MARGIN, y, INK_GOLD, false);
             y += 14;
             y = this.beastGrid(g, Bestiary.BOSSES, met, cols, y, top, mouseX, mouseY, true);
             List<ResourceLocation> creatures = new ArrayList<>();
@@ -980,12 +1077,11 @@ public class MagicScreen extends Screen {
             }
             creatures.sort(java.util.Comparator.comparing(MagicScreen::name));
             y += 6;
-            this.text(g, Component.translatable("screen.otherside.magic.creatures", creatures.size()), MARGIN, y, INK_RED, false);
+            this.text(g, Component.translatable("screen.otherside.magic.creatures", creatures.size()), MARGIN, y, INK_GOLD, false);
             y += 14;
-            if (knowsMorph()) {
-                this.small(g, Component.translatable("screen.otherside.magic.form_hint").getString(), MARGIN, y, this.width - 2 * MARGIN, 0xFF2A7A3A);
-                y += 12;
-            }
+            this.small(g, Component.translatable(knowsMorph() ? "screen.otherside.magic.form_hint" : "screen.otherside.magic.open_hint").getString(),
+                    MARGIN, y, this.width - 2 * MARGIN, knowsMorph() ? 0xFF7FC08A : INK_FADED);
+            y += 12;
             if (creatures.isEmpty()) {
                 this.small(g, Component.translatable("screen.otherside.magic.creatures_none").getString(), MARGIN, y, this.width - 2 * MARGIN, INK_FADED);
                 y += 12;
@@ -996,7 +1092,7 @@ public class MagicScreen extends Screen {
         this.contentHeight = y + this.scroll - top;
     }
 
-    /** A plate of the book: a sepia frame (gilt for the bosses), the creature turning, its name, kills and update. */
+    /** A plate of the book: a thin frame (gilt for the bosses), the creature turning, its name, kills and update. Pops in; lifts under the mouse. */
     private int beastGrid(GuiGraphics g, List<ResourceLocation> ids, Map<ResourceLocation, Integer> met,
                           int cols, int y, int top, int mouseX, int mouseY, boolean bosses) {
         for (int i = 0; i < ids.size(); i++) {
@@ -1006,48 +1102,56 @@ public class MagicScreen extends Screen {
             if (cy > this.height || cy + BEAST_H < top) {
                 continue;
             }
+            this.beastCards.add(new BeastCard(x, cy, BEAST_W, BEAST_H, id, false));
+            float k = this.appear(this.pops++);
+            if (k <= 0.0F) {
+                continue;
+            }
             boolean known = met.containsKey(id);
-            int edge = bosses ? 0xFF9A6A1A : 0xFF6A4A2A;
-            g.fill(x, cy, x + BEAST_W, cy + BEAST_H, known ? 0x40FFF6DC : 0x30402810);
-            g.renderOutline(x, cy, BEAST_W, BEAST_H, known ? edge : 0xFF8A7A5A);
-            g.renderOutline(x + 2, cy + 2, BEAST_W - 4, 48, known ? 0x806A4A2A : 0x408A7A5A);
+            boolean over = known && mouseY >= top && mouseX >= x && mouseX < x + BEAST_W && mouseY >= cy && mouseY < cy + BEAST_H;
+            popIn(g, k, x + BEAST_W / 2.0F, cy + BEAST_H / 2.0F);
+            if (over) {
+                g.pose().translate(0.0F, -2.0F, 0.0F);
+            }
+            int edge = bosses ? 0x90D9B566 : 0x40E2D5BC;
+            g.fill(x, cy, x + BEAST_W, cy + BEAST_H, known ? (over ? 0x1CFFF0DC : 0x10FFF0DC) : 0x06FFFFFF);
+            g.renderOutline(x, cy, BEAST_W, BEAST_H, known ? (over ? 0xC0E2D5BC : edge) : 0x18FFFFFF);
             var model = known ? this.model(id) : null;
             if (model != null) {
                 int scale = (int) Math.max(4, Math.min(26, 40.0F / Math.max(model.getBbHeight(), model.getBbWidth())));
-                int x1 = x + 2;
                 int y1 = Math.max(cy + 2, top);
                 if (y1 < cy + 50) {
-                    net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(g, x1, y1, x + BEAST_W - 2, cy + 50,
+                    net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 2, y1, x + BEAST_W - 2, cy + 50,
                             scale, 0.0625F, mouseX, mouseY, model);
                 }
             } else {
                 g.pose().pushPose();
                 g.pose().translate(x + BEAST_W / 2.0F - this.font.width("???"), cy + 20, 0.0F);
                 g.pose().scale(2.0F, 2.0F, 1.0F);
-                g.drawString(this.font, "???", 0, 0, 0xFFA89870, false);
+                g.drawString(this.font, "???", 0, 0, 0xFF4A443C, false);
                 g.pose().popPose();
             }
+            g.fill(x + 6, cy + 50, x + BEAST_W - 6, cy + 51, known ? 0x18E2D5BC : 0x0CFFFFFF);
             String label = known ? name(id) : "???";
-            this.small(g, label, x + 4, cy + 53, BEAST_W - 8, known ? (bosses ? INK_GOLD : INK) : INK_FADED);
+            this.small(g, label, x + 4, cy + 54, BEAST_W - 8, known ? (bosses ? INK_GOLD : INK) : INK_FADED);
             int kills = met.getOrDefault(id, 0);
             String line = !known ? Component.translatable("screen.otherside.magic.unknown").getString()
                     : kills > 0 ? Component.translatable("screen.otherside.magic.defeated", kills).getString()
                     : Component.translatable("screen.otherside.magic.seen").getString();
-            this.small(g, line, x + 4, cy + 63, BEAST_W - 8, kills > 0 ? 0xFF2A7A3A : INK_FADED);
+            this.small(g, line, x + 4, cy + 64, BEAST_W - 8, kills > 0 ? 0xFF7FC08A : INK_FADED);
             String version = known ? Additions.creature(id) : null;
             if (version != null) {
                 this.small(g, Component.translatable(version.equals("Minecraft") ? "screen.otherside.magic.vanilla" : "screen.otherside.magic.added_in", version).getString(),
-                        x + 4, cy + 73, BEAST_W - 8, 0xFF5A6A8A);
+                        x + 4, cy + 74, BEAST_W - 8, INK_BLUE);
             }
             if (id.equals(com.marco.otherside.magic.Morph.clientChosen)) {
                 // the Shapeshift form
-                g.renderOutline(x - 1, cy - 1, BEAST_W + 2, BEAST_H + 2, 0xFF2A9A4A);
-                g.renderOutline(x, cy, BEAST_W, BEAST_H, 0xFF2A9A4A);
+                g.renderOutline(x - 1, cy - 1, BEAST_W + 2, BEAST_H + 2, 0xFF3FB86A);
                 String form = Component.translatable("screen.otherside.magic.form").getString();
                 g.fill(x + 2, cy + 2, x + 6 + this.font.width(form), cy + 12, 0xE0103A1C);
                 g.drawString(this.font, form, x + 4, cy + 3, 0xFF8AFFA8, false);
             }
-            this.beastCards.add(new BeastCard(x, cy, id));
+            g.pose().popPose();
         }
         return y + ((ids.size() + cols - 1) / cols) * (BEAST_H + 6);
     }
@@ -1070,19 +1174,20 @@ public class MagicScreen extends Screen {
         return modItems;
     }
 
-    private static final int ITEM_W = 112;
-    private static final int ITEM_H = 40;
+    private static final int ITEM_W = 120;
+    private static final int ITEM_H = 44;
 
-    /** The mod's items: first the ones found, with their name and update, then the others as dark "???". */
-    private void renderItems(GuiGraphics g) {
+    /** The mod's items: first the ones found, with their whole name (on two lines if needed) and update, then the others as "???". */
+    private void renderItems(GuiGraphics g, int mouseX, int mouseY) {
         List<Item> items = new ArrayList<>(modItems());
         items.sort(java.util.Comparator.comparing(item -> !Bestiary.clientItems.contains(BuiltInRegistries.ITEM.getKey(item))));
+        this.beastCards.clear();
         int cols = Math.max(1, (this.width - 2 * MARGIN + 6) / (ITEM_W + 6));
         int top = this.contentTop() + 2;
         int y = top + 6 - this.scroll;
         g.enableScissor(0, top, this.width, this.height);
         long found = items.stream().filter(item -> Bestiary.clientItems.contains(BuiltInRegistries.ITEM.getKey(item))).count();
-        this.text(g, Component.translatable("screen.otherside.magic.items_title", found, items.size()), MARGIN, y, INK_RED, false);
+        this.text(g, Component.translatable("screen.otherside.magic.items_title", found, items.size()), MARGIN, y, INK_GOLD, false);
         y += 12;
         this.small(g, Component.translatable("screen.otherside.magic.items_hint").getString(), MARGIN, y, this.width - 2 * MARGIN, INK_FADED);
         y += 12;
@@ -1094,27 +1199,323 @@ public class MagicScreen extends Screen {
             if (cy > this.height || cy + ITEM_H < top) {
                 continue;
             }
+            this.beastCards.add(new BeastCard(x, cy, ITEM_W, ITEM_H, id, true));
+            float k = this.appear(this.pops++);
+            if (k <= 0.0F) {
+                continue;
+            }
             boolean known = Bestiary.clientItems.contains(id);
-            g.fill(x, cy, x + ITEM_W, cy + ITEM_H, known ? 0x40FFF6DC : 0x30402810);
-            g.renderOutline(x, cy, ITEM_W, ITEM_H, known ? 0xFF6A4A2A : 0xFF8A7A5A);
-            g.fill(x + 4, cy + 4, x + 36, cy + 36, known ? 0x30FFFFFF : 0x40281808);
+            boolean over = known && mouseY >= top && mouseX >= x && mouseX < x + ITEM_W && mouseY >= cy && mouseY < cy + ITEM_H;
+            popIn(g, k, x + ITEM_W / 2.0F, cy + ITEM_H / 2.0F);
+            if (over) {
+                g.pose().translate(0.0F, -2.0F, 0.0F);
+            }
+            g.fill(x, cy, x + ITEM_W, cy + ITEM_H, known ? (over ? 0x1CFFF0DC : 0x10FFF0DC) : 0x06FFFFFF);
+            g.renderOutline(x, cy, ITEM_W, ITEM_H, known ? (over ? 0xC0E2D5BC : 0x40E2D5BC) : 0x18FFFFFF);
+            g.fill(x + 4, cy + 6, x + 36, cy + 38, known ? 0x10FFFFFF : 0x08FFFFFF);
             if (known) {
                 g.pose().pushPose();
-                g.pose().translate(x + 4, cy + 4, 0.0F);
+                g.pose().translate(x + 4, cy + 6, 0.0F);
                 g.pose().scale(2.0F, 2.0F, 1.0F);
                 g.renderItem(new ItemStack(item), 0, 0);
                 g.pose().popPose();
             } else {
-                g.drawString(this.font, "?", x + 18, cy + 16, 0xFFA89870, false);
+                g.drawString(this.font, "?", x + 18, cy + 18, 0xFF4A443C, false);
             }
-            this.small(g, known ? new ItemStack(item).getHoverName().getString() : "???", x + 40, cy + 6, ITEM_W - 44, known ? INK : INK_FADED);
+            int ty = cy + 6;
+            if (known) {
+                // the whole name, on a second line if it does not fit
+                List<FormattedCharSequence> lines = this.font.split(new ItemStack(item).getHoverName(), (int) ((ITEM_W - 44) / 0.75F));
+                for (int l = 0; l < Math.min(2, lines.size()); l++) {
+                    StringBuilder plain = new StringBuilder();
+                    lines.get(l).accept((index, style, cp) -> {
+                        plain.appendCodePoint(cp);
+                        return true;
+                    });
+                    this.text(g, plain.toString(), x + 40, ty, INK, false, 0.75F);
+                    ty += 8;
+                }
+            } else {
+                this.small(g, "???", x + 40, ty, ITEM_W - 44, INK_FADED);
+                ty += 8;
+            }
             String version = Additions.item(id);
             if (known && version != null) {
-                this.small(g, Component.translatable("screen.otherside.magic.added_in", version).getString(), x + 40, cy + 18, ITEM_W - 44, 0xFF5A6A8A);
+                this.small(g, Component.translatable("screen.otherside.magic.added_in", version).getString(), x + 40, ty + 3, ITEM_W - 44, INK_BLUE);
             }
+            g.pose().popPose();
         }
         g.disableScissor();
         this.contentHeight = y + this.scroll - top + ((items.size() + cols - 1) / cols) * (ITEM_H + 6);
+    }
+
+    // ---------------------------------------------------------------------
+    // A bestiary page: a creature or an item, at length
+    // ---------------------------------------------------------------------
+
+    /**
+     * The page of {@link #detail}: on the left the creature turning (or the item floating), its name, what it is, its
+     * numbers and the update it came in; on the right what it is about and every update that changed it, as a timeline.
+     * It turns in like a page, and its parts pop in one after another.
+     */
+    private void renderDetail(GuiGraphics g, int mouseX, int mouseY) {
+        ResourceLocation id = this.detail;
+        boolean item = this.detailItem;
+        String kind = item ? Additions.ITEM : Additions.CREATURE;
+        int top = this.contentTop() + 2;
+        float turn = Mth.clamp((Util.getMillis() - this.detailAt) / 260.0F, 0.0F, 1.0F);
+        turn = 1.0F - (1.0F - turn) * (1.0F - turn) * (1.0F - turn);
+        g.pose().pushPose();
+        // the page turns in about the book's spine on the left
+        g.pose().translate(MARGIN, 0.0F, 0.0F);
+        g.pose().scale(Math.max(0.02F, turn), 1.0F, 1.0F);
+        g.pose().translate(-MARGIN, 0.0F, 0.0F);
+        g.enableScissor(0, top, this.width, this.height);
+        int y0 = top + 6 - this.scroll;
+        // back
+        String back = "‹ " + Component.translatable("screen.otherside.magic.back").getString();
+        boolean overBack = inside(this.backHit, mouseX, mouseY);
+        int bw = this.text(g, back, MARGIN, y0, overBack ? 0xFFF2ECE0 : INK_FADED, false, 1.0F);
+        this.backHit = new int[]{MARGIN - 2, y0 - 2, MARGIN + bw + 2, y0 + 10};
+        int y = y0 + 16;
+        int leftW = Mth.clamp((int) (this.width * 0.34F), 140, 230);
+        int rightX = MARGIN + leftW + 16;
+        int rightW = this.width - MARGIN - rightX;
+        boolean stacked = rightW < 150;
+        if (stacked) {
+            leftW = this.width - 2 * MARGIN;
+            rightX = MARGIN;
+            rightW = leftW;
+        }
+        int n = 0;
+
+        // the picture
+        // small enough that the name and the numbers show under it without scrolling
+        int box = Mth.clamp((int) Math.min(leftW * 0.6F, (this.height - y) * 0.45F), 56, 130);
+        float k = this.appear(n++);
+        popIn(g, k, MARGIN + leftW / 2.0F, y + box / 2.0F);
+        g.fill(MARGIN, y, MARGIN + leftW, y + box, 0x0CFFF0DC);
+        g.renderOutline(MARGIN, y, leftW, box, 0x30E2D5BC);
+        Item theItem = item ? BuiltInRegistries.ITEM.get(id) : null;
+        LivingEntity model = item ? null : this.model(id);
+        if (model != null) {
+            int scale = (int) Math.max(6, Math.min(60, (box - 16) / Math.max(model.getBbHeight(), model.getBbWidth())));
+            int yTop = Math.max(y + 2, top);
+            if (yTop < y + box - 2) {
+                net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(g, MARGIN + 2, yTop, MARGIN + leftW - 2, y + box - 2,
+                        scale, 0.0625F, mouseX, mouseY, model);
+            }
+        } else if (theItem != null) {
+            float time = (Util.getMillis() % 3_600_000L) / 1000.0F;
+            float size = Math.min(box - 24, 64);
+            g.pose().pushPose();
+            g.pose().translate(MARGIN + leftW / 2.0F, y + box / 2.0F + Mth.sin(time * 2.0F) * 3.0F, 0.0F);
+            g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(Mth.sin(time * 1.3F) * 6.0F));
+            g.pose().scale(size / 16.0F, size / 16.0F, 1.0F);
+            g.renderItem(new ItemStack(theItem), -8, -8);
+            g.pose().popPose();
+        }
+        g.pose().popPose();
+        int ly = y + box + 8;
+
+        // the name, what it is, its numbers
+        String name = item ? new ItemStack(theItem).getHoverName().getString() : name(id);
+        boolean boss = !item && Bestiary.isBoss(id);
+        k = this.appear(n++);
+        popIn(g, k, MARGIN, ly);
+        this.text(g, this.font.plainSubstrByWidth(name, (int) (leftW / 1.5F)), MARGIN, ly, boss ? INK_GOLD : 0xFFF2ECE0, false, 1.5F);
+        g.pose().popPose();
+        ly += 16;
+        List<String> facts = new ArrayList<>();
+        facts.add(this.kindLine(id, item, theItem, model));
+        if (model != null) {
+            facts.add(Component.translatable("screen.otherside.magic.stat_health", number(model.getMaxHealth())).getString());
+            var attack = model.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+            if (attack != null && attack.getValue() > 0.0D) {
+                facts.add(Component.translatable("screen.otherside.magic.stat_attack", number((float) attack.getValue())).getString());
+            }
+            facts.add(Component.translatable("screen.otherside.magic.stat_size", number(model.getBbWidth()), number(model.getBbHeight())).getString());
+            int kills = Bestiary.client.getOrDefault(id, 0);
+            facts.add(kills > 0 ? Component.translatable("screen.otherside.magic.defeated", kills).getString()
+                    : Component.translatable("screen.otherside.magic.seen").getString());
+        } else if (theItem != null) {
+            ItemStack stack = new ItemStack(theItem);
+            facts.add(stack.getMaxDamage() > 0 ? Component.translatable("screen.otherside.magic.stat_durability", stack.getMaxDamage()).getString()
+                    : Component.translatable("screen.otherside.magic.stat_stack", stack.getMaxStackSize()).getString());
+            facts.add(Component.translatable("screen.otherside.magic.stat_rarity",
+                    Component.translatable("screen.otherside.magic.rarity." + stack.getRarity().name().toLowerCase(java.util.Locale.ROOT))).getString());
+        }
+        for (String fact : facts) {
+            k = this.appear(n++);
+            popIn(g, k, MARGIN, ly);
+            this.small(g, fact, MARGIN, ly, leftW, INK);
+            g.pose().popPose();
+            ly += 10;
+        }
+        List<String> history = Additions.history(kind, id);
+        String first = history.isEmpty() ? null : history.get(0);
+        k = this.appear(n++);
+        popIn(g, k, MARGIN, ly);
+        if (first != null) {
+            String date = Additions.date(first);
+            this.small(g, date == null ? Component.translatable("screen.otherside.magic.added_in", first).getString()
+                    : Component.translatable("screen.otherside.magic.added_on", first, dateText(date)).getString(), MARGIN, ly + 2, leftW, INK_BLUE);
+        } else if (!item) {
+            this.small(g, Component.translatable("screen.otherside.magic.vanilla").getString(), MARGIN, ly + 2, leftW, INK_BLUE);
+        }
+        g.pose().popPose();
+        ly += 16;
+        // Shapeshift into it
+        this.formHit = null;
+        if (!item && knowsMorph() && Bestiary.client.getOrDefault(id, 0) > 0 && !boss) {
+            boolean chosen = id.equals(com.marco.otherside.magic.Morph.clientChosen);
+            Component label = Component.translatable(chosen ? "screen.otherside.magic.form_current" : "screen.otherside.magic.form_use");
+            int fw = Math.min(leftW, this.font.width(label) + 12);
+            boolean over = mouseX >= MARGIN && mouseX < MARGIN + fw && mouseY >= ly && mouseY < ly + 14;
+            g.fill(MARGIN, ly, MARGIN + fw, ly + 14, chosen ? 0xFF1E4A2C : over ? 0xFF2A2620 : 0xFF1E1B17);
+            g.renderOutline(MARGIN, ly, fw, 14, chosen ? 0xFF3FB86A : 0x40E2D5BC);
+            g.drawString(this.font, this.font.plainSubstrByWidth(label.getString(), fw - 12), MARGIN + 6, ly + 3, chosen ? 0xFF8AFFA8 : INK, false);
+            this.formHit = new int[]{MARGIN, ly, MARGIN + fw, ly + 14};
+            ly += 20;
+        }
+        // its recipe
+        if (theItem != null) {
+            ly = this.recipe(g, theItem, MARGIN, ly, leftW, n++);
+        }
+
+        // the right side: about it, then its updates
+        int ry = stacked ? ly + 6 : y;
+        k = this.appear(n++);
+        popIn(g, k, rightX, ry);
+        this.text(g, Component.translatable("screen.otherside.magic.about").getString(), rightX, ry, INK_GOLD, false, 1.0F);
+        g.pose().popPose();
+        ry += 13;
+        Component about = Additions.described(kind, id) ? Component.translatable("about.otherside." + kind + "." + id.getPath())
+                : item ? Component.translatable("screen.otherside.magic.about_egg", name)
+                : Component.translatable("screen.otherside.magic.about_vanilla", this.category(model));
+        ry = this.para(g, about, rightX, ry, rightW, INK, Integer.MAX_VALUE) + 8;
+        k = this.appear(n++);
+        popIn(g, k, rightX, ry);
+        this.text(g, Component.translatable("screen.otherside.magic.history").getString(), rightX, ry, INK_GOLD, false, 1.0F);
+        g.pose().popPose();
+        ry += 14;
+        if (history.isEmpty()) {
+            ry = this.para(g, Component.translatable("screen.otherside.magic.history_vanilla"), rightX, ry, rightW, INK_FADED, Integer.MAX_VALUE);
+        }
+        // the timeline: a thin line down the left, a dot per update, the newest last
+        for (int h = 0; h < history.size(); h++) {
+            String version = history.get(h);
+            k = this.appear(n++);
+            if (k <= 0.0F) {
+                ry += 22;
+                continue;
+            }
+            popIn(g, k, rightX, ry);
+            boolean newest = h == history.size() - 1;
+            disc(g, rightX + 3, ry + 4, 3, newest ? INK_GOLD : 0xFF6A6052);
+            int vw = this.text(g, version, rightX + 12, ry, newest ? INK_GOLD : 0xFFF2ECE0, false, 1.0F);
+            String date = Additions.date(version);
+            if (date != null) {
+                this.small(g, dateText(date), rightX + 18 + vw, ry + 1, rightW - vw - 20, INK_FADED);
+            }
+            g.pose().popPose();
+            String key = "history.otherside." + kind + "." + id.getPath() + "." + version;
+            Component change = Additions.described(kind, id) ? Component.translatable(key)
+                    : Component.translatable("screen.otherside.magic.history_came");
+            int end = this.smallPara(g, change, rightX + 12, ry + 11, rightW - 12, INK, Integer.MAX_VALUE);
+            if (h + 1 < history.size()) {
+                g.fill(rightX + 3, ry + 9, rightX + 4, end + 3, 0x40E2D5BC);
+            }
+            ry = end + 5;
+        }
+        g.disableScissor();
+        g.pose().popPose();
+        this.contentHeight = Math.max(ly, ry) + this.scroll - top + 10;
+    }
+
+    /** What the entry is: a boss, one of the mod's creatures, a Minecraft creature (and its kind), a block, an item, a spawn egg. */
+    private String kindLine(ResourceLocation id, boolean item, @Nullable Item theItem, @Nullable LivingEntity model) {
+        if (item) {
+            String key = theItem instanceof net.minecraft.world.item.SpawnEggItem ? "kind_egg"
+                    : theItem instanceof net.minecraft.world.item.BlockItem ? "kind_block" : "kind_item";
+            return Component.translatable("screen.otherside.magic." + key).getString();
+        }
+        if (Bestiary.isBoss(id)) {
+            return Component.translatable("screen.otherside.magic.kind_boss").getString();
+        }
+        if (id.getNamespace().equals(OtherSide.MODID)) {
+            return Component.translatable("screen.otherside.magic.kind_mod", this.category(model)).getString();
+        }
+        return Component.translatable("screen.otherside.magic.kind_vanilla", this.category(model)).getString();
+    }
+
+    /** "hostile creature", "animal", "water creature"... */
+    private String category(@Nullable LivingEntity model) {
+        String key = "misc";
+        if (model != null) {
+            key = switch (model.getType().getCategory()) {
+                case MONSTER -> "monster";
+                case CREATURE -> "creature";
+                case AMBIENT -> "ambient";
+                case WATER_CREATURE, WATER_AMBIENT, UNDERGROUND_WATER_CREATURE, AXOLOTLS -> "water";
+                default -> "misc";
+            };
+        }
+        return Component.translatable("screen.otherside.magic.category." + key).getString();
+    }
+
+    /** "2026-10-16" as the language writes dates. */
+    private static String dateText(String date) {
+        String[] p = date.split("-");
+        return p.length == 3 ? Component.translatable("screen.otherside.magic.date", p[0], p[1], p[2]).getString() : date;
+    }
+
+    /**
+     * The crafting recipe that makes {@code item}, as a small 3 x 3 grid with the result beside it (ingredients with
+     * several choices cycle through them); returns the y below it (as given, if there is none).
+     */
+    private int recipe(GuiGraphics g, Item item, int x, int y, int width, int n) {
+        if (this.minecraft == null || this.minecraft.getConnection() == null || this.minecraft.level == null) {
+            return y;
+        }
+        net.minecraft.world.item.crafting.CraftingRecipe found = null;
+        for (var holder : this.minecraft.getConnection().getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)) {
+            if (holder.value().getResultItem(this.minecraft.level.registryAccess()).is(item)) {
+                found = holder.value();
+                break;
+            }
+        }
+        if (found == null) {
+            return y;
+        }
+        float k = this.appear(n);
+        popIn(g, k, x, y);
+        this.text(g, Component.translatable("screen.otherside.magic.recipe").getString(), x, y, INK_GOLD, false, 1.0F);
+        int gy = y + 12;
+        int cols = found instanceof net.minecraft.world.item.crafting.ShapedRecipe shaped ? shaped.getWidth() : 3;
+        var ingredients = found.getIngredients();
+        int cycle = (int) (Util.getMillis() / 1000L);
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 3; c++) {
+                int cx = x + c * 18;
+                int cy = gy + r * 18;
+                g.fill(cx, cy, cx + 17, cy + 17, 0x14FFFFFF);
+                int index = c < cols ? r * cols + c : -1;
+                if (index >= 0 && index < ingredients.size()) {
+                    ItemStack[] options = ingredients.get(index).getItems();
+                    if (options.length > 0) {
+                        g.renderItem(options[cycle % options.length], cx, cy);
+                    }
+                }
+            }
+        }
+        g.drawString(this.font, "→", x + 60, gy + 23, INK_FADED, false);
+        g.fill(x + 72, gy + 18, x + 89, gy + 35, 0x20FFFFFF);
+        ItemStack result = found.getResultItem(this.minecraft.level.registryAccess());
+        g.renderItem(result, x + 72, gy + 18);
+        g.renderItemDecorations(this.font, result, x + 72, gy + 18);
+        g.pose().popPose();
+        return gy + 60;
     }
 
     // ---------------------------------------------------------------------
@@ -1204,23 +1605,35 @@ public class MagicScreen extends Screen {
         // the band: the title and the trail so far
         boolean big = this.toolbar >= 64;
         int ty = STRIP + (big ? 12 : 8);
-        this.text(g, Component.translatable("screen.otherside.magic.missions_title").getString(), MARGIN + 4, ty, 0xFFFFE8B0, true, big ? 2.0F : 1.5F);
+        this.text(g, Component.translatable("screen.otherside.magic.missions_title").getString(), MARGIN + 4, ty, 0xFFE8D8B0, false, big ? 2.0F : 1.5F);
         int barX = this.width - MARGIN - 180;
-        this.text(g, Component.translatable("screen.otherside.magic.missions_count", now, total), barX, ty + 2, 0xFFFFE8B0, true);
+        this.text(g, Component.translatable("screen.otherside.magic.missions_count", now, total), barX, ty + 2, 0xFFB8AC90, false);
         MagicClient.bar(g, barX, ty + 14, 168, now / (float) total, MAP_GOLD, 0xFFFFF0B0);
 
         float time = (Util.getMillis() % 3_600_000L) / 50.0F;
         // the compass rose in the corner of the chart
         this.compass(g, this.mapRight() - ROSE - 4, this.header + ROSE + 14, ROSE, time);
-        // the trail: gold where walked, dashed ahead
+        // the trail: gold where walked, dashed ahead; it draws itself from medal to medal as the page opens
         for (int i = 0; i + 1 < total; i++) {
-            this.trail(g, this.medalX(i), this.medalY(i), this.medalX(i + 1), this.medalY(i + 1), i < now, time);
+            float reach = Mth.clamp(this.appear(2 * i + 1), 0.0F, 1.0F);
+            this.trail(g, this.medalX(i), this.medalY(i), this.medalX(i + 1), this.medalY(i + 1), i < now, time, reach);
         }
         int hover = this.medalAt(mouseX, mouseY);
         for (int i = 0; i < total; i++) {
+            float k = this.appear(2 * i);
+            if (k <= 0.0F) {
+                continue;
+            }
+            popIn(g, k, this.medalX(i), this.medalY(i));
             this.medal(g, i, now, i == this.picked(), i == hover, time);
+            g.pose().popPose();
         }
+        // the details slide in from the right
+        float slide = Mth.clamp(this.appear(3), 0.0F, 1.0F);
+        g.pose().pushPose();
+        g.pose().translate((1.0F - slide) * 40.0F, 0.0F, 0.0F);
         this.missionPanel(g, this.picked(), now, mouseX, mouseY);
+        g.pose().popPose();
         if (hover >= 0) {
             List<Component> lines = new ArrayList<>();
             if (hover > now) {
@@ -1235,11 +1648,11 @@ public class MagicScreen extends Screen {
     }
 
     /** A leg of the trail between two medals: solid gold once walked, a dashed line of dots ahead (drifting along). */
-    private void trail(GuiGraphics g, float x0, float y0, float x1, float y1, boolean walked, float time) {
+    private void trail(GuiGraphics g, float x0, float y0, float x1, float y1, boolean walked, float time, float reach) {
         float dx = x1 - x0;
         float dy = y1 - y0;
         float length = Mth.sqrt(dx * dx + dy * dy);
-        for (int i = 0; i <= (int) length; i++) {
+        for (int i = 0; i <= (int) (length * reach); i++) {
             float t = i / length;
             int px = Math.round(x0 + dx * t);
             int py = Math.round(y0 + dy * t);
@@ -1262,12 +1675,12 @@ public class MagicScreen extends Screen {
         if (picked) {
             disc(g, cx, cy, r + 5, 0x60FFFFFF);
         }
-        int ring = done ? MAP_GOLD : current ? mix(0xFF2A8A9A, 0xFF7FF4FF, 0.5F + 0.5F * Mth.sin(time * 0.2F)) : 0xFF3A4A4A;
+        int ring = done ? MAP_GOLD : current ? mix(0xFF2A8A9A, 0xFF7FF4FF, 0.5F + 0.5F * Mth.sin(time * 0.2F)) : 0xFF2A3434;
         if (current) {
             disc(g, cx, cy, r + 3 + Math.round(2.0F * (0.5F + 0.5F * Mth.sin(time * 0.2F))), 0x403FD8E8);
         }
         disc(g, cx, cy, r, ring);
-        disc(g, cx, cy, r - 3, done ? 0xFF4A3410 : current ? 0xFF0E3A40 : 0xFF141E1E);
+        disc(g, cx, cy, r - 3, done ? 0xFF2A2210 : current ? 0xFF0C2A2E : 0xFF0E1414);
         if (i <= now) {
             float scale = r / 12.0F;
             g.pose().pushPose();
@@ -1296,7 +1709,7 @@ public class MagicScreen extends Screen {
         g.pose().popPose();
         String label = i > now ? "???" : Component.translatable("screen.otherside.magic.mission_n", i + 1).getString();
         int lw = this.font.width(label);
-        this.text(g, label, cx - lw * 0.375F, cy + r + 4, i > now ? 0xFF6A7A7A : 0xFFFFE8B0, true, 0.75F);
+        this.text(g, label, cx - lw * 0.375F, cy + r + 4, i > now ? 0xFF4A5656 : 0xFFE8D8B0, false, 0.75F);
     }
 
     /** A small compass rose: the needle swings gently. */
@@ -1315,17 +1728,15 @@ public class MagicScreen extends Screen {
         g.drawString(this.font, "N", cx - 2, cy - r - 10, 0xFFE8D8A8, false);
     }
 
-    /** The details of mission {@code i}: a parchment card with the boss, where it lives and where its structure is. */
+    /** The details of mission {@code i}: a dark card with the boss, where it lives and where its structure is. */
     private void missionPanel(GuiGraphics g, int i, int now, int mouseX, int mouseY) {
         int x0 = this.mapRight() + 10;
         int x1 = this.width - MARGIN;
         int y0 = this.header + 10;
         int y1 = this.height - MARGIN;
         int w = x1 - x0;
-        g.fill(x0 + 3, y0 + 3, x1 + 3, y1 + 3, 0x60000000);
-        g.fillGradient(x0, y0, x1, y1, PARCHMENT, PARCHMENT_DARK);
-        g.renderOutline(x0, y0, w, y1 - y0, 0xFF6A4A2A);
-        g.renderOutline(x0 + 2, y0 + 2, w - 4, y1 - y0 - 4, 0x806A4A2A);
+        g.fill(x0, y0, x1, y1, PANEL);
+        g.renderOutline(x0, y0, w, y1 - y0, 0x40D8B055);
         int x = x0 + 8;
         int y = y0 + 8;
         int tw = w - 16;
@@ -1338,7 +1749,7 @@ public class MagicScreen extends Screen {
         this.text(g, Component.translatable("screen.otherside.magic.mission_n", i + 1).getString(), x, y, INK_FADED, false, 1.0F);
         String status = Component.translatable(done ? "screen.otherside.magic.mission_done" : "screen.otherside.magic.mission_now").getString();
         int sw = this.font.width(status) + 6;
-        g.fill(x1 - 8 - sw, y - 1, x1 - 8, y + 9, done ? 0xFF2A7A3A : 0xFF1A6A7A);
+        g.fill(x1 - 8 - sw, y - 1, x1 - 8, y + 9, done ? 0xFF1E5A2C : 0xFF16505A);
         g.drawString(this.font, status, x1 - 5 - sw, y, 0xFFFFFFFF, false);
         y += 12;
         this.small(g, Component.translatable("screen.otherside.magic.mission_goal", name(mission.boss())).getString(), x, y, tw, INK_RED);
@@ -1348,8 +1759,9 @@ public class MagicScreen extends Screen {
         int bw = this.font.width(again) + 10;
         int by = y1 - 20;
         boolean over = mouseX >= x && mouseX < x + bw && mouseY >= by && mouseY < by + 13;
-        g.fill(x, by, x + bw, by + 13, over ? 0xFF6A4A2A : 0xFF4A3A22);
-        g.drawString(this.font, again, x + 5, by + 3, 0xFFFFE8B0, false);
+        g.fill(x, by, x + bw, by + 13, over ? 0xFF26383A : 0xFF1A2628);
+        g.renderOutline(x, by, bw, 13, 0x30D8B055);
+        g.drawString(this.font, again, x + 5, by + 3, 0xFFE8D8B0, false);
         this.searchHit = new int[]{x, by, x + bw, by + 13};
         Missions.Located where = Missions.client.get(i);
         int whereH = where != null && where.state() == Missions.FOUND ? 44 : 22;
@@ -1391,8 +1803,8 @@ public class MagicScreen extends Screen {
         int room = wy - 4 - y;
         int box = Mth.clamp(room / 2, 0, 90);
         if (box >= 24) {
-            g.fill(x, y, x1 - 8, y + box, 0x30402810);
-            g.renderOutline(x, y, tw, box, 0x806A4A2A);
+            g.fill(x, y, x1 - 8, y + box, 0x0CFFFFFF);
+            g.renderOutline(x, y, tw, box, 0x20E2D5BC);
             LivingEntity model = this.model(mission.boss());
             if (model != null) {
                 int scale = (int) Math.max(4, Math.min(30, (box - 8) / Math.max(model.getBbHeight(), model.getBbWidth())));
@@ -1424,7 +1836,7 @@ public class MagicScreen extends Screen {
 
     /** An arrow pointing at {@code angle} degrees (0: straight ahead, up the screen). */
     private void arrow(GuiGraphics g, int cx, int cy, float angle) {
-        disc(g, cx, cy, 8, 0x40402810);
+        disc(g, cx, cy, 8, 0x18FFFFFF);
         g.pose().pushPose();
         g.pose().translate(cx + 0.5F, cy + 0.5F, 0.0F);
         g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(angle));
@@ -1509,8 +1921,15 @@ public class MagicScreen extends Screen {
             this.link(g, x0, y0, this.nodeX(spell), this.nodeY(spell), color, known, time);
         }
         this.renderRoot(g, time);
+        // the nodes pop in one after another, out from the book
         for (Spell spell : Spell.values()) {
+            float k = this.appear(spell.ordinal() + 1);
+            if (k <= 0.0F) {
+                continue;
+            }
+            popIn(g, k, this.nodeX(spell), this.nodeY(spell));
             this.renderNode(g, state, spell, mouseX, mouseY, time);
+            g.pose().popPose();
         }
     }
 

@@ -788,6 +788,27 @@ public class OtherSideGameTests {
         SpiritDimension.markChanged(pos);
         SpiritDimension.flush(overworld, spirit);
         helper.assertTrue(spirit.getBlockState(pos).isAir(), "Mined in the Overworld, gone there too");
+        // any change, not only a player's, is seen (no marking by hand)
+        overworld.setBlock(pos.above(), Blocks.GOLD_BLOCK.defaultBlockState(), 3);
+        SpiritDimension.flush(overworld, spirit);
+        helper.assertTrue(spirit.getBlockState(pos.above()).is(Blocks.GOLD_BLOCK), "Every Overworld change is mirrored");
+        // a sign's words follow it
+        BlockPos signAt = pos.above(3);
+        overworld.setBlock(signAt, Blocks.OAK_SIGN.defaultBlockState(), 3);
+        if (overworld.getBlockEntity(signAt) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign) {
+            sign.setText(sign.getFrontText().setMessage(0, net.minecraft.network.chat.Component.literal("Ola")), true);
+        }
+        SpiritDimension.flush(overworld, spirit);
+        helper.assertTrue(spirit.getBlockEntity(signAt) instanceof net.minecraft.world.level.block.entity.SignBlockEntity copied
+                && copied.getFrontText().getMessage(0, false).getString().equals("Ola"), "The sign is written in the other world too");
+        // a chunk generated there is made like the Overworld's whole, even what was not marked
+        overworld.setBlock(pos.above(2), Blocks.EMERALD_BLOCK.defaultBlockState(), 3);
+        SpiritDimension.dropMarks();
+        SpiritDimension.flush(overworld, spirit);
+        helper.assertFalse(spirit.getBlockState(pos.above(2)).is(Blocks.EMERALD_BLOCK), "Unmarked, not copied yet");
+        SpiritDimension.chunkMade(new net.minecraft.world.level.ChunkPos(pos));
+        SpiritDimension.flush(overworld, spirit);
+        helper.assertTrue(spirit.getBlockState(pos.above(2)).is(Blocks.EMERALD_BLOCK), "A new chunk there copies the whole Overworld chunk");
         helper.succeed();
     }
 
@@ -1834,17 +1855,64 @@ public class OtherSideGameTests {
             var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
             if (key.getNamespace().equals(OtherSide.MODID) && item != OtherSide.SECTION_MARKER.get()) {
                 helper.assertTrue(com.marco.otherside.magic.Additions.item(key) != null, "No update for item " + key);
+                checkHistory(helper, com.marco.otherside.magic.Additions.ITEM, key, com.marco.otherside.magic.Additions.item(key));
             }
         }
         for (var type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
             var key = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type);
             if (key.getNamespace().equals(OtherSide.MODID) && type.getCategory() != net.minecraft.world.entity.MobCategory.MISC) {
                 helper.assertTrue(com.marco.otherside.magic.Additions.creature(key) != null, "No update for creature " + key);
+                checkHistory(helper, com.marco.otherside.magic.Additions.CREATURE, key, com.marco.otherside.magic.Additions.creature(key));
             }
         }
         helper.assertTrue("Minecraft".equals(com.marco.otherside.magic.Additions.creature(
                 net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.ZOMBIE))), "Vanilla creatures: Minecraft");
         helper.succeed();
+    }
+
+    /**
+     * The bestiary page of an entry: its history starts with the update it came in, in order, every update has its day,
+     * and (when the entry has its own texts) its about and each change are written in both languages.
+     */
+    private static void checkHistory(GameTestHelper helper, String kind, net.minecraft.resources.ResourceLocation id, String came) {
+        var history = com.marco.otherside.magic.Additions.history(kind, id);
+        helper.assertTrue(!history.isEmpty() && history.get(0).equals(came), "The history of " + id + " starts at " + came);
+        for (int i = 0; i < history.size(); i++) {
+            helper.assertTrue(com.marco.otherside.magic.Additions.date(history.get(i)) != null, "A day for update " + history.get(i));
+            helper.assertTrue(i == 0 || versionOrder(history.get(i - 1), history.get(i)) < 0, "The history of " + id + " in order");
+        }
+        if (!com.marco.otherside.magic.Additions.described(kind, id)) {
+            return;
+        }
+        for (String language : new String[]{"pt_br", "en_us"}) {
+            var lang = LANGS.computeIfAbsent(language, OtherSideGameTests::readLang);
+            helper.assertTrue(lang.has("about.otherside." + kind + "." + id.getPath()), "About " + id + " in " + language);
+            for (String version : history) {
+                helper.assertTrue(lang.has("history.otherside." + kind + "." + id.getPath() + "." + version), "Change " + version + " of " + id + " in " + language);
+            }
+        }
+    }
+
+    private static final java.util.Map<String, com.google.gson.JsonObject> LANGS = new java.util.HashMap<>();
+
+    private static com.google.gson.JsonObject readLang(String language) {
+        try (var in = OtherSideGameTests.class.getResourceAsStream("/assets/otherside/lang/" + language + ".json")) {
+            return com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(java.util.Objects.requireNonNull(in), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static int versionOrder(String a, String b) {
+        String[] x = a.split("\\.");
+        String[] y = b.split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int d = Integer.compare(i < x.length ? Integer.parseInt(x[i]) : 0, i < y.length ? Integer.parseInt(y[i]) : 0);
+            if (d != 0) {
+                return d;
+            }
+        }
+        return 0;
     }
 
     /** The missions: the bosses in order, the first not defeated is the one now; the next ones are locked (not located). */

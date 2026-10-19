@@ -68,8 +68,12 @@ entre as contas do Claude.
 - Compatibilidade com **Sodium/Iris** importa: mixins em `mixin/sodium` são opcionais
   (`required:false`); o pacote `plant_sway` só liga sem Sodium/Iris/Embeddium/Oculus.
 - Efeitos visuais respeitam `client/ParticleSettings` (config de cliente, padrão Desativado).
-- O servidor de GameTest não tem a Dimensão Espiritual.
+- O servidor de GameTest não tem a Dimensão Espiritual (os testes usam o Nether no lugar dela).
+- O espelho da Dimensão Espiritual depende do mixin `mixin/core/LevelMixin` (config `otherside.core.mixins.json`,
+  obrigatória): toda mudança de bloco no Overworld é copiada para lá.
 - Item ou criatura nova: registre a versão em `magic/Additions.java` (o bestiário mostra "Adicionado na X";
-  o GameTest `testEverythingHasItsUpdate` falha se faltar). Chefe novo: `Bestiary.BOSSES` e, se for missão,
+  o GameTest `testEverythingHasItsUpdate` falha se faltar). O "Sobre" e o histórico de versões de cada
+  entrada vêm de `tools/bestiary_texts.py`: acrescente a entrada (ou a mudança, com a data da versão em
+  `DATES`) no `DATA` e rode `python tools/bestiary_texts.py` na raiz (escreve os lang e o `HISTORY` do `Additions`). Chefe novo: `Bestiary.BOSSES` e, se for missão,
   `Missions.ALL`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.

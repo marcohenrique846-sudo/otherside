@@ -4,6 +4,7 @@ import com.marco.otherside.OtherSide;
 import net.minecraft.resources.ResourceLocation;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -71,6 +72,110 @@ public final class Additions {
             Map.entry("solid_soul", "1.31.0"),
             Map.entry("grappling_hook", "1.31.0"));
 
+    // generated from the bestiary texts: the updates that changed each entry (the first is when it came)
+    private static final Map<String, List<String>> HISTORY = Map.ofEntries(
+            Map.entry("creature:dune_guardian", List.of("1.1.0", "1.2.0", "1.31.0")),
+            Map.entry("creature:flesh_fish", List.of("1.2.0", "1.4.0", "1.4.1", "1.5.0", "1.6.0")),
+            Map.entry("creature:agent_b75", List.of("1.3.0", "1.4.0", "1.9.0", "1.10.0", "1.13.0", "1.31.0")),
+            Map.entry("creature:agent_drone", List.of("1.3.0")),
+            Map.entry("creature:flesh_rat", List.of("1.5.0", "1.23.1")),
+            Map.entry("creature:ancient_blade", List.of("1.7.0", "1.8.0", "1.9.0", "1.31.0")),
+            Map.entry("creature:blade_familiar", List.of("1.8.0", "1.9.0", "1.13.0", "1.23.1")),
+            Map.entry("creature:butterfly", List.of("1.11.0", "1.22.0")),
+            Map.entry("creature:fairy", List.of("1.12.0", "1.13.0", "1.15.0", "1.20.0", "1.21.2")),
+            Map.entry("creature:stone_sentinel", List.of("1.16.0", "1.17.0", "1.23.0", "1.23.1", "1.24.3", "1.31.0")),
+            Map.entry("creature:red_bat", List.of("1.18.0", "1.23.2")),
+            Map.entry("creature:bone_nightmare", List.of("1.18.0", "1.18.1", "1.23.1", "1.28.5", "1.31.0")),
+            Map.entry("item:dune_altar", List.of("1.1.0", "1.2.0")),
+            Map.entry("item:dune_core", List.of("1.1.0", "1.2.0")),
+            Map.entry("item:sand_seal", List.of("1.2.0")),
+            Map.entry("item:cage_glass", List.of("1.6.0")),
+            Map.entry("item:keycard_reader", List.of("1.6.0")),
+            Map.entry("item:lab_keycard", List.of("1.6.0")),
+            Map.entry("item:ancient_sword", List.of("1.7.0", "1.8.0", "1.13.0", "1.14.0", "1.20.0", "1.23.1")),
+            Map.entry("item:butterfly_body", List.of("1.11.0", "1.21.2")),
+            Map.entry("item:sap_log", List.of("1.11.0", "1.22.0", "1.23.1")),
+            Map.entry("item:mystic_sap", List.of("1.11.0", "1.28.5")),
+            Map.entry("item:mystic_cauldron", List.of("1.11.0")),
+            Map.entry("item:fairy_crystal", List.of("1.11.0")),
+            Map.entry("item:fairy", List.of("1.12.0", "1.13.0", "1.14.0", "1.20.0", "1.21.2")),
+            Map.entry("item:tentacle_pack", List.of("1.13.0", "1.14.0", "1.24.3")),
+            Map.entry("item:sentinel_shield", List.of("1.16.0", "1.23.0", "1.23.1")),
+            Map.entry("item:red_bat_wing", List.of("1.18.0")),
+            Map.entry("item:bat_wings", List.of("1.18.0", "1.19.0", "1.21.2")),
+            Map.entry("item:power_bribe", List.of("1.20.0")),
+            Map.entry("item:xray_monocle", List.of("1.21.0")),
+            Map.entry("item:otherside", List.of("1.22.0", "1.24.3")),
+            Map.entry("item:ethereal_goggles", List.of("1.23.0", "1.30.2")),
+            Map.entry("item:magic_book", List.of("1.24.0", "1.31.0")),
+            Map.entry("item:portal_key", List.of("1.24.1", "1.28.5")),
+            Map.entry("item:soul", List.of("1.24.3", "1.30.2", "1.31.0")),
+            Map.entry("item:grimoire", List.of("1.25.0", "1.28.1", "1.28.5", "1.28.6", "1.31.0")),
+            Map.entry("item:solar_panel", List.of("1.26.0", "1.28.0", "1.28.2")),
+            Map.entry("item:battery_pack", List.of("1.26.0", "1.26.1")),
+            Map.entry("item:efficiency_chip", List.of("1.26.0")),
+            Map.entry("item:creative_chip", List.of("1.26.0")),
+            Map.entry("item:cable", List.of("1.28.0", "1.28.1")),
+            Map.entry("item:electric_furnace", List.of("1.28.0", "1.28.1", "1.28.2", "1.28.3", "1.28.4")),
+            Map.entry("item:item_cable", List.of("1.28.1")),
+            Map.entry("item:furnace_cooler", List.of("1.28.1", "1.28.3", "1.28.4")),
+            Map.entry("item:heater_1", List.of("1.28.3")),
+            Map.entry("item:heater_2", List.of("1.28.3")),
+            Map.entry("item:heater_3", List.of("1.28.3")),
+            Map.entry("item:speed_chip", List.of("1.28.3")),
+            Map.entry("item:thermal_chip", List.of("1.28.3")),
+            Map.entry("item:economy_chip", List.of("1.28.3")),
+            Map.entry("item:druid_necklace", List.of("1.28.5")),
+            Map.entry("item:solid_soul", List.of("1.31.0")),
+            Map.entry("item:grappling_hook", List.of("1.31.0")));
+
+    /** The day each update came out. */
+    private static final Map<String, String> DATES = Map.ofEntries(
+            Map.entry("1.1.0", "2026-10-13"),
+            Map.entry("1.2.0", "2026-10-13"),
+            Map.entry("1.3.0", "2026-10-14"),
+            Map.entry("1.4.0", "2026-10-14"),
+            Map.entry("1.4.1", "2026-10-14"),
+            Map.entry("1.5.0", "2026-10-14"),
+            Map.entry("1.6.0", "2026-10-14"),
+            Map.entry("1.7.0", "2026-10-14"),
+            Map.entry("1.8.0", "2026-10-15"),
+            Map.entry("1.9.0", "2026-10-15"),
+            Map.entry("1.10.0", "2026-10-15"),
+            Map.entry("1.11.0", "2026-10-15"),
+            Map.entry("1.12.0", "2026-10-15"),
+            Map.entry("1.13.0", "2026-10-15"),
+            Map.entry("1.14.0", "2026-10-15"),
+            Map.entry("1.15.0", "2026-10-15"),
+            Map.entry("1.16.0", "2026-10-15"),
+            Map.entry("1.17.0", "2026-10-15"),
+            Map.entry("1.18.0", "2026-10-16"),
+            Map.entry("1.18.1", "2026-10-16"),
+            Map.entry("1.19.0", "2026-10-16"),
+            Map.entry("1.20.0", "2026-10-16"),
+            Map.entry("1.21.0", "2026-10-16"),
+            Map.entry("1.21.2", "2026-10-16"),
+            Map.entry("1.22.0", "2026-10-16"),
+            Map.entry("1.23.0", "2026-10-16"),
+            Map.entry("1.23.1", "2026-10-16"),
+            Map.entry("1.23.2", "2026-10-16"),
+            Map.entry("1.24.0", "2026-10-16"),
+            Map.entry("1.24.1", "2026-10-16"),
+            Map.entry("1.24.3", "2026-10-16"),
+            Map.entry("1.25.0", "2026-10-17"),
+            Map.entry("1.26.0", "2026-10-17"),
+            Map.entry("1.26.1", "2026-10-17"),
+            Map.entry("1.28.0", "2026-10-17"),
+            Map.entry("1.28.1", "2026-10-17"),
+            Map.entry("1.28.2", "2026-10-17"),
+            Map.entry("1.28.3", "2026-10-17"),
+            Map.entry("1.28.4", "2026-10-17"),
+            Map.entry("1.28.5", "2026-10-17"),
+            Map.entry("1.28.6", "2026-10-17"),
+            Map.entry("1.30.2", "2026-10-17"),
+            Map.entry("1.31.0", "2026-10-19"),
+            Map.entry("1.31.1", "2026-10-19"));
+
     private Additions() {
     }
 
@@ -91,5 +196,36 @@ public final class Additions {
             return CREATURES.get(path.substring(0, path.length() - "_spawn_egg".length()));
         }
         return ITEMS.get(path);
+    }
+
+    /** The kinds of entries in {@link #history}. */
+    public static final String CREATURE = "creature";
+    public static final String ITEM = "item";
+
+    /**
+     * The updates that changed the {@code kind} entry {@code id}, oldest first (the first is when it came); each has the
+     * text {@code history.otherside.<kind>.<id>.<version>}. Empty for vanilla creatures; a spawn egg has its update only.
+     */
+    public static List<String> history(String kind, ResourceLocation id) {
+        if (!id.getNamespace().equals(OtherSide.MODID)) {
+            return List.of();
+        }
+        List<String> known = HISTORY.get(kind + ":" + id.getPath());
+        if (known != null) {
+            return known;
+        }
+        String version = kind.equals(CREATURE) ? creature(id) : item(id);
+        return version != null ? List.of(version) : List.of();
+    }
+
+    /** Whether the entry has its own texts ({@code about.otherside.<kind>.<id>} and its history). */
+    public static boolean described(String kind, ResourceLocation id) {
+        return id.getNamespace().equals(OtherSide.MODID) && HISTORY.containsKey(kind + ":" + id.getPath());
+    }
+
+    /** The day {@code version} came out ("2026-10-16"), or null. */
+    @Nullable
+    public static String date(String version) {
+        return DATES.get(version);
     }
 }
