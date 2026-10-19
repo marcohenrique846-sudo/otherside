@@ -657,6 +657,21 @@ public class OtherSide {
                     .build("conjured_block")
     );
 
+    // Training Dummy: a straw dummy on a post that shows the damage of each hit
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.TrainingDummyEntity>> TRAINING_DUMMY_ENTITY = ENTITY_TYPES.register(
+            "training_dummy",
+            () -> EntityType.Builder.<com.marco.otherside.entity.TrainingDummyEntity>of(com.marco.otherside.entity.TrainingDummyEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 2.0F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("training_dummy")
+    );
+
+    public static final DeferredItem<com.marco.otherside.item.TrainingDummyItem> TRAINING_DUMMY = ITEMS.register(
+            "training_dummy",
+            () -> new com.marco.otherside.item.TrainingDummyItem(new Item.Properties().stacksTo(16))
+    );
+
     public static final DeferredItem<Item> BONE_NIGHTMARE_SPAWN_EGG = ITEMS.register(
             "bone_nightmare_spawn_egg",
             () -> new DeferredSpawnEggItem(BONE_NIGHTMARE, 0xE6DCC0, 0x3FE0C8, new Item.Properties())
@@ -687,6 +702,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(POWER_BRIBE.get()),
                             () -> new net.minecraft.world.item.ItemStack(SENTINEL_SHIELD.get()),
                             () -> new net.minecraft.world.item.ItemStack(GRAPPLING_HOOK.get()),
+                            () -> new net.minecraft.world.item.ItemStack(TRAINING_DUMMY.get()),
                             () -> new net.minecraft.world.item.ItemStack(DUNE_CORE.get()),
                             () -> new net.minecraft.world.item.ItemStack(LAB_KEYCARD.get()),
                             () -> new net.minecraft.world.item.ItemStack(FAIRY_CRYSTAL.get()),
@@ -743,6 +759,7 @@ public class OtherSide {
         Accessories.register(modEventBus);
         com.marco.otherside.magic.Magic.register(modEventBus);
         com.marco.otherside.magic.Bestiary.register(modEventBus);
+        com.marco.otherside.entity.TrainingDummyEntity.register(modEventBus);
         com.marco.otherside.magic.Morph.register(modEventBus);
         com.marco.otherside.magic.Missions.register(modEventBus);
         com.marco.otherside.world.WaterParticles.register(modEventBus);
@@ -779,6 +796,7 @@ public class OtherSide {
         event.put(STONE_SENTINEL.get(), StoneSentinelEntity.createAttributes().build());
         event.put(RED_BAT.get(), net.minecraft.world.entity.ambient.Bat.createAttributes().build());
         event.put(BONE_NIGHTMARE.get(), BoneNightmareEntity.createAttributes().build());
+        event.put(TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.entity.TrainingDummyEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {

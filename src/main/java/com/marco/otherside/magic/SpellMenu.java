@@ -23,7 +23,8 @@ import java.util.function.Consumer;
 /**
  * The spell menu in the world: while its owner holds Alt, the spells they know (and can use with what they wear: no
  * grimoire spells without a grimoire, see {@link Magic#canUse}) float in front of them as a hand of cards at arm's
- * length, side by side with a gap between them, in rows of at most {@link #PER_ROW} (the first row on top); they pick
+ * length, side by side with a gap between them, each group of spells kept apart under its name ({@link #layout}), in
+ * rows of at most {@link #PER_ROW} (the first row on top); they pick
  * one by looking at its card and right-clicking. Everyone around sees it (the server tells them: {@link Shown}); only
  * its owner can pick from it. The hand stays the way the owner faced when it opened and moves with them.
  */
@@ -72,50 +73,96 @@ public final class SpellMenu {
         return forward(yaw + 90.0F);
     }
 
-    /** How many rows {@code count} cards make. */
-    public static int rows(int count) {
-        return Math.max(1, (count + PER_ROW - 1) / PER_ROW);
+    /** A group's name over its cards: the group, and where its middle is (right of the hand's middle, above the eyes). */
+    public record Label(SpellGroup group, double x, double y) {
     }
 
-    /** How many cards a full row holds, with {@code count} of them (the rows as even as can be). */
-    public static int perRow(int count) {
-        return Math.max(1, (count + rows(count) - 1) / rows(count));
+    /**
+     * Where each card of a hand is: how far right of the hand's middle and above the eyes its middle is, where it is in
+     * its row (from -1, the row's left end, to 1, its right end), its row (0: the top one), and the groups' names.
+     */
+    public record Layout(int count, int rows, double[] x, double[] y, double[] along, int[] row, List<Label> labels) {
+        /** The top of the hand (its top row's names), above the eyes. */
+        public double top() {
+            return -DROP + (this.rows - 1) / 2.0D * PITCH + CARD_H / 2.0D + LABEL;
+        }
+
+        /** The bottom of its bottom row, above the eyes (below: less than 0). */
+        public double bottom() {
+            return -DROP - (this.rows - 1) / 2.0D * PITCH - CARD_H / 2.0D - CURVE;
+        }
     }
 
-    /** The row of the {@code i}-th of {@code count} cards (0: the top one). */
-    public static int row(int i, int count) {
-        return i / perRow(count);
+    /** The space between two groups side by side in a row, and the room over a row for its groups' names (blocks). */
+    public static final double GROUP_GAP = 0.16D;
+    public static final double LABEL = 0.06D;
+    /** From one row's middle to the next. */
+    public static final double PITCH = CARD_H + ROW_GAP + LABEL;
+
+    /**
+     * The hand of {@code spells} (in {@link #ordered} order): each group of spells kept together, apart from the next by
+     * {@link #GROUP_GAP}, its name over it; the groups fill rows of at most {@link #PER_ROW} cards (a group never split
+     * between two rows unless it is bigger than a row), the first row on top.
+     */
+    public static Layout layout(int[] spells) {
+        int n = spells.length;
+        // the groups (a group bigger than a row in pieces), then the rows they fill
+        List<int[]> clusters = new ArrayList<>(); // first card, how many
+        for (int i = 0; i < n; i++) {
+            int[] last = clusters.isEmpty() ? null : clusters.get(clusters.size() - 1);
+            if (last != null && Spell.byIndex(spells[last[0]]).group == Spell.byIndex(spells[i]).group && last[1] < PER_ROW) {
+                last[1]++;
+            } else {
+                clusters.add(new int[]{i, 1});
+            }
+        }
+        List<List<int[]>> rows = new ArrayList<>();
+        int filled = PER_ROW;
+        for (int[] cluster : clusters) {
+            if (filled + cluster[1] > PER_ROW) {
+                rows.add(new ArrayList<>());
+                filled = 0;
+            }
+            rows.get(rows.size() - 1).add(cluster);
+            filled += cluster[1];
+        }
+        int count = Math.max(1, rows.size());
+        double[] x = new double[n];
+        double[] y = new double[n];
+        double[] along = new double[n];
+        int[] row = new int[n];
+        List<Label> labels = new ArrayList<>();
+        for (int r = 0; r < rows.size(); r++) {
+            double width = -GROUP_GAP;
+            for (int[] cluster : rows.get(r)) {
+                width += cluster[1] * (CARD_W + GAP) - GAP + GROUP_GAP;
+            }
+            double middleY = -DROP + ((count - 1) / 2.0D - r) * PITCH;
+            double half = width / 2.0D - CARD_W / 2.0D;
+            double at = -width / 2.0D;
+            for (int[] cluster : rows.get(r)) {
+                double span = cluster[1] * (CARD_W + GAP) - GAP;
+                for (int k = 0; k < cluster[1]; k++) {
+                    int i = cluster[0] + k;
+                    x[i] = at + CARD_W / 2.0D + k * (CARD_W + GAP);
+                    along[i] = half > 1.0E-6D ? Mth.clamp(x[i] / half, -1.0D, 1.0D) : 0.0D;
+                    y[i] = middleY - CURVE * along[i] * along[i];
+                    row[i] = r;
+                }
+                boolean first = cluster[0] == 0 || Spell.byIndex(spells[cluster[0] - 1]).group != Spell.byIndex(spells[cluster[0]]).group;
+                if (first) {
+                    labels.add(new Label(Spell.byIndex(spells[cluster[0]]).group, at + span / 2.0D, middleY + CARD_H / 2.0D + LABEL / 2.0D));
+                }
+                at += span + GROUP_GAP;
+            }
+        }
+        return new Layout(n, count, x, y, along, row, labels);
     }
 
-    /** How many cards the row of the {@code i}-th of {@code count} holds. */
-    private static int inRow(int i, int count) {
-        return Math.min(perRow(count), count - row(i, count) * perRow(count));
-    }
-
-    /** Where the {@code i}-th of {@code count} cards is in its row, from -1 (its left end) to 1 (its right end). */
-    public static double along(int i, int count) {
-        int in = inRow(i, count);
-        return in <= 1 ? 0.0D : 2.0D * (i % perRow(count)) / (in - 1) - 1.0D;
-    }
-
-    /** How far right of the middle the {@code i}-th of {@code count} cards is (the first of a row on its left). */
-    public static double cardX(int i, int count) {
-        return (i % perRow(count) - (inRow(i, count) - 1) / 2.0D) * (CARD_W + GAP);
-    }
-
-    /** How far above the eyes the middle of the {@code i}-th of {@code count} cards is (below: less than 0). */
-    public static double cardY(int i, int count) {
-        double off = along(i, count);
-        return -DROP + ((rows(count) - 1) / 2.0D - row(i, count)) * (CARD_H + ROW_GAP) - CURVE * off * off;
-    }
-
-    /** The top of the hand's top row and the bottom of its bottom row, above the eyes (blocks). */
-    public static double top(int count) {
-        return -DROP + (rows(count) - 1) / 2.0D * (CARD_H + ROW_GAP) + CARD_H / 2.0D;
-    }
-
-    public static double bottom(int count) {
-        return -DROP - (rows(count) - 1) / 2.0D * (CARD_H + ROW_GAP) - CARD_H / 2.0D - CURVE;
+    /** {@code spells} (ordinals) in the hand's order: by group, then as in {@link Spell}. */
+    public static int[] ordered(java.util.Collection<Spell> spells) {
+        return spells.stream().sorted(java.util.Comparator.comparingInt((Spell spell) -> spell.group.ordinal()).thenComparingInt(Spell::ordinal))
+                .mapToInt(Spell::ordinal).toArray();
     }
 
     /** The middle of the hand (at eye height), for eyes at {@code eye} and a menu opened facing {@code yaw}. */
@@ -123,39 +170,39 @@ public final class SpellMenu {
         return eye.add(forward(yaw).scale(DISTANCE));
     }
 
-    /** The middle of the {@code i}-th of {@code count} cards. */
-    public static Vec3 slotPos(Vec3 eye, float yaw, int i, int count) {
-        return center(eye, yaw).add(right(yaw).scale(cardX(i, count))).add(0.0D, cardY(i, count), 0.0D);
+    /** The middle of the {@code i}-th card of {@code layout}. */
+    public static Vec3 slotPos(Vec3 eye, float yaw, Layout layout, int i) {
+        return center(eye, yaw).add(right(yaw).scale(layout.x()[i])).add(0.0D, layout.y()[i], 0.0D);
     }
 
-    /** How far to turn (yaw, degrees; right is more) from the menu's way to look at the {@code i}-th of {@code count} cards. */
-    public static float cardYaw(int i, int count) {
-        return (float) Math.toDegrees(Math.atan2(cardX(i, count), DISTANCE));
+    /** How far to turn (yaw, degrees; right is more) from the menu's way to look at the {@code i}-th card of {@code layout}. */
+    public static float cardYaw(Layout layout, int i) {
+        return (float) Math.toDegrees(Math.atan2(layout.x()[i], DISTANCE));
     }
 
-    /** How far down (pitch, degrees) to look from the eyes at the {@code i}-th of {@code count} cards. */
-    public static float cardPitch(int i, int count) {
-        return (float) Math.toDegrees(Math.atan2(-cardY(i, count), Math.hypot(DISTANCE, cardX(i, count))));
+    /** How far down (pitch, degrees) to look from the eyes at the {@code i}-th card of {@code layout}. */
+    public static float cardPitch(Layout layout, int i) {
+        return (float) Math.toDegrees(Math.atan2(-layout.y()[i], Math.hypot(DISTANCE, layout.x()[i])));
     }
 
     /**
-     * The card that eyes at {@code eye} looking along {@code look} point at; -1: none. Looking at the gap between two
-     * cards points at the nearer one; a card rises when pointed at, so the space just above it counts too.
+     * The card of {@code layout} that eyes at {@code eye} looking along {@code look} point at; -1: none. Looking at the
+     * gap between two cards points at the nearer one; a card rises when pointed at, so the space just above it counts too.
      */
-    public static int slotAt(Vec3 eye, Vec3 look, float yaw, int count) {
+    public static int slotAt(Vec3 eye, Vec3 look, float yaw, Layout layout) {
         Vec3 f = forward(yaw);
         Vec3 dir = look.normalize();
         double facing = dir.dot(f);
-        if (facing <= 0.05D || count <= 0) {
+        if (facing <= 0.05D || layout.count() <= 0) {
             return -1;
         }
         Vec3 hit = eye.add(dir.scale(DISTANCE / facing)).subtract(center(eye, yaw));
         double side = hit.dot(right(yaw));
         int best = -1;
         double nearest = Double.MAX_VALUE;
-        for (int i = 0; i < count; i++) {
-            double dx = side - cardX(i, count);
-            double dy = hit.y - cardY(i, count);
+        for (int i = 0; i < layout.count(); i++) {
+            double dx = side - layout.x()[i];
+            double dy = hit.y - layout.y()[i];
             if (Math.abs(dx) > (CARD_W + GAP) / 2.0D || dy < -(CARD_H + ROW_GAP) / 2.0D || dy > CARD_H / 2.0D + LIFT) {
                 continue;
             }
@@ -168,15 +215,15 @@ public final class SpellMenu {
         return best;
     }
 
-    /** The spells {@code player} knows and can use now (with what they wear), in their order (the hand's cards). */
+    /** The spells {@code player} knows and can use now (with what they wear), by group (the hand's cards). */
     public static int[] spells(Player player, MagicData data) {
-        List<Integer> known = new ArrayList<>();
+        List<Spell> known = new ArrayList<>();
         for (Spell spell : Spell.values()) {
             if (data.level(spell) > 0 && Magic.canUse(player, spell)) {
-                known.add(spell.ordinal());
+                known.add(spell);
             }
         }
-        return known.stream().mapToInt(Integer::intValue).toArray();
+        return ordered(known);
     }
 
     // ---------------------------------------------------------------------

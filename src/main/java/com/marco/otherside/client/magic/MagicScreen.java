@@ -1423,7 +1423,11 @@ public class MagicScreen extends Screen {
         ly += 16;
         List<String> facts = new ArrayList<>();
         facts.add(this.kindLine(id, item, theItem, model));
-        if (model != null) {
+        // a creature is only known in full once one has been defeated
+        boolean locked = !item && !Bestiary.detailed(Bestiary.client, id);
+        if (model != null && locked) {
+            facts.add(Component.translatable("screen.otherside.magic.seen").getString());
+        } else if (model != null) {
             facts.add(Component.translatable("screen.otherside.magic.stat_health", number(model.getMaxHealth())).getString());
             var attack = model.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
             if (attack != null && attack.getValue() > 0.0D) {
@@ -1494,6 +1498,13 @@ public class MagicScreen extends Screen {
         this.text(g, Component.translatable("screen.otherside.magic.about").getString(), rightX, ry, INK_GOLD, false, 1.0F);
         g.pose().popPose();
         ry += 13;
+        if (locked) {
+            ry = this.para(g, Component.translatable("screen.otherside.magic.locked", name), rightX, ry, rightW, INK_FADED, Integer.MAX_VALUE);
+            g.disableScissor();
+            g.pose().popPose();
+            this.contentHeight = Math.max(ly, ry) + this.scroll - top + 10;
+            return;
+        }
         Component about = Additions.described(kind, id) ? Component.translatable("about.otherside." + kind + "." + id.getPath())
                 : item ? Component.translatable("screen.otherside.magic.about_egg", name)
                 : Component.translatable("screen.otherside.magic.about_vanilla", this.category(model));

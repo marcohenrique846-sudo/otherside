@@ -76,6 +76,7 @@ public final class AssetGenerator {
         NbtIo.writeCompressed(house, resources.resolve(HOUSE_STRUCTURE));
         Files.writeString(root.resolve("gameteststructures/abandoned_house.snbt"), NbtUtils.structureToSnbt(house));
         Files.writeString(root.resolve("gameteststructures/nightmare_pit.snbt"), NbtUtils.structureToSnbt(pit));
+        generateDummyTextures(resources);
         System.out.println("Assets generated in " + resources);
     }
 
@@ -3683,6 +3684,128 @@ public final class AssetGenerator {
         int d = Math.max(Math.abs(x - C), Math.abs(z - C));
         boolean entrance = z > C && Math.abs(x - C) <= 1 && y <= 3;
         return d <= halfWidth(y) || entrance;
+    }
+
+    // ------------------------------------------------------------------
+    // Training Dummy
+    // ------------------------------------------------------------------
+
+    /**
+     * The Training Dummy (64x64, see TrainingDummyModel for the boxes): a burlap sack head with a stitched face, a straw
+     * body with a red and white target on the chest, straw arms bound with rope, a wooden post and base. And its item: the
+     * dummy on its post.
+     */
+    private static void generateDummyTextures(Path resources) throws IOException {
+        java.util.Random random = new java.util.Random(1324);
+        BufferedImage img = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        // burlap: the head (8x8x8 at 0,0) and the body (8x12x4 at 0,16)
+        noisy(img, random, 0, 0, 32, 16, 0xC8A468, 18);
+        noisy(img, random, 0, 16, 24, 16, 0xD8B866, 16);
+        // straw arms (6x4x4 at 24,16 and 24,24), streaked along their length
+        noisy(img, random, 24, 16, 20, 16, 0xE2C25A, 14);
+        for (int y = 16; y < 32; y += 2) {
+            for (int x = 24; x < 44; x++) {
+                if (random.nextInt(3) == 0) {
+                    img.setRGB(x, y, 0xFFB8963A);
+                }
+            }
+        }
+        // the post (2x10x2 at 44,16) and the base (10x2x10 at 0,32): wood
+        noisy(img, random, 44, 16, 8, 12, 0x7A5230, 10);
+        noisy(img, random, 0, 32, 40, 12, 0x9C7A48, 12);
+        for (int x = 0; x < 40; x += 5) {
+            for (int y = 32; y < 44; y++) {
+                img.setRGB(x, y, 0xFF6E5230);
+            }
+        }
+        // the face (the head's front: 8,8 to 16,16): X eyes and a stitched mouth
+        int thread = 0xFF3A2614;
+        for (int eye = 9; eye <= 12; eye += 3) {
+            // a stitched X: three wide, three high
+            img.setRGB(eye, 9, thread);
+            img.setRGB(eye + 2, 9, thread);
+            img.setRGB(eye + 1, 10, thread);
+            img.setRGB(eye, 11, thread);
+            img.setRGB(eye + 2, 11, thread);
+        }
+        for (int x = 9; x <= 14; x++) {
+            img.setRGB(x, 13, thread);
+        }
+        for (int x = 10; x <= 13; x += 3) {
+            img.setRGB(x, 12, thread);
+            img.setRGB(x, 14, thread);
+        }
+        // a seam round the head (its sides, low)
+        for (int x = 0; x < 32; x++) {
+            if (x % 2 == 0) {
+                img.setRGB(x, 15, 0xFF8A6A3A);
+            }
+        }
+        // the target on the chest (the body's front: 4,20 to 12,32)
+        for (int y = 20; y < 32; y++) {
+            for (int x = 4; x < 12; x++) {
+                double dx = x - 7.5D;
+                double dy = y - 24.5D;
+                double d = Math.sqrt(dx * dx + dy * dy);
+                if (d < 1.2D) {
+                    img.setRGB(x, y, 0xFFD02A2A);
+                } else if (d < 2.3D) {
+                    img.setRGB(x, y, 0xFFF2ECE0);
+                } else if (d < 3.5D) {
+                    img.setRGB(x, y, 0xFFD02A2A);
+                }
+            }
+        }
+        // rope round the waist and the wrists
+        for (int x = 0; x < 24; x++) {
+            img.setRGB(x, 30, (x % 3 == 0) ? 0xFF8A6A3A : 0xFFA88450);
+        }
+        for (int y = 20; y < 24; y++) {
+            img.setRGB(24, y, 0xFFA88450);
+            img.setRGB(43, y, 0xFFA88450);
+        }
+        for (int y = 28; y < 32; y++) {
+            img.setRGB(24, y, 0xFFA88450);
+            img.setRGB(43, y, 0xFFA88450);
+        }
+        Path entity = resources.resolve("assets/otherside/textures/entity");
+        Files.createDirectories(entity);
+        ImageIO.write(img, "PNG", entity.resolve("training_dummy.png").toFile());
+
+        Path item = resources.resolve("assets/otherside/textures/item");
+        Files.createDirectories(item);
+        ImageIO.write(pixelArt(new String[]{
+                "......kkkk......",
+                ".....kSSSSk.....",
+                ".....kxSSxk.....",
+                ".....kSttSk.....",
+                "......kSSk......",
+                "..kkkkbbbbkkkk..",
+                ".kYYYYbrrbYYYYk.",
+                ".kyYYYrWWrYYYyk.",
+                "..kkkkrWWrkkkk..",
+                ".....kbrrbk.....",
+                ".....kbbbbk.....",
+                "......kwwk......",
+                "......kwwk......",
+                "......kwwk......",
+                "...kkkkwwkkkk...",
+                "...kppppppppk...",
+        }, palette("kSxtYybrwpW", 0x2A1A0E, 0xC8A468, 0x3A2614, 0x6A4A28, 0xE2C25A, 0xB8963A, 0xD8B866, 0xD02A2A, 0x7A5230, 0x9C7A48, 0xF2ECE0)),
+                "PNG", item.resolve("training_dummy.png").toFile());
+    }
+
+    /** Fills a rectangle with {@code rgb}, each pixel a little lighter or darker. */
+    private static void noisy(BufferedImage img, java.util.Random random, int x0, int y0, int w, int h, int rgb, int spread) {
+        for (int y = y0; y < y0 + h; y++) {
+            for (int x = x0; x < x0 + w; x++) {
+                int d = random.nextInt(2 * spread + 1) - spread;
+                int r = Math.max(0, Math.min(255, (rgb >> 16 & 255) + d));
+                int g = Math.max(0, Math.min(255, (rgb >> 8 & 255) + d));
+                int b = Math.max(0, Math.min(255, (rgb & 255) + d));
+                img.setRGB(x, y, 0xFF000000 | r << 16 | g << 8 | b);
+            }
+        }
     }
 
     private AssetGenerator() {

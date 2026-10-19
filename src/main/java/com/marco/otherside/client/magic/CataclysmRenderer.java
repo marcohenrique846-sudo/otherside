@@ -189,7 +189,7 @@ public final class CataclysmRenderer {
     }
 
     /** A quad seen from both sides (the glow is drawn one-sided). Corners in order, each x, y, z, then r, g, b, a. */
-    private static void quad(Matrix4f m, VertexConsumer b, float[] p0, float[] p1, float[] p2, float[] p3) {
+    static void quad(Matrix4f m, VertexConsumer b, float[] p0, float[] p1, float[] p2, float[] p3) {
         float[][] corners = {p0, p1, p2, p3};
         for (int side = 0; side < 2; side++) {
             for (int k = 0; k < 4; k++) {
@@ -199,7 +199,7 @@ public final class CataclysmRenderer {
         }
     }
 
-    private static float[] v(float x, float y, float z, float r, float g, float b, float a) {
+    static float[] v(float x, float y, float z, float r, float g, float b, float a) {
         return new float[]{x, y, z, r, g, b, a};
     }
 
@@ -208,7 +208,7 @@ public final class CataclysmRenderer {
     }
 
     /** A ring lying on the ground. */
-    private static void ring(Matrix4f m, VertexConsumer b, float r, float width, float alpha, float red, float green, float blue, float spin, float part) {
+    static void ring(Matrix4f m, VertexConsumer b, float r, float width, float alpha, float red, float green, float blue, float spin, float part) {
         if (r <= 0.01F) {
             return;
         }
@@ -226,7 +226,7 @@ public final class CataclysmRenderer {
     }
 
     /** A line lying on the ground from (x0, z0) to (x1, z1). */
-    private static void flat(Matrix4f m, VertexConsumer b, float x0, float z0, float x1, float z1, float width, float alpha, float red, float green, float blue) {
+    static void flat(Matrix4f m, VertexConsumer b, float x0, float z0, float x1, float z1, float width, float alpha, float red, float green, float blue) {
         float dx = x1 - x0;
         float dz = z1 - z0;
         float len = Mth.sqrt(dx * dx + dz * dz);
@@ -240,7 +240,7 @@ public final class CataclysmRenderer {
     }
 
     /** A pillar of light: two crossed upright quads, fading toward the top. */
-    private static void pillar(Matrix4f m, VertexConsumer b, float x, float z, float half, float height, float alpha, float red, float green, float blue) {
+    static void pillar(Matrix4f m, VertexConsumer b, float x, float z, float half, float height, float alpha, float red, float green, float blue) {
         for (int k = 0; k < 2; k++) {
             float ox = k == 0 ? half : 0.0F;
             float oz = k == 0 ? 0.0F : half;

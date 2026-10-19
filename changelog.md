@@ -6,6 +6,42 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.32.4] - 2026-10-19
+
+### Nova magia: Julgamento Celestial (Magia Avançada de Grimório)
+- **Segure a tecla de lançar (V):** pentagramas amarelos se abrem no céu, um acima do outro, sobre o lugar para onde você olha (até 96 blocos), girando cada vez mais rápido, com uma linha de luz até o chão. Os seus dois braços ficam erguidos enquanto ela carrega.
+- **Segurando por 3 segundos, um laser amarelo cai dos pentagramas** e explode numa **cratera de 100 por 100 blocos**. Ela é aberta do meio para fora, com uma onda de choque até a borda.
+  - Dano mágico enorme (60/80/100, mais com o Grimório), fogo e tudo arremessado longe.
+  - O fundo fica queimado, com pedra-negra, magma e fogo.
+  - Você não se machuca e cai devagar se o chão sumir.
+  - Blocos indestrutíveis e blocos que guardam coisas (baús, fornalhas...) não são destruídos, e nada dropa.
+- **Soltar a tecla antes desfaz a magia sem gastar nada.**
+- Prática 300, 800 de mana, recarga de 3 minutos. Nasce do Cataclismo na árvore e precisa de um Grimório equipado.
+
+### Menu Alt separado por grupo
+- **As magias aparecem separadas por grupo**, cada grupo junto, com o nome dele em cima (na cor da moldura) e um espaço maior entre um grupo e outro.
+- As comuns ficam em cima, as de Grimório no meio e as utilitárias embaixo. Um grupo nunca é dividido entre duas fileiras.
+
+### Transferência de Itens: de um baú para outro
+- **A magia agora leva os itens de um baú para outro.**
+  - Lance num baú, barril ou outro recipiente para marcá-lo (de graça).
+  - Depois lance em outro: tudo o que couber vai do primeiro para o segundo.
+- **Os itens voam de um baú para o outro**, um atrás do outro, girando num arco com um rastro dourado. A tampa do primeiro abre, a do segundo abre quando eles chegam, e as duas fecham depois.
+- Lançar de novo no baú marcado, ou agachado, desfaz a marcação. Se nada couber ou o marcado estiver vazio, nada é gasto.
+- Ela não traz mais os itens para o inventário.
+
+### Novo: Manequim de Treino
+- **Um boneco de palha num poste para testar golpes e magias.** Cada golpe faz saltar dele **um número com o dano causado**, maior e mais quente (branco, amarelo, laranja, vermelho) quanto mais forte o golpe.
+- Quem bate vê na tela **o dano, o total da sequência e o dano por segundo**. A sequência recomeça depois de 5 segundos sem golpes.
+- Ele nunca morre nem sai do lugar, e balança quando apanha.
+- **Para recolher: agache e bata nele.** Ele vira item de novo (no criativo, só some).
+- Receita: lã em cima, palha (fardo de feno) no meio entre dois gravetos e um graveto embaixo.
+
+### Bestiário
+- **A descrição completa de uma criatura só aparece depois de você derrotar uma.** Só vista, a página mostra a criatura, o nome e o tipo dela; os números, o "Sobre" e o histórico de atualizações ficam escondidos até a primeira vitória.
+
+---
+
 ## [1.32.3] - 2026-10-19
 
 ### Animação de lançar magia

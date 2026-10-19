@@ -143,6 +143,9 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CastAnimation::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CastAnimation::onRenderHand);
         com.marco.otherside.client.magic.CataclysmRenderer.init();
+        com.marco.otherside.client.magic.JudgmentRenderer.init();
+        com.marco.otherside.client.DamageNumbers.init();
+        com.marco.otherside.client.magic.TransferRenderer.init();
         // Shapeshift: players drawn as their creature; falling leaves
         com.marco.otherside.client.MorphClient.init();
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.MorphClient::onClientTick);
@@ -172,6 +175,13 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CataclysmRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CataclysmRenderer::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CataclysmRenderer::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.JudgmentRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.JudgmentRenderer::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.JudgmentRenderer::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.DamageNumbers::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.DamageNumbers::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.TransferRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.TransferRenderer::onClientTick);
         AccessoryHud.init();
 
         NeoForge.EVENT_BUS.addListener(BossMusicController::onClientTick);
@@ -298,6 +308,7 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.RED_BAT.get(), RedBatRenderer::create);
         event.registerEntityRenderer(OtherSide.BONE_NIGHTMARE.get(), BoneNightmareRenderer::new);
         event.registerEntityRenderer(OtherSide.CONJURED_BLOCK.get(), ConjuredBlockRenderer::new);
+        event.registerEntityRenderer(OtherSide.TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.client.renderer.TrainingDummyRenderer::new);
     }
 
     private void registerShaders(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {
@@ -337,5 +348,6 @@ public class OtherSideClient {
         event.registerLayerDefinition(com.marco.otherside.client.renderer.EtherealGogglesLayer.LAYER_LOCATION, com.marco.otherside.client.renderer.EtherealGogglesLayer::createLayer);
         event.registerLayerDefinition(BoneNightmareModel.SKULL_LAYER, BoneNightmareModel::createSkullLayer);
         event.registerLayerDefinition(BoneNightmareModel.HAND_LAYER, BoneNightmareModel::createHandLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.TrainingDummyModel.LAYER_LOCATION, com.marco.otherside.client.model.TrainingDummyModel::createBodyLayer);
     }
 }

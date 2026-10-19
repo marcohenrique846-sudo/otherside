@@ -37,7 +37,7 @@ import java.util.function.Supplier;
  * {@link #SIGHT} blocks, in the line of sight, or fought) and how many of each they have defeated, and every item of
  * the mod they have carried. Kept with the player (through death) and sent to them when it changes. {@link #BOSSES} are
  * listed apart, even before they are met; a boss counts as defeated for every player near it when it dies
- * ({@link #BOSS_CREDIT}). It also remembers which boss intro cutscenes the player has watched (each plays once).
+ * ({@link #BOSS_CREDIT}). A creature's page is only shown in full once one has been defeated ({@link #detailed}). It also remembers which boss intro cutscenes the player has watched (each plays once).
  */
 public final class Bestiary {
 
@@ -216,6 +216,15 @@ public final class Bestiary {
 
     public static boolean isBoss(ResourceLocation id) {
         return BOSSES.contains(id);
+    }
+
+    /**
+     * Whether the bestiary page of the creature {@code id} is open in full (its numbers, what it is about, its updates):
+     * only once one has been defeated; met but not defeated, the page shows just its picture, its name and what kind of
+     * creature it is. {@code kills}: the kinds met and how many of each were defeated.
+     */
+    public static boolean detailed(Map<ResourceLocation, Integer> kills, ResourceLocation id) {
+        return kills.getOrDefault(id, 0) > 0;
     }
 
     /** Once a second: the creatures in sight are met; the player is told when anything changed. */

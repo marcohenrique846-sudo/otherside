@@ -33,7 +33,8 @@ import java.util.Map;
 
 /**
  * Draws the players' spell menus in the world ({@link SpellMenu}): a hand of cards in front of each owner, side by side
- * with a gap between them (in rows when there are many), one {@link SpellCard} per spell, a title above. The cards never stand still: each sways and bobs a little on its own; the
+ * with a gap between them, each group of spells apart under its name (in rows when there are many), one
+ * {@link SpellCard} per spell, a title above. The cards never stand still: each sways and bobs a little on its own; the
  * chosen one glows in its colour; the one looked at rises, comes nearer, grows and shines. Opening, the cards are dealt
  * out of the owner's chest one after the other, spinning into place; closing, they fly back. A card just picked turns
  * round once. Each card has the same face on both sides, so those in front of the owner see the hand too. Only the
@@ -57,6 +58,7 @@ public final class SpellMenuRenderer {
         float yaw;
         int[] spells = new int[0];
         int[] levels = new int[0];
+        SpellMenu.Layout layout = SpellMenu.layout(new int[0]);
         int selected;
         long changedAt;
         /** How far open (0 to 1) when it last opened or closed (it eases on from there). */
@@ -88,6 +90,7 @@ public final class SpellMenuRenderer {
             Menu own = MENUS.get(shown.entity());
             own.spells = shown.spells();
             own.levels = shown.levels();
+            own.layout = SpellMenu.layout(own.spells);
             if (own.selected != shown.selected()) {
                 own.pickedAt = Util.getMillis();
             }
@@ -109,6 +112,7 @@ public final class SpellMenuRenderer {
             menu.yaw = yaw;
             menu.spells = spells;
             menu.levels = levels;
+            menu.layout = SpellMenu.layout(spells);
         }
         if (menu.selected != selected) {
             menu.pickedAt = now;
@@ -123,7 +127,7 @@ public final class SpellMenuRenderer {
         if (mc.player == null || state == null) {
             return;
         }
-        int[] spells = MagicClient.known().stream().filter(spell -> Magic.canUse(mc.player, spell)).mapToInt(Spell::ordinal).toArray();
+        int[] spells = SpellMenu.ordered(MagicClient.known().stream().filter(spell -> Magic.canUse(mc.player, spell)).toList());
         int[] levels = new int[spells.length];
         for (int i = 0; i < spells.length; i++) {
             levels[i] = state.levels()[spells[i]];
@@ -158,7 +162,7 @@ public final class SpellMenuRenderer {
         if (menu == null || !menu.open || menu.amount(Util.getMillis()) < 0.8F) {
             return null;
         }
-        int slot = SpellMenu.slotAt(mc.player.getEyePosition(partialTick), mc.player.getViewVector(partialTick), menu.yaw, menu.spells.length);
+        int slot = SpellMenu.slotAt(mc.player.getEyePosition(partialTick), mc.player.getViewVector(partialTick), menu.yaw, menu.layout);
         return slot < 0 ? null : Spell.byIndex(menu.spells[slot]);
     }
 
@@ -218,20 +222,33 @@ public final class SpellMenuRenderer {
         // turned like that, +x is on the owner's left: flipped, +x is on their right (and -z toward them)
         pose.scale(-1.0F, 1.0F, 1.0F);
         int n = menu.spells.length;
+        SpellMenu.Layout layout = menu.layout;
+        if (layout.count() != n) {
+            layout = menu.layout = SpellMenu.layout(menu.spells);
+        }
         if (open > 0.45F) {
             // the title above the hand, on both sides
             Component title = own ? Component.translatable("spell_menu.otherside.title")
                     : Component.translatable("spell_menu.otherside.title_of", owner.getDisplayName());
-            float y = (float) (SpellMenu.top(n) + SpellMenu.LIFT + 0.06F);
+            float y = (float) (layout.top() + SpellMenu.LIFT + 0.04F);
+            int fade = (int) Mth.clamp((open - 0.45F) / 0.55F * 255.0F, 16.0F, 255.0F);
             for (int side = 0; side < 2; side++) {
                 pose.pushPose();
                 if (side == 1) {
                     pose.mulPose(Axis.YP.rotationDegrees(180.0F));
                 }
                 centered(mc, pose, buffers, title, y, -0.02F, TITLE, alpha(GOLD, (open - 0.45F) / 0.55F));
+                // each group's name over its cards, in its frame's colour
+                for (SpellMenu.Label label : layout.labels()) {
+                    pose.pushPose();
+                    pose.translate((float) label.x() * (side == 1 ? -1.0F : 1.0F), 0.0F, 0.0F);
+                    centered(mc, pose, buffers, Component.translatable(label.group().nameKey()), (float) label.y(), -0.02F, SMALL,
+                            fade << 24 | lighter(label.group().frame));
+                    pose.popPose();
+                }
                 if (own && side == 0 && open > 0.9F) {
                     centered(mc, pose, buffers, Component.translatable("spell_menu.otherside.hint"),
-                            (float) (SpellMenu.bottom(n) - 0.06F), -0.02F, SMALL, FADED);
+                            (float) (layout.bottom() - 0.06F), -0.02F, SMALL, FADED);
                 }
                 pose.popPose();
             }
@@ -250,10 +267,10 @@ public final class SpellMenuRenderer {
             int level = i < menu.levels.length ? menu.levels[i] : 1;
             boolean lit = spell == pointed;
             boolean chosen = spell.ordinal() == menu.selected;
-            float off = (float) SpellMenu.along(i, n);
+            float off = (float) layout.along()[i];
             // side by side, a gap between them; a slight fan: lower toward the ends of the row, leaning out
-            float x = (float) SpellMenu.cardX(i, n);
-            float y = (float) SpellMenu.cardY(i, n);
+            float x = (float) layout.x()[i];
+            float y = (float) layout.y()[i];
             float z = 0.0F;
             float roll = off * 4.0F;
             // never still: each sways and bobs on its own
@@ -332,6 +349,14 @@ public final class SpellMenuRenderer {
         pose.scale(scale, -scale, scale);
         font.drawInBatch(line, 0.0F, 0.0F, color, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
         pose.popPose();
+    }
+
+    /** A group's frame colour made lighter, for its name over the dark (rgb only). */
+    private static int lighter(int argb) {
+        int r = (argb >> 16 & 255) + (255 - (argb >> 16 & 255)) / 3;
+        int g = (argb >> 8 & 255) + (255 - (argb >> 8 & 255)) / 3;
+        int b = (argb & 255) + (255 - (argb & 255)) / 3;
+        return r << 16 | g << 8 | b;
     }
 
     /** {@code argb} with its alpha scaled by {@code k} (never so low that the font draws it opaque). */

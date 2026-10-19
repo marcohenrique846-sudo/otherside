@@ -53,6 +53,8 @@ public final class MagicPayloads {
         public static final int SELECT = 2;
         /** Buys Magic Practice with Magic XP ({@code spell} holds how many points). */
         public static final int PRACTICE = 3;
+        /** The cast key let go (a held spell, see {@link Spell#held}). */
+        public static final int RELEASE = 4;
         public static final Type<Action> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "magic_action"));
         public static final StreamCodec<FriendlyByteBuf, Action> CODEC = CustomPacketPayload.codec(
                 (a, buf) -> {

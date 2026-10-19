@@ -27,7 +27,8 @@ import java.util.Map;
  * A player casting a spell, as everyone sees it (the server tells them: {@link MagicPayloads.Cast}): the casting arm
  * swings up and points where they look, holds there a moment and comes back down, sparks of the spell's colour at the
  * hand. The big spells (the advanced ones) take both arms, raised high and apart. Seen from one's own eyes, the hand
- * thrusts forward. The arms are posed after the model's own animation (a mixin calls {@link #pose}).
+ * thrusts forward. A held spell (Celestial Judgment) keeps both arms up for as long as it charges ({@link #channel}). The
+ * arms are posed after the model's own animation (a mixin calls {@link #pose}).
  */
 public final class CastAnimation {
 
@@ -41,6 +42,8 @@ public final class CastAnimation {
     }
 
     private static final Map<Integer, Cast> CASTS = new HashMap<>();
+    /** Players holding a spell that charges (both arms up until it fires or is let go). */
+    private static final Map<Integer, Spell> CHANNELS = new HashMap<>();
 
     private CastAnimation() {
     }
@@ -54,6 +57,15 @@ public final class CastAnimation {
         Entity entity = mc.level != null ? mc.level.getEntity(cast.entity()) : null;
         if (entity instanceof Player) {
             CASTS.put(entity.getId(), new Cast(entity.tickCount, Spell.byIndex(cast.spell())));
+        }
+    }
+
+    /** Player {@code entity} starts ({@code on}) or stops holding {@code spell} up while it charges. */
+    public static void channel(int entity, Spell spell, boolean on) {
+        if (on) {
+            CHANNELS.put(entity, spell);
+        } else {
+            CHANNELS.remove(entity);
         }
     }
 
@@ -81,14 +93,15 @@ public final class CastAnimation {
 
     /** Poses {@code model}'s arms for {@code entity}'s cast, if it is casting (after the model's own animation). */
     public static void pose(HumanoidModel<?> model, LivingEntity entity, float ageInTicks) {
-        if (CASTS.isEmpty()) {
+        if (CASTS.isEmpty() && CHANNELS.isEmpty()) {
             return;
         }
-        Cast cast = CASTS.get(entity.getId());
+        Spell held = CHANNELS.get(entity.getId());
+        Cast cast = held != null ? new Cast(0, held) : CASTS.get(entity.getId());
         if (cast == null) {
             return;
         }
-        float up = raised(cast, ageInTicks);
+        float up = held != null ? 1.0F : raised(cast, ageInTicks);
         if (up <= 0.0F) {
             return;
         }
@@ -118,7 +131,15 @@ public final class CastAnimation {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             CASTS.clear();
+            CHANNELS.clear();
             return;
+        }
+        CHANNELS.keySet().removeIf(id -> !(mc.level.getEntity(id) instanceof Player));
+        for (Map.Entry<Integer, Spell> entry : CHANNELS.entrySet()) {
+            Entity entity = mc.level.getEntity(entry.getKey());
+            if (entity instanceof Player player && (player != mc.player || !mc.options.getCameraType().isFirstPerson())) {
+                sparks(mc, player, entry.getValue());
+            }
         }
         for (Iterator<Map.Entry<Integer, Cast>> it = CASTS.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Integer, Cast> entry = it.next();
@@ -128,24 +149,30 @@ public final class CastAnimation {
                 it.remove();
                 continue;
             }
-            if (raised(cast, entity.tickCount) < 0.7F || player == mc.player && mc.options.getCameraType().isFirstPerson()) {
+            if (raised(cast, entity.tickCount) < 0.7F || player == mc.player && mc.options.getCameraType().isFirstPerson()
+                    || CHANNELS.containsKey(player.getId())) {
                 continue;
             }
-            int rgb = cast.spell.color;
-            DustParticleOptions dust = new DustParticleOptions(new Vector3f((rgb >> 16 & 255) / 255.0F, (rgb >> 8 & 255) / 255.0F, (rgb & 255) / 255.0F), 0.7F);
-            float yaw = player.yBodyRot * Mth.DEG_TO_RAD;
-            Vec3 side = new Vec3(-Mth.cos(yaw), 0.0D, -Mth.sin(yaw)); // toward the right hand
-            Vec3 look = player.getLookAngle();
-            boolean right = player.getMainArm() == HumanoidArm.RIGHT;
-            if (twoHanded(cast.spell)) {
-                for (int s = -1; s <= 1; s += 2) {
-                    Vec3 hand = player.position().add(0.0D, 2.15D, 0.0D).add(side.scale(0.45D * s));
-                    mc.level.addParticle(dust, hand.x, hand.y, hand.z, 0.0D, 0.02D, 0.0D);
-                }
-            } else {
-                Vec3 hand = player.getEyePosition().add(look.scale(0.75D)).add(side.scale(right ? 0.35D : -0.35D)).subtract(0.0D, 0.3D, 0.0D);
-                mc.level.addParticle(dust, hand.x, hand.y, hand.z, look.x * 0.02D, look.y * 0.02D, look.z * 0.02D);
+            sparks(mc, player, cast.spell);
+        }
+    }
+
+    /** Sparks of {@code spell}'s colour at the hands of {@code player} (raised). */
+    private static void sparks(Minecraft mc, Player player, Spell spell) {
+        int rgb = spell.color;
+        DustParticleOptions dust = new DustParticleOptions(new Vector3f((rgb >> 16 & 255) / 255.0F, (rgb >> 8 & 255) / 255.0F, (rgb & 255) / 255.0F), 0.7F);
+        float yaw = player.yBodyRot * Mth.DEG_TO_RAD;
+        Vec3 side = new Vec3(-Mth.cos(yaw), 0.0D, -Mth.sin(yaw)); // toward the right hand
+        Vec3 look = player.getLookAngle();
+        boolean right = player.getMainArm() == HumanoidArm.RIGHT;
+        if (twoHanded(spell)) {
+            for (int s = -1; s <= 1; s += 2) {
+                Vec3 hand = player.position().add(0.0D, 2.15D, 0.0D).add(side.scale(0.45D * s));
+                mc.level.addParticle(dust, hand.x, hand.y, hand.z, 0.0D, 0.02D, 0.0D);
             }
+        } else {
+            Vec3 hand = player.getEyePosition().add(look.scale(0.75D)).add(side.scale(right ? 0.35D : -0.35D)).subtract(0.0D, 0.3D, 0.0D);
+            mc.level.addParticle(dust, hand.x, hand.y, hand.z, look.x * 0.02D, look.y * 0.02D, look.z * 0.02D);
         }
     }
 
@@ -156,10 +183,10 @@ public final class CastAnimation {
             return;
         }
         Cast cast = CASTS.get(mc.player.getId());
-        if (cast == null) {
+        if (cast == null && !CHANNELS.containsKey(mc.player.getId())) {
             return;
         }
-        float up = raised(cast, mc.player.tickCount + event.getPartialTick());
+        float up = CHANNELS.containsKey(mc.player.getId()) ? 1.0F : raised(cast, mc.player.tickCount + event.getPartialTick());
         if (up <= 0.0F) {
             return;
         }

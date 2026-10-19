@@ -31,8 +31,10 @@ import java.util.List;
  * pointing at a card and picking it; Heal still recharging), then casts the Cataclysm among a few still zombies (both
  * arms raised; charging, bursting, after), 400 blocks from where the player stood (its crater stays there). Then, the
  * grimoire taken off, the magic screen's cards (the spells tab and the XP shop's panel), a level 2 X-Ray Vision
- * inspecting a zombie that casts, and the menu again without the grimoire's spells. Screenshots
- * {@code run/screenshots/spells_*.png}; then puts the player's magic and accessories back and quits.
+ * inspecting a zombie that casts, and the menu again without the grimoire's spells. Then a Training Dummy hit twice (its
+ * damage numbers), Item Transfer from a chest to another (the items flying), and the Celestial Judgment 70 blocks ahead
+ * (charging, the laser, the blast, the crater; it stays there). Screenshots {@code run/screenshots/spells_*.png}; then
+ * puts the player's magic and accessories back and quits.
  */
 public final class SpellDemo {
 
@@ -100,8 +102,8 @@ public final class SpellDemo {
             case 78 -> {
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
                 // look at the second card of the hand
-                int n = MagicClient.knownCount();
-                look(mc, SpellMenu.cardYaw(1, n), SpellMenu.cardPitch(1, n));
+                SpellMenu.Layout hand = MagicClient.menuLayout();
+                look(mc, SpellMenu.cardYaw(hand, 1), SpellMenu.cardPitch(hand, 1));
             }
             case 84 -> shot(mc, "spells_menu_pointing");
             case 86 -> MagicClient.pickPointed();
@@ -162,8 +164,31 @@ public final class SpellDemo {
             }
             case 264 -> shot(mc, "spells_menu_no_grimoire");
             case 266 -> MagicClient.showSelector(false);
-            case 272 -> server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
-            case 282 -> {
+            case 268 -> server.execute(() -> props(server.getPlayerList().getPlayer(uuid)));
+            case 270 -> {
+                look(mc, 180.0F, 16.0F);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+            }
+            case 272 -> server.execute(() -> hitDummy(server.getPlayerList().getPlayer(uuid), 7.5F));
+            case 276 -> server.execute(() -> hitDummy(server.getPlayerList().getPlayer(uuid), 15.0F));
+            case 279 -> shot(mc, "spells_dummy_hits");
+            case 284 -> server.execute(() -> transfer(server.getPlayerList().getPlayer(uuid), CHEST_A));
+            case 288 -> server.execute(() -> transfer(server.getPlayerList().getPlayer(uuid), CHEST_B));
+            case 293 -> shot(mc, "spells_transfer_flying");
+            case 300 -> shot(mc, "spells_transfer_landing");
+            case 304 -> server.execute(() -> judgment(server.getPlayerList().getPlayer(uuid)));
+            case 306 -> {
+                look(mc, 0.0F, 2.0F);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+            }
+            case 350 -> shot(mc, "spells_judgment_charging");
+            case 371 -> shot(mc, "spells_judgment_laser");
+            case 378 -> shot(mc, "spells_judgment_impact");
+            case 392 -> shot(mc, "spells_judgment_wave");
+            case 418 -> look(mc, 0.0F, 30.0F);
+            case 428 -> shot(mc, "spells_judgment_crater");
+            case 432 -> server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
+            case 442 -> {
                 OtherSide.LOGGER.info("[spell demo] done");
                 mc.stop();
             }
@@ -218,7 +243,7 @@ public final class SpellDemo {
         Magic.unlock(player);
         MagicData data = Magic.of(player);
         data.setXp(100000);
-        data.setPracticeLevel(200);
+        data.setPracticeLevel(300);
         var accessories = com.marco.otherside.accessory.Accessories.of(player);
         previousGrimoire = accessories.getStackInSlot(com.marco.otherside.accessory.Accessories.GRIMOIRE).copy();
         previousHead = accessories.getStackInSlot(com.marco.otherside.accessory.Accessories.HEAD).copy();
@@ -284,9 +309,115 @@ public final class SpellDemo {
         player.setXRot(12.0F);
     }
 
+    /** The two chests of the Item Transfer (the first one full) and where the dummy stands, ahead of the player. */
+    private static net.minecraft.core.BlockPos CHEST_A;
+    private static net.minecraft.core.BlockPos CHEST_B;
+    @javax.annotation.Nullable
+    private static com.marco.otherside.entity.TrainingDummyEntity dummy;
+
+    /**
+     * Behind the player (away from the Cataclysm's burning crater), in daylight: a Training Dummy 4 blocks away, facing
+     * them, and two chests beyond it, the right one full. The X-Ray Vision and the zombies are put away.
+     */
+    private static void props(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        level.setDayTime(1000L);
+        ZOMBIES.forEach(z -> z.discard());
+        ZOMBIES.clear();
+        com.marco.otherside.accessory.Accessories.of(player).setStackInSlot(com.marco.otherside.accessory.Accessories.HEAD, previousHead);
+        Vec3 at = player.position();
+        int y = Mth.floor(at.y);
+        dummy = OtherSide.TRAINING_DUMMY_ENTITY.get().create(level);
+        if (dummy != null) {
+            dummy.moveTo(Mth.floor(at.x) + 0.5D, y, Mth.floor(at.z) - 3.5D, 0.0F, 0.0F);
+            dummy.setYHeadRot(0.0F);
+            dummy.setYBodyRot(0.0F);
+            level.addFreshEntity(dummy);
+        }
+        CHEST_A = net.minecraft.core.BlockPos.containing(at.x - 2.0D, y, at.z - 6.0D);
+        CHEST_B = net.minecraft.core.BlockPos.containing(at.x + 2.0D, y, at.z - 6.0D);
+        for (net.minecraft.core.BlockPos pos : new net.minecraft.core.BlockPos[]{CHEST_A, CHEST_B}) {
+            level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
+        }
+        if (level.getBlockEntity(CHEST_A) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+            net.minecraft.world.item.Item[] items = {net.minecraft.world.item.Items.DIAMOND, net.minecraft.world.item.Items.GOLD_INGOT,
+                    net.minecraft.world.item.Items.APPLE, net.minecraft.world.item.Items.IRON_INGOT, net.minecraft.world.item.Items.EMERALD,
+                    net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.REDSTONE, net.minecraft.world.item.Items.OAK_LOG};
+            for (int i = 0; i < items.length; i++) {
+                chest.setItem(i * 3, new net.minecraft.world.item.ItemStack(items[i], 16 + i * 5));
+            }
+        }
+        player.setYRot(180.0F);
+        player.setXRot(16.0F);
+    }
+
+    /** The player hits the dummy for {@code damage}. */
+    private static void hitDummy(ServerPlayer player, float damage) {
+        if (player != null && dummy != null) {
+            dummy.invulnerableTime = 0;
+            dummy.hurt(player.damageSources().playerAttack(player), damage);
+        }
+    }
+
+    /** Item Transfer cast at the chest at {@code pos} (the first marks it, the second takes the items there). */
+    private static void transfer(ServerPlayer player, net.minecraft.core.BlockPos pos) {
+        if (player == null || pos == null) {
+            return;
+        }
+        MagicData data = Magic.of(player);
+        data.setNoCooldown(true);
+        data.select(Spell.TRANSFER);
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(pos));
+        Magic.cast(player);
+        Magic.sync(player);
+    }
+
+    /**
+     * At dusk again, the grimoire back on, the player flying 30 blocks up to see it all: the Celestial Judgment held 70
+     * blocks ahead (the crater, 100 across, stays clear of the player).
+     */
+    private static void judgment(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        level.setDayTime(12600L);
+        com.marco.otherside.accessory.Accessories.of(player).setStackInSlot(com.marco.otherside.accessory.Accessories.GRIMOIRE,
+                new net.minecraft.world.item.ItemStack(OtherSide.GRIMOIRE.get()));
+        MagicData data = Magic.of(player);
+        data.select(Spell.JUDGMENT);
+        data.setManaRaising(1000);
+        int x = Mth.floor(player.getX());
+        int z = Mth.floor(player.getZ()) + 70;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        player.getAbilities().mayfly = true;
+        player.getAbilities().flying = true;
+        player.onUpdateAbilities();
+        player.teleportTo(player.getX(), player.getY() + 30.0D, player.getZ());
+        com.marco.otherside.magic.Judgment.startAt(player, 3, com.marco.otherside.magic.Judgment.RADIUS, new Vec3(x + 0.5D, y, z + 0.5D));
+        Magic.sync(player);
+    }
+
     private static void restore(ServerPlayer player) {
         ZOMBIES.forEach(z -> z.discard());
         ZOMBIES.clear();
+        if (dummy != null) {
+            dummy.discard();
+            dummy = null;
+        }
+        if (player != null && CHEST_A != null) {
+            for (net.minecraft.core.BlockPos pos : new net.minecraft.core.BlockPos[]{CHEST_A, CHEST_B}) {
+                if (player.serverLevel().getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+                    chest.clearContent();
+                }
+                player.serverLevel().setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
         if (player == null) {
             return;
         }
@@ -303,6 +434,8 @@ public final class SpellDemo {
             player.teleportTo(startPos.x, startPos.y, startPos.z);
         }
         player.getAbilities().invulnerable = false;
+        player.getAbilities().mayfly = player.getAbilities().instabuild || player.isSpectator();
+        player.getAbilities().flying &= player.getAbilities().mayfly;
         player.onUpdateAbilities();
         level.setDayTime(6000L);
     }

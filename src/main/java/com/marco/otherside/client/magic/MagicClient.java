@@ -66,6 +66,8 @@ public final class MagicClient {
     private static boolean menuForced;
     /** V pressed with Shapeshift chosen: ticks it has been held (held {@link #MORPH_HOLD} ticks: the shape menu). */
     private static boolean morphPressed;
+    /** V pressed with a held spell chosen (Celestial Judgment): the server is told when it is let go. */
+    private static boolean holding;
     private static int morphHeld;
     static final int MORPH_HOLD = 6;
     /** Client game time the state arrived (cooldowns count down from it). */
@@ -141,11 +143,19 @@ public final class MagicClient {
                     // a tap casts, holding opens the shape menu
                     morphHeld = 0;
                     morphPressed = true;
+                } else if (Spell.byIndex(state.selected()).held()) {
+                    // held: it charges while V stays down
+                    holding = true;
+                    send(MagicPayloads.Action.CAST, Spell.byIndex(state.selected()));
                 } else {
                     send(MagicPayloads.Action.CAST, Spell.byIndex(state.selected()));
                 }
                 idle = 0;
             }
+        }
+        if (holding && (mc.screen != null || !unlocked() || !CAST_KEY.isDown())) {
+            holding = false;
+            send(MagicPayloads.Action.RELEASE, Spell.JUDGMENT);
         }
         if (morphPressed) {
             if (mc.screen != null || !unlocked()) {
@@ -223,6 +233,13 @@ public final class MagicClient {
     public static int knownCount() {
         Minecraft mc = Minecraft.getInstance();
         return (int) known().stream().filter(spell -> mc.player != null && Magic.canUse(mc.player, spell)).count();
+    }
+
+    /** Development aid (the spell demo): the hand of cards the menu shows. */
+    public static com.marco.otherside.magic.SpellMenu.Layout menuLayout() {
+        Minecraft mc = Minecraft.getInstance();
+        return com.marco.otherside.magic.SpellMenu.layout(com.marco.otherside.magic.SpellMenu.ordered(
+                known().stream().filter(spell -> mc.player != null && Magic.canUse(mc.player, spell)).toList()));
     }
 
     /** Development aid (the spell demo): picks the spell the open menu is pointed at, as a right-click would. */

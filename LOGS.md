@@ -5,14 +5,85 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.32.3
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.3.jar` (gerado 2026-10-19)
+- **Versão:** 1.32.4
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.4.jar` (gerado 2026-10-19)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 135/135 GameTests e testes unitários passando; cliente abre sem erros
+- **Build:** OK — 139/139 GameTests e testes unitários passando; cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-19 ("1.32.4": magias separadas no menu; Magia Avançada de Grimório segurada com pentagramas amarelos e laser de 100×100 blocos; descrição avançada do bestiário só depois de matar; manequim que mostra o dano; Transferência de Itens de baú para baú com animação) **concluído**:
+- **Julgamento Celestial (`Spell.JUDGMENT`, `magic/Judgment`):**
+  - Fim do enum (ordinal 12): farol, 800 de mana, recarga 3600, XP 1000, Prática 300, pai CATACLYSM, árvore (−7; −1,3), `GRIMOIRE_ADVANCED`. `power` = dano 60/80/100 (× Grimório).
+  - `Spell.held()`: só ele. No cliente, V com ele escolhido manda `CAST` e marca `holding`; ao soltar (ou abrir uma tela) manda `Action.RELEASE` (4).
+  - `Magic.cast` faz as checagens de sempre e chama `Judgment.start` sem gastar nada. A parte do gasto saiu para `Magic.finish(player, spell, hit)` (mana, XP, Grimório, recargas, `castMotion`, sync), chamada por `Judgment.fire`.
+  - `Judgment`:
+    - `CHARGING` por UUID (dimensão, alvo de `aim`: clip até 96 + queda até o chão, início, nível, raio). `release` antes de `CHARGE` (60 ticks) desfaz.
+    - Morte, espectador, outra dimensão ou sem Grimório também desfazem.
+    - Em 60 ticks, `fire`: sem mana, desfaz; senão `finish`, e o `Strike` cai em `FALL` (12).
+    - `impact`: dano com queda até a borda, fogo, empurrão; o lançador ganha Queda Lenta 10 s. Partículas e sons de alcance longo.
+    - `Crater`: colunas (dx, dz) do raio, ordenadas pela distância, `CARVE_TICKS` (30) ticks para cavar todas.
+      - `inCrater`: elipsoide, `DEPTH` 20 para baixo e `HEIGHT` 32 para cima, mais rasa na borda; borda irregular (seno do ângulo).
+      - `setBlock` AIR com `UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE`. Pula blocos com `destroySpeed < 0` ou block entity, sem drops.
+      - O fundo de cada coluna vira pedra-negra (25%), magma (8%) e às vezes fogo.
+    - `RADIUS` 50 (100×100). `start(player, level, radius)`/`startAt` aceitam outro raio (testes e demo).
+    - `Shown(entity, phase START/CANCEL/FIRE, x, y, z, ticks, radius)` vai para quem está a até 320 blocos.
+  - Cliente `client/magic/JudgmentRenderer`:
+    - Três pentagramas deitados no céu (`SKY` 28 + 0/14/28 blocos; raios 10/14/18 × raio/50), abrindo um após o outro e girando em sentidos opostos, mais uma linha de luz até o alvo.
+    - Ao disparar: coluna de 8 faces descendo do pentagrama mais alto, que engrossa no impacto; disco de flash do tamanho da cratera; anel de choque até a borda em `CARVE_TICKS`; tremor de câmera.
+    - Usa os helpers de `CataclysmRenderer` (agora package-private).
+  - `CastAnimation.channel(entity, spell, on)`: dois braços erguidos o tempo todo enquanto carrega, com faíscas (`sparks`, extraído), e a mão avançada em primeira pessoa.
+- **Menu Alt por grupo (`SpellMenu.layout`):**
+  - `SpellMenu.ordered` ordena por grupo e depois pelo ordinal (o servidor em `spells` e o cliente em `openOwn`).
+  - `layout(int[] spells)` devolve `Layout(count, rows, x[], y[], along[], row[], labels)`:
+    - Cada grupo vira um bloco (dividido só se tiver mais de `PER_ROW`), e os blocos enchem fileiras de até 6 cartas, sem dividir grupo.
+    - `GROUP_GAP` 0,16 entre grupos e `LABEL` 0,06 de espaço para o nome; `PITCH` = `CARD_H + ROW_GAP + LABEL`.
+    - `top()`/`bottom()` do layout.
+  - `slotAt`, `slotPos`, `cardYaw` e `cardPitch` recebem o `Layout` (as versões com `count` saíram). O `SpellMenuRenderer` guarda o layout no `Menu` e desenha o nome de cada grupo (`Label`) na cor da moldura clareada, dos dois lados.
+  - Com as 13 magias: comuns (4+2) em cima, Grimório (3+2) no meio, utilitárias (2) embaixo.
+- **Transferência de baú para baú (`UtilitySpells`):**
+  - `aimTransfer(player, level)`, chamado em `Magic.cast` antes da recarga (de graça):
+    - agachado: desmarca;
+    - sem recipiente: avisa;
+    - sem marca válida (outra dimensão, descarregado, sem handler, a mais de `LINK` 64 blocos): marca e faz `castMotion`;
+    - no marcado (ou na outra metade do baú duplo, `same`): desmarca;
+    - senão devolve o alvo.
+  - `transfer(player, target)` move de slot em slot (`extractItem` simulado → `insertItemStacked` simulado → real; o que sobrar volta). Retorna quantos foram; 0 não gasta e mantém a marca.
+  - `take`/`store` (para o inventário) saíram.
+  - Tampas: `lid` usa `blockEvent(pos, bloco, 1, n)` para baú (as duas metades do duplo) e caixa de shulker (respeita `ChestBlockEntity.getOpenCount`), e `BarrelBlock.OPEN` para barril, com som.
+    - Agenda em `LIDS`: a origem abre já e fecha no fim; o destino abre na chegada e fecha depois. `onServerTick` registrado no `Magic`.
+  - `Moved(from, to, items, fly)` (codec com `ByteBufCodecs.registry(ITEM)`, até 16 itens, um por slot). `flightTicks` = 12 + 0,6 × distância (até 40).
+  - Cliente `client/magic/TransferRenderer`: cada item sai a cada 2 ticks, em arco (altura 1 + 0,18 × distância), girando, crescendo e encolhendo nas pontas, com rastro dourado.
+  - `Magic.castMotion` virou package-private.
+- **Manequim de Treino (`entity/TrainingDummyEntity`, `item/TrainingDummyItem`):**
+  - Entidade `LivingEntity` `MISC` 0,8×2,0, imune a fogo, vida 1024, resistência a empurrão 1, sem empurrar nem ser empurrado, sem poções.
+    - `actuallyHurt` mede `vida antes − depois` e devolve a vida cheia. Afogamento e sufocamento são ignorados; `BYPASSES_INVULNERABILITY` (/kill, void) remove.
+    - Golpe direto de jogador agachado: `breakApart` (dropa o item fora do criativo, partículas de feno, som de suporte de armadura).
+    - Rodada: o total zera após `ROUND` (100) ticks sem golpe. `perSecond` = total / max(1 s, duração).
+    - `Hit(entity, amount, byPlayer)` vai para quem acompanha a entidade. Quem bateu recebe na action bar "Dano · Total · por segundo".
+  - Cliente:
+    - `client/DamageNumbers`: números virados para a câmera (como nome), pulando para cima e para o lado, 1,1 s, cor e tamanho pelo dano.
+    - `TrainingDummyModel`: base, poste, corpo com alvo, braços de palha e cabeça de saco; o corpo balança com o `hurtTime`.
+    - `TrainingDummyRenderer` (`LivingEntityRenderer`).
+  - O item coloca como o suporte de armadura (virado para o jogador, ângulos de 45°). Receita `training_dummy.json` (lã, fardo de feno, gravetos), aba do criativo depois do Gancho.
+  - Texturas geradas pelo `AssetGenerator.generateDummyTextures` (entidade 64×64 e ícone 16×16). `Additions` 1.32.4, e "Sobre" e histórico no `bestiary_texts.py`.
+- **Bestiário:**
+  - `Bestiary.detailed(kills, id)`: só com pelo menos uma vitória.
+  - No `MagicScreen.renderDetail`, uma criatura não derrotada mostra só tipo e "Visto"; no lugar do Sobre e do histórico aparece `screen.otherside.magic.locked`. Os itens não mudam.
+- **Testes:**
+  - Novos: `testJudgment` (batch próprio; cratera de raio 4 por `Judgment.start`; o lançamento real é solto no mesmo tick para nunca cair a cratera de 50), `testJudgmentCrater`, `testTrainingDummy`, `testBestiaryNeedsAKill`.
+  - `testTransferSpell` (baú → barril, marcar/desmarcar, nada a mover) e `testSpellMenu` (grupos, nomes, 3 fileiras com todas as magias) foram reescritos.
+  - Total: 139, todos passando.
+- **Demo `spells`:**
+  - Prática 300 (para o Julgamento).
+  - Novas cenas: `spells_dummy_hits` e `spells_transfer_flying`/`_landing` (primeira pessoa, de dia, virado para trás, longe do fogo do Cataclismo), `spells_judgment_charging`/`_laser`/`_impact`/`_wave`/`_crater` (voando 30 blocos acima).
+  - O Julgamento cai 70 blocos à frente e a cratera fica no mundo de testes.
+- **Não testado:**
+  - o Julgamento segurado de verdade pela tecla (no jogo, a demo chama `startAt` direto);
+  - dois jogadores (os números do manequim e os braços erguidos vistos por outro);
+  - o desempenho da cratera de 100×100 num mundo cheio de construções.
 
 Pedido de 2026-10-19 ("1.32.3": animação de lançar magia; grupo de magias utilitárias com transferência de itens e voo; chefes cortam voo; magias inusáveis fora do menu Alt; bug das cartas; espaço entre as cartas; painel do Raio X transparente; mobs comuns com prática 0–20) **concluído**:
 - **Bug das cartas (causas):**
@@ -850,6 +921,8 @@ Para recriar os OGGs do tema (precisa de `pip install numpy imageio-ffmpeg`):
 | Painel de acessórios, Mochila de Tentáculos | `accessory/Accessories.java`, `client/accessory/AccessoryPanel.java`, `client/accessory/TentacleClient.java`, `item/TentaclePackItem.java` |
 | Fada (pet, voo de 30s) | `entity/FairyEntity.java`, `entity/CompanionEntity.java`, `item/CompanionItem.java` |
 | Espada Ancestral (pet) | `item/AncientSwordItem.java`, `entity/BladeFamiliarEntity.java`, `client/model/BladeFamiliarModel.java` |
+| Manequim de Treino (números de dano) | `entity/TrainingDummyEntity.java`, `item/TrainingDummyItem.java`, `client/DamageNumbers.java`, `client/model/TrainingDummyModel.java` |
+| Julgamento Celestial (magia segurada, cratera 100×100) | `magic/Judgment.java`, `client/magic/JudgmentRenderer.java` |
 
 ## Comandos úteis
 
@@ -921,4 +994,5 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-19 | 1.32.0 | Menu de magias físico (Alt: arco de magias na frente do jogador, escolha com clique direito, visível para os outros); Cataclismo do Pentagrama (Prática 200, 500 de mana, pentagrama e explosão que destrói o terreno); `/magic practice set/add` |
 | 2026-10-19 | 1.32.1 | Prática de Magia dá mais dano e resistência mágica (jogadores e mobs); chefes resistem à magia de quem tem menos prática que eles; magias não ferem chefes de outros mods (tipo de dano `otherside:spell`); menu de magias em lista, como o bestiário |
 | 2026-10-19 | 1.32.2 | Magias em cartas no F6 e no Alt (animadas; mão de cartas em leque); grupos de magias (Básica, Avançada, de Grimório) com o Cataclismo como Avançada de Grimório; Prática até 10000 e recarga menor a cada 50 níveis; `/magic cooldown off/on`; chefes se adaptam à prática de quem ataca; 1 em 30 monstros usa magia fraca; Visão Raio X nível 2 inspeciona quem você olha |
+| 2026-10-19 | 1.32.4 | Julgamento Celestial (segurado; pentagramas amarelos no céu e laser que abre cratera de 100×100); menu Alt separado por grupo; Transferência de Itens de baú para baú com itens voando; Manequim de Treino com números de dano; bestiário só mostra a descrição completa depois de derrotar a criatura |
 | 2026-10-19 | 1.32.3 | Animação de lançar magia (braço erguido; os dois nas avançadas); grupo Magias Utilitárias com Transferência de Itens e Voo (mana por segundo, de graça no nível 3); chefes cortam o voo por 5 s; magias inusáveis fora do menu Alt; cartas com espaço e em fileiras; correções das cartas (F6 cortada pelo fundo, texto/ícone sumindo nas escurecidas, Grimório na frente); painel do Raio X transparente; mobs comuns com Prática 0–20 |

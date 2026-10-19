@@ -45,15 +45,21 @@ public enum Spell {
     CATACLYSM("cataclysm", Items.NETHER_STAR, 500, 1200, 500, 200, 0xFF3050, 6, -5.2F, -1.3F, SpellGroup.GRIMOIRE_ADVANCED),
     // The utility spells (their own branch, below the book): they help rather than fight
     /**
-     * Item Transfer: the container the caster looks at (a chest, a barrel...) empties into their inventory; sneaking, their
-     * inventory (not the hotbar) goes into it instead. The range grows with the level.
+     * Item Transfer: from one container to another. Cast at a container (a chest, a barrel...) to mark it, then at another:
+     * everything that fits goes from the first into the second, flying across. The range grows with the level.
      */
     TRANSFER("transfer", Items.CHEST, 10, 40, 8, 5, 0xE8B85A, -1, 0.0F, 2.2F, SpellGroup.UTILITY),
     /**
      * Flight: slow flight, cast again to land. It spends mana every second spent flying (less at level 2, none at level 3)
      * and holds the mana back meanwhile (see {@link UtilitySpells}).
      */
-    FLIGHT("flight", Items.FEATHER, 15, 20, 30, 30, 0xC8F0FF, 10, 1.8F, 2.2F, SpellGroup.UTILITY);
+    FLIGHT("flight", Items.FEATHER, 15, 20, 30, 30, 0xC8F0FF, 10, 1.8F, 2.2F, SpellGroup.UTILITY),
+    /**
+     * Celestial Judgment: held (the cast key kept down) for 3 seconds, yellow pentagrams open in the sky over where the
+     * caster looks; then a yellow laser falls from them and blasts a crater 100 blocks across (see {@link Judgment}). The
+     * grimoire's second advanced spell (it grows from the Cataclysm).
+     */
+    JUDGMENT("judgment", Items.BEACON, 800, 3600, 1000, 300, 0xFFE040, 9, -7.0F, -1.3F, SpellGroup.GRIMOIRE_ADVANCED);
 
     public static final int MAX_LEVEL = 3;
     /** Every this many Magic Practice levels shorten all the cooldowns a little ({@link #COOLDOWN_STEP} more of a cut). */
@@ -153,7 +159,13 @@ public enum Spell {
             case CATACLYSM -> 9.0F + 3.0F * l;      // radius 12 / 15 / 18
             case TRANSFER -> 4.0F + 4.0F * l;      // range 8 / 12 / 16
             case FLIGHT -> 2.0F * (3 - l);         // mana a second 4 / 2 / 0
+            case JUDGMENT -> 40.0F + 20.0F * l;    // damage 60 / 80 / 100 (the crater is always 100 blocks across)
         };
+    }
+
+    /** Whether it is held (the cast key kept down while it charges) rather than cast at once. */
+    public boolean held() {
+        return this == JUDGMENT;
     }
 
     /** Whether a grimoire makes it stronger (not Flight: its number is what it spends). */

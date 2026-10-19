@@ -251,6 +251,10 @@ DATA = {
  (I, 'grappling_hook'): (
   'Lança um gancho preso a uma corda; cravado num bloco, ele puxa você até lá.', 'Throws a hook on a rope; once it bites into a block, it pulls you there.',
   [('1.31.0', 'Chegou.', 'Came.')]),
+ (I, 'training_dummy'): (
+  'Um boneco de palha num poste para treinar golpes e magias. Cada golpe faz saltar um número com o dano que causou, e quem bateu vê o dano, o total da sequência e o dano por segundo. Ele nunca morre nem sai do lugar; agache e bata nele para recolhê-lo.',
+  'A straw dummy on a post to practise hits and spells on. Each hit pops a number with the damage it did, and whoever hit it sees the damage, the total of the round and the damage per second. It never dies nor moves; sneak and hit it to pick it up.',
+  [('1.32.4', 'Chegou.', 'Came.')]),
 }
 
 # 1.32.1: Magic Practice in the bosses (and the Fairy)
@@ -283,6 +287,14 @@ DATA[(I, 'magic_book')][2].append(('1.32.3',
     'Novo grupo: Magias Utilitárias, com a Transferência de Itens (esvazia o baú que você olha, ou guarda o inventário nele) e o Voo (voo lento que gasta mana; de graça no nível 3).',
     'A new group: Utility Spells, with Item Transfer (empties the chest you look at, or stores your inventory in it) and Flight (slow flight that costs mana; free at level 3).'))
 
+# 1.32.4: the Celestial Judgment (the grimoire's), Item Transfer from chest to chest
+DATA[(I, 'magic_book')][2].append(('1.32.4',
+    'A Transferência de Itens agora leva os itens de um baú para outro (marque o primeiro, lance no segundo), com os itens voando entre eles. O menu Alt separa as magias por grupo.',
+    'Item Transfer now takes the items from one chest to another (mark the first, cast at the second), the items flying across. The Alt menu keeps the spells apart by group.'))
+DATA[(I, 'grimoire')][2].append(('1.32.4',
+    'Nova Magia Avançada de Grimório: o Julgamento Celestial. Segure a tecla e pentagramas amarelos se abrem no céu; depois de 3 segundos, um laser amarelo cai e abre uma cratera de 100 por 100 blocos.',
+    "A new advanced grimoire spell: the Celestial Judgment. Hold the key and yellow pentagrams open in the sky; after 3 seconds a yellow laser falls and blasts a crater 100 by 100 blocks across."))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -294,7 +306,7 @@ DATES = {
  '1.24.3': '2026-10-16', '1.25.0': '2026-10-17', '1.26.0': '2026-10-17', '1.26.1': '2026-10-17', '1.28.0': '2026-10-17',
  '1.28.1': '2026-10-17', '1.28.2': '2026-10-17', '1.28.3': '2026-10-17', '1.28.4': '2026-10-17', '1.28.5': '2026-10-17',
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
- '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19',
+ '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
 }
 
 

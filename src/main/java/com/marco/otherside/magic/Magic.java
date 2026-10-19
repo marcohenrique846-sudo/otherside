@@ -89,6 +89,8 @@ public final class Magic {
             }
         });
         NeoForge.EVENT_BUS.addListener(Cataclysm::onServerTick);
+        NeoForge.EVENT_BUS.addListener(Judgment::onServerTick);
+        NeoForge.EVENT_BUS.addListener(UtilitySpells::onServerTick);
         MagicPower.register();
         MobSpells.register();
         Grounding.register();
@@ -108,6 +110,8 @@ public final class Magic {
         registrar.playToServer(SpellMenu.Toggle.TYPE, SpellMenu.Toggle.CODEC, SpellMenu::handleToggle);
         registrar.playToClient(SpellMenu.Shown.TYPE, SpellMenu.Shown.CODEC, (payload, context) -> SpellMenu.client.accept(payload));
         registrar.playToClient(Cataclysm.Shown.TYPE, Cataclysm.Shown.CODEC, (payload, context) -> Cataclysm.client.accept(payload));
+        registrar.playToClient(Judgment.Shown.TYPE, Judgment.Shown.CODEC, (payload, context) -> Judgment.client.accept(payload));
+        registrar.playToClient(UtilitySpells.Moved.TYPE, UtilitySpells.Moved.CODEC, (payload, context) -> UtilitySpells.clientMoved.accept(payload));
     }
 
     /**
@@ -216,6 +220,7 @@ public final class Magic {
         Spell spell = Spell.byIndex(action.spell());
         switch (action.action()) {
             case MagicPayloads.Action.CAST -> cast(player);
+            case MagicPayloads.Action.RELEASE -> Judgment.release(player);
             case MagicPayloads.Action.TRAIN -> train(player, spell);
             case MagicPayloads.Action.PRACTICE -> buyPractice(player, Math.max(1, Math.min(10, action.spell())));
             case MagicPayloads.Action.SELECT -> {
@@ -404,11 +409,22 @@ public final class Magic {
             sync(player);
             return true;
         }
+        net.minecraft.world.phys.BlockHitResult transferTo = null;
+        if (spell == Spell.TRANSFER) {
+            // marking (or unmarking) the container to empty is free and always allowed
+            transferTo = UtilitySpells.aimTransfer(player, level);
+            if (transferTo == null) {
+                return false;
+            }
+        }
         if (spell == Spell.FLIGHT && data.spellFlight()) {
             // landing is free and always allowed
             UtilitySpells.stopFlight(player, null);
             castMotion(player, spell);
             return true;
+        }
+        if (spell.held() && Judgment.isCharging(player)) {
+            return false; // already held
         }
         if (now < data.readyAt(spell)) {
             return false;
@@ -433,14 +449,11 @@ public final class Magic {
             player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.5F, 0.6F);
             return false;
         }
-        if (spell == Spell.TRANSFER && UtilitySpells.container(player, power(player, spell, level)) == null) {
-            UtilitySpells.transfer(player, level); // says why
-            return false;
-        }
         if (spell == Spell.FLIGHT && Grounding.isGrounded(player)) {
             UtilitySpells.startFlight(player); // says why
             return false;
         }
+        int moved = 0;
         boolean hit = switch (spell) {
             case ARCANE_BOLT -> arcaneBolt(player, level);
             case MANA_SHIELD -> manaShield(player, level);
@@ -456,17 +469,38 @@ public final class Magic {
                 yield false;
             }
             case TRANSFER -> {
-                UtilitySpells.transfer(player, level);
+                moved = UtilitySpells.transfer(player, transferTo);
                 yield false;
             }
             case FLIGHT -> {
                 UtilitySpells.startFlight(player);
                 yield false;
             }
+            case JUDGMENT -> {
+                Judgment.start(player, level, Judgment.RADIUS);
+                yield false;
+            }
         };
         if (spell == Spell.MORPH && !Morph.isMorphed(player)) {
             return false; // nothing to become: nothing spent
         }
+        if (spell == Spell.TRANSFER && moved <= 0) {
+            return false; // nothing went: nothing spent
+        }
+        if (spell.held()) {
+            return true; // spent when it fires (Judgment.fire), nothing if let go before
+        }
+        finish(player, spell, hit);
+        return true;
+    }
+
+    /**
+     * A spell went off: its mana spent, Magic XP for it ({@code hit}: it hit a hostile mob), its cooldown started, the
+     * caster seen casting it.
+     */
+    public static void finish(ServerPlayer player, Spell spell, boolean hit) {
+        MagicData data = of(player);
+        long now = player.level().getGameTime();
         if (!player.getAbilities().instabuild) {
             data.spend(spell.manaCost);
         }
@@ -485,11 +519,10 @@ public final class Magic {
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         castMotion(player, spell);
         sync(player);
-        return true;
     }
 
     /** Those around (and the caster) see {@code player} cast {@code spell}: they raise their arm (both, for the big ones). */
-    private static void castMotion(ServerPlayer player, Spell spell) {
+    static void castMotion(ServerPlayer player, Spell spell) {
         MagicPayloads.Cast cast = new MagicPayloads.Cast(player.getId(), spell.ordinal());
         for (ServerPlayer viewer : player.serverLevel().players()) {
             if ((viewer == player || viewer.distanceToSqr(player) < 96.0D * 96.0D) && viewer.connection != null
