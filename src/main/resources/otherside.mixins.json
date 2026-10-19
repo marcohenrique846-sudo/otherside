@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.marco.otherside.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "sodium.SodiumShaderLoaderMixin",
+    "sodium.SodiumShaderInterfaceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

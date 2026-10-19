@@ -1,0 +1,125 @@
+package com.marco.otherside.magic;
+
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+
+/**
+ * The spells of the Magic Book. Each is learned with Magic XP in the magic screen (F6) and trained up to
+ * {@link #MAX_LEVEL}; casting it costs {@link #manaCost} mana and starts its cooldown. A spell can only be learned
+ * once the Magic Practice reaches {@link #practice} (one new spell every 10 practice levels), and each further level
+ * of it needs 5 practice levels more. The spells form a tree in the magic screen ({@link #parent()}, {@link #treeX},
+ * {@link #treeY}): a spell can only be learned once the one it grows from is known. The {@link #grimoire} spells
+ * (their own branch) are only cast with a grimoire equipped; {@link #MORPH} only with the Druid Gem Necklace worn.
+ */
+public enum Spell {
+    /** A bolt of arcane light at what the caster looks at. Known as soon as the book is read. */
+    ARCANE_BOLT("arcane_bolt", Items.AMETHYST_SHARD, 6, 12, 0, 0, 0x7FE8FF, -1, 1.8F, 0.0F, false),
+    /** Absorption hearts for 10 seconds. */
+    MANA_SHIELD("mana_shield", Items.SHIELD, 15, 60, 12, 10, 0x5FA8FF, 0, 3.4F, -1.3F, false),
+    /** A short teleport forward, stopped by walls. */
+    BLINK("blink", Items.ENDER_PEARL, 12, 40, 16, 20, 0xB07FFF, 0, 3.4F, 1.3F, false),
+    /** Heals the caster. */
+    HEAL("heal", Items.GLISTERING_MELON_SLICE, 18, 80, 20, 30, 0x7FFF9F, 1, 5.2F, -1.3F, false),
+    /** Spirit roots grab every hostile mob around: damage and a strong slow. */
+    SPIRIT_ROOTS("spirit_roots", Items.HANGING_ROOTS, 20, 100, 28, 40, 0x3FD8C8, 2, 5.2F, 1.3F, false),
+    // The grimoire spells: basic, but only cast with a grimoire equipped (the book's own branch, to the left)
+    /** A jet of arcane fire at what the caster looks at: damage and sets it alight. */
+    FLAME("flame", Items.BLAZE_POWDER, 8, 30, 6, 0, 0xFF8A3F, -1, -1.8F, 0.0F, true),
+    /** A gust of wind in front of the caster: pushes every creature there away. */
+    GUST("gust", Items.WIND_CHARGE, 9, 50, 8, 5, 0xD8F0FF, 5, -3.4F, -1.3F, true),
+    /** A frozen ray: damage, freezes and slows. */
+    FROST("frost", Items.SNOWBALL, 9, 40, 8, 5, 0x8FD8FF, 5, -3.4F, 1.3F, true),
+    /**
+     * Shapeshift: becomes a creature the caster has defeated, for some seconds (cast again to turn back). Needs the
+     * Druid Gem Necklace worn (see {@link Morph}).
+     */
+    MORPH("morph", Items.RABBIT_FOOT, 24, 200, 40, 50, 0x5FE87A, 4, 7.0F, 1.3F, false);
+
+    public static final int MAX_LEVEL = 3;
+    private static final Spell[] VALUES = values();
+
+    public final String id;
+    public final Item icon;
+    public final int manaCost;
+    public final int cooldown;
+    /** Magic XP to learn it (level 1). */
+    public final int learnCost;
+    /** Magic Practice level that unlocks it for learning. */
+    public final int practice;
+    public final int color;
+    /** The spell it grows from in the tree (its ordinal; -1: from the book itself). */
+    private final int parent;
+    /** Where it sits in the magic screen's tree, in node steps from the book (x to the right, y down). */
+    public final float treeX;
+    public final float treeY;
+    /** Only cast with a grimoire equipped. */
+    public final boolean grimoire;
+
+    Spell(String id, Item icon, int manaCost, int cooldown, int learnCost, int practice, int color, int parent, float treeX, float treeY,
+          boolean grimoire) {
+        this.id = id;
+        this.icon = icon;
+        this.manaCost = manaCost;
+        this.cooldown = cooldown;
+        this.learnCost = learnCost;
+        this.practice = practice;
+        this.color = color;
+        this.parent = parent;
+        this.treeX = treeX;
+        this.treeY = treeY;
+        this.grimoire = grimoire;
+    }
+
+    /** The spell that must be known before this one can be learned (null: none, it grows from the book). */
+    @javax.annotation.Nullable
+    public Spell parent() {
+        return this.parent < 0 ? null : values()[this.parent];
+    }
+
+    /** Magic XP to go from {@code level} to the next level (learning it from 0). */
+    public int costFrom(int level) {
+        return level <= 0 ? this.learnCost : this.learnCost + 10 * level;
+    }
+
+    /** Magic Practice level needed to reach spell level {@code level} (1 = learning it). */
+    public int practiceFor(int level) {
+        return this.practice + 5 * Math.max(0, level - 1);
+    }
+
+    public String nameKey() {
+        return "spell.otherside." + this.id;
+    }
+
+    public String descKey() {
+        return "spell.otherside." + this.id + ".desc";
+    }
+
+    /** What the spell does at {@code level}, for the screen. */
+    public String effectKey() {
+        return "spell.otherside." + this.id + ".effect";
+    }
+
+    /** The number the effect line shows at {@code level} (damage, hearts, blocks, radius...). */
+    public float power(int level) {
+        int l = Math.max(1, Math.min(MAX_LEVEL, level));
+        return switch (this) {
+            case ARCANE_BOLT -> 2.0F + 2.0F * l;   // damage 4 / 6 / 8
+            case MANA_SHIELD -> 4.0F * l;          // absorption 4 / 8 / 12
+            case BLINK -> 3.0F + 3.0F * l;         // blocks 6 / 9 / 12
+            case HEAL -> 2.0F + 2.0F * l;          // health 4 / 6 / 8
+            case SPIRIT_ROOTS -> 2.5F + 1.5F * l;  // radius 4 / 5.5 / 7
+            case FLAME -> 2.0F + l;                // damage 3 / 4 / 5 (and as many seconds on fire)
+            case GUST -> 0.6F + 0.4F * l;          // push 1 / 1.4 / 1.8
+            case FROST -> 2.0F + l;                // damage 3 / 4 / 5
+            case MORPH -> 15.0F * (1 << l);        // seconds 30 / 60 / 120
+        };
+    }
+
+    public static Spell byIndex(int index) {
+        return index >= 0 && index < VALUES.length ? VALUES[index] : ARCANE_BOLT;
+    }
+
+    public static int count() {
+        return VALUES.length;
+    }
+}

@@ -1,0 +1,73 @@
+{
+  "parent": "otherside:item/sentinel_shield",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        45,
+        -25,
+        0
+      ],
+      "translation": [
+        1.013,
+        -4.925,
+        -4.813
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        45,
+        -25,
+        0
+      ],
+      "translation": [
+        1.513,
+        -4.144,
+        -5.094
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        0,
+        5
+      ],
+      "translation": [
+        -3.595,
+        -10.628,
+        -2.875
+      ],
+      "scale": [
+        0.938,
+        0.938,
+        0.938
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        0,
+        5
+      ],
+      "translation": [
+        -3.518,
+        -12.371,
+        -2.875
+      ],
+      "scale": [
+        0.938,
+        0.938,
+        0.938
+      ]
+    }
+  }
+}

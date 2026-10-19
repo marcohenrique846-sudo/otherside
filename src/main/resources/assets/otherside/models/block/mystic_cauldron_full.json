@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/template_cauldron_full",
+  "textures": {
+    "particle": "otherside:block/mystic_cauldron_side",
+    "top": "otherside:block/mystic_cauldron_top",
+    "bottom": "otherside:block/mystic_cauldron_bottom",
+    "side": "otherside:block/mystic_cauldron_side",
+    "inside": "otherside:block/mystic_cauldron_inner",
+    "content": "otherside:block/mystic_sap_still"
+  }
+}

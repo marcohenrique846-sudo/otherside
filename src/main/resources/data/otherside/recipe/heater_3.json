@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DSD",
+    "SHS",
+    "DSD"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "S": {
+      "item": "otherside:soul"
+    },
+    "H": {
+      "item": "otherside:heater_2"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "otherside:heater_3"
+  }
+}

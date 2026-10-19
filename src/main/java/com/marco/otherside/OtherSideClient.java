@@ -1,0 +1,322 @@
+package com.marco.otherside;
+
+import com.marco.otherside.client.accessory.AccessoryPanel;
+import com.marco.otherside.client.accessory.BatWingsClient;
+import com.marco.otherside.client.accessory.AccessoryHud;
+import com.marco.otherside.client.accessory.LevelHud;
+import com.marco.otherside.client.accessory.XRayClient;
+import com.marco.otherside.client.renderer.XRayMonocleLayer;
+import com.marco.otherside.client.model.BatWingsModel;
+import com.marco.otherside.client.model.BoneNightmareModel;
+import com.marco.otherside.client.renderer.BatWingsLayer;
+import com.marco.otherside.client.renderer.BoneNightmareRenderer;
+import com.marco.otherside.client.renderer.ConjuredBlockRenderer;
+import com.marco.otherside.client.renderer.RedBatRenderer;
+import com.marco.otherside.client.cutscene.BatWingsDemo;
+import com.marco.otherside.client.cutscene.NightmareDemo;
+import com.marco.otherside.client.cutscene.LevelDemo;
+import com.marco.otherside.client.cutscene.XRayDemo;
+import com.marco.otherside.client.cutscene.HudDemo;
+import com.marco.otherside.client.cutscene.SpiritDemo;
+import com.marco.otherside.client.cutscene.GuardianDemo;
+import com.marco.otherside.client.cutscene.PitProbe;
+import com.marco.otherside.client.accessory.TentacleClient;
+import com.marco.otherside.client.model.AgentB75Model;
+import com.marco.otherside.client.model.AgentDroneModel;
+import com.marco.otherside.client.model.AncientBladeModel;
+import com.marco.otherside.client.model.BladeFamiliarModel;
+import com.marco.otherside.client.model.ButterflyModel;
+import com.marco.otherside.client.model.DuneGuardianModel;
+import com.marco.otherside.client.model.FleshFishModel;
+import com.marco.otherside.client.model.FleshRatModel;
+import com.marco.otherside.client.renderer.AgentB75Renderer;
+import com.marco.otherside.client.renderer.AgentDroneRenderer;
+import com.marco.otherside.client.renderer.AncientBladeRenderer;
+import com.marco.otherside.client.renderer.BladeFamiliarRenderer;
+import com.marco.otherside.client.renderer.ButterflyRenderer;
+import com.marco.otherside.client.renderer.FairyRenderer;
+import com.marco.otherside.client.renderer.DuneGuardianRenderer;
+import com.marco.otherside.client.renderer.FleshFishRenderer;
+import com.marco.otherside.client.renderer.FleshRatRenderer;
+import com.marco.otherside.client.renderer.SandBoulderRenderer;
+import com.marco.otherside.client.renderer.StoneSentinelRenderer;
+import com.marco.otherside.client.model.PortalGuardianModel;
+import com.marco.otherside.client.renderer.TentaclePackRenderer;
+import com.marco.otherside.client.cutscene.AccessoryDemo;
+import com.marco.otherside.client.cutscene.SentinelDemo;
+import com.marco.otherside.client.cutscene.BossCutscene;
+import com.marco.otherside.client.cutscene.CutsceneDemo;
+import com.marco.otherside.client.cutscene.CutsceneOverlay;
+import com.marco.otherside.client.cutscene.ShowcaseDemo;
+import com.marco.otherside.client.sound.BossMusicController;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.common.NeoForge;
+
+@Mod(value = OtherSide.MODID, dist = Dist.CLIENT)
+public class OtherSideClient {
+
+    public OtherSideClient(ModContainer container, IEventBus modEventBus) {
+        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        // each player's own particle settings for the mod's visual effects (client config: nothing goes to the server)
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.marco.otherside.client.ParticleSettings.SPEC);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.ParticleSettingsScreen::onScreenInit);
+        // the dev demos show the effects whatever the config says
+        String demo = System.getProperty("otherside.cutsceneDemo", "");
+        if (!demo.isEmpty() && !demo.equals("particles")) {
+            com.marco.otherside.client.ParticleSettings.forced = com.marco.otherside.client.ParticleSettings.Level.DEFAULT;
+        }
+
+        modEventBus.addListener(this::onClientSetup);
+        modEventBus.addListener(this::registerRenderers);
+        modEventBus.addListener(this::registerLayerDefinitions);
+        modEventBus.addListener(this::registerGuiLayers);
+        modEventBus.addListener(TentacleClient::registerKeys);
+        modEventBus.addListener(BatWingsClient::registerKeys);
+        modEventBus.addListener(LevelHud::registerKeys);
+        modEventBus.addListener(XRayClient::registerKeys);
+        modEventBus.addListener(com.marco.otherside.client.magic.MagicClient::registerKeys);
+        modEventBus.addListener(XRayMonocleLayer::addLayers);
+        modEventBus.addListener(com.marco.otherside.client.renderer.EtherealGogglesLayer::addLayers);
+        modEventBus.addListener(BatWingsLayer::addLayers);
+        modEventBus.addListener(com.marco.otherside.client.renderer.ElectricAuraLayer::addLayers);
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) -> {
+            event.register(com.marco.otherside.energy.Energy.SOLAR_PANEL_MENU.get(), com.marco.otherside.client.energy.SolarPanelScreen::new);
+            event.register(com.marco.otherside.energy.Energy.ELECTRIC_FURNACE_MENU.get(), com.marco.otherside.client.energy.ElectricFurnaceScreen::new);
+        });
+        // The Spirit Dimension's grey biomes
+        modEventBus.addListener(com.marco.otherside.client.SpiritColors::register);
+        modEventBus.addListener(this::registerShaders);
+        modEventBus.addListener(com.marco.otherside.client.SoulWindClient::registerParticles);
+        modEventBus.addListener(com.marco.otherside.client.WaterEffects::registerParticles);
+        modEventBus.addListener(com.marco.otherside.client.LeafEffects::registerParticles);
+        modEventBus.addListener(com.marco.otherside.client.WindClient::registerParticles);
+        // The plants' swaying in the wind replaces the terrain's cutout shader: only without Sodium / Iris / Embeddium
+        // (they draw the terrain with shaders of their own and report a replaced one as an error)
+        modEventBus.addListener((net.neoforged.neoforge.event.AddPackFindersEvent event) -> {
+            if (com.marco.otherside.client.WindClient.swayAvailable()) {
+                event.addPackFinders(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "resourcepacks/plant_sway"),
+                        net.minecraft.server.packs.PackType.CLIENT_RESOURCES, net.minecraft.network.chat.Component.literal("Other Side: plant sway"),
+                        net.minecraft.server.packs.repository.PackSource.BUILT_IN, true, net.minecraft.server.packs.repository.Pack.Position.TOP);
+            }
+        });
+        // The Spirit Dimension's darker look (its dimension type's "effects")
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent event) -> event.register(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "spirit"), new com.marco.otherside.client.SpiritEffects()));
+
+        // Accessory panel beside the inventory, Tentacle Pack movement and rendering
+        NeoForge.EVENT_BUS.addListener(AccessoryPanel::onRenderBackground);
+        NeoForge.EVENT_BUS.addListener(LevelHud::onRenderPre);
+        NeoForge.EVENT_BUS.addListener(AccessoryPanel::onRenderPost);
+        NeoForge.EVENT_BUS.addListener(LevelHud::onRenderPost); // after the panel: drawn on top
+        NeoForge.EVENT_BUS.addListener(LevelHud::onTooltip);
+        NeoForge.EVENT_BUS.addListener(LevelHud::onItemTooltip);
+        NeoForge.EVENT_BUS.addListener(AccessoryPanel::onMousePressed);
+        NeoForge.EVENT_BUS.addListener(AccessoryPanel::onMouseReleased);
+        NeoForge.EVENT_BUS.addListener(TentacleClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(TentacleClient::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(TentaclePackRenderer::onRenderPlayer);
+        NeoForge.EVENT_BUS.addListener(BatWingsClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(XRayClient::onClientTick);
+        // The Spirit Dimension: roots over the blocks, thick fog, hidden animals (ghosts through the Ethereal Goggles), ghostly monsters
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SpiritClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SpiritClient::onRenderFog);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SpiritClient::onRenderLiving);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SpiritRoots::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SpiritRoots::onChunkLoad);
+        XRayClient.init();
+        // Magic: F6 screen, V cast, mana and Magic XP bars
+        com.marco.otherside.client.magic.MagicClient.init();
+        // The Spirit Dimension's Soul Force wind
+        com.marco.otherside.client.SoulWindClient.init();
+        com.marco.otherside.client.GrimoireRenderer.init();
+        // Shapeshift: players drawn as their creature; falling leaves
+        com.marco.otherside.client.MorphClient.init();
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.MorphClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.MorphClient::onRenderPlayer);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.MorphClient::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.LeafEffects::onClientTick);
+        // The wind (a weather of the Overworld): streaks, leaves, swaying plants
+        com.marco.otherside.client.WindClient.init();
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.WindClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.WindClient::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.GrimoireRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SoulWindClient::onClientTick);
+        // Water: foam at the edges, splashes, rain rings
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.WaterEffects::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.MagicClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.ElectricClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.ElectricClient::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.ElectricClient::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.ElectricClient::onRenderPlayer);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.ElectricClient::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.CreativeSections::onRender);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.CreativeSections::onTooltip);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.CreativeSections::onMouse);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.CreativeSections::onKey);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.MagicClient::onScroll);
+        AccessoryHud.init();
+
+        NeoForge.EVENT_BUS.addListener(BossMusicController::onClientTick);
+        NeoForge.EVENT_BUS.addListener(BossMusicController::onSelectMusic);
+
+        NeoForge.EVENT_BUS.addListener(BossCutscene::onClientTick);
+        NeoForge.EVENT_BUS.addListener(BossCutscene::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener(BossCutscene::onComputeFov);
+        NeoForge.EVENT_BUS.addListener(BossCutscene::onMovementInput);
+        NeoForge.EVENT_BUS.addListener(BossCutscene::onInteractionKey);
+        NeoForge.EVENT_BUS.addListener(BossCutscene::onPlayerTurn);
+        NeoForge.EVENT_BUS.addListener(BossCutscene::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(BossCutscene::onRenderGuiLayer);
+        if (CutsceneDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(CutsceneDemo::onClientTick);
+        }
+        if (SentinelDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(SentinelDemo::onClientTick);
+        }
+        if (AccessoryDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(AccessoryDemo::onClientTick);
+        }
+        if (NightmareDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(NightmareDemo::onClientTick);
+        }
+        if (LevelDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(LevelDemo::onClientTick);
+        }
+        if (XRayDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(XRayDemo::onClientTick);
+        }
+        if (HudDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(HudDemo::onClientTick);
+        }
+        if (SpiritDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(SpiritDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.BatProbe.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.BatProbe::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.CreativeDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.CreativeDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.SwimDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SwimDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.SplashDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SplashDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.GhostDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.GhostDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.ParticleDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ParticleDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.WindDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.WindDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.DruidDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.DruidDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.WaterDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.WaterDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.MachinesDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.MachinesDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.EnergyDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.EnergyDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.PortalDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PortalDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.MagicDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.MagicDemo::onClientTick);
+        }
+        if (GuardianDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(GuardianDemo::onClientTick);
+        }
+        if (BatWingsDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(BatWingsDemo::onClientTick);
+        }
+        if (PitProbe.enabled()) {
+            NeoForge.EVENT_BUS.addListener(PitProbe::onClientTick);
+        }
+        if (ShowcaseDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(ShowcaseDemo::onClientTick);
+        }
+    }
+
+    private void onClientSetup(FMLClientSetupEvent event) {
+        OtherSide.LOGGER.info("OtherSide Client Setup running.");
+        // The Fairy's icon turns dark at level 2 (the Dark Fairy)
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(OtherSide.FAIRY.get(),
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "level"),
+                (stack, level, entity, seed) -> com.marco.otherside.accessory.AccessoryLevel.of(stack).level()));
+        // The Sentinel Shield swaps to its raised pose while blocking, like the vanilla shield
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(OtherSide.SENTINEL_SHIELD.get(),
+                net.minecraft.resources.ResourceLocation.withDefaultNamespace("blocking"),
+                (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F));
+    }
+
+    private void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(com.marco.otherside.energy.Energy.ITEM_CABLE.get(), com.marco.otherside.client.energy.ItemCableRenderer::new);
+        event.registerEntityRenderer(OtherSide.DUNE_GUARDIAN.get(), DuneGuardianRenderer::new);
+        event.registerEntityRenderer(OtherSide.SPIRIT_RIFT.get(), com.marco.otherside.client.renderer.SpiritRiftRenderer::new);
+        event.registerEntityRenderer(OtherSide.SAND_BOULDER.get(), SandBoulderRenderer::new);
+        event.registerEntityRenderer(OtherSide.FLESH_FISH.get(), FleshFishRenderer::new);
+        event.registerEntityRenderer(OtherSide.FLESH_RAT.get(), FleshRatRenderer::new);
+        event.registerEntityRenderer(OtherSide.AGENT_B75.get(), AgentB75Renderer::new);
+        event.registerEntityRenderer(OtherSide.AGENT_DRONE.get(), AgentDroneRenderer::new);
+        event.registerEntityRenderer(OtherSide.ANCIENT_BLADE.get(), AncientBladeRenderer::new);
+        event.registerEntityRenderer(OtherSide.BLADE_FAMILIAR.get(), BladeFamiliarRenderer::new);
+        event.registerEntityRenderer(OtherSide.BUTTERFLY.get(), ButterflyRenderer::new);
+        event.registerEntityRenderer(OtherSide.FAIRY_ENTITY.get(), FairyRenderer::new);
+        event.registerEntityRenderer(OtherSide.STONE_SENTINEL.get(), StoneSentinelRenderer::new);
+        event.registerEntityRenderer(OtherSide.RED_BAT.get(), RedBatRenderer::create);
+        event.registerEntityRenderer(OtherSide.BONE_NIGHTMARE.get(), BoneNightmareRenderer::new);
+        event.registerEntityRenderer(OtherSide.CONJURED_BLOCK.get(), ConjuredBlockRenderer::new);
+    }
+
+    private void registerShaders(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {
+        try {
+            com.marco.otherside.client.SpiritRoots.registerShader(event);
+        } catch (java.io.IOException e) {
+            OtherSide.LOGGER.error("Could not load the Spirit roots shader; using the plain translucent one", e);
+        }
+    }
+
+    private void registerGuiLayers(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "accessory_timers"), AccessoryHud::render);
+        event.registerBelowAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "xray_flash"), XRayClient::renderFlash);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.magic.MagicClient.LAYER,
+                com.marco.otherside.client.magic.MagicClient::renderHud);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.accessory.ElectricClient.LAYER,
+                com.marco.otherside.client.accessory.ElectricClient::renderHud);
+    }
+
+    private void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(DuneGuardianModel.LAYER_LOCATION, DuneGuardianModel::createBodyLayer);
+        event.registerLayerDefinition(FleshFishModel.LAYER_LOCATION, FleshFishModel::createBodyLayer);
+        event.registerLayerDefinition(FleshRatModel.LAYER_LOCATION, FleshRatModel::createBodyLayer);
+        event.registerLayerDefinition(AgentB75Model.LAYER_LOCATION, AgentB75Model::createBodyLayer);
+        event.registerLayerDefinition(AgentB75Model.SHIELD_LAYER_LOCATION, AgentB75Model::createShieldLayer);
+        event.registerLayerDefinition(AgentDroneModel.LAYER_LOCATION, AgentDroneModel::createBodyLayer);
+        event.registerLayerDefinition(AncientBladeModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
+        event.registerLayerDefinition(BladeFamiliarModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
+        event.registerLayerDefinition(ButterflyModel.LAYER_LOCATION, ButterflyModel::createBodyLayer);
+        event.registerLayerDefinition(PortalGuardianModel.LAYER_LOCATION, PortalGuardianModel::createBodyLayer);
+        event.registerLayerDefinition(BatWingsModel.LAYER_LOCATION, BatWingsModel::createLayer);
+        event.registerLayerDefinition(XRayMonocleLayer.LAYER_LOCATION, XRayMonocleLayer::createLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.renderer.EtherealGogglesLayer.LAYER_LOCATION, com.marco.otherside.client.renderer.EtherealGogglesLayer::createLayer);
+        event.registerLayerDefinition(BoneNightmareModel.SKULL_LAYER, BoneNightmareModel::createSkullLayer);
+        event.registerLayerDefinition(BoneNightmareModel.HAND_LAYER, BoneNightmareModel::createHandLayer);
+    }
+}

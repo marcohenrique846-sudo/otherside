@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "door=false": { "model": "otherside:block/sand_seal" },
+    "door=true": { "model": "otherside:block/sand_seal" }
+  }
+}

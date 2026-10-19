@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "otherside:item/fairy"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "otherside:level": 2
+      },
+      "model": "otherside:item/fairy_dark"
+    }
+  ]
+}

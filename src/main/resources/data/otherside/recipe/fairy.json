@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "otherside:fairy_crystal"
+    },
+    {
+      "item": "otherside:butterfly_body"
+    }
+  ],
+  "result": {
+    "id": "otherside:fairy",
+    "count": 1
+  }
+}

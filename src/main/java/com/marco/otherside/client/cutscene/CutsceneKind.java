@@ -1,0 +1,54 @@
+package com.marco.otherside.client.cutscene;
+
+import com.marco.otherside.OtherSide;
+import com.marco.otherside.entity.BossIntro;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+
+/** Per-boss settings of the intro cutscene: title art, framing and sounds. */
+public enum CutsceneKind {
+    AGENT_B75("agent_b75", BossIntro.AGENT_B75_TICKS, 1024, 178, 0.50F, 0.62F, 0x7FD8FF,
+            SoundEvents.BEACON_POWER_SELECT, SoundEvents.IRON_GOLEM_REPAIR),
+    ANCIENT_BLADE("ancient_blade", BossIntro.ANCIENT_BLADE_TICKS, 1024, 105, 0.56F, 0.55F, 0x7FF4FF,
+            SoundEvents.BELL_RESONATE, SoundEvents.ANVIL_LAND),
+    PORTAL_GUARDIAN("portal_guardian", BossIntro.PORTAL_GUARDIAN_TICKS, 1024, 112, 0.58F, 0.62F, 0x5FE8FF,
+            SoundEvents.IRON_GOLEM_REPAIR, SoundEvents.RAVAGER_ROAR),
+    BONE_NIGHTMARE("bone_nightmare", BossIntro.BONE_NIGHTMARE_TICKS, 1024, 115, 0.58F, 0.5F, 0xFFB347,
+            SoundEvents.SKELETON_HORSE_DEATH, SoundEvents.WITHER_SPAWN);
+
+    public static final ResourceLocation BOSS_BADGE = tex("boss_badge");
+    public static final int BADGE_WIDTH = 1024;
+    public static final int BADGE_HEIGHT = 331;
+
+    public final ResourceLocation title;
+    public final String subtitleKey;
+    public final int duration;
+    public final int titleWidth;
+    public final int titleHeight;
+    /** Title width as a fraction of the screen width. */
+    public final float titleScreenWidth;
+    /** Point of the boss the camera looks at, as a fraction of its height. */
+    public final float focusHeight;
+    public final int accentColor;
+    public final SoundEvent startSound;
+    public final SoundEvent titleSound;
+
+    CutsceneKind(String id, int duration, int titleWidth, int titleHeight, float titleScreenWidth, float focusHeight,
+                 int accentColor, SoundEvent startSound, SoundEvent titleSound) {
+        this.title = tex(id + "_title");
+        this.subtitleKey = "cutscene.otherside." + id + ".subtitle";
+        this.duration = duration;
+        this.titleWidth = titleWidth;
+        this.titleHeight = titleHeight;
+        this.titleScreenWidth = titleScreenWidth;
+        this.focusHeight = focusHeight;
+        this.accentColor = accentColor;
+        this.startSound = startSound;
+        this.titleSound = titleSound;
+    }
+
+    private static ResourceLocation tex(String name) {
+        return ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/gui/cutscene/" + name + ".png");
+    }
+}

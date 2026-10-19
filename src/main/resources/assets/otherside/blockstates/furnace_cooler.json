@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "otherside:block/furnace_cooler"
+    },
+    "active=true": {
+      "model": "otherside:block/furnace_cooler_on"
+    }
+  }
+}

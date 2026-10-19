@@ -1,0 +1,1543 @@
+# Changelog - Other Side (Minecraft 1.21.1 - NeoForge)
+
+Todas as alterações notáveis deste projeto serão documentadas neste arquivo.
+
+O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
+
+---
+
+## [1.30.3] - 2026-10-17
+
+### Correção
+- **Crash na Dimensão Espiritual** ("Not building!" ao desenhar uma entidade): um mob segurando ou vestindo um item encantado (por exemplo, um esqueleto com arco encantado) derrubava o jogo.
+  - O brilho do encantamento era convertido em fantasma junto com o item. Como os dois são desenhados ao mesmo tempo, vértice por vértice, um encerrava o outro.
+  - Agora os fantasmas não desenham o brilho dos encantamentos; o item continua aparecendo, azulado como o resto do fantasma.
+  - Acontecia com ou sem Sodium; testado nos dois casos.
+
+---
+
+## [1.30.2] - 2026-10-17
+
+### Óculos Etéreos e Almas
+- **Receita dos Óculos Etéreos** (mesa de trabalho): vidro, barra de ouro, vidro na linha de cima e uma Alma no meio da linha de baixo.
+- **Almas em baús:**
+  - **na Dimensão Espiritual**, qualquer baú de estrutura tem 35% de chance de trazer 1 ou 2 Almas;
+  - **no Overworld**, só 2% de chance de 1 Alma;
+  - no Nether e no End, nunca.
+  - Vale para os baús do Minecraft (masmorras, vilas, templos...) e para os das estruturas do mod.
+  - A descrição da Alma agora diz que ela também aparece nos baús da Dimensão Espiritual.
+
+---
+
+## [1.30.1] - 2026-10-17
+
+### Configurações de Partículas
+- **Nova opção "Configurações de Partículas":** um botão com uma folha ao lado de "Configurações de vídeo..." na tela de Opções (e no canto da tela de vídeo vanilla). Ele abre uma tela com a opção "Efeitos do mod".
+  - O botão fica na tela de Opções porque o Sodium troca a tela de vídeo pela dele; assim funciona com e sem o Sodium.
+- **Três níveis:**
+  - **Desativado** (padrão): desliga os efeitos visuais do mod;
+  - **Otimizado:** metade das partículas, respingos menores e plantas balançando menos;
+  - **Padrão:** os efeitos como antes.
+- **O que ela controla:**
+  - as partículas do clima vento (rajadas, neve, pedacinhos de grama);
+  - os efeitos da água e da lava (respingos de quedas, bordas, chuva, nado, caminhada e barcos);
+  - as folhas caindo;
+  - o balanço da grama e das flores.
+  - O som do vento continua; a opção de partículas do próprio Minecraft ("Mínimas"/"Reduzidas") também vale por cima.
+- **Multiplayer:** a escolha fica no arquivo `config/otherside-client.toml` de cada jogador e nunca vai para o servidor; cada jogador vê os efeitos do seu jeito.
+
+---
+
+## [1.30.0] - 2026-10-17
+
+### Vento
+- **Menos folhas no vento:** as folhas que caem das árvores durante o vento caíram de 2,5× para 1,35× do normal, e os pedacinhos de grama levantados do chão ficaram cerca de 3× mais raros.
+- **A neve some ao tocar um bloco:** cada tufo de neve levado pelo vento desaparece assim que encosta em qualquer bloco (chão, parede, degrau). Os tufos saem um pouco mais alto e sobem de leve, para voar antes de bater.
+- **Otimização:**
+  - no máximo 220 partículas do vento ao mesmo tempo (rajadas, neve, pedacinhos e folhas levadas);
+  - as rajadas de ar usam 3 partículas em vez de 5;
+  - a neve e a grama só são procuradas quando há neve ou grama por perto (verificado a cada 2 s numa grade);
+  - menos tentativas de neve por tick.
+  - Na demo, as partículas durante o vento caíram de ~860 para ~410.
+
+### Grama e flores se movendo
+- **As plantas balançam de leve o tempo todo** (grama, flores, mudas, samambaias), e mais forte quando venta.
+- **Agora funciona também com o Sodium:** um mixin opcional injeta o balanço no shader de terreno do próprio Sodium. Ele não substitui arquivos de shader, então o Sodium não acusa erro, e sem o Sodium o mixin não faz nada.
+  - Testado com o Sodium 0.8.13 e o Iris 1.8.14 da instância: o topo das plantas se move e a base fica parada.
+  - Com um pacote de shaders do Iris ligado, o terreno é desenhado pelo pacote, e aí as plantas não balançam.
+
+
+### Andar e nadar na água
+- **Andando em água rasa** (jogador ou mob): anéis em volta das pernas enquanto anda, e a cada passo algumas gotas chutadas para a frente e um pouco de espuma. Parado, de vez em quando um anel fraco.
+- **Nadando na superfície:**
+  - um rastro de anéis que se alargam atrás;
+  - espuma escorrendo dos dois lados;
+  - a cada braçada (alternando os lados) gotas jogadas para cima e um anel.
+  - Embaixo d'água não aparece nada disso.
+
+### Barcos
+- **Proa:** espuma empurrada para os dois lados, mais quanto mais rápido; em alta velocidade, borrifos.
+- **Popa:** rastro de anéis e espuma.
+- **Remos:** cada vez que um remo entra na água sai um respingo com anel e gotas.
+- Parado, de vez em quando um anel fraco em volta do barco.
+
+### Neve voando no vento
+- Durante o clima Vento, onde o chão tem neve (camadas de neve, bloco de neve, neve fofa) o vento levanta tufos de neve que voam baixo, girando, e somem.
+
+Tudo fica dentro da água (a espuma só aparece onde há água) e vale para criaturas a até 48 blocos do jogador.
+
+
+### Correções
+- **Erro com o Sodium:** o mod substituía o shader de terreno do jogo (`rendertype_cutout`) para a grama e as flores balançarem no vento, e o Sodium acusa isso como erro de compatibilidade.
+  - Esse shader agora fica num pacote embutido ("Other Side: plant sway") que só é ativado quando **não** há Sodium, Iris, Embeddium ou Oculus.
+  - Com eles, nenhum erro aparece. As plantas não balançam, mas o resto do vento continua: rajadas, pedacinhos de grama, folhas e som.
+  - Testado com o Sodium 0.8.13 e o Iris 1.8.14 da instância.
+- **Folhas azuis no vento sobre a água:** os pedacinhos levados pelo vento pegavam a cor do bloco do topo, e sobre a água (que conta como "substituível por árvores") saíam azuis. Agora só saem de grama, flores e folhas.
+
+
+### Correção: respingo na água corrente
+- Ao pular na água que escorre, o respingo ficava para fora da água. Agora:
+  - os anéis nunca passam da borda da água em volta;
+  - a espuma só aparece onde há água embaixo;
+  - quando o jogador só encosta na água pelo lado, o respingo vai para o bloco de água mais próximo;
+  - em água rasa ou corrente, o respingo é menor.
+
+### Mobs também espirram água
+- Qualquer criatura que cai na água (a até 48 blocos do jogador) faz o respingo, maior para as grandes e menor para as pequenas.
+
+### Lava
+- **Beira da lava:** onde a lava encosta num bloco forma-se uma crosta que sai incandescente e vai esfriando até ficar escura enquanto se afasta. Sai fumaça, de vez em quando uma brasa estoura e aparece um anel brilhando.
+- **Cair na lava (jogador ou mob):** anéis amarelos brilhando, crosta incandescente, gotas grossas de lava que soltam fumaça onde caem, brasas, fumaça, chamas e o som de lava estourando. O tamanho depende da queda e da criatura, como na água.
+
+
+*(Pedida como "1.26.8"; numerada 1.28.7 para não ficar abaixo da 1.28.6.)*
+
+### Metamorfose
+- **Gasta 1 de mana por segundo** enquanto você está transformado, e a mana não se recupera nesse tempo. Quando a mana acaba, você volta ao normal.
+- **Não dá para virar chefe:** os 5 chefes do mod, o Dragão do Ender, o Wither, o Warden e o Guardião Ancião ficam de fora, tanto do menu quanto do Bestiário e da escolha automática.
+- **Menu próprio segurando V** (com a Metamorfose escolhida):
+  - um toque no V lança como antes; segurar abre uma roda com as criaturas que você derrotou, cada uma com o modelo 3D girando;
+  - aponte com o mouse e **solte o V** (ou clique) para virar aquela criatura na hora;
+  - no meio: "Voltar ao normal" (transformado) ou "Cancelar";
+  - mostra o tempo que falta e o custo de mana;
+  - trocar de uma criatura para outra pelo menu custa a mana da magia, mas não espera a recarga.
+
+### Novo clima: Vento
+- **Um vento fraco** sopra de vez em quando no Overworld: a cada 10–25 minutos, por 3–6 minutos, sempre de uma direção, subindo e diminuindo devagar.
+- **Enquanto venta:**
+  - **a grama e as flores balançam levemente** com o vento;
+  - passam rajadas de ar bem leves e pedacinhos de grama e folha levados pelo vento;
+  - caem bem mais folhas das árvores, e o vento as carrega;
+  - um som baixinho.
+- **No `/weather`:**
+  - `/weather wind [duração]` faz ventar;
+  - `/weather clear` acalma o vento.
+- O balanço das plantas é feito no shader de terreno "cutout" do jogo e só mexe nos modelos em X (grama, flores, mudas, samambaias). Blocos, portas, vidros, plantações e tochas não se mexem.
+
+### Folhas caindo
+- **Caem mais folhas** das árvores mesmo sem vento (cerca de 2,5× mais), e muito mais com chuva ou vento.
+
+
+*(Pedida como "1.26.7"; numerada 1.28.6 para não ficar abaixo da 1.28.5.)*
+
+### Grimório quase invisível
+- O Grimório que voa em volta do jogador agora é **quase invisível**: um vulto transparente, com cerca de 15% de opacidade. O brilho quando uma magia sai dele continua.
+
+### Metamorfose com a vida da criatura
+- **Transformado, o jogador fica com a vida máxima da criatura:** vaca 10, aranha 16, golem de ferro 100...
+- A proporção de vida é mantida: com metade da vida como jogador, você vira a criatura com metade da vida dela, e vice-versa ao voltar.
+
+### Prática de Magia comprada com XP de Magia
+- **Lançar magias não dá mais Prática.** Agora ela é comprada na tela de magia, no botão **"+ 10 XP"** embaixo da barra de Prática.
+- **Preço:** 10 de XP de Magia por ponto. Um nível precisa de 3 pontos no começo e mais nos níveis altos.
+- **Shift + clique** compra 10 pontos de uma vez, e o tooltip do botão explica.
+- O Grimório continua dobrando o XP de Magia ganho.
+
+### Comandos
+- `/magic xp set <quantidade> [jogadores]`: define o XP de Magia.
+- `/magic xp add <quantidade> [jogadores]`: soma (ou tira) XP de Magia.
+- `/magic mana set <quantidade> [jogadores]`: define a mana. Acima do máximo, o máximo sobe junto (até 100).
+- Precisam de permissão de operador.
+
+### Magias gastam mais mana
+| Magia | Antes | Agora |
+|---|---|---|
+| Disparo Arcano | 4 | 6 |
+| Escudo de Mana | 10 | 15 |
+| Piscar | 8 | 12 |
+| Cura | 12 | 18 |
+| Raízes Espirituais | 14 | 20 |
+| Chama | 5 | 8 |
+| Rajada | 6 | 9 |
+| Toque Gélido | 6 | 9 |
+| Metamorfose | 16 | 24 |
+
+
+*(Pedida como "1.26.6"; numerada 1.28.5 para não ficar abaixo da 1.28.4.)*
+
+### Colar de Gema de Druída e Metamorfose
+- **Colar de Gema de Druída:** uma gema verde numa corrente de ouro.
+  - O **Bone Nightmare sempre o deixa cair** ao morrer.
+  - Só pode ser equipado na **Cabeça**, no painel de acessórios à esquerda do inventário.
+- **Nova magia, Metamorfose:** só funciona com o Colar na cabeça.
+  - **Efeito:** vira uma criatura que você derrotou, com o tamanho dela (caixa de colisão e altura dos olhos), e você é desenhado como ela, andando e virando a cabeça.
+  - **Qual criatura:** a escolhida no Bestiário, ou então a que você mais derrotou.
+  - **Escolher no Bestiário:** clique num cartão de criatura derrotada; ele ganha a moldura verde "Forma". Clicar de novo desmarca.
+  - **Bônus por tipo:** criaturas voadoras deixam voar; aquáticas dão respiração na água e nado rápido; as imunes a fogo dão resistência ao fogo.
+  - **Duração:** 30 s, 60 s ou 120 s (níveis 1/2/3). Lançar de novo volta ao normal, de graça e sem esperar a recarga.
+  - **Também volta ao normal** quando o tempo acaba, ao tirar o colar ou ao morrer.
+  - Fica na árvore depois das Raízes Espirituais e abre na Prática Mágica nível 50.
+  - **Custo:** 16 de mana, 40 de XP de Magia para aprender e 10 s de recarga.
+  - O Dragão do Ender não pode ser escolhido.
+
+### Grimório voando em volta do jogador
+- O Grimório equipado agora **voa em volta do jogador**:
+  - dá uma volta a cada ~7 s, na altura do ombro, subindo e descendo e se afastando um pouco;
+  - vira as páginas para o dono e se inclina na curva;
+  - deixa faíscas de encantamento para trás.
+- Ele **atravessa paredes e criaturas e não leva dano**, porque é só desenhado e não é uma entidade de verdade.
+- As magias continuam saindo dele, de onde ele estiver no círculo.
+
+### Folhas caindo das árvores
+- Das folhas com ar embaixo, a até 14 blocos, caem folhas balançando e girando, na cor da árvore (a cor do bioma ou a do bloco).
+- No chão elas ficam deitadas um tempo e somem; na água, boiam.
+- Na chuva cai o dobro, e o vento as leva de lado.
+- Fica mais leve com Partículas "Reduzidas" e desligado com "Mínimas".
+
+### Sprites
+- **Seiva Mística** e **Chave do Portal** com os sprites novos que você desenhou.
+
+
+*(Pedida como "1.26.5"; numerada 1.28.4 para não ficar abaixo da 1.28.3.)*
+
+### Água que reage
+- **Bordas:** onde a superfície da água encosta num bloco, forma-se espuma ao longo da borda, que se afasta devagar do bloco. De vez em quando uma marolinha bate no bloco: um anel na água e algumas gotas.
+- **Cair na água:** um jogador que cai na água levanta um respingo, maior quanto mais alta a queda:
+  - 3 anéis que se espalham;
+  - uma coroa de gotas e uma coluna no meio;
+  - um anel de espuma empurrado para fora;
+  - bolhas embaixo.
+- **Chuva na água:** onde a chuva cai na água aparecem anéis pequenos, e algumas gotas pulam de volta.
+- As gotas que caem de volta na água deixam um anelzinho.
+- Tudo é só visual, no cliente, a até 12–14 blocos do jogador. Fica mais leve com Partículas "Reduzidas" e desligado com "Mínimas".
+
+### Fornalha Elétrica e Esfriador
+- **Fornalha com modelo novo:**
+  - 4 pés e uma base escura, com colunas de cobre nos cantos;
+  - tubos de refrigeração de cobre nas laterais;
+  - janela com 2 barras e uma alça;
+  - no teto, uma lâmpada de aviso que acende junto com a janela, 2 chaminés baixas e uma grade.
+  - O modelo inteiro cabe no bloco, para o esfriador assentar em cima.
+- **O Esfriador agora é uma laje** (meio bloco): base, corpo gelado com 4 aletas de cada lado e a hélice no topo. Continua funcionando em cima ou dos lados da fornalha, e o vapor sai do topo mais baixo.
+
+### Roda de magias (Alt + rodinha do mouse)
+- O seletor virou **uma roda de verdade:**
+  - as magias ficam na borda de uma roda em pé acima da hotbar, com a escolhida no topo, emoldurada e com o nome;
+  - **ao abrir,** as magias se afastam do topo até o seu lugar na roda;
+  - **ao girar,** a roda gira suave até a próxima magia, e os slots se inclinam com a borda, menores e mais escuros quanto mais longe do topo;
+  - **ao soltar o Alt,** elas se fecham de novo.
+
+
+*(Pedida como "1.26.4"; numerada 1.28.3 para não ficar abaixo da 1.28.2.)*
+
+### Fornalha Elétrica: montagem, resistências e chips
+- **Agora é preciso montar a fornalha: sem uma resistência ela não funciona.** A tela tem um slot próprio para a resistência, com 3 níveis:
+
+  | Resistência | Velocidade | Energia | Calor |
+  |---|---|---|---|
+  | **de Cobre** (nível 1) | ×1 (100 ticks por item) | 80/s | 40/s |
+  | **Incandescente** (nível 2) | ×2 | 160/s | 80/s |
+  | **de Plasma** (nível 3) | ×4 | 320/s | 160/s |
+
+  Mais forte esquenta mais rápido: o nível 3 precisa de vários esfriadores (cada um tira 40/s).
+  - **Receitas:**
+    - **de Cobre:** cobre nos cantos, redstone nos lados e tijolo no centro;
+    - **Incandescente:** ferro nos cantos, pó de blaze nos lados e a de Cobre no centro;
+    - **de Plasma:** diamante nos cantos, Almas nos lados e a Incandescente no centro.
+- **3 slots de chip na fornalha** e chips novos (cada cópia soma o efeito):
+  - **Chip de Velocidade:** cozinha 50% mais rápido, mas gasta 25% mais energia;
+  - **Chip Térmico:** 30% menos calor;
+  - **Chip de Economia:** 25% menos energia;
+  - o **Chip do Criativo** também serve: cozinha na hora, sem energia e sem calor;
+  - **receitas:** pepitas de ouro nos cantos, redstone nos lados e no centro açúcar (Velocidade), gelo compactado (Térmico) ou lápis-lazúli (Economia).
+- **A tela da fornalha** ganhou o slot da resistência (com dica quando vazio), os 3 slots de chip e uma linha de estado: "Sem resistência!", o nível e a velocidade, ou "Superaquecendo!". Passar o mouse mostra velocidade, energia/s e calor/s.
+
+### Modelos 3D
+- **Fornalha Elétrica com modelo próprio:**
+  - base escura, corpo de aço escovado com rebites e respiros nas laterais;
+  - tampa com grade, chaminé de cobre e um respiro pequeno;
+  - na frente, uma janela com moldura e um painel de luzes; atrás, a entrada de cabo;
+  - **a janela mostra a resistência instalada:** vazia, bobinas de cobre, de ferro em brasa ou de plasma, que brilham e tremulam quando a fornalha está acesa.
+- **Esfriador com modelo próprio:** base escura, corpo gelado, colunas nos cantos, aletas de resfriamento nos quatro lados e a hélice no topo, que gira quando ativa.
+
+### Menu de magia com abas (como o Google Chrome)
+- O Grimório (F6) agora parece um navegador:
+  - abas no topo, com ícone e título, a aba aberta unida à barra de ferramentas e os botões de janela à direita (o ✕ fecha);
+  - barra de ferramentas com voltar/avançar/recarregar e uma barra de endereço (`grimorio://minhas-magias`, `grimorio://loja-de-xp`, `grimorio://bestiario`).
+- **Aba 1, Minhas Magias:** um cartão para cada magia aprendida, com ícone, nome, nível, o que faz agora, custo e recarga. Clicar num cartão escolhe a magia do V, e a escolhida fica marcada "Em uso (V)".
+- **Aba 2, Loja de XP:** a árvore de magias, onde se aprende e treina com XP de Magia.
+- **Aba 3, Bestiário:** os chefes do mod e os do vanilla (Dragão, Wither, Warden e Guardião Ancião) e todas as criaturas encontradas.
+  - Cada cartão mostra o modelo 3D girando (seguindo o mouse), o nome e "Visto" ou "Derrotados: N".
+  - Chefes ainda não encontrados aparecem como "???".
+  - Conta como encontrado o que o jogador vê a até 24 blocos ou derrota. O bestiário é salvo com o jogador e continua após a morte.
+
+
+*(Pedida como "1.26.3"; numerada 1.28.2 para não ficar abaixo da 1.28.1.)*
+
+### Telas de tecnologia
+- **Novo visual para as telas do Painel Solar e da Fornalha Elétrica**, com tema de tecnologia:
+  - painel azul-aço escuro com grade fina, bordas neon ciano com cantos que pulsam e uma linha de varredura descendo;
+  - trilhas de circuito ligando as partes, com faíscas correndo e nós piscando;
+  - slots escuros com borda ciano (dourado para a mochila e a entrada, verde para chips e saída);
+  - barras de LED em segmentos que brilham: carga e energia em âmbar/amarelo, calor de amarelo a vermelho com a marca de perigo e um termômetro que pisca no superaquecimento;
+  - na fornalha, a seta neon enche com uma luz correndo e o raio pisca quando há energia;
+  - no painel, o sol brilha com raios girando (e vira lua quando não chega sol);
+  - textos em ciano, verde, dourado e vermelho, legíveis no fundo escuro.
+
+### Aba do criativo com seções
+- **A aba do Other Side agora é dividida em seções**, cada uma começando com uma faixa ilustrada que ocupa a linha inteira (como no exemplo):
+  - **Other Side:** a noite da Dimensão Espiritual (céu violeta com estrelas, lua e raízes ciano), com tudo do mod normal: Dimensão Espiritual, magia, acessórios, recompensas de chefes, materiais, blocos e ovos;
+  - **Tecnologia:** uma placa de circuito com trilhas e chips, com Painel Solar, Cabo, Cabo de Itens, Fornalha Elétrica, Esfriador, Mochila com Bateria (vazia e cheia) e os chips.
+- As faixas não podem ser pegas nem mostram tooltip.
+
+
+*(Pedida como "1.26.2"; numerada 1.28.1 para não ficar abaixo da 1.28.0 já lançada.)*
+
+### Grimório
+- **O Grimório flutuante agora fica em pé:** aberto, com a lombada de pé e as páginas viradas para a frente (um pouco para dentro, na direção do jogador), levemente inclinado para trás.
+
+### Fornalha Elétrica: calor
+- **Nova barra de calor:**
+  - a fornalha esquenta enquanto cozinha (+2 por tick) e esfria quando está parada (−1 por tick);
+  - **se o calor chegar ao máximo, ela quebra:** explode em fumaça e fogo, solta o que tinha dentro e a fornalha se perde;
+  - a partir de 75% ela solta fumaça e chia, e a tela pisca "Superaquecendo!".
+- **Na tela da fornalha,** a barra de calor fica à direita (amarelo, laranja e vermelho, com a marca de perigo) e mostra o calor e os esfriadores ligados.
+- **Novo bloco: Esfriador de Fornalha.**
+  - Colocado **em cima ou dos lados** da Fornalha Elétrica, tira 2 de calor por tick (um esfriador já segura uma fornalha trabalhando sem parar).
+  - Enquanto esfria, a hélice gira e **sai vapor e fumaça**, com um chiado de vez em quando.
+  - **Receita:** ferro nos cantos, barras de ferro nos lados e gelo compactado no centro.
+
+### Cabo de Itens
+- **Novo bloco: Cabo de Itens.** É um tubo largo de vidro transparente, com um brilho que corre pelo vidro, por onde **dá para ver os itens passando**: eles giram devagar e deixam um rastro de brilhinhos.
+  - Liga-se aos outros cabos de itens e a qualquer bloco que guarde itens (baús, funis, fornalhas, a Fornalha Elétrica…).
+  - **Os itens entram** por um funil virado para o cabo, ou saem prontos da Fornalha Elétrica, que empurra o resultado para um Cabo de Itens encostado.
+  - Cada item vai pelo caminho mais curto até o recipiente mais próximo que o aceite. Nunca volta para onde saiu nem para um funil que alimenta os cabos. Sem destino, espera no meio do cabo (até 6 itens por cabo).
+  - A Fornalha Elétrica agora também funciona com funis e cabos: recebe na entrada só o que pode cozinhar e entrega pela saída.
+  - **Receita:** vidro em cima e embaixo, cobre–funil–cobre no meio; rende 8.
+
+### Cabo de energia
+- **Efeitos visuais:** enquanto a energia passa, as faixas de cobre brilham, um pulso ciano corre pelo cabo e saem faíscas pequenas.
+
+
+### Energia: cabos e Fornalha Elétrica
+- **Novo bloco: Cabo.** É um fio fino de cobre com isolamento preto que se liga sozinho aos cabos, Painéis Solares e máquinas em volta (em qualquer direção, inclusive para cima e para baixo).
+  - **Leva a energia do Painel Solar até as máquinas:** uma linha de até 256 cabos.
+  - **Receita:** 3 algas secas em cima, 3 barras de cobre no meio e 3 algas secas embaixo; rende 8 cabos.
+- **O Painel Solar agora também alimenta máquinas:**
+  - as que estão encostadas nele e as ligadas por cabo;
+  - a energia é repartida por igual entre elas e a Mochila com Bateria colocada no painel;
+  - a tela do painel mostra quantas máquinas ele alimenta;
+  - o Chip do Criativo enche também as máquinas na hora.
+- **Novo bloco: Fornalha Elétrica.** Funciona como uma fornalha, **2× mais rápida**, e usa energia em vez de combustível.
+  - **Para ter energia, precisa estar encostada num Painel Solar ou ligada a um por cabo.**
+  - Guarda até 4000 de energia e gasta 4 por tick enquanto cozinha (um painel sem chips, ao meio-dia, mantém uma fornalha trabalhando sem parar).
+  - Sem energia ela pausa e não perde o progresso.
+  - Acesa, a janela brilha com resistências laranja, solta faíscas e faz um zumbido baixo.
+  - **Tela:** a barra de energia, um raio aceso quando há energia, a seta de progresso e os slots de entrada e saída. A experiência é entregue ao tirar o resultado.
+  - **Receita:** ferro, redstone e ferro em cima; ferro, fornalha e ferro no meio; ferro, Cabo e ferro embaixo.
+
+
+### Mochila com Bateria: nível 2, Bola Elétrica
+- **A Mochila com Bateria agora sobe de nível**, como a Fada:
+  - cada 20 s na Forma de Energia dá 1 de XP; com 30 de XP (10 minutos na forma), ela chega ao **nível 2**;
+  - o Suborno de Poder sobe o nível na hora;
+  - o painel de nível (segurar G sobre a mochila no inventário) mostra o progresso e o que cada nível dá.
+- **Nível 2, Bola Elétrica:** no G o jogador **vira uma bola de eletricidade**:
+  - o corpo e a mão somem; no lugar aparece um globo de luz azul-elétrica com núcleo branco, envolto em raios que crepitam sem parar;
+  - **dá choque em tudo que estiver a até 3 blocos:** pouco dano (1 a cada meio segundo), com raios saltando da bola até cada alvo;
+  - os animais e companheiros do próprio jogador, e jogadores que ele não pode ferir, não levam choque;
+  - **fica ainda mais rápido:** +200% andando (no nível 1 é +120%) e voo 3× mais rápido;
+  - continua voando até 10 blocos do chão e sem dano de queda.
+
+
+### Energia solar
+- **Novo bloco: Painel Solar.** É uma placa baixa de células azuis numa moldura de metal.
+  - Clique com o botão direito para abrir a tela do painel, que tem:
+    - o sol (quanto dele chega ao painel);
+    - um slot para a Mochila com Bateria, com a barra e a velocidade de carga;
+    - 3 slots de chip.
+  - Carrega de dia, a céu aberto. Ao amanhecer e ao entardecer carrega menos, com chuva ou trovoada também, e à noite ou embaixo de um teto não carrega.
+  - Sem chips, uma mochila vazia enche em cerca de 75 s ao meio-dia.
+  - **Receita:** 3 vidros em cima; lápis-lazúli, sensor de luz solar e lápis-lazúli no meio; 3 barras de ferro embaixo.
+- **Chips:**
+  - **Chip de Eficiência:** cada um deixa a carga 100% mais rápida (com 3, ×4). **Receita:** pepitas de ouro nos cantos, redstone nos lados e quartzo no centro.
+  - **Chip do Criativo** (só no criativo): **carrega a mochila na hora**, de dia ou de noite.
+
+### Mochila com Bateria
+- **Novo item: Mochila com Bateria.** É uma mochila 3D com 3 células amarelas, terminais e alças, que guarda até 6000 de carga (mostrada na barra do item). **Receita:** cobre nos cantos, bloco de redstone em cima e embaixo, ferro nos lados e couro no centro.
+- **É equipada no slot das costas** do painel da esquerda do inventário e aparece nas costas do jogador.
+- Enquanto está equipada, aparece à esquerda da hotbar um raio com a barra de carga.
+- **Forma de Energia (G):** com a mochila carregada, o G transforma o jogador em energia elétrica. Na Forma de Energia o jogador:
+  - fica envolto num **brilho de eletricidade** que pisca e corre pelo corpo;
+  - solta **faíscas e pequenos raios** em volta, alguns descendo até o chão, com estalos e um zumbido;
+  - vê na tela uma borda de luz elétrica tremulando;
+  - fica **muito rápido** (+120% de velocidade andando, voo 2× mais rápido);
+  - **voa** com dois toques no pulo, como no criativo, **até 10 blocos acima do chão** (acima disso o voo é segurado);
+  - não toma dano de queda.
+- **Bateria e fim da forma:**
+  - A forma gasta a bateria (uma carga cheia dura 2 min 30 s).
+  - Termina com o G de novo, quando a bateria acaba ou quando a mochila é tirada; se acontecer no ar, o jogador cai devagar por alguns segundos.
+  - O G continua erguendo a Mochila de Tentáculos quando é ela que está nas costas.
+
+
+### Grimório: A Verdade do Potencial
+- **Novo item: Grimório: A Verdade do Potencial.** É um tomo 3D dourado com roxo: capa dourada com um olho violeta, lombada e fecho roxos e uma gema magenta.
+  - **Receita:** Livro de Magia no centro, 2 Almas dos lados, 4 barras de ouro nos cantos e 2 fragmentos de ametista em cima e embaixo.
+- **Novo slot no painel da esquerda do inventário,** com o símbolo de um livro: é onde o Grimório é equipado. Shift + clique no Grimório também equipa.
+- **Equipado, o Grimório:**
+  - deixa **todas as magias 30% mais fortes** (dano, cura, absorção, distância, alcance, empurrão);
+  - **dobra o treino de magia:** Prática de Magia e XP de Magia por lançamento ×2;
+  - **fica flutuando aberto do lado direito do jogador, na altura do ombro,** subindo e descendo devagar e virando uma página de vez em quando;
+  - **as magias saem dele:** os raios partem do livro, que brilha e vira uma página, com uma explosão de runas na cor da magia.
+- O Grimório (F6) mostra os valores já com o bônus e avisa quando o Grimório está equipado.
+
+### Novas magias de Grimório
+Três magias básicas, num ramo novo à esquerda do livro na árvore (marcadas com um pequeno Grimório). **Só podem ser lançadas com um Grimório equipado**; sem ele, aparecem escurecidas no HUD.
+- **Chama Arcana** (Prática 0, 6 XP): um jato de fogo arcano. Dano 3 / 4 / 5 e o alvo queima por esse mesmo número de segundos.
+- **Rajada** (Prática 5, 8 XP; nasce da Chama): empurra para longe todas as criaturas até 6 blocos à frente. Empurrão 1 / 1,4 / 1,8.
+- **Toque Gélido** (Prática 5, 8 XP; nasce da Chama): um raio congelante. Dano 3 / 4 / 5, congela e deixa lento.
+
+### Dimensão Espiritual
+- A névoa de partículas (1.24.3) foi removida.
+
+
+### Dimensão Espiritual
+- **Novo item: Alma.** Todo mob que morre na Dimensão Espiritual deixa 1 Alma (às vezes 2).
+- **Nova receita: tesoura Otherside** = 2 barras de ferro + 5 Almas (sem forma, em qualquer posição da mesa).
+- **O Guardião do Portal não aparece mais na Dimensão Espiritual**, nem no templo gêmeo de lá. Ele continua no Overworld.
+- **Névoa:** nuvens grandes e suaves de névoa cinza-ciano passam baixas pelo chão em volta do jogador, inclusive em cavernas.
+  - Cada nuvem cresce e some devagar, em 8 a 13 s.
+  - A Força das Almas as arrasta.
+  - Há menos névoa com "Partículas: Reduzidas" e nenhuma com "Mínimas".
+
+### Magia
+- **O Grimório (F6) virou uma árvore de magias:**
+  - O Livro de Magia fica na raiz, e as magias saem dele em nós redondos ligados por ramos.
+  - Disparo Arcano → Escudo de Mana → Cura, e Disparo Arcano → Passo Etéreo → Raízes Espirituais.
+  - Nós aprendidos brilham na cor da magia e seus ramos têm luz correndo. Nós que já podem ser aprendidos pulsam em dourado. Os trancados ficam escuros, com o nível de Prática que os abre.
+  - Arrastar move a árvore e a rodinha dá zoom. Passar o mouse mostra os detalhes, e clicar abre a magia no painel da direita (aprender, treinar, escolher).
+  - **Uma magia só pode ser aprendida depois da magia de onde ela nasce** (além da Prática e do XP).
+- **O HUD de magia se esconde quando não está em uso:** depois de 5 s com mana cheia, nada recarregando e nada mudando, ele desce para fora da tela. Volta ao lançar uma magia, ao gastar mana, ao trocar de magia ou ao ganhar XP de Magia.
+
+### Sprites
+- Novos sprites (desenhados à mão) da **Mochila com Tentáculos** e do **Livro de Magia (Grimório)**.
+
+
+### Dimensão Espiritual
+- **`/weather` funciona lá:**
+  - `/weather clear|rain|thunder [duração]` usado dentro da Dimensão Espiritual muda o clima dela (antes mudava o do Overworld, ao contrário do que a 1.24.1 dizia);
+  - `clear` também acalma a Força das Almas;
+  - **novo:** `/weather soul_force [duração]` faz a Força das Almas soprar na hora (sem duração: 1 a 2 minutos). Fora da Dimensão Espiritual o comando avisa que ela só sopra lá;
+  - no Overworld o `/weather` continua igual.
+- **Raízes do chão com mais textura:**
+  - raízes grossas com borda mais escura, grão de casca e um veio claro no meio;
+  - raízes finas ramificando entre elas, tufos de radículas e capilares bem finos por toda parte;
+  - nós brilhantes nas raízes grossas e pontinhos de esporos em volta.
+- **Raízes com mais movimento:** balançam e se contorcem mais (até 2 pixels), pulsos de luz correm por elas a cada 4 s, além do brilho lento, e os nós e esporos pulsam cada um no seu tempo.
+- **Todos os mobs são fantasmas ciano e transparentes:** monstros, aldeões, golens, borboletas, companheiros e chefes. A cor passou de azul-claro para ciano, e eles têm um brilho leve próprio, então continuam visíveis à noite. Os animais continuam invisíveis sem os Óculos Etéreos; com eles, aparecem como fantasmas ciano.
+
+
+### Magia
+- **Seletor de magia (Alt + rodinha do mouse):**
+  - segurando Alt, aparece acima da hotbar uma fileira com as magias aprendidas;
+  - girar a rodinha troca a magia escolhida (a hotbar não se mexe enquanto o Alt está apertado).
+- **O Grimório (F6) agora ocupa a tela toda** e se ajusta a qualquer tamanho de tela e escala de GUI.
+- **Nova barra: Prática de Magia** (só aparece no Grimório):
+  - cada magia lançada dá 1 ponto (2 se acertar um mob hostil), e cada nível pede um pouco mais de pontos (nível 10 com 50 lançamentos, nível 40 com cerca de 500);
+  - **a cada 10 níveis uma magia nova abre para comprar com XP de Magia**: Escudo de Mana no 10, Passo Etéreo no 20, Cura no 30, Raízes Espirituais no 40;
+  - magias ainda fechadas aparecem apagadas na lista, com o nível que as abre.
+- **Magias exigem mais para subir de nível:**
+  - cada nível acima do 1 pede **5 níveis de Prática a mais** (ex.: Escudo de Mana nível 2 no 15, nível 3 no 20);
+  - **custa mais XP de Magia:**
+
+    | Magia | Aprender | Nível 2 | Nível 3 |
+    |---|---|---|---|
+    | Disparo Arcano | já vem | 10 XP | 20 XP |
+    | Escudo de Mana | 12 XP | 22 XP | 32 XP |
+    | Passo Etéreo | 16 XP | 26 XP | 36 XP |
+    | Cura | 20 XP | 30 XP | 40 XP |
+    | Raízes Espirituais | 28 XP | 38 XP | 48 XP |
+
+### Guardião do Portal e seu templo
+- **Novo drop: Chave do Portal.** Usada no **arco do lado norte do templo**, abre um **portal para a Dimensão Espiritual**.
+  - O portal brilha em violeta e ciano.
+  - Ele se abre também no templo gêmeo da Dimensão Espiritual, então dá para voltar por ele.
+  - Ao chegar, saia do portal antes de entrar de novo.
+  - A chave só funciona no templo e não é gasta.
+  - O portal se desfaz se a moldura for quebrada.
+- **Sem neve no templo:** a neve que a geração do mundo (e a nevasca) deixava no templo é retirada quando os chunks dele carregam, e de novo a cada 30 s enquanto continuam carregados.
+
+### Dimensão Espiritual
+- **Raízes com animação lenta:** balançam de leve e um brilho percorre os veios devagar. Funciona com o Sodium.
+- **Chove mais:** a Dimensão Espiritual agora tem o próprio clima. Os períodos secos duram 1/4 dos do Overworld e as chuvas duram 50% a mais, então chove cerca de metade do tempo. `/weather` lá muda só o clima dela.
+- **Novo clima: Força das Almas.** De tempos em tempos (a cada 5 a 15 minutos) um vento de almas sopra de uma direção por 1 a 2 minutos:
+  - **arrasta levemente os animais**, os pequenos (galinhas, coelhos, morcegos...) mais que os grandes;
+  - **efeitos:** rastros de luz pálida cruzando a tela na direção do vento, chamas de alma subindo do chão, um uivo suave que cresce e some com o vento;
+  - um aviso aparece quando começa.
+
+
+### Novidade: sistema de magia
+- **Livro de Magia:** clique direito com ele na mão para **desbloquear a magia**. O livro não é gasto.
+  - Você aprende o **Disparo Arcano** e a barra de mana começa cheia.
+- **F6 abre o Grimório**, a tela de magia:
+  - à esquerda, as magias e o nível de cada uma;
+  - à direita, a magia selecionada, com custo de mana, recarga, efeito atual e efeito do próximo nível;
+  - botões **Aprender** / **Treinar** (sobe um nível gastando XP de Magia) e **Usar esta magia**.
+- **V lança a magia escolhida.** As duas teclas podem ser trocadas nos controles.
+- **Magias** (3 níveis cada):
+
+  | Magia | Mana | Recarga | Efeito (níveis 1 / 2 / 3) | Para aprender |
+  |---|---|---|---|---|
+  | Disparo Arcano | 4 | 0,6 s | Raio de luz até 24 blocos; dano 4 / 6 / 8 | já vem com o livro |
+  | Escudo de Mana | 10 | 3 s | Absorção de 4 / 8 / 12 de vida por 10 s | 5 XP |
+  | Passo Etéreo | 8 | 2 s | Teleporta 6 / 9 / 12 blocos para a frente, parando antes das paredes | 8 XP |
+  | Cura | 12 | 4 s | Cura 4 / 6 / 8 de vida | 6 XP |
+  | Raízes Espirituais | 14 | 5 s | Raízes ciano prendem os mobs hostis num raio de 4 / 5,5 / 7 blocos (dano e lentidão forte) | 10 XP |
+
+  Treinar até o nível 2 custa o preço de aprender + 6 XP; até o nível 3, + 12 XP.
+
+### Novidade: barras de Mana e XP de Magia
+- Aparecem **só depois de ler o livro**, ao lado da hotbar (ou no canto inferior esquerdo, se não couber), junto com o ícone da magia escolhida.
+  - O ícone escurece enquanto a magia recarrega ou se falta mana.
+- **Mana:**
+  - as magias gastam mana, e ela se regenera sozinha;
+  - a **mana máxima cresce com o uso**: +1 a cada 10 de mana gasta, de 20 até 100;
+  - a regeneração fica mais rápida conforme a barra cresce.
+- **XP de Magia:**
+  - +1 por magia lançada, e +2 extras quando ela acerta um mob hostil;
+  - serve para aprender e treinar magias no Grimório;
+  - a barra mostra quanto falta para a próxima compra mais barata.
+- A magia, a mana e o XP de Magia **não se perdem ao morrer**.
+
+### Novidade: Casa Abandonada (taiga)
+- Uma pequena casa de abeto em ruínas que aparece nas **taigas**: base de pedregulho com musgo, telhado com buracos, janelas quebradas, teias, porta escancarada, cama, estante, atril vazio, mesa de trabalho e barril.
+- **O baú dela sempre tem o Livro de Magia**, além de livros, papel, velas, pão, ametista, lápis-lazúli e outras coisas.
+
+### Mudanças na Dimensão Espiritual
+- **Raízes** agora em **tom ciano** e **mais transparentes** (no máximo cerca de metade opacas).
+- **Todos os biomas ficam cinza** lá: a grama, as plantas e as folhas perdem a cor. Fora da Dimensão Espiritual tudo continua igual.
+
+
+### Correções
+- **Raízes da Dimensão Espiritual:** agora aparecem também com o **Sodium**.
+  - Antes elas eram desenhadas pelos shaders de terreno do jogo, que o Sodium substitui (por isso sumiam).
+  - Agora o próprio mod desenha as raízes por cima das faces dos blocos perto do jogador. Elas seguem a luz e a neblina como os blocos e continuam de um bloco para o outro.
+  - Funcionam igual com e sem Sodium.
+- **Spawn do Morcego Vermelho:** ele já nascia em cavernas, mas em grupos de 1 a 2, contra grupos de 8 do morcego comum, e quase não era visto.
+  - Agora nasce em **grupos de 2 a 5** e com mais frequência.
+  - Continua seguindo as regras do morcego comum: só em cavernas escuras, abaixo do nível do mar.
+- **Mobs hostis na Dimensão Espiritual:** agora sempre aparecem como **fantasmas azulados e transparentes**, mesmo sem os Óculos Etéreos.
+  - Os animais continuam invisíveis sem os óculos.
+
+
+### Correções
+- **Erro com o Sodium:** o mod não substitui mais os shaders de terreno do jogo quando o Sodium (ou Iris, Embeddium, Oculus) está instalado.
+  - As raízes da Dimensão Espiritual agora vêm de um pacote de recursos interno ("Other Side: Spirit Roots"), ativado só sem esses mods.
+  - Com o Sodium, a Dimensão Espiritual continua com a neblina, o céu e os animais invisíveis; só as raízes nos blocos não aparecem.
+- **Orelha do Flesh Rat:** as orelhas são planos finos, e as duas faces eram desenhadas juntas no mesmo lugar e piscavam. Agora cada lado mostra só a sua face.
+- **Parry do Escudo do Guardião:**
+  - A janela do parry caiu de 0,5 s para **0,2 s** depois de erguer o escudo.
+  - Ao abaixar o escudo há uma **recarga de 1 s** antes de poder defender de novo, então não dá mais para "pescar" o parry erguendo e abaixando sem parar.
+- **Defesa com o Escudo do Guardião:** defendendo, o escudo fica **na frente do corpo**, no mesmo lugar e ângulo do escudo normal, tanto em terceira quanto em primeira pessoa (antes ficava torto, ao lado da cabeça).
+- **Espada Ancestral:**
+  - Agora ataca **só o mob que o jogador bateu**, e **5 vezes**; depois volta para perto do jogador. Cada novo golpe do jogador renova os 5 ataques.
+  - Não ataca mais os mobs que atacam o jogador (nem os que batem nela).
+- **Arena do Guardião do Portal:** se o Guardião sair da arena (mais de 20 blocos do meio ou 10 de altura), ele é teleportado para o meio dela.
+- **Guardião do Portal desiste mais cedo:** se ficar **1 minuto sem acertar nenhum mob**, ele volta andando para o meio da arena e fica desligado de novo (antes eram 5 minutos e só contavam golpes em jogadores).
+
+### Mudanças
+- **Tronco Seivoso:** textura nova, com a rachadura escura e o veio ciano e roxo. O veio continua brilhando no escuro.
+
+### Novidades
+- **Cutscenes do Bone Nightmare e do Guardião do Portal:** ao despertarem, a câmera mostra o boss com as barras de cinema, o selo **BOSS** e o título dourado na tela ("BONE NIGHTMARE" / "PORTAL GUARDIAN"), com um subtítulo.
+  - Durante a cutscene o boss não ataca. Agachar pula a cutscene.
+
+
+### Guardião do Portal (antigo Sentinela de Pedra): modelo novo
+- O boss agora usa o **modelo do Blockbench PortalGuardianEntity**, com a textura dele e o brilho dos cristais e das runas. O brilho fica vermelho na fúria.
+- O nome exibido passou a ser **Guardião do Portal**. O boss é o mesmo, e mundos salvos não são afetados.
+- **O escudo fica no antebraço:**
+  - É o próprio modelo do Escudo do Guardião, **bem grande** (quase da altura do Guardião), com a cruz ciana brilhando.
+  - Na guarda, o antebraço passa na frente do peito e o escudo cobre o corpo.
+- **Animações:**
+  - As prontas são usadas nos seus estados: despertar (`levantando`), guarda (`parado`), investida com o escudo (`ataque escudo`) e cansado (`cansado`).
+  - Cada uma está sincronizada com o tempo do golpe; por exemplo, o empurrão do escudo acerta no momento do dano.
+- **Animações novas**, gravadas no próprio arquivo do Blockbench (`blockbench/portal_guardian.bbmodel`) para poderem ser editadas lá:
+  - **Andar:** passo pesado, joelho dobrando, pé rolando, tronco girando contra as pernas e a cabeça compensando. Mistura suave com o `parado` conforme a velocidade.
+  - **Correndo** (investida): passadas longas, inclinado sobre o escudo.
+  - **Pancada:** ergue o escudo acima da cabeça e esmaga o chão agachado.
+  - **Espinhos:** ergue o escudo e crava no chão.
+
+### Escudo do Guardião: modelo novo
+- O escudo que o boss dropa usa o **modelo GuardianShieldItem**.
+- Defendendo, ele sobe para o meio da tela em primeira pessoa e para a frente do corpo em terceira pessoa.
+
+### Dimensão Espiritual
+- **Raízes escuras e translúcidas** cobrem todos os blocos: veias roxo-escuras se espalham pelas faces sem esconder a textura do bloco.
+- **Neblina alta:** o mundo some numa neblina violeta a cerca de 40 blocos.
+- **Os animais são invisíveis lá**, inclusive a sombra: animais terrestres, aquáticos e voadores.
+  - A Fada e a Espada Ancestral continuam visíveis.
+
+### Novo item: Óculos Etéreos
+- Óculos de aro de latão e vidro azul-claro, presos por uma tira de couro. São equipados na **Cabeça**, no painel de acessórios do inventário.
+- Com eles, os **animais da Dimensão Espiritual aparecem como fantasmas azulados e translúcidos**.
+- O vidro brilha de leve, e mais forte na Dimensão Espiritual.
+
+
+### Nova: Dimensão Espiritual
+- **Idêntica ao Overworld:**
+  - É gerada pelo mesmo gerador e com a mesma semente, então tem o mesmo terreno, as mesmas árvores, cavernas e estruturas.
+  - **É tudo mais escuro:** a luz cai e puxa para o violeta.
+  - **O céu é violeta-escuro:** o sol e a lua ficam pálidos e as estrelas aparecem até de dia. Não há nuvens.
+  - A neblina também é violeta-escura.
+- **O que você muda no Overworld também muda lá:**
+  - **O que é copiado:** blocos quebrados ou colocados, ferramentas (descascar tronco, arar terra...), portas, alavancas, baldes, fogo e explosões.
+  - **Como:** a mudança é copiada para o mesmo lugar na Dimensão Espiritual. Se essa parte da Dimensão Espiritual ainda não estiver carregada (ou nem existir), a mudança fica guardada no mundo e é aplicada quando ela carregar.
+  - **Itens não são copiados:** um baú aparece vazio lá, então não dá para duplicar nada.
+  - **O que não é copiado:** mudanças naturais (água correndo, plantas crescendo) e o que for mudado dentro da própria Dimensão Espiritual.
+- **Novo item: Otherside**, uma **tesoura brilhante**:
+  - Lâminas prateadas com fio violeta, parafuso dourado e argolas roxas.
+  - **Clique direito:** corta um **rasgo na frente do jogador**. Primeiro aparece uma linha brilhante riscada de cima a baixo, com faíscas e o som da tesoura, e depois ela se abre numa fenda com um vórtice girando dentro e a borda crepitando. Partículas são sugadas para dentro.
+  - **Atravessar:** o jogador sai no **mesmo lugar** da Dimensão Espiritual, de um rasgo que se fecha atrás dele. Se ali houver bloco, ele sai no espaço livre mais próximo.
+  - **De volta:** usando a tesoura na Dimensão Espiritual, o rasgo é **dourado** e leva de volta ao Overworld.
+  - **Fechamento:** o rasgo fecha depois da primeira passagem, depois de 12 segundos ou ao cortar outro.
+  - **Recarga:** 2 segundos entre os cortes.
+  - Não funciona no Nether nem no End.
+
+### Correções
+- **Borboletas:** aparecem bem mais (peso 30 → 80, grupos de 3 a 6) e em mais biomas floridos: floresta de bétulas, campina e bosque de cerejeiras.
+- **Laboratório de Carne:** não nasce mais em cima da água. Usa a mesma checagem de chão seco e plano do Fosso do Pesadelo e saiu do pântano.
+- **Árvore caída com Seiva Mística:** agora é **rara** (1 chance em 64 chunks; antes era 1 em 5).
+- **Acessórios só se equipam no inventário:** o clique direito com a Fada, a Espada Ancestral, a Mochila de Tentáculos, as Asas de Morcego ou a Visão Raio X não equipa mais.
+  - Para equipar, use o painel de acessórios: arraste o item ou use Shift + clique.
+  - Agachar + clique direito no chão continua soltando a Fada ou a Espada ali.
+
+### Removido
+- Os itens de exemplo restantes do template.
+
+
+### Sprites novos (pixel art desenhada à mão)
+- **Fada:** um orbe brilhante (centro branco, rosa e violeta, reflexo ciano) com **dois pares de asas de borboleta** translúcidas e uma faísca em cima.
+- **Fada Sombria (nível 2):** o mesmo desenho em tons escuros: orbe violeta-escuro, asas quase pretas com borda roxa e faísca magenta.
+- **Corpo de Borboleta:**
+  - cabeça com olhos e antenas com ponta dourada;
+  - tórax peludo com escamas azuis nos ombros e patas;
+  - abdômen listrado e dois pontinhos de pó das asas.
+- **Asas de Morcego:** o par aberto, com dedos visíveis, bordas recortadas, garras do polegar e o fecho de Cristal Feérico no meio.
+- **Asa de Morcego Vermelho:** uma asa no mesmo estilo.
+
+### Asas de Morcego: modelo e animação novos
+- **Modelo:**
+  - **Braço:** o osso do braço com a membrana interna e um nó no pulso.
+  - **Mão:** articulada no pulso, com o dedo principal, a garra do polegar e a membrana da mão. Os dedos se abrem em leque até a borda recortada, e a borda fica mais clara onde a luz atravessa.
+  - A textura agora é desenhada pixel a pixel. A frente e o verso das membranas ficam alinhados, então não piscam mais.
+- **Batida como a de um morcego:**
+  - descida rápida, com a asa toda aberta e indo um pouco para a frente;
+  - subida mais lenta, com a mão dobrada para trás e a asa girando de lado;
+  - a mão acompanha o braço com um pequeno atraso.
+- **A batida muda com o voo:**
+  - parado no ar: batidas grandes;
+  - subindo: mais rápidas;
+  - voando rápido: mais curtas;
+  - caindo: asas meio abertas, tremulando.
+- **Planando:** as asas ficam abertas com uma ondulação lenta e **inclinam nas curvas** (a asa de dentro da curva desce).
+- **Dobradas:** balançam a cada passo e com a respiração.
+- As asas de outros jogadores também batem certo, porque o movimento agora é calculado pela posição.
+
+### Bolinha de carregamento no canto da tela
+- No canto superior esquerdo aparece um **círculo de carregamento** para cada acessório equipado que está contando tempo. Ele mostra o ícone do item, um anel de progresso e os segundos restantes.
+  - **Fada voando:** o anel rosa esvazia com o tempo de voo e fica vermelho nos últimos 5 segundos.
+  - **Fada esperando pousar:** o anel pisca, com uma seta para baixo.
+  - **Fada recarregando:** o anel azul enche.
+  - **Fada pronta:** o anel dá um brilho branco.
+  - **Visão Raio X:** o anel esvazia durante os 2 segundos de revelação e depois enche em roxo durante a recarga, com um brilho quando fica pronta.
+- **Leve:**
+  - não desenha nada quando nada está contando;
+  - o servidor só avisa quando a fase da Fada muda, e o resto é contado pelo próprio relógio do jogo;
+  - o anel usa uma tabela de pontos calculada uma vez só.
+- Some com F1 e com a tela de depuração (F3).
+
+
+### Novo slot: Cabeça
+- O painel de acessórios, à esquerda do inventário, ganhou o slot **Cabeça**, no topo. Quando vazio, mostra o ícone de capacete do Minecraft.
+- **A ordem do painel agora é:** Cabeça, Costas, Lâmina.
+- Os acessórios que você já tinha continuam nos mesmos slots.
+
+### Novo acessório: Visão Raio X
+- **Aparência:** **meio óculos**, com uma única lente roxa sobre o olho direito.
+  - Armação de metal escuro, com o toco da ponte quebrada perto do nariz.
+  - A haste passa por cima da orelha.
+  - Detalhes roxos: uma gema na armação e um filete na haste.
+- **No rosto:** aparece no jogador. A lente brilha de leve e fica forte enquanto revela. Com capacete, aparece por cima dele.
+- **Como equipar:** no slot **Cabeça** (clique direito com o item na mão ou arraste para o painel).
+- **Shift + R:** as criaturas num raio de 24 blocos **piscam com um contorno roxo por 2 segundos**, **visível através das paredes**.
+  - A tela dá um flash roxo e aparece a mensagem com quantas criaturas foram reveladas.
+  - **Só quem usa vê os contornos.**
+  - Depois vem a **recarga de 15 segundos**. O ícone no painel mostra a recarga, e apertar de novo nesse tempo avisa quantos segundos faltam.
+  - A tecla pode ser trocada em Controles ("Visão Raio X").
+
+### Aba do criativo organizada
+- **Saíram os itens de exemplo do template:** o Bloco de Exemplo e o Item de Exemplo.
+- A aba do Other Side agora usa a Fada como ícone e segue esta ordem:
+  1. acessórios e o Suborno do Poder;
+  2. recompensas dos bosses;
+  3. materiais;
+  4. blocos;
+  5. ovos dos bosses;
+  6. ovos das criaturas.
+
+
+### Níveis dos acessórios
+- **Painel de nível:** no inventário, passe o mouse sobre um acessório e **segure G**. Vale para itens do inventário e para os do painel de acessórios. O painel aparece no lugar do tooltip e mostra:
+  - o nível atual e o máximo;
+  - uma **barra de experiência** no estilo da barra de XP do jogo;
+  - quanto falta para o próximo nível (ex.: "7 / 20 voos gastos até o fim");
+  - o que cada nível dá, com os já liberados destacados.
+  - A tecla pode ser trocada em Controles ("Ver nível do acessório"). Ela só funciona em telas, então não conflita com o G da Mochila de Tentáculos.
+- **O tooltip dos acessórios** agora mostra o nível ("Nível 1/2") e a dica "Segure G".
+- **O nível fica salvo no próprio item:** vale no painel, no inventário e também na Fada solta no chão. Ao guardar a Fada de volta, o nível volta junto.
+- Por enquanto, **só a Fada evolui**. Os outros acessórios mostram "Este acessório ainda não evolui".
+
+### Fada Sombria (nível 2 da Fada)
+- **Como evoluir:** cada vez que o voo de 30 segundos da Fada acaba por inteiro, ela ganha 1 de experiência. Com **20 voos gastos até o fim**, ela vira a **Fada Sombria**.
+- **Voo infinito:** a Fada Sombria não tem mais contagem nem recarga.
+- **Tom mais escuro:** o orbe fica violeta escuro, envolto numa sombra, com anéis e brilhos roxo e magenta. O ícone do item também escurece.
+- **Efeitos escuros:** poeira violeta e quase preta, partículas de portal invertido e fumaça no lugar das faíscas rosa e azuis.
+- **Aura ao voar:** enquanto o dono voa, dois fios de poeira violeta que escurecem até o preto sobem em espiral em volta dele. Também aparecem um anel girando nos pés e fiapos de vazio subindo.
+- **Ao evoluir:** som de subida de nível, explosão de partículas e a mensagem "A Fada se tornou sombria: voo sem limite!".
+
+### Novo item: Suborno do Poder
+- Uma **moeda de ouro que brilha**, com uma coroa e uma gema violeta.
+- **Uso:** clique direito com ela enquanto um acessório está equipado. Ele **sobe 1 nível na hora**: primeiro o das costas, depois o da lâmina.
+  - A moeda é gasta, exceto no criativo.
+- **Quando não faz nada** (e a moeda não é gasta): se nenhum acessório estiver equipado, ou se todos já estiverem no nível máximo.
+- Por enquanto só está disponível na aba criativa do Other Side.
+
+
+### Asas de Morcego: animação corrigida, efeitos novos e voo novo
+- **Animação corrigida:** só a asa esquerda aparecia. A direita batia para a frente e entrava no corpo do jogador.
+  - Agora as **duas asas batem juntas**, como espelho uma da outra.
+- **Asas dobradas refeitas:** no chão, as membranas descem pelas costas e as pontas ficam dobradas para cima, aparecendo acima dos ombros como um morcego em repouso. Antes ficava um emaranhado na altura da cintura.
+- **Voo sem limite de tempo:** com as Asas nas costas o jogador voa o quanto quiser. Não há mais os 30 segundos nem a recarga.
+  - A Fada continua com os 30 segundos e a recarga de antes.
+- **Planar ganha velocidade:**
+  - Ao abrir o modo elytra, as asas dão uma batida forte que joga o jogador para a frente.
+  - Depois, continuam batendo e o jogador acelera até cerca de 32 blocos por segundo (mais ou menos a velocidade de um foguete de elytra). Isso leva por volta de 1 segundo.
+- **Efeitos visuais próprios** (antes eram as faíscas rosa e azuis da Fada):
+  - poeira **carmesim que escurece até o preto** a cada batida, com flocos de cinza;
+  - **rastro** saindo das pontas das duas asas enquanto plana, mais denso quanto mais rápido;
+  - **explosão** de poeira em anel e fumaça ao abrir a planada;
+  - **lufada** de poeira para baixo ao levantar voo;
+  - as **veias das asas brilham** no ar: pulsam a cada batida e ficam mais fortes quanto mais rápida a planada (textura `bat_wings_glow.png`).
+
+
+### Correção: Fosso do Pesadelo na geração natural
+- **Verificado em mundo novo:** a ferramenta de dev `./gradlew runClient -PpitProbe` localiza os fossos como o `/locate`, gera os chunks e confere cada um.
+  - O fosso aparece e o **Pesadelo Ósseo nasce dormindo no altar**.
+  - Relatório e fotos de antes e depois: `run/screenshots/pit_probe_*`.
+- **Problemas encontrados antes da correção** (41 fossos gerados):
+  - Fossos nascidos **dentro de rios** enchiam de água. As velas, lanternas e escadas eram colocadas onde havia água e viravam fontes de água dentro do fosso.
+  - A maioria nascia em **encostas**: o morro passava por cima da borda e cobria parte do fosso, ou a parede ficava exposta no declive.
+- **Agora o fosso só nasce em chão seco e plano.** Antes de colocar qualquer bloco, o jogo confere o terreno em volta da borda e desiste do lugar se:
+  - houver água, ou
+  - o chão subir mais de 2 blocos acima da borda, ou
+  - o chão descer mais de 4 blocos.
+  - Novo tipo de estrutura `otherside:sunken_jigsaw` (`worldgen/SunkenJigsawStructure.java`).
+- A estrutura também **não deixa mais blocos "molhados"** (waterlogged) ao ser gerada.
+- Os fossos ficam um pouco **mais próximos uns dos outros** (espaçamento 20 em vez de 36), para compensar os lugares rejeitados.
+- Depois da correção: 18 fossos gerados, **nenhum com água** na borda nem dentro, e nenhum coberto por terreno.
+
+## [1.18.0] - 2026-10-16
+
+### Novo boss: Pesadelo Ósseo (Fosso do Pesadelo)
+- **Aparência:** um **crânio de cavalo** voador com **duas mãos de esqueleto** que voam **separadas** da cabeça.
+  - **Crânio:** focinho comprido, maçãs do rosto e a mandíbula, que abre para gritar e morder.
+  - **Mãos:** dedos com duas juntas, polegar e os ossos do antebraço.
+  - **Fogo de alma:** sai das órbitas dos olhos; fica vermelho na fúria.
+- **Voa alto:** o crânio paira a 10 blocos do chão do fosso. É **preciso voar** (com a Fada ou as Asas de Morcego) para acertá-lo.
+  - Flechas e outros projéteis só causam **metade do dano**.
+- **As mãos são só ossos:** acertar uma mão **não fere o boss**, mas joga a mão para longe e **cancela o golpe** dela. Só o crânio sente dor.
+- **Habilidades:**
+  - **Chuva de Ossos (gera blocos e joga no jogador):** arranca 3 blocos do chão (5 na fúria). Eles giram em volta do crânio e são arremessados um a um.
+    - Cada bloco é uma cópia do bloco do chão; o chão não é destruído.
+  - **Mão Esmagadora:** uma mão paira sobre o jogador, com uma **sombra** no chão de aviso, fecha o punho e despenca. Faz dano em área e lentidão.
+  - **Palmas Esmagadoras:** as duas mãos se posicionam dos lados do jogador e batem uma na outra. Causa dano, lentidão e tontura.
+  - **Investida do Pesadelo (só na fúria):** o crânio empina gritando, com a mandíbula aberta, e mergulha mordendo.
+- **Fúria abaixo de 50% de vida:** fogo vermelho, mais blocos, as **duas mãos esmagam** em sequência, ganha a investida e ataca mais rápido.
+- **Volta a dormir:** sem ninguém para enfrentar (ou depois de 5 minutos sem acertar um jogador), desce para o altar, se cura e dorme.
+- **Drops:** ossos, blocos de osso, diamantes, esmeraldas e um crânio de esqueleto.
+
+### Nova estrutura: Fosso do Pesadelo
+- Uma **arena circular afundada no chão**, com 33 blocos de diâmetro e 11 de profundidade. A borda fica 1 bloco acima da superfície.
+- **Paredes:** de deepslate, com pilares de osso.
+- **Rampa:** uma **rampa em espiral** sobe pela parede até a borda, para sair sem voar.
+- **Chão:** piso de ladrilhos com um **círculo ritual de osso**.
+- **Decoração:**
+  - postes de osso com lanternas de alma;
+  - correntes penduradas da borda;
+  - ossos, crânios, velas e teias espalhados.
+- O **boss dorme no altar** no centro. Ele acorda quando um jogador desce ao fosso ou quando é atacado.
+- **Onde aparece:** planícies, savanas, florestas, taigas e campinas (`tags/worldgen/biome/has_structure/nightmare_pit.json`).
+
+### Novo mob: Morcego Vermelho
+- **Variação do morcego** comum: mesmo modelo, mesmas animações e as **mesmas regras de spawn**, em cavernas escuras de todo o Overworld. É mais raro que o morcego comum.
+- Deixa um rastro fraco de pó vermelho.
+- **Dropa a Asa de Morcego Vermelho** (1 a 2; Saque aumenta).
+
+### Novo acessório: Asas de Morcego
+- **Receita:** 4 Asas de Morcego Vermelho + 1 Cristal Feérico:
+  ```
+  W   W
+  W C W
+  ```
+- **Equipa no slot das Costas** (no lugar da Fada ou da Mochila de Tentáculos; um por vez). Clique direito com elas na mão também equipa.
+- **Voo igual ao da Fada:** pule duas vezes para voar por 30 s. Ao acabar, pouse para recarregar por 15 s.
+  - Usa o mesmo contador da Fada, então trocar entre a Fada e as Asas não pula a recarga.
+- **Planar como elytra:** no ar (voando ou caindo), aperte a **tecla de correr**. As asas se abrem e o jogador plana como com uma elytra; aperte de novo para parar. Pousar encerra o planar.
+  - Foguetes de fogos de artifício também impulsionam o planar.
+- **Animação:** as asas ficam **encolhidas nas costas no chão**, **batem** quando o jogador voa ou cai e ficam **abertas** ao planar.
+
+### Testes
+- 11 GameTests novos (65/65 passando):
+  - drop do Morcego Vermelho;
+  - receita e equipar das Asas;
+  - voo e planar;
+  - boss dormindo na estrutura;
+  - boss voando fora de alcance;
+  - regras de dano (mãos, crânio e projéteis);
+  - Chuva de Ossos;
+  - Mão Esmagadora;
+  - Palmas;
+  - volta a dormir.
+- Teste unitário confere se o `nightmare_pit.nbt` e as texturas novas estão atualizados.
+- **Verificado no cliente** com `-PcutsceneDemo=nightmare`, por screenshots:
+  - o fosso, o boss dormindo, acordado e de perto;
+  - cada ataque;
+  - as asas encolhidas, batendo e planando (pose de elytra confirmada);
+  - o Morcego Vermelho.
+
+---
+
+## [1.17.0] - 2026-10-15
+
+### Templo do Sentinela: estrutura nova (feita por você)
+- A estrutura do boss agora é o seu **`portal_temple.nbt`**, de 33x9x35.
+  - Uma praça aberta e quadrada, com pilares nos quatro cantos e caminhos em cruz.
+  - Um estrado elevado com degraus no centro.
+  - O **portal** na borda norte, atrás do boss.
+- O **Sentinela fica em cima do estrado central**, de costas para o portal e de frente para o resto da praça.
+- O arquivo veio de uma versão mais nova do Minecraft (DataVersion 4189). Ele foi gravado como 1.21.1 (DataVersion 3955); todos os blocos dele existem na 1.21.1.
+- O original fica em `src/test/resources/structures/portal_temple.nbt`, e o `./gradlew generateAssets` gera a versão do mod com o boss.
+- Continua aparecendo **só no topo de montanhas**.
+- O baú e a loot table do templo antigo foram removidos, porque a sua estrutura não tem baú.
+
+### Sentinela de Pedra: modelo novo, só com o escudo
+- A espada saiu. Agora ele é um **colosso de pedra armado só com o escudo de torre**, segurado à frente com **as duas mãos**.
+- **Elmo com chifres** cor de marfim e faixa dourada, e **ombreiras** pesadas com borda dourada.
+- O escudo ficou maior: 26x40 pixels, mais de 1,6 x 2,5 blocos. Tem moldura de ouro, runas que brilham, emblema dourado e, atrás, as alças de couro onde ficam as mãos.
+- **Animações refeitas para o escudo:**
+  - **Estátua:** o escudo fincado no chão, com as mãos apoiadas na borda.
+  - **Pancada:** ele recolhe o escudo e empurra para frente com as duas mãos.
+  - **Investida:** agachado atrás do escudo inclinado.
+  - **Golpe Sísmico:** ergue o escudo acima da cabeça e o bate deitado no chão.
+  - **Espinhos de Pedra:** levanta o escudo e crava a borda de baixo no chão, de onde saem as estacas (antes ele usava a espada).
+  - **Cansado:** ajoelhado e ofegante atrás do escudo fincado em pé, **com as costas abertas**.
+  - **Morte:** desaba sobre o escudo, que cai deitado.
+
+### Build
+- O `./gradlew build` agora também instala o jar no perfil de testes do CurseForge (`Instances\Teste de Mod\mods`) e apaga de lá as versões antigas do otherside. Para usar outra pasta, passe `-PtestInstanceDir=<pasta do perfil>`.
+
+### Testes
+- `testSentinelTempleHasDormantBoss` agora roda na sua estrutura.
+- `testSentinelTempleIsUpToDate` também confere o tamanho de 33x9x35.
+- 54/54 GameTests passando.
+- **Verificado no cliente** com `-PcutsceneDemo=sentinel`: fotos do templo com o portal atrás, da estátua, do boss acordado, do golpe sísmico e do boss cansado pela frente e por trás.
+
+---
+
+## [1.16.0] - 2026-10-15
+
+### Nova estrutura: Templo do Sentinela
+- **Templo aberto, sem paredes:** fica numa base de pedra de três degraus, com escada na entrada.
+  - Colunas em volta de tudo (algumas quebradas, caídas no chão) e vigas de pedra por cima, sem teto.
+  - Piso xadrez com um círculo esculpido no centro, onde fica o boss.
+  - Quatro braseiros de fogo das almas nos cantos.
+  - Um baú com tesouro e dois vasos decorados atrás da estátua.
+- **Portal desligado atrás do templo:**
+  - Um caminho leva até uma moldura grande de pedra-negra polida, vazia e apagada, com rachaduras.
+  - Tem soquetes de obsidiana chorona e dois obeliscos com lanternas das almas.
+- **Onde aparece:** **só no topo de montanhas** (picos de pedra, picos irregulares e picos congelados). O terreno embaixo é preenchido para o templo assentar no pico.
+- O baú usa a loot table nova `chests/sentinel_temple`: ouro, esmeraldas, ferro, diamantes, maçãs douradas e frascos de experiência, com chance de maçã encantada.
+
+### Novo boss: Sentinela de Pedra
+- Uma **estátua com um escudo gigante**, com 360 de vida e armadura. Ele nasce no templo parado como estátua e acorda quando um jogador chega perto ou bate nele.
+- **O escudo:**
+  - Ele **sempre se vira para você**, rápido, e o escudo **bloqueia tudo pela frente e pelos lados**.
+  - **O único jeito de causar dano é pelas costas.** Vale também para flechas que vêm de trás.
+  - Mesmo pelas costas, ele tem **20% de chance de bloquear o golpe** inteiro.
+  - Fogo, veneno e outros danos sem direção não fazem efeito nele.
+  - O escudo faz faísca e som de bloqueio, e a tela avisa: "ataque pelas costas!".
+- **Cansado (sua chance):** depois da Investida, e em metade das vezes depois do Golpe Sísmico, ele **cai sobre um joelho, ofegante**, solta fumaça e **para de girar** por 4 segundos. É a hora de dar a volta e bater nas costas.
+- **Habilidades:**
+  - **Pancada de Escudo:** de perto, ele puxa o escudo para trás e dá um empurrão forte para frente.
+  - **Investida de Escudo:** de longe, ele arrasta o pé, ruge e corre em linha reta atrás do escudo, atropelando e jogando longe quem estiver no caminho. **Se bater numa parede, fica atordoado por 7 segundos.**
+  - **Golpe Sísmico:** ele ergue o escudo acima da cabeça e o crava no chão. A onda de choque acerta quem está no chão num raio de 7 blocos. **Pule para escapar.**
+  - **Espinhos de Pedra:** ele crava a espada no chão e presas de pedra brotam numa linha até você.
+- **Fúria (abaixo de 50% de vida):** a barra fica vermelha, os olhos e as runas ficam vermelhos, e ele fica mais rápido e com menos tempo entre ataques. Os Espinhos também fecham um anel em volta de você.
+- **Volta para casa:** se ele passar **5 minutos sem acertar nenhum jogador** (ou ficar 30 segundos sem alvo), ele volta andando para o pedestal. Se ficar preso, ele se teletransporta. Lá ele recupera toda a vida e vira estátua de novo.
+- **Visual:**
+  - Um modelo de estátua de pedra gasta com musgo e rachaduras, elmo com crista dourada, espada na mão direita e o escudo de torre com moldura de ouro e runas.
+  - Olhos e runas brilham ciano quando ele está acordado, piscam quando ele bloqueia, ficam fracos quando está cansado e se apagam quando ele morre.
+  - Todas as poses são animadas: estátua, despertar, andar pesado, pancada, investida, golpe sísmico, espinhos, ajoelhado ofegante e se desfazendo em pedra ao morrer.
+
+### Novo item: Escudo do Sentinela (drop garantido do boss)
+- Um escudo com o modelo do escudo vanilla e textura de pedra com moldura de ouro e uma runa ciano. Tem 560 de durabilidade e é consertado com tijolos de pedra cinzelados.
+- **Parry:** se um golpe vier pela frente nos primeiros **0,5 segundos** depois de você erguer o escudo:
+  - o dano é **anulado por completo** (funciona até antes de um escudo normal ficar ativo);
+  - o atacante é empurrado e **atordoado** (Lentidão e Fraqueza);
+  - você ganha **Força II por 3 segundos** para contra-atacar;
+  - aparecem faíscas, flash e um "PARRY!" na tela.
+- **Dar parry na Pancada do próprio Sentinela o derruba de joelhos** (estado cansado). Depois da janela de 0,5s, o escudo funciona como um escudo normal.
+
+### Testes
+- **GameTests novos:**
+  - Estrutura: `testSentinelTempleHasDormantBoss`.
+  - Combate: `testSentinelOnlyHurtFromBehind` (frente e lado sempre bloqueados; costas ~20% bloqueadas) e `testSentinelChargeLeavesItTired`.
+  - Volta e drop: `testSentinelGoesHomeAfterFiveMinutesWithoutHitting` e `testSentinelDropsShield`.
+  - Parry: `testSentinelShieldParry` e `testParryStaggersSentinel`.
+- Teste unitário novo: `testSentinelTempleIsUpToDate`.
+- 54/54 GameTests passando.
+- **Verificado no cliente** com `./gradlew runClient -PcutsceneDemo=sentinel`: fotos do templo com o portal, da estátua, do boss acordado, do golpe sísmico, do boss cansado (pela frente e pelas costas) e do escudo na mão. A demo coloca o templo do lado do jogador e depois restaura todos os blocos.
+
+---
+
+## [1.15.0] - 2026-10-15
+
+### Fada: agora é um orbe de luz
+- A fadinha virou um **orbe mágico** que flutua perto da sua cabeça.
+- **Núcleo:** brilhante, com redemoinhos rosa, ciano e lilás, girando num eixo inclinado.
+- **Casca:** translúcida, girando ao contrário do núcleo.
+- **Anéis:** dois anéis finos, rosa e ciano, orbitando em eixos cruzados.
+- **Halo:** um brilho suave que sempre fica virado para a câmera e pulsa junto com o orbe.
+- **Faíscas:** pontinhos de luz giram em volta dele, cada um numa altura e velocidade, piscando.
+- **Partículas:** duas faíscas fazem espiral em volta dele, purpurina se solta da superfície e de vez em quando sobe uma centelha.
+- **Durante o voo:** tudo gira mais rápido, o halo cresce, aparecem mais faíscas e ele deixa um rastro brilhante quando se move.
+- Ele sobe e desce de leve enquanto flutua, fica sempre com brilho máximo e escurece um instante ao levar um golpe.
+- O ícone do item Fada também virou o orbe, com anel e brilhos.
+- O comportamento não mudou: voo de 30s, recarga de 15s depois de pousar, slot Costas.
+
+### Por dentro
+- O orbe é desenhado direto no `FairyRenderer`, por esfera, anéis e quadrados virados para a câmera; não usa mais modelo. O antigo `FairyModel` foi removido.
+- Texturas novas, geradas por código: `entity/fairy_orb.png` (superfície em redemoinho) e `entity/fairy_glow.png` (brilho).
+
+### Testes
+- 47/47 GameTests passando.
+- **Verificado no cliente** com `-PcutsceneDemo=showcase`: o orbe parado, com halo, anéis e partículas, e o orbe durante o voo.
+
+---
+
+## [1.14.0] - 2026-10-15
+
+### Mochila de Tentáculos: estilo Dr. Octopus
+- **Pule duas vezes** (espaço, espaço) para os tentáculos te erguerem. A tecla G continua funcionando como atalho.
+- Os quatro tentáculos agora saem da mochila **em arco** e se apoiam no chão em volta de você, abertos como pernas: dois na frente e dois atrás. Eles dão passos alternados enquanto você anda.
+- **Altura:** você sobe a **3 blocos**. **Segure espaço** para os tentáculos esticarem até **5 blocos**, e **agache** para baixar até 1 bloco.
+- **Descer:** pule duas vezes de novo e os tentáculos te **descem devagar até o chão** antes de recolher. Antes você simplesmente caía.
+- Erguido, segurar espaço não dá mais pulinho: os tentáculos sobem em vez disso.
+- **No criativo:** pular duas vezes continua sendo o voo do criativo; para se erguer, use a tecla G.
+
+### Clique direito equipa
+- **Clique direito** com a Fada, a Espada Ancestral ou a Mochila de Tentáculos na mão **equipa direto no painel**, como uma armadura.
+- Se o slot já estiver ocupado, os itens trocam de lugar: o que estava equipado vai para a sua mão.
+- Para soltar a Fada ou a Espada no chão como antes, use **agachado + clique direito no chão**.
+
+### Ícones do painel
+- **Slot Costas:** agora mostra o desenho de uma **mochila**.
+- **Slot Lâmina:** agora mostra a **espada do próprio Minecraft** (o mesmo ícone de espada vazia do vanilla).
+
+### Testes
+- GameTest novo: `testRightClickEquipsAccessories`. Ele cobre o clique direito no ar e no chão, e a troca da Fada pela Mochila.
+- Os testes de soltar a Espada ou a Fada no chão agora usam agachado + clique.
+- 47/47 GameTests passando.
+- **Verificado no cliente:** fotos do painel vazio com os ícones novos, dos itens equipados por clique direito e do jogador erguido nos tentáculos em arco.
+
+---
+
+## [1.13.0] - 2026-10-15
+
+### Novo: painel de acessórios
+- Um painel novo aparece **à esquerda do inventário**, no estilo do inventário vanilla (também na aba de inventário do criativo).
+- **Slot Costas:** Fada **ou** Mochila de Tentáculos. Cabe uma por vez: colocar uma no lugar da outra troca as duas.
+- **Slot Lâmina:** Espada Ancestral.
+- **Como usar:**
+  - Clique para pegar ou colocar.
+  - **Shift + clique** num item do inventário equipa direto.
+  - **Shift + clique** no painel devolve o item ao inventário.
+  - Passar o mouse num slot vazio mostra o que cabe nele.
+- **Companheiro equipado:** a Fada ou a Espada equipada aparece e te acompanha sozinha. Desequipar faz ela sumir. Enquanto está equipada ela não pode ser ferida, não fica salva no mundo e não dropa item (o item continua no slot).
+- **Ao morrer:** os acessórios caem no chão junto com o resto do inventário. Com `keepInventory` eles ficam com você.
+- O painel se esconde quando o livro de receitas está aberto.
+
+### Fada: recarga depois de pousar
+- Os **30s de voo** agora começam quando você **decola** (pula duas vezes). Antes eles começavam ao invocar a fada.
+- Quando o voo acaba você ganha Queda Lenta. A fada só começa a recarregar **depois que você toca o chão**, e a recarga leva **15 segundos** (antes eram 45s), com contagem na tela.
+- Depois disso o voo volta sozinho ("A fada está pronta: pule duas vezes para voar"). Não precisa mais clicar na fada.
+- O estado do voo agora fica salvo **no jogador**: guardar e colocar a fada de novo não pula a recarga.
+
+### Espada Ancestral equipada: Ciclone Ancestral
+- Equipada no slot Lâmina, a espada ganha um ataque novo: a cada 7 segundos, o próximo golpe vira um **giro de 360°**.
+- O giro acerta o alvo e **todos os inimigos num raio de 3,5 blocos**, com 30% a mais de dano e empurrão.
+- Animação de giro duplo, partículas de corte em anel e som próprio.
+
+### Agente B-75: agarrão de tentáculos
+- Habilidade nova: **quatro tentáculos saem das costas** dele. Um deles chicoteia até o alvo (até 16 blocos), causa dano e lentidão e **puxa a vítima até ele**, emendando direto num soco.
+- Ele usa mais esse golpe contra quem está longe ou num lugar onde ele não consegue chegar (em cima de pilares, por exemplo). Recarga de 8s (5s na Sobrecarga).
+- Os tentáculos são renderizados de verdade: segmentados e metálicos, com luzes âmbar, se curvando sobre o ombro até o alvo.
+
+### Novo item: Mochila de Tentáculos
+- **O Agente B-75 sempre dropa a mochila** ao morrer.
+- Vai no slot **Costas**, no lugar da Fada.
+- **Efeitos:**
+  - **Andar mais rápido:** +30% de velocidade.
+  - **Sobe blocos inteiros** sem pular.
+  - **Escalar paredes:** encoste numa parede andando para frente (ou pulando) para subir. Agachado você fica agarrado na parede; sem apertar nada, desliza devagar.
+  - **Ficar mais alto:** aperte **G** (dá para trocar em Controles > Other Side) para se erguer **2 blocos** nos tentáculos e andar assim em velocidade normal. Agachar desce, pular ainda dá um pulinho, e apertar G de novo recolhe. Se os tentáculos não alcançarem o chão, você cai.
+  - Os tentáculos amortecem quedas: -3 blocos de queda e metade do dano. Erguido ou escalando, você não toma dano de queda.
+- **Visual:** a mochila aparece nas costas para todos os jogadores. Os tentáculos balançam quando você anda, viram pernas quando você se ergue e agarram a parede quando você escala.
+- Erguido, o servidor desliga a gravidade do jogador, então ele não é expulso por "voar".
+
+### Testes
+- **GameTests novos:**
+  - Painel: `testAccessorySlotsAcceptTheirItems` e `testBackSlotHoldsOneAtATime`.
+  - Companheiros equipados: `testEquippedFairyFollowsAndUnequipRemovesIt` e `testEquippedSwordCycloneHitsAllAround`.
+  - Mochila e Agente: `testTentaclePackBonuses`, `testAgentTentaclesPullTarget` e `testAgentDropsTentaclePack`.
+  - Fada: `testFairyFlightThenRechargeAfterLanding` (30s de voo, espera o pouso, 15s de recarga, pronta de novo).
+- Teste unitário novo: `testTentacleAndAccessoryTexturesExist`.
+- 46/46 GameTests passando.
+- **Verificado no cliente:** `./gradlew runClient -PcutsceneDemo=accessories` tirou fotos do painel com os itens, do jogador erguido nos tentáculos (com a espada no ombro) e do Agente lançando os tentáculos. Depois a demo devolve o modo de jogo e tira os acessórios.
+
+---
+
+## [1.12.0] - 2026-10-15
+
+### Nova companheira: Fada
+- **Receita:** Cristal Feérico + Corpo de Borboleta na mesa de trabalho (sem forma) = **Fada**.
+- **Coloque a Fada no chão** (clique com ela num bloco): uma fadinha brilhante desperta e passa a **te seguir**, voando em volta da sua cabeça e soltando brilhos rosa e azul. Igual à Espada Ancestral, só que **não ataca nada**.
+- **Voo feérico:**
+  - Ao ser colocada, ela te deixa **voar por 30 segundos** (pule duas vezes para voar, como no criativo).
+  - A barra de ação mostra quanto tempo falta, com um aviso sonoro nos últimos 5s.
+  - Quando acaba, você ganha **Queda Lenta** por 8s para não morrer da queda.
+  - Depois ela **recarrega por 45s**. Quando estiver pronta ela avisa, e você **clica nela** para voar de novo por mais 30s. Clicando enquanto recarrega, ela mostra quanto falta.
+- **Agachado + clique com a mão vazia**: guarda a fada no inventário (isso também encerra o voo).
+- Como a espada: atravessa paredes e o jogador, se teletransporta se ficar longe, você não consegue machucá-la sem querer, e se for destruída cai como item.
+- Durante o voo ela bate as asas mais rápido e levanta os bracinhos.
+- **Segurança do voo:** o voo nunca fica salvo. Se você sair do jogo, morrer, guardar a fada ou ela sumir, o voo acaba na hora, então não existe voo infinito por bug.
+
+### Por dentro
+- A Espada Ancestral e a Fada agora compartilham a mesma base de companheiro (`CompanionEntity`) e o mesmo tipo de item (`CompanionItem`). O comportamento da espada não mudou: os testes antigos dela continuam passando.
+
+### Verificação no jogo
+- Novo modo de demonstração de desenvolvimento: `./gradlew runClient -PcutsceneDemo=showcase`.
+  - Monta uma cena no mundo "New World" com as 4 borboletas, o Tronco Seivoso, o Caldeirão Místico com seiva e a Fada, tira fotos e voa com a bênção da fada.
+  - Depois **restaura os blocos que mudou** e fecha o jogo.
+- As fotos mostraram tudo renderizando certo, e o voo funcionando ("Fairy flight: 28 s").
+
+### Testes
+- GameTests novos:
+  - `testFairySummonGrantsFlight`, `testFairyFlightLasts30Seconds`, `testFairyRecallEndsFlight` e `testFairyNeverAttacks`;
+  - `testFairyRecipe` (Cristal + Corpo de Borboleta = Fada).
+- Testes unitários novos: `testButterflySapAndFairyTexturesExist` e `testFlatTestAreaIsUpToDate`.
+- 39/39 GameTests passando.
+
+---
+
+## [1.11.0] - 2026-10-15
+
+### Nova criatura: Borboleta (`butterfly`)
+- Borboleta pequena e **pacífica** que aparece **de dia** em **florestas de carvalho** (floresta e floresta de flores) e **planícies** (planície e planície de girassóis), em grupos de 2 a 4.
+- Voa batendo as asas e de vez em quando **pousa numa flor** para descansar (abrindo e fechando as asas devagar). Foge quando apanha.
+- **4 cores:** monarca (laranja e preta com pintas brancas), morpho (azul), amarela e roxa.
+- **Pouquíssima vida** (2): um soquinho mata.
+- **50% de chance de dropar o Corpo de Borboleta**.
+- Não toma dano de queda, não empurra ninguém e some como os morcegos quando ninguém está perto (é uma criatura "ambiente").
+- Tem ovo gerador próprio.
+
+### Árvore caída e Seiva Mística
+- **Árvores caídas** aparecem pelo mundo em florestas (carvalho, flores, bétula, escura), planícies e prados: um toco (às vezes de 2 blocos) com o tronco deitado ao lado (4 a 7 troncos), com musgo e cogumelos por cima.
+- Um dos troncos é um **Tronco Seivoso**, com um veio roxo e azul que **brilha no escuro** e solta gotas e faíscas.
+- **Clique nele com um frasco de vidro** para pegar a **Seiva Mística**. O tronco seca e a seiva **volta a se formar sozinha** com o tempo (alguns minutos).
+- Quebrar o tronco dá um tronco de carvalho comum (com Toque Suave, o próprio Tronco Seivoso).
+
+### Caldeirão Místico e Cristal Feérico
+- **Caldeirão Místico**: caldeirão de pedra escura com faixas de ametista.
+  - Receita: caldeirão no meio, 5 fragmentos de ametista em volta e 1 pó de pedra luminosa embaixo (`A A` / `ACA` / `AGA`).
+- **Como usar:**
+  1. Despeje um frasco de **Seiva Mística**: o caldeirão se enche de um líquido roxo e azul que gira, e você recebe o frasco vazio de volta.
+  2. Jogue um **diamante**: a mistura borbulha por 5s com partículas mágicas.
+  3. Sai um **Cristal Feérico**, roxo com azul e brilhante.
+- Com um frasco vazio dá para pegar a seiva de volta antes de colocar o diamante. Clicando com outro item aparece uma dica do que falta.
+- O caldeirão emite luz e funciona com comparador.
+
+### Testes
+- GameTests novos:
+  - `testButterflyIsFragile`, `testButterflyDropsBodyHalfTheTime` (120 borboletas, 30% a 70%) e `testButterflySpawnRules`;
+  - `testSapLogGivesMysticSap`, `testMysticCauldronMakesFairyCrystal` e `testFallenTreeHasSapLog`.
+- Nova estrutura de teste `flat17` (campo de grama 17×17).
+- 34/34 GameTests passando.
+
+---
+
+## [1.10.0] - 2026-10-15
+
+### Tema da boss battle: Agente B-75
+- A luta contra o **Agente B-75** agora tem trilha sonora própria ("agent b75 theme"), com o mesmo sistema da Lâmina Ancestral:
+  - **começa** quando ele se levanta, com fade in de 2s;
+  - **para com fade out** de 3s quando ele é destruído, quando volta a desligar no acampamento ou quando você se afasta mais de 48 blocos;
+  - a música normal do Minecraft fica em silêncio durante a luta e por mais 30s depois.
+- **Loop sem corte:**
+  - A faixa tem 2:19, 73,2 BPM e compassos de 3,28s.
+  - A análise encontrou o trecho que mais se parece com o fim da música: o compasso em 0:17, **exatamente 36 compassos antes** de 2:15.
+  - A música toca até 2:15 e volta para 0:17 com um crossfade de 1 tempo (0,82s), no ritmo certo.
+  - Os últimos 3s da faixa, um final seco e alto, não tocam nas repetições.
+- O volume da faixa foi ajustado para não estourar (o original passava do limite).
+- Se você estiver perto dos dois bosses, toca o tema do mais próximo. Se mudar de boss, o tema atual sai em fade e o outro entra.
+
+### Ferramentas
+- `tools/make_boss_theme.py` agora gera os dois temas: `python tools/make_boss_theme.py agent_b75` ou `ancient_blade` (ou sem argumentos, os dois).
+- O tema da Lâmina gerado pela nova versão é idêntico, amostra por amostra, ao que já estava no mod.
+
+### Testes
+- Teste unitário novo: `testAgentThemeIntroFlowsIntoSeamlessLoop`. Ele decodifica o tema do Agente pelo mesmo stream do jogo e confere as emendas.
+
+---
+
+## [1.9.1] - 2026-10-15
+
+### Correções da cutscene
+- **A câmera ficava dentro do personagem** e não dava para ver nada.
+  - **Causa:** no NeoForge 1.21.1 o evento de ângulo da câmera é disparado no começo do `Camera.setup`, e logo depois o jogo recoloca a câmera nos olhos do jogador, apagando a posição da cutscene.
+  - **Correção:** a posição da câmera agora é aplicada depois do `setup` (no cálculo de FOV, que roda antes de o mundo ser desenhado). A transição de entrada e saída também passa a partir dos olhos reais do jogador, e não da posição do frame anterior.
+- **A cutscene podia não aparecer** se o boss acordasse no mesmo instante em que entrou no alcance do jogador. Agora ela também dispara quando o boss é visto pela primeira vez já acordando.
+
+### Verificação no jogo
+- A cutscene foi testada no cliente de verdade, com capturas de tela ao longo dela, para os dois bosses:
+  - plano aberto com barras pretas e vinheta;
+  - close com o selo BOSS, o logo e o subtítulo;
+  - volta suave para a visão do jogador, com a HUD e a barra do boss de volta.
+- Ferramenta de desenvolvimento: `./gradlew runClient -PcutsceneDemo=blade` (ou `agent`):
+  - abre o mundo "New World", cria o boss, acorda e salva screenshots em `run/screenshots`, depois fecha o jogo;
+  - só funciona com essa opção e nunca no jogo normal.
+
+---
+
+## [1.9.0] - 2026-10-15
+
+### Cutscenes de entrada dos bosses
+- Quando o **Agente B-75** se levanta ou quando a **Lâmina Ancestral** é arrancada da pedra, todos os jogadores a até 40 blocos assistem a uma **cutscene de apresentação** de 6 segundos.
+- **Câmera cinematográfica com o boss em cena:**
+  - **Plano 1:** câmera baixa e aberta, girando devagar em volta do boss (ele parece gigante), com a imagem levemente inclinada.
+  - **Corte seco com flash branco** para o **plano 2:** close do boss, com a câmera se aproximando e um zoom suave.
+  - No fim a câmera volta suavemente para os olhos do jogador.
+  - Tremida de câmera no momento em que o boss se solta ou se levanta, e de novo no corte.
+  - A câmera nunca atravessa paredes: se tiver bloco no caminho, ela se aproxima do boss. Seu personagem aparece nas cenas.
+- **Efeitos de tela:**
+  - **Barras pretas** (letterbox) que deslizam para dentro e para fora.
+  - **Vinheta** escurecendo as bordas.
+  - Flash branco no corte.
+  - Toda a HUD fica escondida (hotbar, mira, barra do boss, mão).
+- **Cartão de título** com as artes enviadas:
+  - O selo vermelho **BOSS** aparece com um "pop".
+  - O logo do boss (**AGENT-B75** ou **ANCESTRAL SWORD**) desliza da esquerda e se acomoda embaixo dele.
+  - Por último aparece um subtítulo com uma linha colorida: "Unidade de Combate Autônoma" ou "A Lâmina que Bebeu Almas".
+- **Sons** de abertura e de impacto no título (sino/bigorna na Lâmina; ativação de farol/golem no Agente).
+- Durante a cutscene o jogador **não anda, não ataca e não mexe a câmera**.
+- **Agachar pula** a cutscene (depois de 1s). O aviso "[Shift] Pular" aparece na barra preta de baixo.
+- **O boss espera a cutscene acabar:** durante a apresentação ele fica posando (a Lâmina paira sobre o altar e o Agente encara o jogador), **não ataca e não recebe dano**. Assim ninguém apanha enquanto a câmera está presa.
+
+### Espada Ancestral (pet)
+- Agora ela **atravessa paredes e o jogador**: voa direto até você em vez de enroscar em blocos, e não te empurra mais. Passar por dentro de blocos não a machuca.
+- Enquanto está lutando, ela **não "segura" os seus golpes**: dá para bater no mob atrás dela.
+- Quando você manda ela esperar, ela pousa e se crava no chão de verdade (com colisão). Se você mandar esperar enquanto ela está dentro de uma parede, ela se crava no chão aos seus pés.
+- **Correção:** o pet agora **realmente ataca o que você bate** e **defende você** de quem te atacar. Antes, a lógica usava o sistema de alvos do lobo, que não funcionava para a espada voadora. Ela foi substituída por uma verificação direta.
+
+### Testes
+- GameTests novos:
+  - `testBladeIntroHoldsAttacks` e `testAgentIntroHoldsAttacks`: o boss não ataca nem toma dano durante a cutscene.
+  - `testPetPassesThroughWalls`.
+- Os testes agora usam **Husks** como alvo em vez de zumbis. Zumbis queimam no sol do servidor de testes e perdiam vida sozinhos, o que fazia alguns testes passarem por engano. Foi isso que escondia o bug do pet.
+- 28/28 GameTests passando.
+- Teste unitário novo: `testCutsceneTitlesExist`.
+- Teste de inicialização do cliente: o jogo abriu até o menu sem erros.
+
+---
+
+## [1.8.0] - 2026-10-15
+
+### Tema da boss battle: Lâmina Ancestral
+- A luta contra a Lâmina Ancestral agora tem **trilha sonora própria** ("Ancient Sword Boss OST").
+- **Começa** quando você arranca a espada da pedra, com **fade in** de 2s.
+- **Para com fade out** de 3s quando o boss é derrotado, quando ele volta a se cravar no altar ou quando você se afasta mais de 48 blocos. Se a luta recomeçar durante o fade out, a música volta a subir.
+- A música de fundo do Minecraft fica em silêncio durante a luta e por mais 30s depois que o tema termina, para não entrar de repente na hora da vitória.
+- Toca no canal **Música**, então o controle de volume de música do jogo vale para ela.
+
+#### Loop
+- A música tem 4:09. Se a luta durar mais que isso, ela **continua em loop sem corte**:
+  - A faixa toca inteira uma vez, com a introdução, o clímax e o acorde final.
+  - Depois do acorde final, no tempo da próxima batida forte, ela volta para o início da seção de 1:25, **no tempo certo da música** (70,6 BPM, compassos de 3,4s). O resto do acorde final se dissolve por baixo dela.
+  - A partir daí repete esse trecho (1:25 até o fim) indefinidamente.
+- Os pontos de corte foram escolhidos analisando o ritmo e as seções da música.
+- A introdução e o loop são arquivos OGG separados (`sounds/music/ancient_blade_intro.ogg` e `ancient_blade_loop.ogg`) emendados amostra por amostra durante a reprodução: **não há pausa nem estalo** na passagem da introdução para o loop, nem quando o loop recomeça.
+
+### Espada Ancestral agora é um pet
+- A Espada Ancestral **não é mais uma arma**. Agora ela é a sua **espada companheira**.
+- **Clique com ela no chão**: a espada desperta, flutua e passa a **te seguir**, pairando atrás do seu ombro direito.
+- **Ataca o que você bater**: quando você acerta um mob, ela voa até ele e corta junto (7 de dano, um golpe a cada ~1s, com 25% de chance de aplicar Lentidão II). Também defende você de quem te atacar.
+- Não ataca você, seus outros pets, cavalos domados nem jogadores que você não pode atacar. Não persegue alvos a mais de 20 blocos de você.
+- Se ficar a mais de 16 blocos de distância, ela **se teletransporta** de volta para perto de você.
+- **Clique nela**: ela se crava no chão e espera ali. Clique de novo para ela voltar a te seguir.
+- **Agachado + clique com a mão vazia**: guarda a espada de volta no inventário.
+- Você não consegue machucá-la sem querer. Ela tem 40 de vida, armadura 8, regenera aos poucos e é imune a fogo e queda.
+- Se for destruída, **cai como item**, então você nunca perde a espada.
+- Se o item tiver um nome dado na bigorna, a espada usa esse nome.
+- Visual: a mesma espada do boss em miniatura, com runas ciano brilhantes. Aponta para o alvo e gira num corte a cada golpe.
+
+### Testes
+- GameTests novos: `testAncientSwordSummonsPet`, `testPetFollowsOwner`, `testPetAttacksWhatOwnerHits`, `testPetStayAndRecall` e `testPetDropsSwordWhenDestroyed` (25/25 passando).
+- Teste unitário novo: `testBossThemeIntroFlowsIntoSeamlessLoop`. Ele decodifica a música pelo mesmo stream que o jogo usa (introdução e uma volta completa do loop) e confere que as emendas são tão suaves quanto a própria música.
+
+---
+
+## [1.7.0] - 2026-10-14
+
+### Nova estrutura: Templo de Pedra (`stone_temple`)
+- Templo antigo de tijolos de pedra (27×33 blocos) que aparece em **planícies, florestas, taigas, colinas, prados e planícies nevadas**. Para achar: `/locate structure otherside:stone_temple`
+- Escadaria e pórtico com colunas na entrada, salão de 23×23 com pé-direito de 11 blocos, janelas de grade, ameias no telhado e um **óculo** no teto que joga luz sobre o altar.
+- Aspecto de ruína: tijolos rachados e com musgo, teia nos cantos, um trecho do teto desabado com entulho, trepadeiras e ossos de desafiantes anteriores.
+- **8 colunas** no salão: servem de abrigo e de armadilha para o boss (veja a Estocada).
+- Altar central em degraus com lanternas das almas ao redor e lanternas penduradas em correntes.
+- **Cofre** atrás do altar: 2 baús e 1 barril com loot (`chests/stone_temple`: ferro, ouro, diamante, esmeralda, ametista, frascos de experiência, maçã dourada, livros encantados, espadas encantadas e, raramente, fragmento de netherite) e um atril com o livro **"Crônica da Lâmina"**, que dá dicas da luta.
+
+### Novo boss: Lâmina Ancestral (`ancient_blade`)
+- Uma espada gigante (4,5 blocos) **cravada no altar** do templo. Enquanto está cravada não recebe dano; chegando perto aparece a dica "clique com o botão direito para arrancá-la".
+- **Clique com o botão direito** para arrancá-la: ela treme, se solta da pedra e começa a **voar**. A barra de chefe só aparece a partir daí.
+- 320 de vida, armadura 16, imune a fogo, queda e repulsão. Fica circulando o alvo no ar.
+- Sem ninguém por perto por 15s, volta voando para o altar e **se crava de novo**, com a vida cheia.
+- Coleira: se for levada a mais de 40 blocos do altar, se teleporta de volta.
+
+#### Habilidades
+- **Corte**: avança e corta em arco na frente dela.
+- **Estocada**: recua mirando em você, trava a direção e dispara em linha reta (dá para desviar). Se acertar uma **parede, coluna ou o chão, fica presa por 3s** e recebe **50% a mais de dano**.
+- **Rodopio**: gira deitada na altura da cintura perseguindo o alvo e empurrando quem acerta.
+- **Queda Cravada**: sobe acima do alvo, marca o chão com um círculo de fogo azul e despenca de ponta, com onda de choque. Depois fica **presa no chão** (vulnerável). A altura respeita o teto, então funciona dentro do templo.
+- **Chuva de Lâminas**: aponta para o céu e marca vários círculos de fogo azul em volta do alvo; um instante depois caem lâminas espectrais neles.
+- **Ondas de Corte**: corta o ar lançando ondas em leque que atravessam o salão até bater num bloco.
+- **Fase 2: Fúria (50% de vida)**: invulnerável por 3s, gira e sobe em chamas azuis, libera uma onda de choque e faz cair um anel de 12 lâminas. Depois fica mais rápida e forte, as runas ficam vermelhas e as ondas de corte saem em duas rajadas de 5.
+
+#### Morte
+- Treme, solta faíscas e se **despedaça** com estilhaços de metal.
+- Drops: **Espada Ancestral**, 2–4 diamantes, blocos de ferro, fragmentos de ametista e 35% de chance de fragmentos de netherite.
+
+### Novo item: Espada Ancestral (`ancient_sword`)
+- Espada épica de nível netherite: **9 de dano** (a de netherite tem 8), velocidade um pouco maior que a de uma espada comum, resistente a fogo e encantável.
+- **25% de chance** a cada golpe de deixar um **corte espectral** no alvo: Lentidão II e Fraqueza por 3s.
+
+### Outros
+- Ovo gerador da Lâmina Ancestral. O boss gerado pelo ovo também começa cravado no lugar onde nasce.
+- Texturas placeholder do boss (com runas brilhantes ciano/vermelhas) e da espada, geradas por `./gradlew generateAssets`.
+
+### Testes
+- GameTests novos: `testTempleBladeAwakensWhenPulled`, `testBladeStuckIsVulnerable`, `testBladeRainStrikesTarget`, `testBladePlungeHitsAndGetsStuck`, `testBladeEntersFuryAtHalfHealth`, `testBladeReturnsHomeAndPlantsItself`, `testBladeDropsAncientSword` (20/20 passando).
+- Testes unitários novos: `testStoneTempleStructureIsUpToDate` e `testBladeTexturesExist`.
+
+---
+
+## [1.6.0] - 2026-10-14
+
+### Nova estrutura: Laboratório de Carne (`flesh_lab`)
+- Laboratório abandonado de 23×19 blocos que aparece em **planícies, florestas, taiga, prado, savana e pântano**. Para achar: `/locate structure otherside:flesh_lab`
+- Prédio de concreto branco com varanda, toldo, lanternas, porta de ferro com placas de pressão, janelas, luzes de lanterna marinha no teto e antena no telhado.
+- **6 jaulas de vidro reforçado** (3 de cada lado do corredor, com faixas de perigo amarelo/preto no chão):
+  - Jaula 1: dois Flesh Fish pequenos.
+  - Jaula 2: um Flesh Fish **no tamanho máximo** (estágio 3).
+  - Jaula 3: um Flesh Rat.
+  - Jaula 4: um Flesh Rat.
+  - Jaula 5: três Flesh Fish (estágio 1).
+  - Jaula 6: **aberta e vazia**, com sangue no chão (o espécime fugiu...).
+- Centro do laboratório: bancadas com suportes de poção, caldeirão e amostras de sangue, e uma mesa de dissecação.
+- Escritório: estantes, mesa, armário de segurança, baú e barril com loot (`chests/flesh_lab`: carne podre, ossos, frascos, papel, redstone, ferro, olhos de aranha, garrafas de experiência e, raramente, maçã dourada, etiqueta e diamante).
+
+### Livros com dados de teste
+- **No atril do laboratório:** "Relatório FF-01", sobre o crescimento do Flesh Fish.
+- **No atril do escritório:** "Relatório FR-01", sobre a mutação em Flesh Rat.
+- **No armário de segurança:**
+  - "Relatório FF-02", sobre a duplicação (7 de 10 testes).
+  - "Diário de Segurança", que conta como o rato da jaula 6 fugiu.
+  - "Protocolo de Acesso", que explica como usar o cartão.
+
+### Sistema de cartão de acesso
+- **Cartão de Acesso do Laboratório** (`lab_keycard`): fica no armário de segurança do escritório.
+- **Leitor de Cartão** (`keycard_reader`) ao lado da porta de cada jaula:
+  - Com o cartão na mão, clique no leitor para **abrir** a porta de vidro (a porta some e os espécimes podem sair). A luz fica verde e aparece "Acesso liberado".
+  - Clique de novo para **trancar** a jaula.
+  - Sem o cartão: bipe grave, faísca vermelha e "ACESSO NEGADO".
+- **Vidro Reforçado de Jaula** (`cage_glass`): inquebrável no sobrevivência. As portas são feitas desse vidro.
+- Os três blocos e o cartão aparecem na aba criativa do mod (os blocos podem ser usados para construir jaulas próprias: o leitor abre qualquer porta de vidro encostada nele).
+- Texturas placeholder (geradas por `./gradlew generateAssets`).
+
+### Testes
+- `testFleshLabKeycardOpensCage`: sem cartão a jaula não abre; com cartão abre (sem colisão) e fecha de novo.
+- `testFleshLabHasResearchBooks`: os atris têm livros com páginas.
+- `testFleshLabStructureIsUpToDate` e `testLabTexturesExist` (testes unitários).
+
+---
+
+## [1.5.0] - 2026-10-14
+
+### Nova criatura: Flesh Rat (`flesh_rat`)
+- Mutação do Flesh Fish, com o modelo `FleshRatEntity.bbmodel` (cópia em `blockbench/flesh_rat.bbmodel`) e as animações do Blockbench: **parado**, **andando** e **ataque** (toca a cada mordida).
+- Bem mais forte que o Flesh Fish: **50 de vida** (o peixe vai de 16 a 34), **9 de dano** (o peixe vai de 4 a 8,5), armadura 4, 30% de resistência a repulsão, mais rápido e **pula em cima do alvo**.
+- Ataca qualquer criatura, menos Flesh Fish e outros Flesh Rats (e os peixes também não atacam os ratos).
+- Drops: costeletas, carne podre e às vezes ossos. Tem ovo gerador próprio.
+
+### Flesh Fish
+- Na **4ª presa**, agora sorteia:
+  - **70%: se duplica** (como antes).
+  - **30%: sofre uma mutação** e vira um **Flesh Rat** no mesmo lugar. O rato continua atacando o mesmo alvo e mantém a proporção de vida e o nome personalizado.
+
+#### Efeitos visuais da mutação (2,5s)
+- O peixe **para no lugar e começa a convulsionar**: treme e se contorce cada vez mais forte.
+- O corpo **incha e pulsa**, com o pulso acelerando até o fim.
+- **Pisca em branco** como um creeper prestes a explodir, cada vez mais rápido.
+- Sangue e bile escorrendo, pedaços de carne se soltando, uma espiral de tinta escura se fechando em volta dele e almas de sculk no final.
+- **Batimento cardíaco** (som do Warden) que acelera, junto com sons molhados de ossos estalando.
+- **Explosão final**: estouro de sangue, chafariz de pedaços de carne, costeleta e osso, dois anéis de sangue e bile se espalhando pelo chão, rugido agudo.
+- O **Flesh Rat "desdobra"** saindo do tamanho do peixe até o tamanho cheio com um leve repique, brilhando em branco por um instante e soltando vapor e gotas.
+- Se o peixe morrer durante a mutação, o rato não nasce. A mutação em andamento é salva com o mundo.
+
+### Ferramentas
+- `tools/bbmodel_to_java.py` agora aceita ossos com nome começando por número (ex.: o osso `1` da cabeça do rato).
+
+### Testes
+- `testFleshFishGrowsThenSplitsOrMutates` (substitui o teste anterior), `testFleshFishMutationBurstsIntoRat` e `testFleshFishMutatesIntoStrongerRat`.
+
+---
+
+## [1.4.1] - 2026-10-14
+
+### Correções
+- **Modelo do Flesh Fish**: o modelo tinha sido escrito à mão e a barbatana das costas usava a parte errada da textura (`texOffs(0, 11)` em vez de `(0, 0)`), aparecendo com a textura da barriga/corpo. Agora o modelo é **gerado direto do `FleshFishEntity.bbmodel`** (cópia em `blockbench/flesh_fish.bbmodel`), igual ao Blockbench.
+- O Flesh Fish agora usa a **animação "Andando" do Blockbench** em vez de uma aproximação feita em código.
+
+---
+
+## [1.4.0] - 2026-10-14
+
+### Agente B-75
+- **Nova pose sentada**: agora ele fica sentado **de pernas cruzadas** e com os **braços para baixo**, mãos apoiadas no chão ao lado dos joelhos. A animação de levantar foi refeita para sair dessa pose (descruza as pernas, apoia os pés e se ergue) sem atravessar o chão.
+- **Nova animação de morte**: ele cambaleia para trás e **cai de joelhos**, ficando ajoelhado com o tronco e a cabeça caídos (não tomba mais de cara no chão).
+- **Mais efeitos na morte** (agora dura 3,5s):
+  - Ao morrer: clarão, estouro de faíscas e som de desligamento.
+  - Curto-circuito contínuo: faíscas elétricas, brasas laranjas e fumaça saindo do corpo.
+  - Pequenas explosões aleatórias pelo chassi.
+  - Impacto dos joelhos no chão: som pesado, poeira do bloco embaixo e anel de fumaça.
+  - Sobrecarga do núcleo: partículas de energia são sugadas para o peito com um zumbido que vai ficando mais agudo, e as luzes piscam em vermelho cada vez mais rápido.
+  - Explosão final com clarão, anel de brasas e faíscas, que empurra os jogadores próximos (sem causar dano nem quebrar blocos).
+
+### Flesh Fish
+- Continua **crescendo nas 3 primeiras presas** (cada estágio: maior, +6 de vida máxima e agora também **+1,5 de dano**). Na 3ª presa ele para de crescer.
+- **Na 4ª presa ele se duplica**: um Flesh Fish novo (pequeno) nasce dele, com partículas de carne e som, e já sai atacando o mesmo alvo. O contador zera, então a cada 4 presas ele se duplica de novo.
+- Limite de segurança: não se duplica se já houver 12 ou mais Flesh Fish num raio de 32 blocos.
+- As presas são salvas no mundo (`Meals`).
+
+### Testes
+- Novo GameTest `testFleshFishGrowsThenDuplicates` (cresce até o estágio 3, para, e duplica na 4ª presa).
+
+---
+
+## [1.3.0] - 2026-10-14
+
+### Novo boss: Agente B-75 (`agent_b75`)
+- Robô futurista que usa o modelo do Blockbench `AgentB75Entity.bbmodel` (geometria e textura originais, animação `parado` mantida).
+- **Fica sentado e desligado** junto à fogueira do acampamento. Quando um jogador chega a menos de 12 blocos com linha de visão (ou o ataca), **se levanta** (animação de 2s, invulnerável) e parte para o ataque.
+- Sem ninguém por perto por ~15s, volta para o acampamento, **senta e desliga de novo**, regenerando vida.
+- 380 HP, armadura 14 + resistência 6, 13 de dano (17 na fase 2), imune a fogo, queda e repulsão. Barra de chefe azul (vermelha na fase 2) que só aparece com ele acordado.
+- Coleira: se for levado a mais de 32 blocos do acampamento, se teleporta de volta.
+- Drops: 1–2 fragmentos de netherite, 2–4 diamantes, blocos de redstone, ferro e 40% de chance de fragmentos de eco.
+
+#### Escudo de energia
+- **20% de chance de anular qualquer ataque** vindo de uma entidade (corpo a corpo, flechas, tridentes...).
+- Ao bloquear, um escudo hexagonal ciano pisca em volta dele, com faíscas elétricas e som; quem ataca corpo a corpo é empurrado.
+
+#### Habilidades
+- **Soco**: golpe corpo a corpo animado. O dano entra no momento do impacto da animação.
+- **Drones de Combate**: invoca 2 drones (3 na fase 2; máx. 3/5 vivos) que **voam baixo** em círculo ao redor do alvo e disparam lasers. Cada tiro carrega por 0,75s mirando onde você estava, então **dá para desviar se mover**. Têm 14 HP e se autodestroem após 35s ou quando o boss morre.
+- **Raio Laser**: carrega na mão e dispara um feixe contínuo por 2s que segue o alvo lentamente (dá para correr dele), causando dano e fogo. É bloqueado por blocos.
+- **Salto Propulsado**: se agacha, salta com propulsores em direção ao alvo e cai com uma onda de choque em área.
+- **Pulso EMP**: carrega energia e libera uma explosão eletromagnética que repele e aplica Lentidão III, Fraqueza e Fadiga de Mineração.
+- **Fase 2 — Sobrecarga (50% HP)**: EMP gigante invulnerável, invoca drones, fica mais rápido e forte, as luzes ficam vermelhas.
+- **Ataque Orbital (só fase 2)**: marca 5 pontos no chão ao redor do alvo com círculos vermelhos e, 1,5s depois, raios caem neles.
+
+#### Animações
+- Feitas em keyframes no próprio Blockbench: `sentado`, `levantar`, `andar`, `soco`, `laser`, `drones`, `salto`, `pouso`, `emp`, `orbital` e `morte` (ajoelha e cai para a frente).
+- Camada emissiva: as luzes da textura (visor/painéis) brilham no escuro; ficam apagadas enquanto ele está desligado.
+
+### Nova estrutura: Acampamento do Agente (`agent_camp`)
+- Acampamento militar de 25x25 gerado em desertos: duas barracas (com cama, baú e barris), fogueira com bancos de tronco, laboratório de campo, caixas de suprimentos, mastro de radar, **cápsula de pouso caída** com baú e uma **coluna de fumaça** visível de longe, postes com lanternas e sacos de areia.
+- O Agente B-75 é gerado sentado junto à fogueira.
+- Loot table nova `otherside:chests/agent_camp` (ferro, cobre, redstone, ouro, esmeraldas, pérolas, foguetes, luneta, TNT, chance de netherite).
+- Para achar: `/locate structure otherside:agent_camp`.
+
+### Ferramentas
+- `blockbench/agent_b75.bbmodel`: cópia do modelo com todas as animações, editável no Blockbench (o arquivo original não foi alterado).
+- `tools/bbmodel_to_java.py`: converte o `.bbmodel` em Java (`AgentB75Geometry`, `AgentB75Animations`) e extrai a textura. Depois de editar no Blockbench: `python tools/bbmodel_to_java.py blockbench/agent_b75.bbmodel AgentB75 agent_b75` e depois `./gradlew generateAssets`.
+- `tools/author_agent_animations.py`: script que criou as animações a partir das poses.
+
+### Testes
+- Novos GameTests: `testAgentCampBossWakesWhenAttacked` (o boss vem sentado e se levanta ao ser atacado) e `testAgentShieldBlocksAboutTwentyPercent` (400 ataques, taxa de bloqueio entre 12% e 30%).
+- Testes unitários validam a estrutura do acampamento e as texturas.
+- 8/8 GameTests e todos os testes unitários aprovados.
+
+---
+
+## [1.2.0] - 2026-10-13
+
+### Guardião das Areias — Reformulação completa
+
+#### Nova estrutura: Santuário das Dunas (`desert_sanctuary`)
+- Substitui o antigo templo 7x5x7 por uma **pirâmide escalonada oca de 33x25x33** com arena de chefe de **29x29**.
+- Mosaico de terracota laranja/azul no piso, faixas decorativas nas paredes, pirâmide de ouro no topo.
+- **6 pilares 3x3** de arenito talhado servem de cobertura — e de armadilha para a Investida do boss (ver abaixo).
+- Iluminação com *Ochre Froglight* nos pilares, nas paredes e no piso ao redor do altar.
+- Entrada de 3x3 aberta no lado sul (a estrutura gira aleatoriamente na geração).
+- **Cofre selado** no norte da arena com 2 baús (loot table nova `otherside:chests/sanctuary_vault`: ouro, diamantes, maçãs douradas/encantadas, molde de acabamento Duna, livros encantados, espada de diamante encantada e chance de Núcleo das Dunas).
+- 4 blocos de **areia suspeita** nos cantos da arena (loot de arqueologia da pirâmide do deserto).
+- Geração mais rara e adequada ao tamanho: `spacing` 34 / `separation` 12.
+
+#### Novo bloco: Selo das Areias (`sand_seal`)
+- Bloco indestrutível (como bedrock) que protege o cofre, com leve brilho.
+- Quando o Guardião morre, os selos de porta (`door=true`) desaparecem e os selos de parede (`door=false`) viram arenito talhado comum.
+
+#### Novo modelo do boss
+- Faraó colossal de arenito: cabeça com toucado *nemes* e abas laterais, cobra *uraeus*, barba, colar de ouro, gema no peito, ombreiras douradas, braços articulados (braço + manopla), cinto e saiote.
+- **4 pedras rúnicas orbitando** o corpo (giram mais rápido na fase 2).
+- Camada emissiva: olhos, gema e runas **brilham ciano** — e **laranja** na fase 2.
+- Animações procedurais para cada habilidade (preparo, golpe, investida, atordoamento, invocação, vórtice, arremesso, rugido).
+- Morte nova: o boss **se ajoelha e afunda na areia** por 3 segundos em vez de tombar.
+- Renderizado em escala 1.25 (≈3,7 blocos de altura); hitbox 2,2 x 3,7.
+- Textura **placeholder** (cores chapadas por parte do modelo), pronta para ser substituída por uma textura final — o layout UV segue `DuneGuardianModel`.
+
+#### Novas habilidades
+- **Golpe Sísmico (reformulado)**: o boss ergue os braços por 1s (aviso) e golpeia o chão, gerando uma **onda de choque em anel que se expande**. Só acerta quem está no chão — **pule para desviar**.
+- **Investida das Dunas**: o boss se agacha, mira e dispara em linha reta, atropelando tudo. Se **bater em uma parede ou pilar fica atordoado por 3,5s** e recebe **+60% de dano**.
+- **Chamado das Areias**: invoca *Servos das Areias* (Husks com elmo e espada de ouro, sem drop de equipamento). Máximo de 6 vivos; todos se desfazem quando o boss morre.
+- **Rocha de Arenito** (`sand_boulder`): arremessa um bloco gigante de arenito em arco que explode em área (sem destruir blocos). Usada contra jogadores distantes ou fora de alcance (anti-cheese de pilar).
+- **Erupção de Espinhos (melhorada)**: linha de presas que acompanha o relevo; na fase 2 dispara **3 linhas em leque**.
+- **Fase 2 — Fúria do Deserto (50% de HP)**: rugido invulnerável de 3s, onda que repele e cega, invoca reforços, barra fica vermelha, ganha velocidade e dano, e os ataques ficam mais frequentes.
+- **Vórtice do Deserto (só fase 2)**: puxa todos num raio de 14 blocos e emenda num Golpe Sísmico rápido.
+
+#### Balanceamento e comportamento
+- HP 300 → **400**, dano 12 → **14** (18 na fase 2), armadura 12 + resistência 4, 400 de XP.
+- Drops: Núcleo das Dunas garantido, 4–8 barras de ouro, arenito talhado, 50% de 1–2 diamantes, 35% de maçã dourada encantada.
+- **Coleira da arena**: se for atraído a mais de 30 blocos do altar, se desfaz em areia e reaparece no altar.
+- Regenera lentamente quando fica 10s sem alvo; nunca despawna.
+- **Revanche**: usar um **Núcleo das Dunas** num altar já usado invoca o Guardião de novo (consome o núcleo; bloqueado se ele ainda estiver vivo).
+
+### Corrigido
+- **Peixe de Carne (`flesh_fish`)**: o renderer e o modelo não estavam registrados no cliente, o que fazia o jogo crashar ao renderizar o mob. Adicionados também a tradução e o modelo do ovo gerador.
+- O teste unitário regenerava texturas e a estrutura a cada `build`, sobrescrevendo qualquer alteração manual. A geração foi movida para a tarefa `./gradlew generateAssets` (`AssetGenerator`); o teste agora só valida os arquivos.
+
+### Testes
+- Novo GameTest `testGuardianDeathUnsealsVault`: carrega o santuário real, invoca e mata o boss e verifica se o cofre se abre.
+- `./gradlew build` e `./gradlew runGameTestServer` — 6/6 GameTests e todos os testes unitários aprovados.
+
+---
+
+## [1.1.0] - 2026-10-13
+
+### Adicionado
+- **Novo Boss do Deserto: Guardião das Areias (`dune_guardian`)**:
+  - Entidade boss colossal (`DuneGuardianEntity`) com 300 HP, 12 de dano de ataque, 10 de armadura e 1.0 de resistência a repulsão.
+  - Imunidade a dano de queda, fogo e lava.
+  - Barra de chefe personalizada (`ServerBossEvent`) amarela dividida em 10 entalhes com efeito de escurecimento de tela.
+  - **Mecânicas de Combate & Habilidades Especiais**:
+    - *Impacto Sísmico (Ground Slam)*: Ataque em área a cada 8 segundos que lança alvos próximos para o ar, causa 10 de dano e aplica Lentidão II e Cegueira da Areia.
+    - *Erupção de Espinhos de Areia (Sand Eruption)*: Dispara uma trilha de espinhos escavadores (`EvokerFangs`) contra oponentes distantes.
+  - **Loot de Chefe**: Drop garantido do `dune_core`, barras de ouro, blocos de arenito talhado e 250 pontos de experiência.
+  - Item de invocação em modo criativo: `dune_guardian_spawn_egg` com cores temáticas.
+- **Bloco Altar das Dunas (`dune_altar`)**:
+  - Bloco interativo com estados `awakened=false` e `awakened=true`.
+  - Gera no centro da câmara do santuário desértico.
+  - Ao interagir com o altar, desencadeia sons de tempestade/bigorna, partículas mágicas e desperta o Guardião das Areias.
+  - Previne bugs de geração e sufocamento por spawnar o boss apenas sob comando do jogador.
+- **Item Núcleo das Dunas (`dune_core`)**:
+  - Relíquia rara com habilidade ativa ao clicar com botão direito:
+    - Concede Resistência II e Força I ao jogador por 10 segundos.
+    - Dispara uma onda de choque de areia que repele todos os monstros hostis ao redor e causa dano.
+    - Cooldown dinâmico balanceado de 12 segundos.
+- **Estrutura de Geração Mundial: Santuário das Dunas (`desert_sanctuary`)**:
+  - Estrutura Jigsaw gerada exclusivamente em biomas de deserto (`#otherside:has_structure/desert_sanctuary` e `#c:is_desert`).
+  - Templo em formato 7x5x7 composto por arenito esculpido, colunas talhadas, blocos de ouro e o Altar das Dunas centralizado.
+  - Arquivo de estrutura serializado `desert_sanctuary.nbt` e `desert_sanctuary.snbt`.
+- **Renderização e Modelagem Client-Side**:
+  - Modelo hierárquico personalizado `DuneGuardianModel` com animações de caminhada e articulação.
+  - Renderer `DuneGuardianRenderer` com suporte a texturas personalizadas e sombreamento dinâmico.
+  - Registro limpo no barramento de eventos do NeoForge via injeção direta de `IEventBus` no construtor de `OtherSideClient`.
+- **Texturas em Pixel Art**:
+  - Textura de entidade: `assets/otherside/textures/entity/dune_guardian.png` (128x128).
+  - Texturas de bloco: `dune_altar_top.png`, `dune_altar_top_active.png`, `dune_altar_side.png`, `dune_altar_bottom.png` (16x16).
+  - Textura de item: `dune_core.png` (16x16).
+- **Internacionalização**:
+  - Suporte completo em Português do Brasil (`pt_br.json`) e Inglês (`en_us.json`).
+- **GameTests e Testes Unitários**:
+  - Validação de atributos e propriedades do Guardião das Areias (`testDuneGuardianBossAttributes`).
+  - Validação de estados do Altar das Dunas (`testDuneAltarPlacement`).
+  - Validação dos componentes do Núcleo das Dunas (`testDuneCoreItemProperties`).
+  - Teste automatizado de geração de estrutura e integridade de dados (`testGenerateTexturesAndStructureNbt`).
+
+### Otimizações
+- **Isolamento de Lado (Server/Client Safety)**:
+  - Todo o modelo, renderização e camadas do boss isolados em `com.marco.otherside.client.*` e registrados estritamente no cliente sem vazamento para servidores dedicados.
+- **Processamento de Ticks e IA Otimizado**:
+  - Cooldowns controlados sem loops desnecessários e sem spawn descontrolado de entidades.
+  - Seleção e busca de alvos usando filtros estritos de `AABB` e `LivingEntity::isAlive`.
+- **Pipeline de Exportação**:
+  - Jar compilado exportado automaticamente para `F:\Mod\libs\otherside-1.1.0.jar`.
+  - Changelog sincronizado em `F:\Mod\libs\changelog.md`.
+
+---
+
+## [1.0.0] - 2026-10-13
+
+### Adicionado
+- **Pipeline de Exportação Automática**: Tarefa Gradle `exportJarToLibs` configurada em `build.gradle` para exportar o arquivo `.jar` compilado diretamente para `F:\Mod\libs` ao término do build.
+- **Pipeline de Exportação de Changelog**: Tarefa Gradle `exportChangelogToLibs` configurada para sincronizar automaticamente o arquivo `changelog.md` na pasta `F:\Mod\libs`.
+- **Suite de GameTests NeoForge**:
+  - Implementação de `OtherSideGameTests` (`com.marco.otherside.gametest`) validando:
+    - Posicionamento do bloco `example_block` em mundo virtual de testes.
+    - Presença e configuração dos componentes de comida (`DataComponents.FOOD`) do `example_item`.
+  - Inclusão das estruturas de teste `empty3x3.nbt` e `empty3x3.snbt` para execução sem dependência de mundos externos.
+- **Testes Unitários com JUnit 5**:
+  - Configuração do JUnit Platform e JUnit Jupiter no Gradle.
+  - Testes unitários em `ModUnitTest` validando regras de identificadores e conformidade de configs.
+- **Suporte a Idiomas**:
+  - Adicionada tradução para Português do Brasil (`assets/otherside/lang/pt_br.json`) cobrindo abas criativas, blocos, itens e menus de configuração.
+
+### Otimizações
+- **Gestão de Dependências e Build**: Configuração do Gradle com caching e empacotamento enxuto de recursos no JAR final.
+- **Isolamento de Código Client**: Verificada a segregação estrita de código com `@Mod(value = OtherSide.MODID, dist = Dist.CLIENT)` para evitar qualquer vazamento de referências de cliente em servidores dedicados (`DedicatedServer`).
+- **Registros Otimizados**: Uso exclusivo de `DeferredRegister`, `DeferredBlock` e `DeferredItem` do NeoForge com registros desacoplados e lazy-evaluated.
+
+### Validação e Testes
+- **GameTest Server**: Executado com sucesso via `./gradlew runGameTestServer` (100% dos testes aprovados em 439 ms).
+- **Testes Unitários**: Executados e aprovados via `./gradlew test`.
+- **Compilação e Packaging**: Build e artefatos validados com sucesso.

@@ -1,0 +1,72 @@
+# Other Side — contexto para o Claude
+
+Leia este arquivo antes de mexer no projeto. Ele vale para qualquer conta/sessão do Claude
+(desktop, terminal ou claude.ai/code) que abrir este repositório.
+
+## O que é
+
+**Other Side** é um mod de Minecraft **1.21.1** para **NeoForge 21.1.259**, feito pelo Marco
+(conta GitHub `marcohenrique846-sudo`). Java 21, Gradle (ModDevGradle), Parchment 2024.11.17.
+
+- `mod_id`: `otherside` · pacote: `com.marco.otherside` · licença: All Rights Reserved (repo privado)
+- Idioma do projeto: **português do Brasil** (changelog, LOGS, comunicação com o usuário).
+  Código e comentários de código em inglês.
+
+Tema: uma **Dimensão Espiritual** (mobs como fantasmas ciano, raízes, Almas, Força das Almas),
+5 chefes com cutscenes de entrada (Guardião das Dunas, Agente B-75, Lâmina Ancestral,
+Bone Nightmare, Guardião do Portal), mobs de carne (Flesh Fish, Flesh Rat), sistema de magia
+(Livro de Magia, Grimório, mana, Metamorfose), tecnologia (Painel Solar, Cabos, Fornalha
+Elétrica, chips), acessórios/pets e efeitos de ambiente (clima Vento, água, lava, folhas,
+plantas balançando, com suporte a Sodium/Iris).
+
+## Onde está cada coisa
+
+| Arquivo | Para quê |
+|---|---|
+| `LOGS.md` | **Estado atual e "Onde parei"** — leia primeiro. Detalhes técnicos de cada etapa, tabela de conteúdo → arquivos, comandos úteis, histórico. |
+| `changelog.md` | Changelog voltado ao jogador (Keep a Changelog, pt-BR), uma seção por versão. |
+| `gradle.properties` | `mod_version` (versão atual). |
+| `src/main/java/com/marco/otherside/` | Código: `entity`, `block`, `item`, `magic`, `energy`, `accessory`, `world`, `worldgen`, `client/*` (cutscene, renderer, model, sound…), `mixin/sodium`, `gametest`. |
+| `src/main/resources/` | Assets e data (`assets/otherside`, `data/otherside`), pacote embutido `resourcepacks/plant_sway`. |
+| `src/test/java/.../AssetGenerator` | Gera texturas placeholder e estruturas (`./gradlew generateAssets`). |
+| `blockbench/` | Modelos `.bbmodel`; `tools/*.py` convertem para Java/JSON e escrevem animações. |
+| `gameteststructures/` | Estruturas `.snbt` usadas nos GameTests. |
+
+Fora do repositório (só na máquina do Marco, `F:\Mod`): `libs/` (jars exportados de cada
+versão + cópia do changelog), `assets/` (arte e músicas originais), `.src/` (fontes
+descompilados do Minecraft/NeoForge, só para consulta — **nunca** commitar).
+
+## Fluxo de trabalho
+
+1. Leia `LOGS.md` (seções "Estado atual" e "Onde parei").
+2. Cada pedido do usuário vira uma **nova versão**: suba `mod_version` em `gradle.properties`
+   (SemVer; nunca numere abaixo da última — veja as notas "Pedida como X; numerada Y" no changelog).
+3. Implemente e adicione/atualize **GameTests** (`gametest/`) quando der.
+4. `./gradlew build` — compila, roda testes e exporta o jar (ver abaixo).
+5. Atualize **`changelog.md`** (nova seção no topo, linguagem de jogador) e **`LOGS.md`**
+   ("Estado atual", nova entrada no topo de "Onde parei" com causa/arquivos/testes, linha na
+   tabela de histórico).
+6. Faça commit e push para o GitHub, para a próxima sessão/conta continuar de onde parou.
+
+Ao fim de cada etapa importante, **mantenha o `LOGS.md` em dia** — é a memória compartilhada
+entre as contas do Claude.
+
+## Build e testes
+
+- `./gradlew build` — build + testes; ao final copia jar e changelog para `F:/Mod/libs` e instala
+  o jar na instância do CurseForge "Teste de Mod" (pulado se a pasta não existir).
+  Em outra máquina/na nuvem, `F:/Mod/libs` não existe: a cópia vai para um caminho relativo
+  estranho, ignore (ou rode só `./gradlew jar`/`test`).
+- `./gradlew runGameTestServer` — GameTests (estado atual: todos passando, ver `LOGS.md`).
+- `./gradlew runClient -PcutsceneDemo=<nome>` — abre o jogo numa demo que tira screenshots
+  (agent, blade, ghosts, particles…; lista em `build.gradle` e no `LOGS.md`).
+- Windows: se o Gradle falhar com "Unable to establish loopback connection", use
+  `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=F:\Mod\.gradle-tmp`.
+
+## Cuidados
+
+- Compatibilidade com **Sodium/Iris** importa: mixins em `mixin/sodium` são opcionais
+  (`required:false`); o pacote `plant_sway` só liga sem Sodium/Iris/Embeddium/Oculus.
+- Efeitos visuais respeitam `client/ParticleSettings` (config de cliente, padrão Desativado).
+- O servidor de GameTest não tem a Dimensão Espiritual.
+- Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.

@@ -1,0 +1,18 @@
+{
+  "music.ancient_blade": {
+    "sounds": [
+      {
+        "name": "otherside:music/ancient_blade_intro",
+        "stream": true
+      }
+    ]
+  },
+  "music.agent_b75": {
+    "sounds": [
+      {
+        "name": "otherside:music/agent_b75_intro",
+        "stream": true
+      }
+    ]
+  }
+}

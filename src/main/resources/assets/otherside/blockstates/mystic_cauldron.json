@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "otherside:block/mystic_cauldron"
+    },
+    "stage=1": {
+      "model": "otherside:block/mystic_cauldron_full"
+    },
+    "stage=2": {
+      "model": "otherside:block/mystic_cauldron_full"
+    }
+  }
+}

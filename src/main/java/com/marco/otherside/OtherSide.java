@@ -1,0 +1,840 @@
+package com.marco.otherside;
+
+import com.marco.otherside.accessory.Accessories;
+import com.marco.otherside.block.CageGlassBlock;
+import com.marco.otherside.block.DuneAltarBlock;
+import com.marco.otherside.block.KeycardReaderBlock;
+import com.marco.otherside.block.MysticCauldronBlock;
+import com.marco.otherside.block.SapLogBlock;
+import com.marco.otherside.block.SandSealBlock;
+import com.marco.otherside.entity.AgentB75Entity;
+import com.marco.otherside.entity.AncientBladeEntity;
+import com.marco.otherside.entity.BladeFamiliarEntity;
+import com.marco.otherside.entity.ButterflyEntity;
+import com.marco.otherside.entity.FairyEntity;
+import com.marco.otherside.entity.AgentDroneEntity;
+import com.marco.otherside.entity.DuneGuardianEntity;
+import com.marco.otherside.entity.FleshFishEntity;
+import com.marco.otherside.entity.FleshRatEntity;
+import com.marco.otherside.entity.SandBoulderEntity;
+import com.marco.otherside.entity.StoneSentinelEntity;
+import com.marco.otherside.entity.BoneNightmareEntity;
+import com.marco.otherside.entity.ConjuredBlockEntity;
+import com.marco.otherside.entity.RedBatEntity;
+import com.marco.otherside.item.BatWingsItem;
+import com.marco.otherside.item.PowerBribeItem;
+import com.marco.otherside.item.XRayMonocleItem;
+import com.marco.otherside.item.OthersideItem;
+import com.marco.otherside.item.EtherealGogglesItem;
+import com.marco.otherside.entity.SpiritRiftEntity;
+import com.marco.otherside.world.SpiritDimension;
+import com.marco.otherside.accessory.AccessoryLevel;
+import net.minecraft.core.component.DataComponentType;
+import com.marco.otherside.item.SentinelShieldItem;
+import com.marco.otherside.item.CompanionItem;
+import com.marco.otherside.item.DuneCoreItem;
+import com.marco.otherside.item.TentaclePackItem;
+import com.marco.otherside.worldgen.FallenTreeFeature;
+import com.marco.otherside.worldgen.SunkenJigsawStructure;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import com.mojang.logging.LogUtils;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import org.slf4j.Logger;
+
+@Mod(OtherSide.MODID)
+public class OtherSide {
+    public static final String MODID = "otherside";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
+    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, MODID);
+    public static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, MODID);
+    public static final DeferredRegister<StructureType<?>> STRUCTURE_TYPES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
+    public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
+    public static final DeferredRegister.DataComponents DATA_COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+
+    /** Level and experience of an accessory, carried by its stack (see {@link AccessoryLevel}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<AccessoryLevel>> ACCESSORY_LEVEL = DATA_COMPONENTS.registerComponentType(
+            "accessory_level", builder -> builder.persistent(AccessoryLevel.CODEC).networkSynchronized(AccessoryLevel.STREAM_CODEC));
+
+    /** Charge of a Battery Pack (see {@link com.marco.otherside.energy.BatteryPackItem}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CHARGE = DATA_COMPONENTS.registerComponentType(
+            "charge", builder -> builder.persistent(com.mojang.serialization.Codec.INT).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT));
+
+    /** The number of a creative-tab section marker (see {@link com.marco.otherside.item.SectionMarkerItem}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SECTION = DATA_COMPONENTS.registerComponentType(
+            "section", builder -> builder.persistent(com.mojang.serialization.Codec.INT).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT));
+    public static final DeferredItem<com.marco.otherside.item.SectionMarkerItem> SECTION_MARKER = ITEMS.register(
+            "section_marker", () -> new com.marco.otherside.item.SectionMarkerItem(new Item.Properties().stacksTo(1)));
+
+    // Solar energy: the Solar Panel, the Battery Pack and the chips (see com.marco.otherside.energy.Energy)
+    public static final DeferredBlock<com.marco.otherside.energy.SolarPanelBlock> SOLAR_PANEL = BLOCKS.registerBlock(
+            "solar_panel",
+            com.marco.otherside.energy.SolarPanelBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLUE)
+                    .strength(2.0F, 6.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+    );
+    public static final DeferredItem<BlockItem> SOLAR_PANEL_ITEM = ITEMS.registerSimpleBlockItem("solar_panel", SOLAR_PANEL);
+    public static final DeferredBlock<com.marco.otherside.energy.CableBlock> CABLE = BLOCKS.registerBlock(
+            "cable",
+            com.marco.otherside.energy.CableBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(0.5F)
+                    .sound(SoundType.WOOL)
+                    .noOcclusion()
+    );
+    public static final DeferredItem<BlockItem> CABLE_ITEM = ITEMS.registerSimpleBlockItem("cable", CABLE);
+    public static final DeferredBlock<com.marco.otherside.energy.ElectricFurnaceBlock> ELECTRIC_FURNACE = BLOCKS.registerBlock(
+            "electric_furnace",
+            com.marco.otherside.energy.ElectricFurnaceBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(3.5F, 6.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .lightLevel(state -> state.getValue(com.marco.otherside.energy.ElectricFurnaceBlock.LIT) ? 12 : 0)
+                    .noOcclusion()
+    );
+    public static final DeferredItem<BlockItem> ELECTRIC_FURNACE_ITEM = ITEMS.registerSimpleBlockItem("electric_furnace", ELECTRIC_FURNACE);
+    public static final DeferredBlock<com.marco.otherside.energy.FurnaceCoolerBlock> FURNACE_COOLER = BLOCKS.registerBlock(
+            "furnace_cooler",
+            com.marco.otherside.energy.FurnaceCoolerBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.ICE)
+                    .strength(2.5F, 6.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+    );
+    public static final DeferredItem<BlockItem> FURNACE_COOLER_ITEM = ITEMS.registerSimpleBlockItem("furnace_cooler", FURNACE_COOLER);
+    // The Electric Furnace's heating elements (one is needed for it to work) and chips
+    public static final DeferredItem<com.marco.otherside.energy.HeaterItem> HEATER_1 = ITEMS.register("heater_1",
+            () -> new com.marco.otherside.energy.HeaterItem(new Item.Properties().stacksTo(1), 1));
+    public static final DeferredItem<com.marco.otherside.energy.HeaterItem> HEATER_2 = ITEMS.register("heater_2",
+            () -> new com.marco.otherside.energy.HeaterItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), 2));
+    public static final DeferredItem<com.marco.otherside.energy.HeaterItem> HEATER_3 = ITEMS.register("heater_3",
+            () -> new com.marco.otherside.energy.HeaterItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant(), 3));
+    public static final DeferredItem<com.marco.otherside.energy.FurnaceChipItem> SPEED_CHIP = ITEMS.register("speed_chip",
+            () -> new com.marco.otherside.energy.FurnaceChipItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON),
+                    com.marco.otherside.energy.FurnaceChipItem.Kind.SPEED));
+    public static final DeferredItem<com.marco.otherside.energy.FurnaceChipItem> THERMAL_CHIP = ITEMS.register("thermal_chip",
+            () -> new com.marco.otherside.energy.FurnaceChipItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON),
+                    com.marco.otherside.energy.FurnaceChipItem.Kind.THERMAL));
+    public static final DeferredItem<com.marco.otherside.energy.FurnaceChipItem> ECONOMY_CHIP = ITEMS.register("economy_chip",
+            () -> new com.marco.otherside.energy.FurnaceChipItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON),
+                    com.marco.otherside.energy.FurnaceChipItem.Kind.ECONOMY));
+    public static final DeferredBlock<com.marco.otherside.energy.ItemCableBlock> ITEM_CABLE = BLOCKS.registerBlock(
+            "item_cable",
+            com.marco.otherside.energy.ItemCableBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NONE)
+                    .strength(0.6F)
+                    .sound(SoundType.GLASS)
+                    .noOcclusion()
+                    .isViewBlocking((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+    );
+    public static final DeferredItem<BlockItem> ITEM_CABLE_ITEM = ITEMS.registerSimpleBlockItem("item_cable", ITEM_CABLE);
+    public static final DeferredItem<com.marco.otherside.energy.BatteryPackItem> BATTERY_PACK = ITEMS.register(
+            "battery_pack",
+            () -> new com.marco.otherside.energy.BatteryPackItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.RARE))
+    );
+    public static final DeferredItem<com.marco.otherside.energy.ChipItem> EFFICIENCY_CHIP = ITEMS.register(
+            "efficiency_chip",
+            () -> new com.marco.otherside.energy.ChipItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON), 1, false)
+    );
+    public static final DeferredItem<com.marco.otherside.energy.ChipItem> CREATIVE_CHIP = ITEMS.register(
+            "creative_chip",
+            () -> new com.marco.otherside.energy.ChipItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)
+                    .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true), 0, true)
+    );
+
+    // Desert Boss & Structure Content
+    public static final DeferredBlock<DuneAltarBlock> DUNE_ALTAR = BLOCKS.registerBlock(
+            "dune_altar",
+            DuneAltarBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SAND)
+                    .strength(5.0F, 1200.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops()
+    );
+    public static final DeferredItem<BlockItem> DUNE_ALTAR_ITEM = ITEMS.registerSimpleBlockItem("dune_altar", DUNE_ALTAR);
+
+    // Unbreakable vault seal: dissolves when the Dune Guardian dies
+    public static final DeferredBlock<SandSealBlock> SAND_SEAL = BLOCKS.registerBlock(
+            "sand_seal",
+            SandSealBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SAND)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.STONE)
+                    .noLootTable()
+                    .lightLevel(state -> 4)
+    );
+    public static final DeferredItem<BlockItem> SAND_SEAL_ITEM = ITEMS.registerSimpleBlockItem("sand_seal", SAND_SEAL);
+
+    public static final DeferredItem<DuneCoreItem> DUNE_CORE = ITEMS.registerItem(
+            "dune_core",
+            DuneCoreItem::new,
+            new Item.Properties().rarity(Rarity.RARE).stacksTo(16)
+    );
+
+    public static final DeferredHolder<EntityType<?>, EntityType<DuneGuardianEntity>> DUNE_GUARDIAN = ENTITY_TYPES.register(
+            "dune_guardian",
+            () -> EntityType.Builder.of(DuneGuardianEntity::new, MobCategory.MONSTER)
+                    .sized(2.2F, 3.7F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("dune_guardian")
+    );
+
+    public static final DeferredHolder<EntityType<?>, EntityType<SandBoulderEntity>> SAND_BOULDER = ENTITY_TYPES.register(
+            "sand_boulder",
+            () -> EntityType.Builder.<SandBoulderEntity>of(SandBoulderEntity::new, MobCategory.MISC)
+                    .sized(0.9F, 0.9F)
+                    .clientTrackingRange(8)
+                    .updateInterval(10)
+                    .build("sand_boulder")
+    );
+
+    public static final DeferredItem<Item> DUNE_GUARDIAN_SPAWN_EGG = ITEMS.register(
+            "dune_guardian_spawn_egg",
+            () -> new DeferredSpawnEggItem(DUNE_GUARDIAN, 0xD2B48C, 0x00E5FF, new Item.Properties())
+    );
+
+    // Agent B-75 (futuristic desert boss) Content
+    public static final DeferredHolder<EntityType<?>, EntityType<AgentB75Entity>> AGENT_B75 = ENTITY_TYPES.register(
+            "agent_b75",
+            () -> EntityType.Builder.of(AgentB75Entity::new, MobCategory.MONSTER)
+                    .sized(1.6F, 3.8F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("agent_b75")
+    );
+
+    public static final DeferredHolder<EntityType<?>, EntityType<AgentDroneEntity>> AGENT_DRONE = ENTITY_TYPES.register(
+            "agent_drone",
+            () -> EntityType.Builder.of(AgentDroneEntity::new, MobCategory.MONSTER)
+                    .sized(0.9F, 0.5F)
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .build("agent_drone")
+    );
+
+    public static final DeferredItem<Item> AGENT_B75_SPAWN_EGG = ITEMS.register(
+            "agent_b75_spawn_egg",
+            () -> new DeferredSpawnEggItem(AGENT_B75, 0x2B2D33, 0xFFB000, new Item.Properties())
+    );
+
+    // Flesh Fish Content
+    public static final DeferredHolder<EntityType<?>, EntityType<FleshFishEntity>> FLESH_FISH = ENTITY_TYPES.register(
+            "flesh_fish",
+            () -> EntityType.Builder.of(FleshFishEntity::new, MobCategory.MONSTER)
+                    .sized(0.5F, 0.4F)
+                    .clientTrackingRange(8)
+                    .build("flesh_fish")
+    );
+
+    public static final DeferredItem<Item> FLESH_FISH_SPAWN_EGG = ITEMS.register(
+            "flesh_fish_spawn_egg",
+            () -> new DeferredSpawnEggItem(FLESH_FISH, 0x9E2B2B, 0xE06666, new Item.Properties())
+    );
+
+    // Flesh Rat: mutated Flesh Fish
+    public static final DeferredHolder<EntityType<?>, EntityType<FleshRatEntity>> FLESH_RAT = ENTITY_TYPES.register(
+            "flesh_rat",
+            () -> EntityType.Builder.of(FleshRatEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 0.75F)
+                    .clientTrackingRange(8)
+                    .build("flesh_rat")
+    );
+
+    public static final DeferredItem<Item> FLESH_RAT_SPAWN_EGG = ITEMS.register(
+            "flesh_rat_spawn_egg",
+            () -> new DeferredSpawnEggItem(FLESH_RAT, 0x6E1A1A, 0xC9A0A0, new Item.Properties())
+    );
+
+    // Flesh Lab: containment cages opened with a keycard
+    public static final DeferredBlock<CageGlassBlock> CAGE_GLASS = BLOCKS.registerBlock(
+            "cage_glass",
+            CageGlassBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NONE)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.GLASS)
+                    .noLootTable()
+                    .noOcclusion()
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false)
+    );
+    public static final DeferredItem<BlockItem> CAGE_GLASS_ITEM = ITEMS.registerSimpleBlockItem("cage_glass", CAGE_GLASS);
+
+    public static final DeferredBlock<KeycardReaderBlock> KEYCARD_READER = BLOCKS.registerBlock(
+            "keycard_reader",
+            KeycardReaderBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.METAL)
+                    .noLootTable()
+                    .lightLevel(state -> 4)
+    );
+    public static final DeferredItem<BlockItem> KEYCARD_READER_ITEM = ITEMS.registerSimpleBlockItem("keycard_reader", KEYCARD_READER);
+
+    public static final DeferredItem<Item> LAB_KEYCARD = ITEMS.registerSimpleItem(
+            "lab_keycard",
+            new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)
+    );
+
+    // Stone Temple: the Ancient Blade boss (a sword planted in the dais) and its reward
+    public static final DeferredHolder<EntityType<?>, EntityType<AncientBladeEntity>> ANCIENT_BLADE = ENTITY_TYPES.register(
+            "ancient_blade",
+            () -> EntityType.Builder.of(AncientBladeEntity::new, MobCategory.MONSTER)
+                    .sized(1.2F, 4.5F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("ancient_blade")
+    );
+
+    public static final DeferredItem<Item> ANCIENT_BLADE_SPAWN_EGG = ITEMS.register(
+            "ancient_blade_spawn_egg",
+            () -> new DeferredSpawnEggItem(ANCIENT_BLADE, 0x8A8F96, 0x4FE3FF, new Item.Properties())
+    );
+
+    // Reward: placed on the ground it becomes a pet blade that follows its owner
+    public static final DeferredItem<CompanionItem> ANCIENT_SWORD = ITEMS.register(
+            "ancient_sword",
+            () -> new CompanionItem(OtherSide.BLADE_FAMILIAR, new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC)
+                    .fireResistant())
+    );
+
+    public static final DeferredHolder<EntityType<?>, EntityType<BladeFamiliarEntity>> BLADE_FAMILIAR = ENTITY_TYPES.register(
+            "blade_familiar",
+            () -> EntityType.Builder.of(BladeFamiliarEntity::new, MobCategory.CREATURE)
+                    .sized(0.5F, 1.2F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("blade_familiar")
+    );
+
+    // Boss theme of the Ancient Blade (intro + seamless loop, see client/sound)
+    public static final DeferredHolder<SoundEvent, SoundEvent> ANCIENT_BLADE_MUSIC = SOUND_EVENTS.register(
+            "music.ancient_blade",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.ancient_blade"))
+    );
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> AGENT_B75_MUSIC = SOUND_EVENTS.register(
+            "music.agent_b75",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.agent_b75"))
+    );
+
+    // Butterfly: harmless ambient flutterer of forests and plains
+    public static final DeferredHolder<EntityType<?>, EntityType<ButterflyEntity>> BUTTERFLY = ENTITY_TYPES.register(
+            "butterfly",
+            () -> EntityType.Builder.of(ButterflyEntity::new, MobCategory.AMBIENT)
+                    .sized(0.4F, 0.3F)
+                    .clientTrackingRange(8)
+                    .build("butterfly")
+    );
+
+    public static final DeferredItem<Item> BUTTERFLY_SPAWN_EGG = ITEMS.register(
+            "butterfly_spawn_egg",
+            () -> new DeferredSpawnEggItem(BUTTERFLY, 0xE8862A, 0x2A1A12, new Item.Properties())
+    );
+
+    public static final DeferredItem<Item> BUTTERFLY_BODY = ITEMS.registerSimpleItem("butterfly_body", new Item.Properties());
+
+    // Fallen trees with Mystic Sap, the Mystic Cauldron and the Fairy Crystal
+    public static final DeferredBlock<SapLogBlock> SAP_LOG = BLOCKS.registerBlock(
+            "sap_log",
+            SapLogBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(2.0F)
+                    .sound(SoundType.WOOD)
+                    .ignitedByLava()
+                    .lightLevel(state -> state.getValue(SapLogBlock.SAP) ? 5 : 0)
+    );
+    public static final DeferredItem<BlockItem> SAP_LOG_ITEM = ITEMS.registerSimpleBlockItem("sap_log", SAP_LOG);
+
+    public static final DeferredBlock<MysticCauldronBlock> MYSTIC_CAULDRON = BLOCKS.registerBlock(
+            "mystic_cauldron",
+            MysticCauldronBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PURPLE)
+                    .strength(2.0F)
+                    .requiresCorrectToolForDrops()
+                    .noOcclusion()
+                    .sound(SoundType.AMETHYST)
+                    .lightLevel(state -> state.getValue(MysticCauldronBlock.STAGE) > 0 ? 7 : 2)
+    );
+    public static final DeferredItem<BlockItem> MYSTIC_CAULDRON_ITEM = ITEMS.registerSimpleBlockItem("mystic_cauldron", MYSTIC_CAULDRON);
+
+    public static final DeferredItem<Item> MYSTIC_SAP = ITEMS.registerSimpleItem(
+            "mystic_sap", new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+
+    public static final DeferredItem<Item> FAIRY_CRYSTAL = ITEMS.registerSimpleItem(
+            "fairy_crystal", new Item.Properties().rarity(Rarity.RARE).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+
+    public static final DeferredHolder<Feature<?>, FallenTreeFeature> FALLEN_TREE = FEATURES.register(
+            "fallen_tree", () -> new FallenTreeFeature(NoneFeatureConfiguration.CODEC));
+
+    // Jigsaw sunk into the ground that only generates on dry, level ground (the Nightmare Pit)
+    public static final DeferredHolder<StructureType<?>, StructureType<SunkenJigsawStructure>> SUNKEN_JIGSAW = STRUCTURE_TYPES.register(
+            "sunken_jigsaw", () -> () -> SunkenJigsawStructure.CODEC);
+
+    // Fairy: Fairy Crystal + Butterfly Body; placed on the ground it follows its owner and grants 30 s of flight
+    public static final DeferredHolder<EntityType<?>, EntityType<FairyEntity>> FAIRY_ENTITY = ENTITY_TYPES.register(
+            "fairy",
+            () -> EntityType.Builder.of(FairyEntity::new, MobCategory.CREATURE)
+                    .sized(0.4F, 0.6F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("fairy")
+    );
+
+    public static final DeferredItem<CompanionItem> FAIRY = ITEMS.register(
+            "fairy",
+            () -> new CompanionItem(OtherSide.FAIRY_ENTITY, new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC))
+    );
+
+    // Agent B-75's Tentacle Pack: worn in the accessory panel's back slot
+    public static final DeferredItem<TentaclePackItem> TENTACLE_PACK = ITEMS.register(
+            "tentacle_pack",
+            () -> new TentaclePackItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC)
+                    .fireResistant())
+    );
+
+    // Stone Sentinel: the shield statue of the mountain-top temple, and its parrying shield
+    public static final DeferredHolder<EntityType<?>, EntityType<StoneSentinelEntity>> STONE_SENTINEL = ENTITY_TYPES.register(
+            "stone_sentinel",
+            () -> EntityType.Builder.of(StoneSentinelEntity::new, MobCategory.MONSTER)
+                    .sized(2.0F, 3.6F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("stone_sentinel")
+    );
+
+    public static final DeferredItem<Item> STONE_SENTINEL_SPAWN_EGG = ITEMS.register(
+            "stone_sentinel_spawn_egg",
+            () -> new DeferredSpawnEggItem(STONE_SENTINEL, 0x8A8A86, 0xC9A23A, new Item.Properties())
+    );
+
+    public static final DeferredItem<SentinelShieldItem> SENTINEL_SHIELD = ITEMS.register(
+            "sentinel_shield",
+            () -> new SentinelShieldItem(new Item.Properties()
+                    .durability(560)
+                    .rarity(Rarity.EPIC)
+                    .component(DataComponents.BANNER_PATTERNS, net.minecraft.world.level.block.entity.BannerPatternLayers.EMPTY))
+    );
+
+    // Red Bat: rare bat variant of the caves; its wing + a Fairy Crystal make the Bat Wings (back accessory)
+    public static final DeferredHolder<EntityType<?>, EntityType<RedBatEntity>> RED_BAT = ENTITY_TYPES.register(
+            "red_bat",
+            () -> EntityType.Builder.of(RedBatEntity::new, MobCategory.AMBIENT)
+                    .sized(0.5F, 0.9F)
+                    .clientTrackingRange(5)
+                    .build("red_bat")
+    );
+
+    public static final DeferredItem<Item> RED_BAT_SPAWN_EGG = ITEMS.register(
+            "red_bat_spawn_egg",
+            () -> new DeferredSpawnEggItem(RED_BAT, 0x5A0E12, 0x1A0A0A, new Item.Properties())
+    );
+
+    public static final DeferredItem<Item> RED_BAT_WING = ITEMS.registerSimpleItem(
+            "red_bat_wing", new Item.Properties().rarity(Rarity.UNCOMMON));
+
+    public static final DeferredItem<BatWingsItem> BAT_WINGS = ITEMS.register(
+            "bat_wings",
+            () -> new BatWingsItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC))
+    );
+
+    // X-Ray Vision: half a pair of glasses (one purple lens), worn in the head slot; sneak + R reveals the creatures around
+    public static final DeferredItem<XRayMonocleItem> XRAY_MONOCLE = ITEMS.register(
+            "xray_monocle",
+            () -> new XRayMonocleItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC))
+    );
+
+    // Druid Gem Necklace: dropped by the Bone Nightmare, worn in the head slot; lets the Shapeshift spell work
+    public static final DeferredItem<com.marco.otherside.item.DruidNecklaceItem> DRUID_NECKLACE = ITEMS.register(
+            "druid_necklace",
+            () -> new com.marco.otherside.item.DruidNecklaceItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC))
+    );
+
+    // The Spirit Dimension: Otherside, glowing scissors that cut a rift to it (and back)
+    public static final DeferredHolder<EntityType<?>, EntityType<SpiritRiftEntity>> SPIRIT_RIFT = ENTITY_TYPES.register(
+            "spirit_rift",
+            () -> EntityType.Builder.<SpiritRiftEntity>of(SpiritRiftEntity::new, MobCategory.MISC)
+                    .sized(1.2F, 2.4F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(8)
+                    .updateInterval(20)
+                    .build("spirit_rift")
+    );
+
+    // Ethereal Goggles: worn on the head, they show the Spirit Dimension's hidden animals
+    public static final DeferredItem<EtherealGogglesItem> ETHEREAL_GOGGLES = ITEMS.register(
+            "ethereal_goggles",
+            () -> new EtherealGogglesItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.RARE))
+    );
+
+    // The portal of the Portal Guardian's temple (to the Spirit Dimension) and the key that opens it
+    public static final DeferredBlock<com.marco.otherside.block.SpiritPortalBlock> SPIRIT_PORTAL = BLOCKS.registerBlock(
+            "spirit_portal",
+            com.marco.otherside.block.SpiritPortalBlock::new,
+            BlockBehaviour.Properties.of()
+                    .noCollission()
+                    .strength(-1.0F, 3600000.0F)
+                    .noLootTable()
+                    .sound(SoundType.GLASS)
+                    .lightLevel(state -> 11)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+    );
+    public static final DeferredItem<com.marco.otherside.item.PortalKeyItem> PORTAL_KEY = ITEMS.register(
+            "portal_key",
+            () -> new com.marco.otherside.item.PortalKeyItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC)
+                    .fireResistant())
+    );
+
+    // Soul: dropped by every mob of the Spirit Dimension; 2 iron + 5 souls make the Otherside scissors
+    public static final DeferredItem<Item> SOUL = ITEMS.register("soul", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack stack, Item.TooltipContext context, java.util.List<net.minecraft.network.chat.Component> tooltip,
+                net.minecraft.world.item.TooltipFlag flag) {
+            tooltip.add(net.minecraft.network.chat.Component.translatable("item.otherside.soul.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    });
+
+    // Grimoire: The Truth of Potential, worn in the accessory panel's book slot
+    public static final DeferredItem<com.marco.otherside.item.GrimoireItem> GRIMOIRE = ITEMS.register(
+            "grimoire",
+            () -> new com.marco.otherside.item.GrimoireItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC)
+                    .fireResistant(), 1.3F)
+    );
+
+    // Magic Book: found in the abandoned taiga house; reading it unlocks magic
+    public static final DeferredItem<com.marco.otherside.item.MagicBookItem> MAGIC_BOOK = ITEMS.register(
+            "magic_book",
+            () -> new com.marco.otherside.item.MagicBookItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC)
+                    .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true))
+    );
+
+    public static final DeferredItem<OthersideItem> OTHERSIDE = ITEMS.register(
+            "otherside",
+            () -> new OthersideItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC)
+                    .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true))
+    );
+
+    // Power Bribe: a glowing coin that raises the worn accessory one level
+    public static final DeferredItem<PowerBribeItem> POWER_BRIBE = ITEMS.register(
+            "power_bribe",
+            () -> new PowerBribeItem(new Item.Properties()
+                    .stacksTo(16)
+                    .rarity(Rarity.EPIC)
+                    .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true))
+    );
+
+    // Bone Nightmare: flying horse skull with two skeletal hands, asleep in the sunken Nightmare Pit
+    public static final DeferredHolder<EntityType<?>, EntityType<BoneNightmareEntity>> BONE_NIGHTMARE = ENTITY_TYPES.register(
+            "bone_nightmare",
+            () -> EntityType.Builder.of(BoneNightmareEntity::new, MobCategory.MONSTER)
+                    .sized(1.5F, 1.3F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build("bone_nightmare")
+    );
+
+    public static final DeferredHolder<EntityType<?>, EntityType<ConjuredBlockEntity>> CONJURED_BLOCK = ENTITY_TYPES.register(
+            "conjured_block",
+            () -> EntityType.Builder.<ConjuredBlockEntity>of(ConjuredBlockEntity::new, MobCategory.MISC)
+                    .sized(0.9F, 0.9F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build("conjured_block")
+    );
+
+    public static final DeferredItem<Item> BONE_NIGHTMARE_SPAWN_EGG = ITEMS.register(
+            "bone_nightmare_spawn_egg",
+            () -> new DeferredSpawnEggItem(BONE_NIGHTMARE, 0xE6DCC0, 0x3FE0C8, new Item.Properties())
+    );
+
+    // Creative Mode Tab
+    // The mod's creative tab, grouped: accessories, boss rewards, materials, blocks, bosses, creatures
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> OTHERSIDE_TAB = CREATIVE_MODE_TABS.register("otherside", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.otherside"))
+            .withTabsBefore(CreativeModeTabs.COMBAT)
+            .icon(() -> FAIRY.get().getDefaultInstance())
+            .displayItems((parameters, output) -> com.marco.otherside.item.SectionMarkerItem.fill(output, java.util.List.of(
+                    // the mod itself: the Spirit Dimension, magic, accessories, bosses, creatures
+                    new com.marco.otherside.item.SectionMarkerItem.Section("otherside", java.util.List.of(
+                            () -> new net.minecraft.world.item.ItemStack(OTHERSIDE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SOUL.get()),
+                            () -> new net.minecraft.world.item.ItemStack(ETHEREAL_GOGGLES.get()),
+                            () -> new net.minecraft.world.item.ItemStack(MAGIC_BOOK.get()),
+                            () -> new net.minecraft.world.item.ItemStack(GRIMOIRE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(PORTAL_KEY.get()),
+                            () -> new net.minecraft.world.item.ItemStack(XRAY_MONOCLE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DRUID_NECKLACE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(FAIRY.get()),
+                            () -> new net.minecraft.world.item.ItemStack(BAT_WINGS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(TENTACLE_PACK.get()),
+                            () -> new net.minecraft.world.item.ItemStack(ANCIENT_SWORD.get()),
+                            () -> new net.minecraft.world.item.ItemStack(POWER_BRIBE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SENTINEL_SHIELD.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DUNE_CORE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(LAB_KEYCARD.get()),
+                            () -> new net.minecraft.world.item.ItemStack(FAIRY_CRYSTAL.get()),
+                            () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_BODY.get()),
+                            () -> new net.minecraft.world.item.ItemStack(RED_BAT_WING.get()),
+                            () -> new net.minecraft.world.item.ItemStack(MYSTIC_SAP.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DUNE_ALTAR_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SAND_SEAL_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(CAGE_GLASS_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(KEYCARD_READER_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SAP_LOG_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(MYSTIC_CAULDRON_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DUNE_GUARDIAN_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(AGENT_B75_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(ANCIENT_BLADE_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(STONE_SENTINEL_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(BONE_NIGHTMARE_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(FLESH_FISH_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(FLESH_RAT_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(RED_BAT_SPAWN_EGG.get()))),
+                    // technology: solar energy, cables, machines
+                    new com.marco.otherside.item.SectionMarkerItem.Section("tech", java.util.List.of(
+                            () -> new net.minecraft.world.item.ItemStack(SOLAR_PANEL_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(CABLE_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(ITEM_CABLE_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(ELECTRIC_FURNACE_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(FURNACE_COOLER_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(HEATER_1.get()),
+                            () -> new net.minecraft.world.item.ItemStack(HEATER_2.get()),
+                            () -> new net.minecraft.world.item.ItemStack(HEATER_3.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SPEED_CHIP.get()),
+                            () -> new net.minecraft.world.item.ItemStack(THERMAL_CHIP.get()),
+                            () -> new net.minecraft.world.item.ItemStack(ECONOMY_CHIP.get()),
+                            () -> new net.minecraft.world.item.ItemStack(BATTERY_PACK.get()),
+                            com.marco.otherside.energy.BatteryPackItem::full,
+                            () -> new net.minecraft.world.item.ItemStack(EFFICIENCY_CHIP.get()),
+                            () -> new net.minecraft.world.item.ItemStack(CREATIVE_CHIP.get())))))).build());
+
+    public OtherSide(IEventBus modEventBus, ModContainer modContainer) {
+        modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(this::registerEntityAttributes);
+        modEventBus.addListener(this::registerSpawnPlacements);
+
+        BLOCKS.register(modEventBus);
+        ITEMS.register(modEventBus);
+        ENTITY_TYPES.register(modEventBus);
+        SOUND_EVENTS.register(modEventBus);
+        FEATURES.register(modEventBus);
+        STRUCTURE_TYPES.register(modEventBus);
+        CREATIVE_MODE_TABS.register(modEventBus);
+        DATA_COMPONENTS.register(modEventBus);
+        com.marco.otherside.energy.Energy.register(modEventBus);
+        Accessories.register(modEventBus);
+        com.marco.otherside.magic.Magic.register(modEventBus);
+        com.marco.otherside.magic.Bestiary.register(modEventBus);
+        com.marco.otherside.magic.Morph.register(modEventBus);
+        com.marco.otherside.world.WaterParticles.register(modEventBus);
+        SpiritDimension.register();
+        com.marco.otherside.world.GuardianTemple.register();
+        com.marco.otherside.world.SpiritWeather.register(modEventBus);
+        com.marco.otherside.world.WindWeather.register(modEventBus);
+        com.marco.otherside.world.SoulLoot.register(modEventBus);
+
+        NeoForge.EVENT_BUS.register(this);
+        NeoForge.EVENT_BUS.addListener(SentinelShieldItem::onIncomingDamage);
+        modEventBus.addListener(this::addCreative);
+
+        modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+    }
+
+    private void commonSetup(FMLCommonSetupEvent event) {
+        LOGGER.info("OtherSide common setup initialized.");
+        if (Config.LOG_DIRT_BLOCK.getAsBoolean()) {
+            LOGGER.info("DIRT BLOCK >> {}", BuiltInRegistries.BLOCK.getKey(Blocks.DIRT));
+        }
+    }
+
+    private void registerEntityAttributes(EntityAttributeCreationEvent event) {
+        event.put(DUNE_GUARDIAN.get(), DuneGuardianEntity.createAttributes().build());
+        event.put(FLESH_FISH.get(), FleshFishEntity.createAttributes().build());
+        event.put(FLESH_RAT.get(), FleshRatEntity.createAttributes().build());
+        event.put(AGENT_B75.get(), AgentB75Entity.createAttributes().build());
+        event.put(AGENT_DRONE.get(), AgentDroneEntity.createAttributes().build());
+        event.put(ANCIENT_BLADE.get(), AncientBladeEntity.createAttributes().build());
+        event.put(BLADE_FAMILIAR.get(), BladeFamiliarEntity.createAttributes().build());
+        event.put(BUTTERFLY.get(), ButterflyEntity.createAttributes().build());
+        event.put(FAIRY_ENTITY.get(), FairyEntity.createAttributes().build());
+        event.put(STONE_SENTINEL.get(), StoneSentinelEntity.createAttributes().build());
+        event.put(RED_BAT.get(), net.minecraft.world.entity.ambient.Bat.createAttributes().build());
+        event.put(BONE_NIGHTMARE.get(), BoneNightmareEntity.createAttributes().build());
+    }
+
+    private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
+        event.register(BUTTERFLY.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                ButterflyEntity::checkSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(RED_BAT.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                RedBatEntity::checkRedBatSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+    }
+
+    private void addCreative(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
+            event.accept(DUNE_ALTAR_ITEM);
+        } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            event.accept(DUNE_CORE);
+        } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(DUNE_GUARDIAN_SPAWN_EGG);
+            event.accept(AGENT_B75_SPAWN_EGG);
+            event.accept(FLESH_FISH_SPAWN_EGG);
+            event.accept(FLESH_RAT_SPAWN_EGG);
+            event.accept(ANCIENT_BLADE_SPAWN_EGG);
+            event.accept(BUTTERFLY_SPAWN_EGG);
+            event.accept(STONE_SENTINEL_SPAWN_EGG);
+            event.accept(RED_BAT_SPAWN_EGG);
+            event.accept(BONE_NIGHTMARE_SPAWN_EGG);
+        }
+    }
+
+    @SubscribeEvent
+    public void onLivingDeath(LivingDeathEvent event) {
+        // 20% chance to spawn a Flesh Fish when a Pig dies
+        if (event.getEntity() instanceof Pig pig && pig.level() instanceof ServerLevel serverLevel) {
+            if (pig.getRandom().nextFloat() < 0.20F) {
+                FleshFishEntity fish = FLESH_FISH.get().create(serverLevel);
+                if (fish != null) {
+                    fish.moveTo(pig.getX(), pig.getY(), pig.getZ(), pig.getYRot(), 0.0F);
+                    serverLevel.addFreshEntity(fish);
+
+                    serverLevel.sendParticles(
+                            ParticleTypes.DAMAGE_INDICATOR,
+                            pig.getX(),
+                            pig.getY() + 0.3D,
+                            pig.getZ(),
+                            12,
+                            0.25D,
+                            0.25D,
+                            0.25D,
+                            0.02D
+                    );
+                    serverLevel.sendParticles(
+                            ParticleTypes.POOF,
+                            pig.getX(),
+                            pig.getY() + 0.2D,
+                            pig.getZ(),
+                            8,
+                            0.2D,
+                            0.1D,
+                            0.2D,
+                            0.02D
+                    );
+                    serverLevel.playSound(null, pig.getX(), pig.getY(), pig.getZ(), SoundEvents.SLIME_BLOCK_BREAK, SoundSource.HOSTILE, 1.0F, 0.7F);
+                }
+            }
+        }
+
+        // When a Flesh Fish kills any entity it grows (up to 3 times); every 4th kill it splits or mutates into a Flesh Rat
+        if (event.getSource().getEntity() instanceof FleshFishEntity killer) {
+            killer.growOnKill();
+        }
+    }
+
+    @SubscribeEvent
+    public void onLivingDamaged(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+        // The Portal Guardian gives up after 1 minute without hurting any mob: any of its attacks counts
+        if (event.getSource().getEntity() instanceof StoneSentinelEntity sentinel && event.getEntity() != sentinel) {
+            sentinel.onLandedHit();
+        }
+        if (event.getSource().getEntity() instanceof BoneNightmareEntity nightmare && event.getEntity() instanceof net.minecraft.world.entity.player.Player) {
+            nightmare.onHitPlayer();
+        }
+    }
+
+    @SubscribeEvent
+    public void onServerStarting(ServerStartingEvent event) {
+        LOGGER.info("OtherSide server starting.");
+    }
+}

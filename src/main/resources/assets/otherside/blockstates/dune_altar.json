@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "awakened=false": {
+      "model": "otherside:block/dune_altar"
+    },
+    "awakened=true": {
+      "model": "otherside:block/dune_altar_awakened"
+    }
+  }
+}

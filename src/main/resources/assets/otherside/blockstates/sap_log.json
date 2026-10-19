@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "axis=y,sap=true": {
+      "model": "otherside:block/sap_log"
+    },
+    "axis=y,sap=false": {
+      "model": "otherside:block/sap_log_dry"
+    },
+    "axis=z,sap=true": {
+      "model": "otherside:block/sap_log",
+      "x": 90
+    },
+    "axis=z,sap=false": {
+      "model": "otherside:block/sap_log_dry",
+      "x": 90
+    },
+    "axis=x,sap=true": {
+      "model": "otherside:block/sap_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=x,sap=false": {
+      "model": "otherside:block/sap_log_dry",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

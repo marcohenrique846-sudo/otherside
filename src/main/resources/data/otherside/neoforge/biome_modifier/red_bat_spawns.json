@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#minecraft:is_overworld",
+  "spawners": {
+    "type": "otherside:red_bat",
+    "weight": 6,
+    "minCount": 2,
+    "maxCount": 5
+  }
+}

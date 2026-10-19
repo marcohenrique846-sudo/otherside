@@ -1,0 +1,139 @@
+package com.marco.otherside.client.cutscene;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+
+/**
+ * Presentation layer of {@link BossCutscene}: letterbox bars, edge vignette, a white flash on the hard cut,
+ * the red BOSS badge popping in and the boss logo sliding in under it, then everything fading away.
+ */
+public final class CutsceneOverlay {
+
+    private static final float BAR_HEIGHT = 0.12F;
+
+    private CutsceneOverlay() {
+    }
+
+    public static void render(GuiGraphics g, DeltaTracker delta) {
+        CutsceneKind kind = BossCutscene.kind();
+        if (kind == null) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        float partial = delta.getGameTimeDeltaPartialTick(true);
+        float t = BossCutscene.progress(partial);
+        float skip = BossCutscene.skipFade(partial);
+        int w = g.guiWidth();
+        int h = g.guiHeight();
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+
+        // Letterbox bars slide in, and back out at the end
+        float bars = BossCutscene.ease(t / 0.08F) * (1.0F - BossCutscene.ease((t - 0.9F) / 0.1F)) * skip;
+        int barH = Math.round(h * BAR_HEIGHT * bars);
+        if (barH > 0) {
+            g.fill(0, 0, w, barH, 0xFF000000);
+            g.fill(0, h - barH, w, h, 0xFF000000);
+        }
+
+        // Vignette: soft darkness under the bars and along the sides
+        int vignette = (int) (110 * bars);
+        if (vignette > 0) {
+            int band = h / 5;
+            g.fillGradient(0, barH, w, barH + band, vignette << 24, 0);
+            g.fillGradient(0, h - barH - band, w, h - barH, 0, vignette << 24);
+            int steps = 12;
+            int side = w / 7;
+            for (int i = 0; i < steps; i++) {
+                int a = (int) (vignette * (1.0F - i / (float) steps) * 0.6F);
+                int x0 = side * i / steps;
+                int x1 = side * (i + 1) / steps;
+                g.fill(x0, barH, x1, h - barH, a << 24);
+                g.fill(w - x1, barH, w - x0, h - barH, a << 24);
+            }
+        }
+
+        // White flash on the hard cut to the close-up
+        float sinceCut = (t - BossCutscene.CUT_AT) * kind.duration;
+        if (sinceCut >= 0.0F && sinceCut < 7.0F) {
+            int a = (int) (230 * (1.0F - sinceCut / 7.0F) * skip);
+            g.fill(0, 0, w, h, (a << 24) | 0xFFFFFF);
+        }
+
+        // Title card: BOSS badge pops, logo slides in under it, subtitle fades in
+        float titleOut = 1.0F - BossCutscene.ease((t - (BossCutscene.RETURN_AT - 0.02F)) / 0.07F);
+        float badgeIn = (t - BossCutscene.CUT_AT - 0.03F) * kind.duration / 6.0F;
+        float logoIn = (t - BossCutscene.CUT_AT - 0.07F) * kind.duration / 9.0F;
+        float subIn = (t - BossCutscene.CUT_AT - 0.16F) * kind.duration / 10.0F;
+        int centerX = w / 2;
+
+        int logoW = Math.round(w * kind.titleScreenWidth);
+        int logoH = Math.round(logoW * kind.titleHeight / (float) kind.titleWidth);
+        int logoY = Math.round(h * 0.66F);
+
+        if (badgeIn > 0.0F && titleOut > 0.0F) {
+            float a = Mth.clamp(badgeIn, 0.0F, 1.0F) * titleOut * skip;
+            float scale = 1.0F + 0.6F * (1.0F - backOut(Mth.clamp(badgeIn, 0.0F, 1.0F)));
+            int badgeW = Math.round(w * 0.15F);
+            int badgeH = Math.round(badgeW * CutsceneKind.BADGE_HEIGHT / (float) CutsceneKind.BADGE_WIDTH);
+            int badgeY = logoY - logoH / 2 - badgeH / 2 - Math.max(4, h / 60);
+            drawCentered(g, CutsceneKind.BOSS_BADGE, centerX, badgeY, badgeW, badgeH, CutsceneKind.BADGE_WIDTH, CutsceneKind.BADGE_HEIGHT, scale, a);
+        }
+        if (logoIn > 0.0F && titleOut > 0.0F) {
+            float k = Mth.clamp(logoIn, 0.0F, 1.0F);
+            float a = k * titleOut * skip;
+            float slide = (1.0F - backOut(k)) * -w * 0.35F;
+            drawCentered(g, kind.title, centerX + Math.round(slide), logoY, logoW, logoH, kind.titleWidth, kind.titleHeight, 1.0F, a);
+        }
+        if (subIn > 0.0F && titleOut > 0.0F) {
+            float a = Mth.clamp(subIn, 0.0F, 1.0F) * titleOut * skip;
+            int alpha = (int) (255 * a);
+            if (alpha > 8) {
+                Component sub = Component.translatable(kind.subtitleKey);
+                int y = logoY + logoH / 2 + Math.max(6, h / 50);
+                int lineW = mc.font.width(sub) + 24;
+                g.fill(centerX - lineW / 2, y - 3, centerX + lineW / 2, y - 2, (alpha << 24) | kind.accentColor);
+                g.drawCenteredString(mc.font, sub, centerX, y + 2, (alpha << 24) | 0xFFFFFF);
+            }
+        }
+
+        // Skip hint inside the bottom bar
+        if (BossCutscene.age() > BossCutscene.SKIP_AFTER && barH > 12) {
+            int alpha = (int) (150 * bars);
+            if (alpha > 8) {
+                Component hint = Component.translatable("cutscene.otherside.skip", mc.options.keyShift.getTranslatedKeyMessage());
+                g.drawString(mc.font, hint, w - mc.font.width(hint) - 8, h - barH / 2 - 4, (alpha << 24) | 0xAAAAAA);
+            }
+        }
+
+        g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.disableBlend();
+    }
+
+    private static void drawCentered(GuiGraphics g, net.minecraft.resources.ResourceLocation tex, int cx, int cy, int width, int height,
+                                     int texW, int texH, float scale, float alpha) {
+        if (alpha <= 0.01F) {
+            return;
+        }
+        g.pose().pushPose();
+        g.pose().translate(cx, cy, 0.0F);
+        g.pose().scale(scale, scale, 1.0F);
+        g.setColor(1.0F, 1.0F, 1.0F, alpha);
+        g.blit(tex, -width / 2, -height / 2, width, height, 0.0F, 0.0F, texW, texH, texW, texH);
+        g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        g.pose().popPose();
+    }
+
+    /** Ease-out with a small overshoot (pop / slide that settles). */
+    private static float backOut(float x) {
+        float c1 = 1.70158F;
+        float c3 = c1 + 1.0F;
+        float p = x - 1.0F;
+        return 1.0F + c3 * p * p * p + c1 * p * p;
+    }
+}

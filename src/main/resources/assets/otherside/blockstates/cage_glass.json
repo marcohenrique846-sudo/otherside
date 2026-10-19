@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "door=false,open=false": {
+      "model": "otherside:block/cage_glass"
+    },
+    "door=false,open=true": {
+      "model": "otherside:block/cage_glass"
+    },
+    "door=true,open=false": {
+      "model": "otherside:block/cage_glass"
+    },
+    "door=true,open=true": {
+      "model": "otherside:block/cage_glass_open"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "otherside:soul_in_chests",
+  "conditions": [],
+  "spirit_chance": 0.35,
+  "overworld_chance": 0.02
+}

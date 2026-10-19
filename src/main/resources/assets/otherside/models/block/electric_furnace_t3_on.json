@@ -1,0 +1,6 @@
+{
+  "parent": "otherside:block/electric_furnace_base",
+  "textures": {
+    "window": "otherside:block/ef_window_t3_on"
+  }
+}

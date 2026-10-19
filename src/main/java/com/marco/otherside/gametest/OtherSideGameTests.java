@@ -1,0 +1,2518 @@
+package com.marco.otherside.gametest;
+
+import com.marco.otherside.OtherSide;
+import com.marco.otherside.accessory.Accessories;
+import com.marco.otherside.accessory.AccessoryLevel;
+import com.marco.otherside.accessory.AccessoryLeveling;
+import com.marco.otherside.accessory.FairyFlight;
+import com.marco.otherside.accessory.XRayVision;
+import com.marco.otherside.entity.SpiritRiftEntity;
+import com.marco.otherside.world.SpiritDimension;
+import com.marco.otherside.block.CageGlassBlock;
+import com.marco.otherside.block.DuneAltarBlock;
+import com.marco.otherside.block.KeycardReaderBlock;
+import com.marco.otherside.block.SandSealBlock;
+import com.marco.otherside.entity.AgentB75Entity;
+import com.marco.otherside.entity.AncientBladeEntity;
+import com.marco.otherside.entity.BladeFamiliarEntity;
+import com.marco.otherside.magic.Magic;
+import com.marco.otherside.magic.MagicData;
+import com.marco.otherside.magic.Spell;
+import com.marco.otherside.entity.BossIntro;
+import com.marco.otherside.entity.ButterflyEntity;
+import com.marco.otherside.entity.FairyEntity;
+import com.marco.otherside.entity.StoneSentinelEntity;
+import com.marco.otherside.entity.BoneNightmareEntity;
+import com.marco.otherside.entity.ConjuredBlockEntity;
+import com.marco.otherside.entity.RedBatEntity;
+import com.marco.otherside.item.SentinelShieldItem;
+import com.marco.otherside.block.MysticCauldronBlock;
+import com.marco.otherside.block.SapLogBlock;
+import com.marco.otherside.entity.FleshFishEntity;
+import com.marco.otherside.entity.FleshRatEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import java.util.List;
+import com.marco.otherside.entity.DuneGuardianEntity;
+import com.marco.otherside.worldgen.SunkenJigsawStructure;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import java.util.ArrayList;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(OtherSide.MODID)
+@PrefixGameTestTemplate(false)
+public class OtherSideGameTests {
+
+    @GameTest(template = "empty3x3")
+    public static void testDuneAltarPlacement(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, OtherSide.DUNE_ALTAR.get());
+        helper.assertBlockPresent(OtherSide.DUNE_ALTAR.get(), pos);
+
+        BlockState state = helper.getBlockState(pos);
+        helper.assertTrue(
+            !state.getValue(DuneAltarBlock.AWAKENED),
+            "Dune Altar must initially be placed in dormant (not awakened) state"
+        );
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3")
+    public static void testDuneGuardianBossAttributes(GameTestHelper helper) {
+        var attributes = DuneGuardianEntity.createAttributes().build();
+        helper.assertTrue(
+            attributes.getValue(Attributes.MAX_HEALTH) >= 300.0D,
+            "Dune Guardian boss must have at least 300 HP"
+        );
+        helper.assertTrue(
+            attributes.getValue(Attributes.KNOCKBACK_RESISTANCE) >= 1.0D,
+            "Dune Guardian boss must have full knockback resistance"
+        );
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3")
+    public static void testDuneCoreItemProperties(GameTestHelper helper) {
+        var coreItem = OtherSide.DUNE_CORE.get();
+        helper.assertTrue(
+            coreItem.components().has(DataComponents.RARITY),
+            "Dune Core item must have rarity component configured"
+        );
+        helper.assertTrue(
+            coreItem.components().get(DataComponents.RARITY) == Rarity.RARE,
+            "Dune Core item must have RARE rarity"
+        );
+        helper.succeed();
+    }
+
+    /**
+     * Loads the real Desert Sanctuary, summons the Guardian on its altar, kills it and
+     * checks that the vault door dissolves while the vault walls become chiseled sandstone.
+     */
+    @GameTest(template = "desert_sanctuary", timeoutTicks = 200)
+    public static void testGuardianDeathUnsealsVault(GameTestHelper helper) {
+        // Locate the altar (structure origin offset is resolved dynamically)
+        int yOffset = -1;
+        for (int dy = 0; dy <= 3; dy++) {
+            if (helper.getBlockState(new BlockPos(16, 2 + dy, 16)).is(OtherSide.DUNE_ALTAR.get())) {
+                yOffset = dy;
+                break;
+            }
+        }
+        helper.assertTrue(yOffset >= 0, "Dune Altar must be at the center of the sanctuary");
+
+        BlockPos altar = new BlockPos(16, 2 + yOffset, 16);
+        BlockPos door = new BlockPos(16, 1 + yOffset, 7);
+        BlockPos wall = new BlockPos(12, 2 + yOffset, 4);
+        helper.assertBlockPresent(OtherSide.SAND_SEAL.get(), door);
+        helper.assertTrue(helper.getBlockState(door).getValue(SandSealBlock.DOOR), "Vault door seal expected");
+        helper.assertBlockPresent(OtherSide.SAND_SEAL.get(), wall);
+
+        DuneGuardianEntity boss = helper.spawn(OtherSide.DUNE_GUARDIAN.get(), altar.above());
+        boss.setHomePos(helper.absolutePos(altar));
+        boss.kill();
+
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.AIR, door);
+            helper.assertBlockPresent(Blocks.CHISELED_SANDSTONE, wall);
+        });
+    }
+
+    /** The camp template ships Agent B-75 sitting powered-down; being attacked makes it stand up and fight. */
+    @GameTest(template = "agent_camp", timeoutTicks = 120)
+    public static void testAgentCampBossWakesWhenAttacked(GameTestHelper helper) {
+        List<AgentB75Entity> agents = helper.getLevel().getEntitiesOfClass(AgentB75Entity.class, helper.getBounds());
+        helper.assertTrue(agents.size() == 1, "Camp must contain exactly one Agent B-75, found " + agents.size());
+        AgentB75Entity agent = agents.get(0);
+        helper.assertTrue(agent.isDormant(), "Agent B-75 must start powered down (sitting)");
+
+        Zombie attacker = helper.spawn(EntityType.HUSK, new BlockPos(12, 1, 18));
+        agent.hurt(agent.damageSources().mobAttack(attacker), 1.0F);
+        helper.assertTrue(agent.getAttackState() == AgentB75Entity.STATE_WAKING, "Agent must start standing up when attacked");
+
+        helper.succeedWhen(() -> helper.assertTrue(
+                agent.getAttackState() != AgentB75Entity.STATE_WAKING && !agent.isDormant(),
+                "Agent should finish standing up"));
+    }
+
+    /** About 20% of attacks from entities are absorbed by the energy shield. */
+    @GameTest(template = "empty3x3", timeoutTicks = BossIntro.AGENT_B75_TICKS + 40)
+    public static void testAgentShieldBlocksAboutTwentyPercent(GameTestHelper helper) {
+        AgentB75Entity agent = helper.spawn(OtherSide.AGENT_B75.get(), new BlockPos(1, 1, 1));
+        Zombie attacker = helper.spawn(EntityType.HUSK, new BlockPos(1, 1, 1));
+        attacker.setNoAi(true);
+        agent.wakeUp(null);
+
+        helper.runAfterDelay(BossIntro.AGENT_B75_TICKS + 5, () -> {
+            helper.assertFalse(agent.isInIntro(), "Intro hold must be over by now");
+            int attempts = 400;
+            int blocked = 0;
+            for (int i = 0; i < attempts; i++) {
+                agent.setHealth(agent.getMaxHealth());
+                agent.invulnerableTime = 0;
+                float before = agent.getHealth();
+                agent.hurt(agent.damageSources().mobAttack(attacker), 2.0F);
+                if (agent.getHealth() >= before) {
+                    blocked++;
+                }
+            }
+            float ratio = blocked / (float) attempts;
+            helper.assertTrue(ratio > 0.12F && ratio < 0.30F, "Shield should block ~20% of attacks, blocked " + ratio);
+            helper.succeed();
+        });
+    }
+
+    /** Flesh Fish grows on its first 3 kills, stops at max size and on the 4th kill splits (70%) or mutates (30%). */
+    @GameTest(template = "empty3x3")
+    public static void testFleshFishGrowsThenSplitsOrMutates(GameTestHelper helper) {
+        FleshFishEntity fish = helper.spawn(OtherSide.FLESH_FISH.get(), new BlockPos(1, 1, 1));
+        fish.setNoAi(true);
+        float startScale = fish.getScale();
+
+        for (int kill = 1; kill <= 3; kill++) {
+            fish.growOnKill();
+            helper.assertTrue(fish.getGrowthStage() == kill, "Stage should be " + kill + " after " + kill + " kills");
+        }
+        float grownScale = fish.getScale();
+        helper.assertTrue(grownScale > startScale, "Fish must get bigger when it eats");
+        helper.assertTrue(countFish(helper) == 1, "No split before the 4th kill");
+
+        fish.growOnKill();
+        if (fish.isMutating()) {
+            helper.assertTrue(countFish(helper) == 1, "Mutating fish must not split");
+            helper.succeedWhen(() -> helper.assertTrue(fish.isRemoved() && countFish(helper) == 0 && countRats(helper) == 1,
+                    "Mutation must replace the fish with one Flesh Rat"));
+            return;
+        } else {
+            helper.assertTrue(fish.getGrowthStage() == FleshFishEntity.MAX_GROWTH_STAGE, "Growth must stop at stage 3");
+            helper.assertTrue(fish.getScale() == grownScale, "Fish must not grow past the 3rd kill");
+            helper.assertTrue(countFish(helper) == 2, "4th kill must duplicate the fish, found " + countFish(helper));
+            helper.assertTrue(fish.getMeals() == 0, "Meal counter resets after splitting");
+        }
+        helper.succeed();
+    }
+
+    /** Mutation takes a while (the fish convulses in place) and then bursts into a Flesh Rat. */
+    @GameTest(template = "empty3x3", timeoutTicks = FleshFishEntity.MUTATION_DURATION + 40)
+    public static void testFleshFishMutationBurstsIntoRat(GameTestHelper helper) {
+        FleshFishEntity fish = helper.spawn(OtherSide.FLESH_FISH.get(), new BlockPos(1, 1, 1));
+        fish.startMutation();
+        helper.assertTrue(fish.isMutating(), "Fish must be mutating");
+        helper.runAfterDelay(FleshFishEntity.MUTATION_DURATION / 2, () ->
+                helper.assertTrue(!fish.isRemoved() && countRats(helper) == 0, "Rat must not appear before the mutation ends"));
+        helper.succeedWhen(() -> helper.assertTrue(fish.isRemoved() && countRats(helper) == 1, "Fish must burst into a Flesh Rat"));
+    }
+
+    /** Mutation turns the fish into a stronger Flesh Rat that keeps the fish's target. */
+    @GameTest(template = "empty3x3")
+    public static void testFleshFishMutatesIntoStrongerRat(GameTestHelper helper) {
+        FleshFishEntity fish = helper.spawn(OtherSide.FLESH_FISH.get(), new BlockPos(1, 1, 1));
+        Zombie prey = helper.spawn(EntityType.HUSK, new BlockPos(1, 1, 1));
+        prey.setNoAi(true);
+        fish.setTarget(prey);
+
+        FleshRatEntity rat = fish.mutate();
+        helper.assertTrue(rat != null && rat.isAlive(), "Mutation must spawn a Flesh Rat");
+        helper.assertTrue(fish.isRemoved(), "The fish must be gone after mutating");
+        helper.assertTrue(rat.getTarget() == prey, "Flesh Rat keeps hunting the fish's target");
+        helper.assertTrue(rat.getMaxHealth() > fish.getMaxHealth(), "Flesh Rat must have more health");
+        helper.assertTrue(rat.getAttributeValue(Attributes.ATTACK_DAMAGE) > fish.getAttributeValue(Attributes.ATTACK_DAMAGE),
+                "Flesh Rat must hit harder");
+        helper.succeed();
+    }
+
+    /** Lab cages stay locked without a card; the keycard opens them and closes them again. */
+    @GameTest(template = "flesh_lab", timeoutTicks = 100)
+    public static void testFleshLabKeycardOpensCage(GameTestHelper helper) {
+        List<BlockPos> readers = findBlocks(helper, OtherSide.KEYCARD_READER.get());
+        helper.assertTrue(readers.size() == 6, "Lab must have 6 keycard readers, found " + readers.size());
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(FleshFishEntity.class, helper.getBounds()).size() >= 3,
+                "Lab cages must hold Flesh Fish");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(FleshRatEntity.class, helper.getBounds()).size() >= 2,
+                "Lab cages must hold Flesh Rats");
+
+        BlockPos reader = null;
+        for (BlockPos r : readers) {
+            if (!helper.getLevel().getBlockState(r).getValue(KeycardReaderBlock.UNLOCKED)) {
+                reader = r;
+                break;
+            }
+        }
+        helper.assertTrue(reader != null, "At least one cage must start locked");
+        List<BlockPos> door = KeycardReaderBlock.findDoor(helper.getLevel(), reader);
+        helper.assertTrue(door.size() == 2, "Each cage door is 2 blocks high, found " + door.size());
+        BlockPos doorPos = door.get(0);
+
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        useBlockAbsolute(helper, reader, player);
+        helper.assertFalse(CageGlassBlock.isOpen(helper.getLevel().getBlockState(doorPos)), "No keycard: cage must stay closed");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.LAB_KEYCARD.get()));
+        useBlockAbsolute(helper, reader, player);
+        helper.assertTrue(CageGlassBlock.isOpen(helper.getLevel().getBlockState(doorPos)), "Keycard must open the cage");
+        helper.assertTrue(helper.getLevel().getBlockState(doorPos).getCollisionShape(helper.getLevel(), doorPos).isEmpty(),
+                "Open cage door must not block movement");
+        helper.assertTrue(helper.getLevel().getBlockState(reader).getValue(KeycardReaderBlock.UNLOCKED), "Reader shows unlocked");
+
+        useBlockAbsolute(helper, reader, player);
+        helper.assertFalse(CageGlassBlock.isOpen(helper.getLevel().getBlockState(doorPos)), "Second swipe must lock the cage again");
+        helper.succeed();
+    }
+
+    /** Research lecterns carry readable test logs about the Flesh Fish and Flesh Rat. */
+    @GameTest(template = "flesh_lab")
+    public static void testFleshLabHasResearchBooks(GameTestHelper helper) {
+        List<BlockPos> lecterns = findBlocks(helper, Blocks.LECTERN);
+        helper.assertTrue(lecterns.size() == 2, "Lab must have 2 lecterns, found " + lecterns.size());
+        for (BlockPos pos : lecterns) {
+            if (!(helper.getLevel().getBlockEntity(pos) instanceof LecternBlockEntity lectern) || !lectern.hasBook()) {
+                throw new net.minecraft.gametest.framework.GameTestAssertException("Lectern without a book at " + pos);
+            }
+            var content = lectern.getBook().get(DataComponents.WRITTEN_BOOK_CONTENT);
+            helper.assertTrue(content != null && content.pages().size() >= 2, "Research book must have pages");
+        }
+        helper.succeed();
+    }
+
+    /** The Stone Temple ships the Ancient Blade planted (dormant) on its dais, immune to damage until pulled out. */
+    @GameTest(template = "stone_temple", timeoutTicks = 200)
+    public static void testTempleBladeAwakensWhenPulled(GameTestHelper helper) {
+        List<AncientBladeEntity> blades = helper.getLevel().getEntitiesOfClass(AncientBladeEntity.class, helper.getBounds());
+        helper.assertTrue(blades.size() == 1, "Temple must contain exactly one Ancient Blade, found " + blades.size());
+        AncientBladeEntity blade = blades.get(0);
+        helper.assertTrue(blade.isDormant(), "Blade must start planted in the dais");
+
+        Zombie attacker = helper.spawn(EntityType.HUSK, new BlockPos(13, 2, 12));
+        attacker.setNoAi(true);
+        blade.hurt(blade.damageSources().mobAttack(attacker), 20.0F);
+        helper.assertTrue(blade.getHealth() == blade.getMaxHealth(), "Planted blade must not take damage");
+
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.moveTo(blade.getX(), blade.getY(), blade.getZ() - 2.0D);
+        blade.interact(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(blade.getAttackState() == AncientBladeEntity.STATE_AWAKENING, "Right-click must pull the blade out");
+
+        double startY = blade.getY();
+        helper.succeedWhen(() -> helper.assertTrue(blade.isAwake() && blade.getY() > startY + 1.5D,
+                "Blade must rise and start flying after awakening"));
+    }
+
+    /** Lunging into a wall or the floor leaves the blade stuck and vulnerable (takes extra damage). */
+    @GameTest(template = "empty3x3", timeoutTicks = 60)
+    public static void testBladeStuckIsVulnerable(GameTestHelper helper) {
+        AncientBladeEntity blade = helper.spawn(OtherSide.ANCIENT_BLADE.get(), new BlockPos(1, 1, 1));
+        Zombie attacker = helper.spawn(EntityType.HUSK, new BlockPos(1, 1, 1));
+        attacker.setNoAi(true);
+        blade.forceAttack(AncientBladeEntity.STATE_IDLE);
+        blade.hurt(blade.damageSources().mobAttack(attacker), 10.0F);
+        float normalLoss = blade.getMaxHealth() - blade.getHealth();
+
+        blade.setHealth(blade.getMaxHealth());
+        blade.invulnerableTime = 0;
+        blade.forceAttack(AncientBladeEntity.STATE_STUCK_GROUND);
+        blade.hurt(blade.damageSources().mobAttack(attacker), 10.0F);
+        float stuckLoss = blade.getMaxHealth() - blade.getHealth();
+
+        helper.assertTrue(normalLoss > 0.0F, "Awake blade must take damage");
+        helper.assertTrue(stuckLoss > normalLoss * 1.3F, "Stuck blade must take extra damage (" + normalLoss + " vs " + stuckLoss + ")");
+        helper.succeed();
+    }
+
+    /** Blade Rain marks spots around the target and spectral swords strike them a moment later. */
+    @GameTest(template = "empty3x3", timeoutTicks = AncientBladeEntity.RAIN_DURATION + AncientBladeEntity.STRIKE_DELAY + 40)
+    public static void testBladeRainStrikesTarget(GameTestHelper helper) {
+        AncientBladeEntity blade = helper.spawn(OtherSide.ANCIENT_BLADE.get(), new BlockPos(1, 2, 1));
+        Zombie target = helper.spawn(EntityType.HUSK, new BlockPos(1, 1, 1));
+        target.setNoAi(true);
+        blade.forceAttack(AncientBladeEntity.STATE_IDLE);
+        blade.setTarget(target);
+        blade.forceAttack(AncientBladeEntity.STATE_RAIN);
+
+        helper.runAfterDelay(20, () -> helper.assertTrue(blade.getPendingStrikes() > 0, "Rain must schedule falling blades"));
+        helper.succeedWhen(() -> helper.assertTrue(!target.isAlive() || target.getHealth() < target.getMaxHealth(),
+                "Falling blades must hit the target"));
+    }
+
+    /** Plunge: rises over the target, falls tip-first with a shockwave and ends stuck in the ground. */
+    @GameTest(template = "empty3x3", timeoutTicks = AncientBladeEntity.PLUNGE_RISE + AncientBladeEntity.PLUNGE_HOVER + 60)
+    public static void testBladePlungeHitsAndGetsStuck(GameTestHelper helper) {
+        AncientBladeEntity blade = helper.spawn(OtherSide.ANCIENT_BLADE.get(), new BlockPos(1, 2, 1));
+        Zombie target = helper.spawn(EntityType.HUSK, new BlockPos(1, 1, 1));
+        target.setNoAi(true);
+        blade.forceAttack(AncientBladeEntity.STATE_IDLE);
+        blade.setTarget(target);
+        blade.forceAttack(AncientBladeEntity.STATE_PLUNGE);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(blade.getAttackState() == AncientBladeEntity.STATE_STUCK_GROUND, "Plunge must end stuck in the ground");
+            helper.assertTrue(!target.isAlive() || target.getHealth() < target.getMaxHealth(), "Plunge shockwave must hit the target");
+        });
+    }
+
+    /** At half health the blade enters phase 2 (fury). */
+    @GameTest(template = "empty3x3", timeoutTicks = 100)
+    public static void testBladeEntersFuryAtHalfHealth(GameTestHelper helper) {
+        AncientBladeEntity blade = helper.spawn(OtherSide.ANCIENT_BLADE.get(), new BlockPos(1, 2, 1));
+        blade.forceAttack(AncientBladeEntity.STATE_IDLE);
+        blade.setHealth(blade.getMaxHealth() * 0.45F);
+        helper.succeedWhen(() -> helper.assertTrue(blade.isEnraged(), "Blade must become enraged below 50% HP"));
+    }
+
+    /** With nobody to fight, the blade flies home and plants itself back, fully healed. */
+    @GameTest(template = "empty3x3", timeoutTicks = AncientBladeEntity.RETURN_DELAY + 300)
+    public static void testBladeReturnsHomeAndPlantsItself(GameTestHelper helper) {
+        AncientBladeEntity blade = helper.spawn(OtherSide.ANCIENT_BLADE.get(), new BlockPos(1, 1, 1));
+        boolean[] wasAwake = {false};
+        helper.runAfterDelay(2, () -> {
+            blade.forceAttack(AncientBladeEntity.STATE_IDLE);
+            blade.setHealth(blade.getMaxHealth() * 0.8F);
+        });
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(!blade.isDormant(), "Blade must stay awake for a while first");
+            wasAwake[0] = true;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(wasAwake[0] && blade.getHome() != null, "Blade must have been awake first");
+            helper.assertTrue(blade.isDormant(), "Blade must plant itself again");
+            helper.assertTrue(blade.getHealth() == blade.getMaxHealth(), "Planting back must fully heal the blade");
+            helper.assertTrue(blade.position().distanceTo(blade.getHome()) < 0.1D, "Blade must be back at its home spot");
+        });
+    }
+
+    /** Killing the blade drops the Ancient Sword. */
+    @GameTest(template = "empty3x3", timeoutTicks = 40)
+    public static void testBladeDropsAncientSword(GameTestHelper helper) {
+        AncientBladeEntity blade = helper.spawn(OtherSide.ANCIENT_BLADE.get(), new BlockPos(1, 1, 1));
+        blade.kill();
+        helper.succeedWhen(() -> helper.assertTrue(
+                !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(3.0D),
+                        item -> item.getItem().is(OtherSide.ANCIENT_SWORD.get())).isEmpty(),
+                "Ancient Blade must drop the Ancient Sword"));
+    }
+
+    /** Placing the Ancient Sword on the ground awakens a pet blade owned by the player; the item is used up. */
+    @GameTest(template = "empty3x3")
+    public static void testAncientSwordSummonsPet(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.ANCIENT_SWORD.get()));
+        player.setShiftKeyDown(true); // sneak + right-click the ground sets it free (a plain right-click equips it)
+        BlockPos floor = helper.absolutePos(new BlockPos(1, 0, 1));
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(floor), net.minecraft.core.Direction.UP, floor, false);
+        var result = player.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(result.consumesAction(), "Using the sword on the ground must summon the pet");
+
+        List<BladeFamiliarEntity> pets = helper.getLevel().getEntitiesOfClass(BladeFamiliarEntity.class, helper.getBounds().inflate(2.0D));
+        helper.assertTrue(pets.size() == 1, "Exactly one pet blade must appear, found " + pets.size());
+        helper.assertTrue(pets.get(0).isOwnedBy(player), "The pet must belong to the player who placed it");
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "The sword item is used up when placed");
+        helper.succeed();
+    }
+
+    // The pet blade tests run in the middle of a 17x17 area: a blade that strays past the edge of a test's own chunks
+    // stops being ticked by the test server (it circled into one once, mid-fight, and froze after a single strike).
+
+    /** The pet blade flies to its owner and hovers next to them. */
+    @GameTest(template = "flat17", timeoutTicks = 120)
+    public static void testPetFollowsOwner(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        BlockPos start = helper.absolutePos(new BlockPos(6, 2, 6));
+        player.moveTo(start.getX() + 0.5D, start.getY(), start.getZ() + 0.5D);
+        BladeFamiliarEntity pet = spawnPet(helper, player, new BlockPos(8, 5, 8));
+        helper.assertTrue(pet.distanceTo(player) > 3.5D, "Pet must start away from its owner");
+        helper.succeedWhen(() -> helper.assertTrue(pet.distanceTo(player) < 2.5D, "Pet must fly to its owner, distance " + pet.distanceTo(player)));
+    }
+
+    /** When the owner hits a mob, the pet blade goes after it and strikes it too. */
+    @GameTest(template = "flat17", timeoutTicks = 120)
+    public static void testPetAttacksWhatOwnerHits(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        BlockPos start = helper.absolutePos(new BlockPos(6, 2, 6));
+        player.moveTo(start.getX() + 0.5D, start.getY(), start.getZ() + 0.5D);
+        BladeFamiliarEntity pet = spawnPet(helper, player, new BlockPos(6, 3, 6));
+        Zombie zombie = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 8));
+        zombie.setNoAi(true);
+
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(zombie.getHealth() == zombie.getMaxHealth(), "Pet must not attack before its owner does");
+            zombie.hurt(player.damageSources().playerAttack(player), 1.0F);
+            player.tickCount = 100; // mock players are not ticked; a real one's clock keeps running
+            player.setLastHurtMob(zombie);
+        });
+        helper.succeedWhen(() -> helper.assertTrue(!zombie.isAlive() || zombie.getHealth() < zombie.getMaxHealth() - 1.5F,
+                "Pet must strike the mob its owner hit; target=" + pet.getTarget() + " fighting=" + pet.isFighting() + " pet=" + pet.position() + " mob=" + zombie.position() + " hp=" + zombie.getHealth() + " owner=" + pet.getOwner() + " lastHurt=" + player.getLastHurtMob() + " ts=" + player.getLastHurtMobTimestamp()));
+    }
+
+    /**
+     * The pet blade strikes the mob its owner hit 5 times, then comes back; a mob that hurts the owner is not
+     * attacked.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 400)
+    public static void testPetStrikesFiveTimesOnly(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        BlockPos start = helper.absolutePos(new BlockPos(6, 2, 6));
+        player.moveTo(start.getX() + 0.5D, start.getY(), start.getZ() + 0.5D);
+        BladeFamiliarEntity pet = spawnPet(helper, player, new BlockPos(6, 3, 6));
+        Zombie zombie = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 8));
+        zombie.setNoAi(true);
+        zombie.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500.0D);
+        zombie.setHealth(500.0F);
+        Zombie biter = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 6));
+        biter.setNoAi(true);
+        helper.runAfterDelay(5, () -> {
+            player.hurt(player.damageSources().mobAttack(biter), 1.0F);
+            player.tickCount = 50;
+            player.setLastHurtByMob(biter);
+        });
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(pet.getTarget() == null && biter.getHealth() == biter.getMaxHealth(), "A mob that hurts the owner is not attacked");
+            zombie.hurt(player.damageSources().playerAttack(player), 1.0F);
+            player.tickCount = 100;
+            player.setLastHurtMob(zombie);
+        });
+        // polled, not at a fixed tick: under load the blade can take longer to reach the target
+        helper.runAfterDelay(25 + BladeFamiliarEntity.ATTACK_COOLDOWN * (BladeFamiliarEntity.STRIKES_PER_HIT + 2), () -> helper.succeedWhen(() -> {
+            helper.assertTrue(zombie.getHealth() < zombie.getMaxHealth(), "Owner's hit: it went after that mob");
+            helper.assertTrue(pet.getStrikesLeft() == 0 && pet.getTarget() == null && zombie.isAlive(),
+                    "After 5 strikes it stops; left=" + pet.getStrikesLeft() + " target=" + pet.getTarget());
+        }));
+    }
+
+    /** Right-click toggles stay/follow; sneak + right-click with an empty hand puts the blade back in the inventory. */
+    @GameTest(template = "empty3x3")
+    public static void testPetStayAndRecall(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        BladeFamiliarEntity pet = spawnPet(helper, player, new BlockPos(1, 2, 1));
+
+        pet.interact(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(pet.isOrderedToSit(), "Right-click must make the pet stay");
+        pet.interact(player, InteractionHand.MAIN_HAND);
+        helper.assertFalse(pet.isOrderedToSit(), "Second right-click must make it follow again");
+
+        pet.hurt(player.damageSources().playerAttack(player), 10.0F);
+        helper.assertTrue(pet.getHealth() == pet.getMaxHealth(), "The owner cannot hurt their own blade");
+
+        player.setShiftKeyDown(true);
+        pet.interact(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(pet.isRemoved(), "Sneak + right-click must put the blade away");
+        helper.assertTrue(player.getInventory().countItem(OtherSide.ANCIENT_SWORD.get()) == 1, "The Ancient Sword must return to the inventory");
+        helper.succeed();
+    }
+
+    /** A pet blade that is destroyed drops the Ancient Sword, so it is never lost. */
+    @GameTest(template = "empty3x3", timeoutTicks = 60)
+    public static void testPetDropsSwordWhenDestroyed(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        BladeFamiliarEntity pet = spawnPet(helper, player, new BlockPos(1, 2, 1));
+        pet.kill();
+        helper.succeedWhen(() -> helper.assertTrue(
+                !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(3.0D),
+                        item -> item.getItem().is(OtherSide.ANCIENT_SWORD.get())).isEmpty(),
+                "Destroyed pet must drop the Ancient Sword"));
+    }
+
+    private static BladeFamiliarEntity spawnPet(GameTestHelper helper, Player owner, BlockPos relative) {
+        BladeFamiliarEntity pet = helper.spawn(OtherSide.BLADE_FAMILIAR.get(), relative);
+        pet.tame(owner);
+        return pet;
+    }
+
+    /** While the intro cutscene plays the Ancient Blade poses without attacking and cannot be hurt; then the fight starts. */
+    @GameTest(template = "empty3x3", timeoutTicks = BossIntro.ANCIENT_BLADE_TICKS + 40)
+    public static void testBladeIntroHoldsAttacks(GameTestHelper helper) {
+        AncientBladeEntity blade = helper.spawn(OtherSide.ANCIENT_BLADE.get(), new BlockPos(1, 1, 1));
+        Zombie zombie = helper.spawn(EntityType.HUSK, new BlockPos(1, 1, 2));
+        zombie.setNoAi(true);
+        blade.awaken(null);
+        blade.setTarget(zombie);
+
+        helper.runAfterDelay(AncientBladeEntity.AWAKEN_DURATION + 10, () -> {
+            helper.assertTrue(blade.isInIntro(), "Blade must still be in its intro after pulling free");
+            float before = blade.getHealth();
+            blade.hurt(blade.damageSources().mobAttack(zombie), 10.0F);
+            helper.assertTrue(blade.getHealth() == before, "Blade must be immune during the intro");
+            helper.assertTrue(zombie.getHealth() == zombie.getMaxHealth(), "Blade must not attack during the intro");
+        });
+        helper.runAfterDelay(BossIntro.ANCIENT_BLADE_TICKS + 5, () -> {
+            helper.assertFalse(blade.isInIntro(), "Intro hold must end with the cutscene");
+            helper.succeed();
+        });
+    }
+
+    /** Agent B-75 also waits for its intro cutscene before attacking. */
+    @GameTest(template = "empty3x3", timeoutTicks = BossIntro.AGENT_B75_TICKS + 40)
+    public static void testAgentIntroHoldsAttacks(GameTestHelper helper) {
+        AgentB75Entity agent = helper.spawn(OtherSide.AGENT_B75.get(), new BlockPos(1, 1, 1));
+        Zombie zombie = helper.spawn(EntityType.HUSK, new BlockPos(1, 1, 2));
+        zombie.setNoAi(true);
+        agent.wakeUp(zombie);
+
+        helper.runAfterDelay(AgentB75Entity.WAKE_DURATION + 10, () -> {
+            helper.assertTrue(agent.isInIntro(), "Agent must still be in its intro after standing up");
+            helper.assertTrue(zombie.getHealth() == zombie.getMaxHealth(), "Agent must not attack during the intro");
+        });
+        helper.runAfterDelay(BossIntro.AGENT_B75_TICKS + 5, () -> {
+            helper.assertFalse(agent.isInIntro(), "Intro hold must end with the cutscene");
+            helper.succeed();
+        });
+    }
+
+    /** The pet blade is spectral: it flies straight through a wall to reach its owner. */
+    @GameTest(template = "flat17", timeoutTicks = 120)
+    public static void testPetPassesThroughWalls(GameTestHelper helper) {
+        for (int y = 1; y <= 3; y++) {
+            for (int z = 0; z <= 2; z++) {
+                helper.setBlock(new BlockPos(1, y, z), Blocks.STONE);
+            }
+        }
+        var player = helper.makeMockServerPlayerInLevel();
+        BlockPos start = helper.absolutePos(new BlockPos(6, 2, 7));
+        player.moveTo(start.getX() + 0.5D, start.getY(), start.getZ() + 0.5D);
+        BladeFamiliarEntity pet = spawnPet(helper, player, new BlockPos(8, 2, 7));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(pet.getX() < helper.absolutePos(new BlockPos(7, 2, 7)).getX(), "Pet must cross the wall");
+            helper.assertTrue(pet.getHealth() == pet.getMaxHealth(), "Passing through blocks must not hurt the pet");
+        });
+    }
+
+    /** Butterflies are fragile: 2 HP, one small hit kills them. */
+    @GameTest(template = "empty3x3")
+    public static void testButterflyIsFragile(GameTestHelper helper) {
+        ButterflyEntity butterfly = helper.spawn(OtherSide.BUTTERFLY.get(), new BlockPos(1, 2, 1));
+        helper.assertTrue(butterfly.getMaxHealth() <= 2.0F, "Butterfly must have very little health");
+        butterfly.hurt(butterfly.damageSources().generic(), 2.0F);
+        helper.assertTrue(butterfly.isDeadOrDying(), "A 2-damage hit must kill a butterfly");
+        helper.succeed();
+    }
+
+    /** About half of the butterflies drop a Butterfly Body. */
+    @GameTest(template = "empty3x3", timeoutTicks = 60)
+    public static void testButterflyDropsBodyHalfTheTime(GameTestHelper helper) {
+        int total = 120;
+        for (int i = 0; i < total; i++) {
+            ButterflyEntity butterfly = helper.spawn(OtherSide.BUTTERFLY.get(), new BlockPos(1, 2, 1));
+            butterfly.setNoAi(true);
+            butterfly.hurt(butterfly.damageSources().generic(), 10.0F);
+        }
+        helper.runAfterDelay(5, () -> {
+            int bodies = 0;
+            for (var item : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(3.0D))) {
+                if (item.getItem().is(OtherSide.BUTTERFLY_BODY.get())) {
+                    bodies += item.getItem().getCount();
+                }
+            }
+            float ratio = bodies / (float) total;
+            helper.assertTrue(ratio > 0.3F && ratio < 0.7F, "About 50% should drop a body, got " + bodies + "/" + total);
+            helper.succeed();
+        });
+    }
+
+    /** Butterflies spawn on grass in daylight, not on bare stone. */
+    @GameTest(template = "flat17", timeoutTicks = 60)
+    public static void testButterflySpawnRules(GameTestHelper helper) {
+        helper.getLevel().setDayTime(6000L);
+        BlockPos onGrass = helper.absolutePos(new BlockPos(8, 2, 8)); // structure layer y0 sits at relative y1
+        // Give the light engine a moment to light the freshly placed test field
+        helper.runAfterDelay(20, () -> checkButterflySpawns(helper, onGrass));
+    }
+
+    private static void checkButterflySpawns(GameTestHelper helper, BlockPos onGrass) {
+        helper.assertTrue(ButterflyEntity.checkSpawnRules(OtherSide.BUTTERFLY.get(), helper.getLevel(),
+                net.minecraft.world.entity.MobSpawnType.NATURAL, onGrass, helper.getLevel().random),
+                "Must spawn on grass by day (light " + helper.getLevel().getMaxLocalRawBrightness(onGrass) + ", below "
+                        + helper.getLevel().getBlockState(onGrass.below()) + ")");
+        helper.setBlock(new BlockPos(4, 1, 4), Blocks.STONE);
+        helper.assertFalse(ButterflyEntity.checkSpawnRules(OtherSide.BUTTERFLY.get(), helper.getLevel(),
+                net.minecraft.world.entity.MobSpawnType.NATURAL, helper.absolutePos(new BlockPos(4, 2, 4)), helper.getLevel().random),
+                "Must not spawn on stone");
+        helper.succeed();
+    }
+
+    /** A glass bottle collects Mystic Sap from a sap log; the log dries and later fills up again. */
+    @GameTest(template = "empty3x3")
+    public static void testSapLogGivesMysticSap(GameTestHelper helper) {
+        BlockPos log = new BlockPos(1, 1, 1);
+        helper.setBlock(log, OtherSide.SAP_LOG.get().defaultBlockState());
+        BlockPos abs = helper.absolutePos(log);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE, 2));
+
+        useBlockAbsolute(helper, abs, player);
+        helper.assertTrue(player.getInventory().countItem(OtherSide.MYSTIC_SAP.get()) == 1, "Bottle must be filled with Mystic Sap");
+        helper.assertFalse(SapLogBlock.hasSap(helper.getLevel().getBlockState(abs)), "Log must be dry after collecting");
+
+        useBlockAbsolute(helper, abs, player);
+        helper.assertTrue(player.getInventory().countItem(OtherSide.MYSTIC_SAP.get()) == 1, "A dry log gives nothing");
+
+        var random = net.minecraft.util.RandomSource.create(1L);
+        for (int i = 0; i < 100 && !SapLogBlock.hasSap(helper.getLevel().getBlockState(abs)); i++) {
+            helper.getLevel().getBlockState(abs).randomTick(helper.getLevel(), abs, random);
+        }
+        helper.assertTrue(SapLogBlock.hasSap(helper.getLevel().getBlockState(abs)), "Sap must form again over time");
+        helper.succeed();
+    }
+
+    /** Mystic Sap + diamond in the Mystic Cauldron brew into a Fairy Crystal. */
+    @GameTest(template = "empty3x3", timeoutTicks = MysticCauldronBlock.BREW_TICKS + 40)
+    public static void testMysticCauldronMakesFairyCrystal(GameTestHelper helper) {
+        BlockPos cauldron = new BlockPos(1, 1, 1);
+        helper.setBlock(cauldron, OtherSide.MYSTIC_CAULDRON.get());
+        BlockPos abs = helper.absolutePos(cauldron);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.DIAMOND));
+        useBlockAbsolute(helper, abs, player);
+        helper.assertTrue(helper.getLevel().getBlockState(abs).getValue(MysticCauldronBlock.STAGE) == MysticCauldronBlock.EMPTY,
+                "A diamond alone does nothing");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.MYSTIC_SAP.get()));
+        useBlockAbsolute(helper, abs, player);
+        helper.assertTrue(helper.getLevel().getBlockState(abs).getValue(MysticCauldronBlock.STAGE) == MysticCauldronBlock.SAP, "Sap fills the cauldron");
+        helper.assertTrue(player.getMainHandItem().is(net.minecraft.world.item.Items.GLASS_BOTTLE), "The empty bottle comes back");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.DIAMOND));
+        useBlockAbsolute(helper, abs, player);
+        helper.assertTrue(helper.getLevel().getBlockState(abs).getValue(MysticCauldronBlock.STAGE) == MysticCauldronBlock.BREWING, "Diamond starts brewing");
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "The diamond is used up");
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getLevel().getBlockState(abs).getValue(MysticCauldronBlock.STAGE) == MysticCauldronBlock.EMPTY, "Cauldron empties");
+            helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(2.0D),
+                    item -> item.getItem().is(OtherSide.FAIRY_CRYSTAL.get())).isEmpty(), "A Fairy Crystal must pop out");
+        });
+    }
+
+    /** The fallen tree feature lays a trunk with one sap log next to a stump. */
+    @GameTest(template = "flat17")
+    public static void testFallenTreeHasSapLog(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var context = new net.minecraft.world.level.levelgen.feature.FeaturePlaceContext<>(java.util.Optional.empty(), level,
+                level.getChunkSource().getGenerator(), net.minecraft.util.RandomSource.create(42L),
+                helper.absolutePos(new BlockPos(8, 3, 8)), net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.INSTANCE);
+        helper.assertTrue(OtherSide.FALLEN_TREE.get().place(context), "Fallen tree must fit on a flat field");
+        int sapLogs = findBlocks(helper, OtherSide.SAP_LOG.get()).size();
+        int logs = findBlocks(helper, Blocks.OAK_LOG).size();
+        helper.assertTrue(sapLogs == 1, "Exactly one sap log, found " + sapLogs);
+        helper.assertTrue(logs >= 4, "Stump and trunk must be made of oak logs, found " + logs);
+        helper.succeed();
+    }
+
+    /** Placing the Fairy on the ground summons a fairy owned by the player, which lets them fly. */
+    @GameTest(template = "flat17")
+    public static void testFairySummonGrantsFlight(GameTestHelper helper) {
+        var player = summonFairy(helper);
+        List<FairyEntity> fairies = helper.getLevel().getEntitiesOfClass(FairyEntity.class, helper.getBounds().inflate(2.0D));
+        helper.assertTrue(fairies.size() == 1, "Exactly one fairy must appear, found " + fairies.size());
+        FairyEntity fairy = fairies.get(0);
+        helper.assertTrue(fairy.isOwnedBy(player), "The fairy belongs to whoever placed it");
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "The Fairy item is used up");
+        helper.runAfterDelay(2, () -> {
+            helper.assertTrue(FairyEntity.hasFairyFlight(player) && player.mayFly(), "The fairy must let its owner fly");
+            helper.assertTrue(FairyFlight.of(player).phase() == FairyFlight.Phase.READY, "Ready until the owner takes off");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * 30 s of flight from take-off; then flight ends, the recharge waits for the owner to touch the ground and
+     * takes 15 s, after which they can fly again.
+     */
+    @GameTest(template = "flat17", timeoutTicks = FairyFlight.FLIGHT_TICKS + FairyFlight.RECHARGE_TICKS + 100)
+    public static void testFairyFlightThenRechargeAfterLanding(GameTestHelper helper) {
+        var player = summonFairy(helper);
+        helper.runAfterDelay(2, () -> player.getAbilities().flying = true); // double-tap jump
+        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS - 30, () -> {
+            helper.assertTrue(FairyFlight.of(player).phase() == FairyFlight.Phase.FLYING, "Flying for 30 s");
+            helper.assertTrue(FairyEntity.hasFairyFlight(player), "Still flying just before 30 s");
+        });
+        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS + 10, () -> {
+            helper.assertFalse(FairyEntity.hasFairyFlight(player) || player.mayFly(), "Flight must end after 30 s");
+            helper.assertTrue(FairyFlight.of(player).phase() == FairyFlight.Phase.LANDING, "The recharge waits for the landing");
+            FairyEntity fairy = helper.getLevel().getEntitiesOfClass(FairyEntity.class, helper.getBounds().inflate(4.0D)).get(0);
+            helper.assertTrue(fairy.getProgress().xp() == 1, "A flight spent to the end is one experience point for the fairy");
+            player.getAbilities().flying = false;
+            player.setOnGround(true); // touches down
+        });
+        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS + 20, () -> {
+            helper.assertTrue(FairyFlight.of(player).phase() == FairyFlight.Phase.RECHARGING, "Landing starts the 15 s recharge");
+            helper.assertFalse(FairyEntity.hasFairyFlight(player), "No flight while recharging");
+        });
+        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS + 20 + FairyFlight.RECHARGE_TICKS - 20, () ->
+                helper.assertTrue(FairyFlight.of(player).phase() == FairyFlight.Phase.RECHARGING, "Recharge lasts 15 s"));
+        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS + 20 + FairyFlight.RECHARGE_TICKS + 10, () -> {
+            helper.assertTrue(FairyFlight.of(player).phase() == FairyFlight.Phase.READY, "Ready again after the recharge");
+            helper.assertTrue(FairyEntity.hasFairyFlight(player), "Can fly again");
+            helper.succeed();
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // The Spirit Dimension
+    // ---------------------------------------------------------------------
+
+    /**
+     * A block changed in the Overworld reaches the same place in the Spirit Dimension: kept until that chunk loads
+     * there, then copied; once loaded, copied at the end of the tick. The scissors cut nothing in the Nether.
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 400)
+    public static void testOverworldChangesReachTheSpiritDimension(GameTestHelper helper) {
+        var overworld = helper.getLevel();
+        // The GameTest world (a flat preset) has no datapack dimensions: the Nether stands in for the Spirit Dimension
+        var spirit = overworld.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        helper.assertTrue(SpiritDimension.otherSide(net.minecraft.world.level.Level.OVERWORLD) == SpiritDimension.SPIRIT
+                && SpiritDimension.otherSide(SpiritDimension.SPIRIT) == net.minecraft.world.level.Level.OVERWORLD
+                && SpiritDimension.otherSide(net.minecraft.world.level.Level.NETHER) == null, "Rifts join the Overworld and the Spirit Dimension only");
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1)).atY(64); // inside the Nether's height too
+        overworld.setBlock(pos, Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
+        SpiritDimension.markChanged(pos);
+        SpiritDimension.flush(overworld, spirit);
+        helper.assertFalse(spirit.isLoaded(pos) && !spirit.getBlockState(pos).is(Blocks.DIAMOND_BLOCK), "Copied at once if loaded there");
+        spirit.getChunk(pos); // the chunk loads there
+        SpiritDimension.chunkLoaded(new net.minecraft.world.level.ChunkPos(pos));
+        SpiritDimension.flush(overworld, spirit);
+        helper.assertTrue(spirit.getBlockState(pos).is(Blocks.DIAMOND_BLOCK), "The diamond block reached the other world when its chunk loaded");
+        overworld.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        SpiritDimension.markChanged(pos);
+        SpiritDimension.flush(overworld, spirit);
+        helper.assertTrue(spirit.getBlockState(pos).isAir(), "Mined in the Overworld, gone there too");
+        helper.succeed();
+    }
+
+    /**
+     * The Ethereal Goggles go on the head; the Spirit Dimension hides its animals (land, water, flying) but not
+     * monsters, players or the mod's companions.
+     */
+    @GameTest(template = "flat17")
+    public static void testEtherealGogglesAndHiddenSpiritAnimals(GameTestHelper helper) {
+        ItemStack goggles = new ItemStack(OtherSide.ETHEREAL_GOGGLES.get());
+        helper.assertTrue(Accessories.fits(Accessories.HEAD, goggles) && !Accessories.fits(Accessories.BACK, goggles), "Head slot only");
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Accessories.of(player).setStackInSlot(Accessories.HEAD, goggles);
+        helper.assertTrue(Accessories.hasEtherealGoggles(player), "Worn on the head");
+        var cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 4));
+        var squid = helper.spawnWithNoFreeWill(EntityType.SQUID, new BlockPos(5, 2, 4));
+        var bat = helper.spawnWithNoFreeWill(EntityType.BAT, new BlockPos(6, 4, 4));
+        var husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 2, 4));
+        var fairy = helper.spawnWithNoFreeWill(OtherSide.FAIRY_ENTITY.get(), new BlockPos(9, 2, 4));
+        helper.assertTrue(SpiritDimension.isSpiritCreature(cow) && SpiritDimension.isSpiritCreature(squid) && SpiritDimension.isSpiritCreature(bat),
+                "Land, water and flying animals are hidden there");
+        helper.assertFalse(SpiritDimension.isSpiritCreature(husk) || SpiritDimension.isSpiritCreature(player) || SpiritDimension.isSpiritCreature(fairy),
+                "Monsters, players and companions are not");
+        var villager = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(10, 2, 4));
+        var butterfly = helper.spawnWithNoFreeWill(OtherSide.BUTTERFLY.get(), new BlockPos(11, 2, 4));
+        helper.assertTrue(SpiritDimension.isSpiritGhost(husk) && SpiritDimension.isSpiritGhost(cow) && SpiritDimension.isSpiritGhost(fairy)
+                && SpiritDimension.isSpiritGhost(villager) && SpiritDimension.isSpiritGhost(butterfly) && SpiritDimension.isSpiritGhost(bat),
+                "Every mob is a cyan ghost there");
+        helper.assertFalse(SpiritDimension.isSpiritGhost(player), "Players are not");
+        helper.succeed();
+    }
+
+    /** The Portal Guardian's tired spell length is synced (its panting animation is stretched to fit). */
+    @GameTest(template = "flat17")
+    public static void testGuardianTiredLengthIsSynced(GameTestHelper helper) {
+        StoneSentinelEntity guardian = helper.spawnWithNoFreeWill(OtherSide.STONE_SENTINEL.get(), new BlockPos(8, 2, 8));
+        guardian.forceState(StoneSentinelEntity.STATE_IDLE, null);
+        guardian.stagger(StoneSentinelEntity.TIRED_WALL_TICKS);
+        helper.assertTrue(guardian.getAttackState() == StoneSentinelEntity.STATE_TIRED, "Staggered: tired");
+        helper.assertTrue(guardian.getTiredTicks() == StoneSentinelEntity.TIRED_WALL_TICKS, "The tired length is in the synced data");
+        helper.succeed();
+    }
+
+    /** Otherside: right-click cuts a rift two steps in front of the player, toward the Spirit Dimension; a new cut closes the old rift. */
+    @GameTest(template = "flat17")
+    public static void testOthersideCutsARiftInFront(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 4));
+        player.setYRot(0.0F); // facing south (+z)
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.OTHERSIDE.get()));
+        helper.assertTrue(player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction(), "The scissors cut");
+        List<SpiritRiftEntity> rifts = helper.getLevel().getEntitiesOfClass(SpiritRiftEntity.class, helper.getBounds().inflate(4.0D));
+        helper.assertTrue(rifts.size() == 1, "One rift, found " + rifts.size());
+        SpiritRiftEntity rift = rifts.get(0);
+        helper.assertTrue(rift.leadsToSpirit() && !rift.isExit(), "It leads into the Spirit Dimension");
+        helper.assertTrue(Math.abs(rift.getZ() - player.getZ() - 2.3D) < 0.01D && Math.abs(rift.getX() - player.getX()) < 0.01D, "Right in front of the player");
+        helper.assertTrue(player.getCooldowns().isOnCooldown(OtherSide.OTHERSIDE.get()), "A short recharge");
+        player.getCooldowns().removeCooldown(OtherSide.OTHERSIDE.get());
+        player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(rift.isClosing(), "A new cut closes the old rift");
+        helper.succeed();
+    }
+
+    // ---------------------------------------------------------------------
+    // Head slot and the X-Ray Vision
+    // ---------------------------------------------------------------------
+
+    /** The X-Ray Vision goes in the new head slot only; back and blade accessories do not. */
+    @GameTest(template = "flat17")
+    public static void testHeadSlotHoldsXRayVision(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        ItemStack monocle = new ItemStack(OtherSide.XRAY_MONOCLE.get());
+        helper.assertTrue(Accessories.of(player).getSlots() == Accessories.SLOTS && Accessories.SLOTS == 4, "Four accessory slots (the grimoire one too)");
+        helper.assertTrue(Accessories.fits(Accessories.HEAD, monocle), "Head slot");
+        helper.assertFalse(Accessories.fits(Accessories.BACK, monocle) || Accessories.fits(Accessories.BLADE, monocle), "Head slot only");
+        helper.assertFalse(Accessories.fits(Accessories.HEAD, new ItemStack(OtherSide.FAIRY.get())), "The Fairy is not worn on the head");
+        Accessories.of(player).setStackInSlot(Accessories.HEAD, monocle);
+        helper.assertTrue(Accessories.hasXRayMonocle(player), "Worn on the head");
+        helper.succeed();
+    }
+
+    /** Sneak + R: the creatures within 24 blocks are revealed (2 s), then it recharges (15 s); not worn: nothing. */
+    @GameTest(template = "flat17")
+    public static void testXRayRevealsCreaturesThenRecharges(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Zombie near = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(12, 2, 8));
+        Zombie far = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 2, 8));
+        far.moveTo(player.getX() + XRayVision.RADIUS + 6.0D, player.getY(), player.getZ());
+        helper.assertTrue(XRayVision.pulse(player).isEmpty(), "Not worn: nothing revealed");
+        helper.assertFalse(player.getCooldowns().isOnCooldown(OtherSide.XRAY_MONOCLE.get()), "Not worn: no recharge either");
+        Accessories.of(player).setStackInSlot(Accessories.HEAD, new ItemStack(OtherSide.XRAY_MONOCLE.get()));
+        var revealed = XRayVision.pulse(player);
+        helper.assertTrue(revealed.contains(near), "The creature nearby is revealed");
+        helper.assertFalse(revealed.contains(far) || revealed.contains(player), "Not the far one, nor the wearer");
+        helper.assertTrue(player.getCooldowns().isOnCooldown(OtherSide.XRAY_MONOCLE.get()), "Then it recharges");
+        helper.assertTrue(XRayVision.pulse(player).isEmpty(), "Nothing while recharging");
+        far.discard();
+        helper.succeed();
+    }
+
+    // ---------------------------------------------------------------------
+    // Accessory levels: the Fairy's evolution and the Power Bribe
+    // ---------------------------------------------------------------------
+
+    /** The worn Fairy becomes the Dark Fairy (level 2) after 20 flights spent to the end; the level is on the worn item. */
+    @GameTest(template = "flat17")
+    public static void testFairyEvolvesAfterTwentyFlights(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        var inv = Accessories.of(player);
+        inv.setStackInSlot(Accessories.BACK, new ItemStack(OtherSide.FAIRY.get()));
+        Accessories.tick(player);
+        FairyEntity fairy = helper.getLevel().getEntitiesOfClass(FairyEntity.class, helper.getBounds().inflate(4.0D)).get(0);
+        for (int i = 0; i < AccessoryLevel.FAIRY_FLIGHTS_TO_LEVEL_2 - 1; i++) {
+            AccessoryLeveling.flightSpent(player, fairy);
+        }
+        AccessoryLevel almost = AccessoryLevel.of(inv.getStackInSlot(Accessories.BACK));
+        helper.assertTrue(almost.level() == 1 && almost.xp() == AccessoryLevel.FAIRY_FLIGHTS_TO_LEVEL_2 - 1, "19 flights: still level 1 (" + almost + ")");
+        AccessoryLeveling.flightSpent(player, fairy);
+        AccessoryLevel evolved = AccessoryLevel.of(inv.getStackInSlot(Accessories.BACK));
+        helper.assertTrue(evolved.level() == 2 && evolved.xp() == 0, "The 20th flight makes the Dark Fairy (" + evolved + ")");
+        Accessories.tick(player);
+        helper.assertTrue(fairy.isDark() && fairy.getAccessoryLevel() == 2, "The summoned fairy turns dark with its item");
+        AccessoryLeveling.flightSpent(player, fairy);
+        helper.assertTrue(AccessoryLevel.of(inv.getStackInSlot(Accessories.BACK)).equals(evolved), "No experience past the top level");
+        helper.succeed();
+    }
+
+    /** The Dark Fairy's flight has no time limit: still flying long after the 30 s, and the timer never starts. */
+    @GameTest(template = "flat17", timeoutTicks = FairyFlight.FLIGHT_TICKS + 100)
+    public static void testDarkFairyFlightHasNoLimit(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        ItemStack item = new ItemStack(OtherSide.FAIRY.get());
+        item.set(OtherSide.ACCESSORY_LEVEL.get(), new AccessoryLevel(2, 0));
+        Accessories.of(player).setStackInSlot(Accessories.BACK, item);
+        Accessories.tick(player);
+        helper.runAfterDelay(2, () -> player.getAbilities().flying = true);
+        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS + 40, () -> {
+            Accessories.tick(player); // the slot keeps its fairy
+            helper.assertTrue(FairyEntity.hasFairyFlight(player) && player.mayFly(), "Still flying after the 30 s");
+            helper.assertTrue(FairyFlight.of(player).phase() == FairyFlight.Phase.READY, "No countdown");
+            FairyEntity fairy = helper.getLevel().getEntitiesOfClass(FairyEntity.class, helper.getBounds().inflate(4.0D)).get(0);
+            helper.assertTrue(fairy.isGrantingFlight(), "The fairy shows its owner is flying (the aura)");
+            helper.succeed();
+        });
+    }
+
+    /** Power Bribe: raises the worn accessory one level and is used up; nothing worn or all at the top: kept. */
+    @GameTest(template = "flat17")
+    public static void testPowerBribeRaisesWornAccessory(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.POWER_BRIBE.get(), 3));
+        var use = (java.util.function.Supplier<net.minecraft.world.InteractionResult>) () ->
+                player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult();
+        helper.assertFalse(use.get().consumesAction(), "Nothing worn: nothing to raise");
+        helper.assertTrue(player.getMainHandItem().getCount() == 3, "Kept when nothing is worn");
+        Accessories.of(player).setStackInSlot(Accessories.BACK, new ItemStack(OtherSide.BAT_WINGS.get()));
+        helper.assertFalse(use.get().consumesAction(), "The Bat Wings do not evolve yet");
+        helper.assertTrue(player.getMainHandItem().getCount() == 3, "Kept when the worn ones are at their top level");
+        Accessories.of(player).setStackInSlot(Accessories.BACK, new ItemStack(OtherSide.FAIRY.get()));
+        helper.assertTrue(use.get().consumesAction(), "The worn Fairy rises");
+        helper.assertTrue(AccessoryLevel.of(Accessories.of(player).getStackInSlot(Accessories.BACK)).level() == 2, "Level 2 at once");
+        helper.assertTrue(player.getMainHandItem().getCount() == 2, "One coin used up");
+        helper.assertFalse(use.get().consumesAction(), "Already at the top");
+        helper.assertTrue(player.getMainHandItem().getCount() == 2, "No coin spent at the top");
+        helper.succeed();
+    }
+
+    /** A fairy set free on the ground keeps its item's level and experience, and gives them back when put away. */
+    @GameTest(template = "flat17")
+    public static void testPlacedFairyKeepsItsLevel(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        ItemStack item = new ItemStack(OtherSide.FAIRY.get());
+        item.set(OtherSide.ACCESSORY_LEVEL.get(), new AccessoryLevel(1, 7));
+        player.setItemInHand(InteractionHand.MAIN_HAND, item);
+        player.setShiftKeyDown(true);
+        BlockPos floor = helper.absolutePos(new BlockPos(9, 1, 8));
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(floor), net.minecraft.core.Direction.UP, floor, false);
+        player.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        FairyEntity fairy = helper.getLevel().getEntitiesOfClass(FairyEntity.class, helper.getBounds().inflate(2.0D)).get(0);
+        helper.assertTrue(fairy.getProgress().equals(new AccessoryLevel(1, 7)), "The placed fairy keeps the item's experience");
+        AccessoryLeveling.flightSpent(player, fairy);
+        fairy.recall(player);
+        ItemStack found = ItemStack.EMPTY;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (player.getInventory().getItem(i).is(OtherSide.FAIRY.get())) {
+                found = player.getInventory().getItem(i);
+            }
+        }
+        helper.assertTrue(AccessoryLevel.of(found).equals(new AccessoryLevel(1, 8)), "Put away, the item carries the level back (" + AccessoryLevel.of(found) + ")");
+        helper.succeed();
+    }
+
+    /** Putting the fairy away gives the item back and takes flight away. */
+    @GameTest(template = "flat17")
+    public static void testFairyRecallEndsFlight(GameTestHelper helper) {
+        var player = summonFairy(helper);
+        FairyEntity fairy = helper.getLevel().getEntitiesOfClass(FairyEntity.class, helper.getBounds().inflate(2.0D)).get(0);
+        helper.runAfterDelay(2, () -> {
+            helper.assertTrue(FairyEntity.hasFairyFlight(player), "Flight available with the fairy out");
+            player.setShiftKeyDown(true);
+            fairy.interact(player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(fairy.isRemoved(), "Sneak + right-click puts the fairy away");
+            helper.assertTrue(player.getInventory().countItem(OtherSide.FAIRY.get()) == 1, "The Fairy item returns to the inventory");
+            helper.assertFalse(FairyEntity.hasFairyFlight(player), "Putting the fairy away ends the flight");
+            helper.succeed();
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // Accessory panel
+    // ---------------------------------------------------------------------
+
+    /** Back slot: Fairy or Tentacle Pack; Blade slot: Ancient Sword; nothing else fits. */
+    @GameTest(template = "empty3x3")
+    public static void testAccessorySlotsAcceptTheirItems(GameTestHelper helper) {
+        ItemStack fairy = new ItemStack(OtherSide.FAIRY.get());
+        ItemStack pack = new ItemStack(OtherSide.TENTACLE_PACK.get());
+        ItemStack sword = new ItemStack(OtherSide.ANCIENT_SWORD.get());
+        ItemStack dirt = new ItemStack(net.minecraft.world.item.Items.DIRT);
+        helper.assertTrue(Accessories.fits(Accessories.BACK, fairy) && Accessories.fits(Accessories.BACK, pack), "Fairy and pack go on the back");
+        helper.assertFalse(Accessories.fits(Accessories.BACK, sword) || Accessories.fits(Accessories.BACK, dirt), "Only back items on the back");
+        helper.assertTrue(Accessories.fits(Accessories.BLADE, sword), "The sword goes in the blade slot");
+        helper.assertFalse(Accessories.fits(Accessories.BLADE, fairy) || Accessories.fits(Accessories.BLADE, pack), "Only the sword in the blade slot");
+        helper.succeed();
+    }
+
+    /**
+     * Accessories are equipped in the inventory only: right-clicking the air or the ground with one does not wear it
+     * (sneak + right-click on the ground still sets a companion free there).
+     */
+    @GameTest(template = "empty3x3")
+    public static void testRightClickDoesNotEquipAccessories(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var inv = Accessories.of(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.FAIRY.get()));
+        player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(inv.getStackInSlot(Accessories.BACK).isEmpty() && player.getMainHandItem().is(OtherSide.FAIRY.get()), "Right-click keeps the fairy in the hand");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.ANCIENT_SWORD.get()));
+        BlockPos floor = helper.absolutePos(new BlockPos(1, 0, 1));
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(floor), net.minecraft.core.Direction.UP, floor, false);
+        player.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(inv.getStackInSlot(Accessories.BLADE).isEmpty() && player.getMainHandItem().is(OtherSide.ANCIENT_SWORD.get()),
+                "Right-clicking the ground with the sword does not equip it");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(BladeFamiliarEntity.class, helper.getBounds().inflate(2.0D)).isEmpty(),
+                "Nor sets a blade free (that takes sneaking)");
+        helper.succeed();
+    }
+
+    /** The back slot holds one item: putting the pack in while wearing the fairy swaps them. */
+    @GameTest(template = "empty3x3")
+    public static void testBackSlotHoldsOneAtATime(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        var inv = Accessories.of(player);
+        ItemStack[] hand = {new ItemStack(OtherSide.FAIRY.get())};
+        helper.assertTrue(inv.click(Accessories.BACK, false, player, hand[0], s -> hand[0] = s), "Equip the fairy");
+        helper.assertTrue(hand[0].isEmpty() && inv.getStackInSlot(Accessories.BACK).is(OtherSide.FAIRY.get()), "Fairy on the back");
+        hand[0] = new ItemStack(OtherSide.TENTACLE_PACK.get());
+        helper.assertTrue(inv.click(Accessories.BACK, false, player, hand[0], s -> hand[0] = s), "Swap in the pack");
+        helper.assertTrue(inv.getStackInSlot(Accessories.BACK).is(OtherSide.TENTACLE_PACK.get()), "Pack on the back now");
+        helper.assertTrue(hand[0].is(OtherSide.FAIRY.get()), "The fairy comes back to the hand");
+        hand[0] = new ItemStack(OtherSide.ANCIENT_SWORD.get());
+        helper.assertFalse(inv.click(Accessories.BACK, false, player, hand[0], s -> hand[0] = s), "The sword does not go on the back");
+        helper.succeed();
+    }
+
+    /** Wearing the Fairy keeps one summoned by the player (flight included); unequipping sends it away. */
+    @GameTest(template = "flat17")
+    public static void testEquippedFairyFollowsAndUnequipRemovesIt(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        var inv = Accessories.of(player);
+        inv.setStackInSlot(Accessories.BACK, new ItemStack(OtherSide.FAIRY.get()));
+        Accessories.tick(player);
+        Accessories.tick(player);
+        List<FairyEntity> fairies = helper.getLevel().getEntitiesOfClass(FairyEntity.class, helper.getBounds().inflate(4.0D));
+        helper.assertTrue(fairies.size() == 1, "One equipped fairy, found " + fairies.size());
+        FairyEntity fairy = fairies.get(0);
+        helper.assertTrue(fairy.isEquipped() && fairy.isOwnedBy(player), "Equipped and owned by the wearer");
+        helper.assertFalse(fairy.shouldBeSaved(), "An equipped companion is never saved with the world");
+        helper.assertFalse(fairy.hurt(fairy.damageSources().generic(), 100.0F), "An equipped companion cannot be hurt");
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(FairyEntity.hasFairyFlight(player), "The worn fairy lets the player fly");
+            inv.setStackInSlot(Accessories.BACK, ItemStack.EMPTY);
+            Accessories.tick(player);
+            helper.assertTrue(fairy.isRemoved(), "Unequipping sends the fairy away");
+            helper.assertFalse(FairyEntity.hasFairyFlight(player), "No fairy, no flight");
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(4.0D)).isEmpty(),
+                    "No Fairy item is dropped (it was in the slot)");
+            helper.succeed();
+        });
+    }
+
+    /** The worn Ancient Sword fights by its owner and its Ancestral Cyclone hits every enemy around it. */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testEquippedSwordCycloneHitsAllAround(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(6, 2, 8));
+        Accessories.of(player).setStackInSlot(Accessories.BLADE, new ItemStack(OtherSide.ANCIENT_SWORD.get()));
+        Accessories.tick(player);
+        BladeFamiliarEntity blade = helper.getLevel().getEntitiesOfClass(BladeFamiliarEntity.class, helper.getBounds().inflate(4.0D)).get(0);
+        helper.assertTrue(blade.isEquipped(), "The worn sword is an equipped companion");
+        List<Zombie> husks = new ArrayList<>();
+        for (BlockPos pos : new BlockPos[]{new BlockPos(10, 2, 8), new BlockPos(11, 2, 9), new BlockPos(11, 2, 7)}) {
+            Zombie husk = helper.spawn(EntityType.HUSK, pos);
+            husk.setNoAi(true);
+            husks.add(husk);
+        }
+        // The blade's target must outlast the strikes before the cyclone is ready
+        husks.get(0).addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 400, 3));
+        blade.strikeAt(husks.get(0));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(blade.getCycloneCooldown() > 0 && blade.getCycloneCooldown() < BladeFamiliarEntity.CYCLONE_COOLDOWN,
+                    "The cyclone must have been used");
+            for (Zombie husk : husks) {
+                helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "Every husk around must be hit, " + husk.blockPosition());
+            }
+        });
+    }
+
+    /** Tentacle Pack: faster walking and full-block steps while worn; raising it turns gravity off (no float kick). */
+    @GameTest(template = "empty3x3")
+    public static void testTentaclePackBonuses(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        double step = player.getAttributeValue(Attributes.STEP_HEIGHT);
+        Accessories.of(player).setStackInSlot(Accessories.BACK, new ItemStack(OtherSide.TENTACLE_PACK.get()));
+        Accessories.tick(player);
+        helper.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) > speed * 1.2D, "The pack makes its wearer faster");
+        helper.assertTrue(player.getAttributeValue(Attributes.STEP_HEIGHT) >= 1.0D && step < 1.0D, "The pack steps up full blocks");
+        Accessories.setLifted(player, true);
+        Accessories.tick(player);
+        helper.assertTrue(Accessories.of(player).isLifted() && player.getGravity() < 1.0E-5D, "Raised: gravity off");
+        Accessories.of(player).setStackInSlot(Accessories.BACK, ItemStack.EMPTY);
+        Accessories.tick(player);
+        helper.assertFalse(Accessories.of(player).isLifted(), "Taking the pack off lowers the player");
+        helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - speed) < 1.0E-6D && player.getGravity() > 0.0D,
+                "Taking the pack off removes every bonus");
+        helper.succeed();
+    }
+
+    /** Agent B-75's tentacles grab a far-off target and drag it right up to the agent. */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testAgentTentaclesPullTarget(GameTestHelper helper) {
+        AgentB75Entity agent = helper.spawn(OtherSide.AGENT_B75.get(), new BlockPos(3, 2, 8));
+        Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(14, 2, 8));
+        agent.wakeUp(husk);
+        double[] start = {0.0D};
+        double[] closest = {Double.MAX_VALUE};
+        helper.onEachTick(() -> closest[0] = Math.min(closest[0], husk.distanceTo(agent)));
+        helper.runAfterDelay(AgentB75Entity.WAKE_DURATION + 2, () -> {
+            start[0] = husk.distanceTo(agent);
+            closest[0] = start[0];
+            agent.forceTentacleGrab(husk);
+        });
+        helper.runAfterDelay(AgentB75Entity.WAKE_DURATION + 2 + AgentB75Entity.TENTACLE_UNFOLD + AgentB75Entity.TENTACLE_REACH + 2, () -> {
+            helper.assertTrue(agent.getTentacleTargetId() == husk.getId(), "The tentacles hold the target");
+            helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "The grab hurts");
+        });
+        helper.runAfterDelay(AgentB75Entity.WAKE_DURATION + 2 + AgentB75Entity.TENTACLE_UNFOLD + AgentB75Entity.TENTACLE_REACH + 20, () -> {
+            helper.assertTrue(closest[0] < start[0] - 4.0D, "The target must be dragged in: " + start[0] + " -> " + closest[0]);
+            helper.succeed();
+        });
+    }
+
+    /** Agent B-75 always drops its Tentacle Pack. */
+    @GameTest(template = "flat17")
+    public static void testAgentDropsTentaclePack(GameTestHelper helper) {
+        AgentB75Entity agent = helper.spawn(OtherSide.AGENT_B75.get(), new BlockPos(8, 2, 8));
+        agent.hurt(agent.damageSources().genericKill(), Float.MAX_VALUE);
+        boolean dropped = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(4.0D))
+                .stream().anyMatch(e -> e.getItem().is(OtherSide.TENTACLE_PACK.get()));
+        helper.assertTrue(dropped, "The Tentacle Pack must drop when the agent dies");
+        helper.succeed();
+    }
+
+    // ---------------------------------------------------------------------
+    // Stone Sentinel and the Sentinel Shield
+    // ---------------------------------------------------------------------
+
+    /** The mountain temple holds one Stone Sentinel, a statue until disturbed; hitting the statue only wakes it. */
+    @GameTest(template = "sentinel_temple", timeoutTicks = 100)
+    public static void testSentinelTempleHasDormantBoss(GameTestHelper helper) {
+        List<StoneSentinelEntity> sentinels = helper.getLevel().getEntitiesOfClass(StoneSentinelEntity.class, helper.getBounds());
+        helper.assertTrue(sentinels.size() == 1, "The temple must hold exactly one Stone Sentinel, found " + sentinels.size());
+        StoneSentinelEntity sentinel = sentinels.get(0);
+        helper.assertTrue(sentinel.isDormant(), "The sentinel starts as a statue");
+        Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(16, 2, 26)); // on the plaza, in front of the dais
+        husk.setNoAi(true);
+        float before = sentinel.getHealth();
+        sentinel.hurt(sentinel.damageSources().mobAttack(husk), 10.0F);
+        helper.assertTrue(sentinel.getHealth() == before, "The statue takes no damage");
+        helper.assertTrue(sentinel.getAttackState() == StoneSentinelEntity.STATE_WAKING, "Hitting the statue wakes it");
+        helper.succeed();
+    }
+
+    /** Front and side hits are always blocked; from behind about 80% land (20% still blocked). */
+    @GameTest(template = "flat17", timeoutTicks = StoneSentinelEntity.WAKE_DURATION + 40)
+    public static void testSentinelOnlyHurtFromBehind(GameTestHelper helper) {
+        StoneSentinelEntity sentinel = helper.spawn(OtherSide.STONE_SENTINEL.get(), new BlockPos(8, 2, 8));
+        Zombie front = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 12));
+        Zombie side = helper.spawn(EntityType.HUSK, new BlockPos(12, 2, 8));
+        Zombie back = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 4));
+        for (Zombie husk : List.of(front, side, back)) {
+            husk.setNoAi(true);
+        }
+        sentinel.wakeUp(null);
+        helper.runAfterDelay(StoneSentinelEntity.WAKE_DURATION + 5, () -> {
+            sentinel.setYRot(0.0F); // facing +z, toward the "front" husk
+            sentinel.yBodyRot = 0.0F;
+            int landed = 0;
+            int attempts = 400;
+            for (int i = 0; i < 100; i++) {
+                for (Zombie husk : List.of(front, side)) {
+                    sentinel.setHealth(sentinel.getMaxHealth());
+                    sentinel.invulnerableTime = 0;
+                    sentinel.hurt(sentinel.damageSources().mobAttack(husk), 4.0F);
+                    helper.assertTrue(sentinel.getHealth() == sentinel.getMaxHealth(), "Hits from the front or side must be blocked");
+                }
+            }
+            for (int i = 0; i < attempts; i++) {
+                sentinel.setHealth(sentinel.getMaxHealth());
+                sentinel.invulnerableTime = 0;
+                sentinel.hurt(sentinel.damageSources().mobAttack(back), 4.0F);
+                if (sentinel.getHealth() < sentinel.getMaxHealth()) {
+                    landed++;
+                }
+            }
+            float blocked = 1.0F - landed / (float) attempts;
+            helper.assertTrue(blocked > 0.12F && blocked < 0.30F, "About 20% of back hits are blocked, got " + blocked);
+            helper.succeed();
+        });
+    }
+
+    /** After a Shield Charge it is exhausted: on one knee, not turning (the chance to get behind it). */
+    @GameTest(template = "flat17", timeoutTicks = 160)
+    public static void testSentinelChargeLeavesItTired(GameTestHelper helper) {
+        StoneSentinelEntity sentinel = helper.spawn(OtherSide.STONE_SENTINEL.get(), new BlockPos(3, 2, 8));
+        Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(14, 2, 8));
+        sentinel.wakeUp(husk);
+        helper.runAfterDelay(StoneSentinelEntity.WAKE_DURATION + 2, () -> sentinel.forceState(StoneSentinelEntity.STATE_CHARGE, husk));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(sentinel.isTired(), "The charge must leave the sentinel tired, state " + sentinel.getAttackState());
+            float yaw = sentinel.getYRot();
+            husk.moveTo(sentinel.getX() - 3.0D, sentinel.getY(), sentinel.getZ() - 3.0D);
+            helper.assertTrue(Math.abs(sentinel.getYRot() - yaw) < 1.0E-3F, "Tired, it does not turn");
+        });
+    }
+
+    /** One minute without hurting any mob: it walks back to its pedestal, heals and turns back to stone. */
+    @GameTest(template = "flat17", timeoutTicks = 600)
+    public static void testSentinelGoesHomeAfterAMinuteWithoutHitting(GameTestHelper helper) {
+        helper.assertTrue(StoneSentinelEntity.RETURN_AFTER_NO_HIT == 60 * 20, "The give-up timer is 1 minute");
+        StoneSentinelEntity sentinel = helper.spawn(OtherSide.STONE_SENTINEL.get(), new BlockPos(8, 2, 8));
+        BlockPos home = helper.absolutePos(new BlockPos(8, 2, 8));
+        sentinel.setHomePos(home, 0.0F);
+        sentinel.wakeUp(null);
+        helper.runAfterDelay(StoneSentinelEntity.WAKE_DURATION + 2, () -> {
+            BlockPos away = helper.absolutePos(new BlockPos(3, 2, 3));
+            sentinel.teleportTo(away.getX() + 0.5D, away.getY(), away.getZ() + 0.5D);
+            sentinel.setHealth(sentinel.getMaxHealth() * 0.6F);
+            sentinel.setTicksSinceHit(StoneSentinelEntity.RETURN_AFTER_NO_HIT + 1);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(sentinel.isDormant(), "It must turn back into a statue, state " + sentinel.getAttackState());
+            helper.assertTrue(sentinel.blockPosition().distSqr(home) <= 4.0D, "Back on its pedestal");
+            helper.assertTrue(sentinel.getHealth() == sentinel.getMaxHealth(), "Fully healed");
+        });
+    }
+
+    /** Dragged out of its arena, the Portal Guardian is put back in the middle of it at once. */
+    @GameTest(template = "flat17", timeoutTicks = StoneSentinelEntity.WAKE_DURATION + 60)
+    public static void testGuardianStaysInArena(GameTestHelper helper) {
+        StoneSentinelEntity guardian = helper.spawn(OtherSide.STONE_SENTINEL.get(), new BlockPos(8, 2, 8));
+        BlockPos home = helper.absolutePos(new BlockPos(8, 2, 8));
+        guardian.setHomePos(home, 0.0F);
+        guardian.wakeUp(null);
+        helper.runAfterDelay(StoneSentinelEntity.WAKE_DURATION + 2, () -> {
+            // straight up (the test area's chunks are the ones sure to be ticking): out of the arena all the same
+            guardian.teleportTo(home.getX() + 0.5D, home.getY() + StoneSentinelEntity.ARENA_HEIGHT + 30.0D, home.getZ() + 0.5D);
+            helper.assertFalse(guardian.isDormant(), "Still awake");
+        });
+        helper.runAfterDelay(StoneSentinelEntity.WAKE_DURATION + 30, () -> helper.succeedWhen(() ->
+                helper.assertTrue(guardian.blockPosition().distSqr(home) <= 2.0D && !guardian.isDormant(),
+                        "Back in the middle of the arena, still fighting; at " + guardian.blockPosition())));
+    }
+
+    /** Hurting any mob (not only players) resets the Guardian's give-up timer; its intro holds its attacks. */
+    @GameTest(template = "flat17", timeoutTicks = StoneSentinelEntity.WAKE_DURATION + 20)
+    public static void testGuardianAnyHitCountsAndIntroHold(GameTestHelper helper) {
+        StoneSentinelEntity guardian = helper.spawn(OtherSide.STONE_SENTINEL.get(), new BlockPos(8, 2, 8));
+        Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 11));
+        husk.setNoAi(true);
+        guardian.wakeUp(husk);
+        helper.runAfterDelay(StoneSentinelEntity.WAKE_DURATION + 2, () -> {
+            helper.assertTrue(guardian.isInIntro(), "The intro cutscene still holds its attacks after it stands up");
+            helper.assertTrue(guardian.getAttackState() == StoneSentinelEntity.STATE_IDLE, "Squaring up, not attacking");
+            guardian.setTicksSinceHit(500);
+            guardian.doHurtTarget(husk);
+            helper.assertTrue(guardian.getTicksSinceHit() == 0, "Hitting a mob resets the give-up timer");
+            helper.succeed();
+        });
+    }
+
+    /** The Stone Sentinel always drops its shield. */
+    @GameTest(template = "flat17")
+    public static void testSentinelDropsShield(GameTestHelper helper) {
+        StoneSentinelEntity sentinel = helper.spawn(OtherSide.STONE_SENTINEL.get(), new BlockPos(8, 2, 8));
+        sentinel.hurt(sentinel.damageSources().genericKill(), Float.MAX_VALUE);
+        var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(4.0D));
+        helper.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(OtherSide.SENTINEL_SHIELD.get())), "The Sentinel Shield must drop");
+        helper.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(OtherSide.PORTAL_KEY.get())), "The Portal Key must drop");
+        helper.succeed();
+    }
+
+    /** Raising the Sentinel Shield right as a hit lands parries it: no damage, the attacker staggers, Strength. */
+    @GameTest(template = "flat17")
+    public static void testSentinelShieldParry(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        player.setYRot(0.0F); // looking toward +z
+        player.setYHeadRot(0.0F);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(OtherSide.SENTINEL_SHIELD.get()));
+        endSpawnProtection(player);
+        player.startUsingItem(InteractionHand.OFF_HAND);
+        Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 10));
+        husk.setNoAi(true);
+        helper.assertTrue(SentinelShieldItem.isParrying(player), "Just raised: within the parry window");
+        float health = player.getHealth();
+        player.hurt(player.damageSources().mobAttack(husk), 6.0F);
+        helper.assertTrue(player.getHealth() == health, "A parried hit does no damage");
+        helper.assertTrue(husk.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "The attacker is staggered");
+        helper.assertTrue(player.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST), "The parry grants Strength for the counter");
+        helper.assertTrue(SentinelShieldItem.isParryTiming(SentinelShieldItem.PARRY_TICKS)
+                && !SentinelShieldItem.isParryTiming(SentinelShieldItem.PARRY_TICKS + 1), "The window is 0.2 s");
+        player.releaseUsingItem();
+        helper.assertTrue(player.getCooldowns().isOnCooldown(OtherSide.SENTINEL_SHIELD.get()), "Lowered: the shield cannot be raised again at once");
+        helper.succeed();
+    }
+
+    /** Parrying the Stone Sentinel's own blow knocks it to its knees. */
+    @GameTest(template = "flat17", timeoutTicks = StoneSentinelEntity.WAKE_DURATION + 20)
+    public static void testParryStaggersSentinel(GameTestHelper helper) {
+        StoneSentinelEntity sentinel = helper.spawn(OtherSide.STONE_SENTINEL.get(), new BlockPos(8, 2, 11));
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        player.setYRot(0.0F);
+        player.setYHeadRot(0.0F);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(OtherSide.SENTINEL_SHIELD.get()));
+        endSpawnProtection(player);
+        sentinel.wakeUp(null);
+        helper.runAfterDelay(StoneSentinelEntity.WAKE_DURATION + 2, () -> {
+            player.startUsingItem(InteractionHand.OFF_HAND);
+            player.hurt(player.damageSources().mobAttack(sentinel), 14.0F);
+            helper.assertTrue(sentinel.isTired(), "A parried sentinel drops to its knees");
+            helper.succeed();
+        });
+    }
+
+    /** Mock players are never ticked, so their 3 s of spawn protection never runs out on its own. */
+    // ---------------------------------------------------------------------
+    // Red Bat and the Bat Wings
+    // ---------------------------------------------------------------------
+
+    /** The Red Bat is a bat (same flight and spawn rules) and drops its wing. */
+    @GameTest(template = "flat17")
+    public static void testRedBatDropsWing(GameTestHelper helper) {
+        RedBatEntity bat = helper.spawn(OtherSide.RED_BAT.get(), new BlockPos(8, 4, 8));
+        helper.assertTrue(bat instanceof net.minecraft.world.entity.ambient.Bat, "The Red Bat is a bat variant");
+        bat.hurt(bat.damageSources().genericKill(), Float.MAX_VALUE);
+        boolean dropped = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(4.0D))
+                .stream().anyMatch(e -> e.getItem().is(OtherSide.RED_BAT_WING.get()));
+        helper.assertTrue(dropped, "The Red Bat must drop a Red Bat Wing");
+        helper.succeed();
+    }
+
+    /** Crafting: four Red Bat Wings around a Fairy Crystal make the Bat Wings. */
+    @GameTest(template = "empty3x3")
+    public static void testBatWingsRecipe(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ItemStack w = new ItemStack(OtherSide.RED_BAT_WING.get());
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 2,
+                List.of(w.copy(), ItemStack.EMPTY, w.copy(), w.copy(), new ItemStack(OtherSide.FAIRY_CRYSTAL.get()), w.copy()));
+        var recipe = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
+        helper.assertTrue(recipe.isPresent(), "Red Bat Wings + Fairy Crystal must be a recipe");
+        ItemStack out = recipe.get().value().assemble(input, level.registryAccess());
+        helper.assertTrue(out.is(OtherSide.BAT_WINGS.get()), "The recipe must make the Bat Wings, made " + out);
+        helper.succeed();
+    }
+
+    /** The Bat Wings go in the back slot; accessories are equipped in the inventory only: right-click does not wear them. */
+    @GameTest(template = "flat17")
+    public static void testBatWingsWornOnTheBack(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        ItemStack wings = new ItemStack(OtherSide.BAT_WINGS.get());
+        helper.assertTrue(Accessories.fits(Accessories.BACK, wings) && !Accessories.fits(Accessories.BLADE, wings), "Back slot only");
+        for (ItemStack accessory : new ItemStack[]{wings, new ItemStack(OtherSide.FAIRY.get()), new ItemStack(OtherSide.TENTACLE_PACK.get()),
+                new ItemStack(OtherSide.ANCIENT_SWORD.get()), new ItemStack(OtherSide.XRAY_MONOCLE.get())}) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, accessory);
+            player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.getMainHandItem().is(accessory.getItem()), "Right-click keeps " + accessory.getHoverName().getString() + " in the hand");
+        }
+        for (int slot = 0; slot < Accessories.SLOTS; slot++) {
+            helper.assertTrue(Accessories.of(player).getStackInSlot(slot).isEmpty(), "Nothing was equipped by right-clicking");
+        }
+        helper.succeed();
+    }
+
+    /** Bat Wings: flight with no time limit while worn; sprint in the air glides like an elytra until landing. */
+    @GameTest(template = "flat17")
+    public static void testBatWingsFlightAndGlide(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 7, 8));
+        player.setOnGround(false);
+        Accessories.of(player).setStackInSlot(Accessories.BACK, new ItemStack(OtherSide.BAT_WINGS.get()));
+        Accessories.tick(player);
+        helper.assertTrue(player.mayFly() && !FairyFlight.hasFlight(player), "The wings let their wearer fly (their own flight, not the fairy's)");
+        player.getAbilities().flying = true;
+        for (int i = 0; i < FairyFlight.FLIGHT_TICKS + 100; i++) {
+            Accessories.tick(player);
+        }
+        helper.assertTrue(player.mayFly() && player.getAbilities().flying, "No time limit: still flying long after the fairy's 30 s");
+        helper.assertTrue(FairyFlight.of(player).phase() == FairyFlight.Phase.READY, "The fairy's timer never starts");
+        Accessories.setGliding(player, true);
+        helper.assertTrue(Accessories.isGliding(player) && player.isFallFlying(), "Sprint in the air: gliding");
+        Accessories.tick(player);
+        helper.assertTrue(player.isFallFlying(), "The glide holds without an elytra on the chest");
+        BlockPos ground = helper.absolutePos(new BlockPos(8, 2, 8));
+        player.moveTo(ground.getX() + 0.5D, ground.getY(), ground.getZ() + 0.5D);
+        player.setOnGround(true);
+        Accessories.tick(player);
+        helper.assertFalse(Accessories.isGliding(player) || player.isFallFlying(), "Landing ends the glide");
+        Accessories.setGliding(player, true);
+        helper.assertFalse(Accessories.isGliding(player), "No gliding on the ground");
+        Accessories.of(player).setStackInSlot(Accessories.BACK, ItemStack.EMPTY);
+        Accessories.tick(player);
+        helper.assertFalse(player.mayFly(), "Taking the wings off takes the flight away");
+        helper.succeed();
+    }
+
+    /** Opening a bat-wing glide throws the player forward, and the glide keeps speeding up to its top speed. */
+    @GameTest(template = "flat17")
+    public static void testBatWingsGlideSpeedsUp(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 7, 8));
+        player.setXRot(0.0F);
+        player.setYRot(0.0F);
+        player.setDeltaMovement(Vec3.ZERO);
+        Accessories.glideBoost(player);
+        double boosted = player.getDeltaMovement().length();
+        helper.assertTrue(Math.abs(boosted - Accessories.GLIDE_BOOST) < 1.0E-6D, "The opening beat throws the player forward");
+        helper.assertTrue(player.getDeltaMovement().dot(player.getLookAngle()) > 0.0D, "Forward along the look");
+        Accessories.glideThrust(player);
+        helper.assertTrue(player.getDeltaMovement().length() > boosted, "Each beat adds speed");
+        for (int i = 0; i < 200; i++) {
+            Accessories.glideThrust(player);
+        }
+        double top = player.getDeltaMovement().length();
+        helper.assertTrue(Math.abs(top - Accessories.GLIDE_TOP_SPEED) < 1.0E-6D, "Up to the top speed, never past it (got " + top + ")");
+        helper.succeed();
+    }
+
+    // ---------------------------------------------------------------------
+    // Bone Nightmare and the Nightmare Pit
+    // ---------------------------------------------------------------------
+
+    private static BoneNightmareEntity nightmare(GameTestHelper helper) {
+        List<BoneNightmareEntity> found = helper.getLevel().getEntitiesOfClass(BoneNightmareEntity.class, helper.getBounds().inflate(2.0D));
+        helper.assertTrue(found.size() == 1, "The pit must hold exactly one Bone Nightmare, found " + found.size());
+        return found.get(0);
+    }
+
+    /** A husk standing on the pit floor, in front of the altar, that cannot move and outlasts a few hits. */
+    private static Zombie pitTarget(GameTestHelper helper) {
+        Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(16, 1, 22));
+        husk.setNoAi(true);
+        husk.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 600, 1));
+        return husk;
+    }
+
+    /** The pit holds one Bone Nightmare asleep on its altar; hitting it only wakes it. */
+    @GameTest(template = "nightmare_pit", timeoutTicks = 100)
+    public static void testNightmarePitHasSleepingBoss(GameTestHelper helper) {
+        BoneNightmareEntity boss = nightmare(helper);
+        helper.assertTrue(boss.isDormant(), "The skull sleeps on its altar");
+        Zombie husk = pitTarget(helper);
+        float before = boss.getHealth();
+        boss.hurt(boss.damageSources().mobAttack(husk), 10.0F);
+        helper.assertTrue(boss.getHealth() == before, "The sleeping skull takes no damage");
+        helper.assertTrue(boss.getAttackState() == BoneNightmareEntity.STATE_WAKING, "Hitting it wakes it");
+        helper.succeed();
+    }
+
+    /** Awake, the skull rises out of reach: far above anyone standing on the floor. */
+    @GameTest(template = "nightmare_pit", timeoutTicks = 200)
+    public static void testNightmareRisesOutOfReach(GameTestHelper helper) {
+        BoneNightmareEntity boss = nightmare(helper);
+        Zombie husk = pitTarget(helper);
+        boss.wakeUp(husk);
+        helper.runAfterDelay(BoneNightmareEntity.WAKE_TICKS + 40, () -> {
+            helper.assertTrue(boss.getHomePos() != null, "The altar is its home");
+            double above = boss.getY() - boss.getHomePos().getY();
+            helper.assertTrue(above > BoneNightmareEntity.HOVER_HEIGHT - 2.0D, "Hovering ~" + BoneNightmareEntity.HOVER_HEIGHT + " blocks up, got " + above);
+            helper.assertTrue(boss.getY() - husk.getEyeY() > 6.0D, "Out of melee reach from the floor");
+            helper.succeed();
+        });
+    }
+
+    /** Only the skull feels pain: hits on a hand do no damage (but push it away); projectiles do half. */
+    @GameTest(template = "nightmare_pit", timeoutTicks = 200)
+    public static void testNightmareDamageRules(GameTestHelper helper) {
+        BoneNightmareEntity boss = nightmare(helper);
+        Zombie husk = pitTarget(helper);
+        var player = mockPlayerAt(helper, new BlockPos(20, 1, 20));
+        endSpawnProtection(player);
+        boss.wakeUp(husk);
+        helper.runAfterDelay(BoneNightmareEntity.WAKE_TICKS + 5, () -> {
+            float start = boss.getHealth();
+            helper.assertTrue(boss.getHandPart(BoneNightmareEntity.LEFT).hurt(player.damageSources().playerAttack(player), 10.0F),
+                    "A hit on a hand registers");
+            helper.assertTrue(boss.getHealth() == start, "A hand takes no damage");
+            boss.invulnerableTime = 0;
+            boss.hurt(player.damageSources().playerAttack(player), 10.0F);
+            float melee = start - boss.getHealth();
+            helper.assertTrue(melee > 0.0F, "A hit on the skull hurts");
+            boss.invulnerableTime = 0;
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), player, new ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            float beforeArrow = boss.getHealth();
+            boss.hurt(player.damageSources().arrow(arrow, player), 10.0F);
+            float ranged = beforeArrow - boss.getHealth();
+            helper.assertTrue(ranged > 0.0F && ranged < melee * 0.75F, "Projectiles do about half: melee " + melee + ", arrow " + ranged);
+            helper.succeed();
+        });
+    }
+
+    /** Bone Barrage: blocks are torn from the floor, circle the skull, then are hurled at the target. */
+    @GameTest(template = "nightmare_pit", timeoutTicks = 300)
+    public static void testNightmareBarrageThrowsBlocks(GameTestHelper helper) {
+        BoneNightmareEntity boss = nightmare(helper);
+        Zombie husk = pitTarget(helper);
+        boss.wakeUp(husk);
+        int start = BoneNightmareEntity.WAKE_TICKS + 5;
+        helper.runAfterDelay(start, () -> boss.forceState(BoneNightmareEntity.STATE_BARRAGE, husk));
+        helper.runAfterDelay(start + BoneNightmareEntity.CONJURE_START + BoneNightmareEntity.CONJURE_GAP * 3 + 2, () -> {
+            List<ConjuredBlockEntity> blocks = helper.getLevel().getEntitiesOfClass(ConjuredBlockEntity.class, helper.getBounds().inflate(4.0D));
+            helper.assertTrue(blocks.size() == 3, "Three blocks conjured, found " + blocks.size());
+            helper.assertTrue(blocks.stream().noneMatch(ConjuredBlockEntity::isLaunched), "Held around the skull before the throws");
+        });
+        helper.runAfterDelay(start + 40, () -> helper.succeedWhen(() ->
+                helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "A hurled block must hit the target")));
+    }
+
+    /** Hand Slam: a hand hovers over the target and smashes down on it. */
+    @GameTest(template = "nightmare_pit", timeoutTicks = 250)
+    public static void testNightmareSlamHits(GameTestHelper helper) {
+        BoneNightmareEntity boss = nightmare(helper);
+        Zombie husk = pitTarget(helper);
+        boss.wakeUp(husk);
+        helper.runAfterDelay(BoneNightmareEntity.WAKE_TICKS + 5, () -> boss.forceState(BoneNightmareEntity.STATE_SLAM, husk));
+        helper.runAfterDelay(BoneNightmareEntity.WAKE_TICKS + 15, () -> helper.succeedWhen(() ->
+                helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "The slam must hit the target")));
+    }
+
+    /** Crushing Clap: both hands close in from the sides and clap on the target. */
+    @GameTest(template = "nightmare_pit", timeoutTicks = 250)
+    public static void testNightmareClapHits(GameTestHelper helper) {
+        BoneNightmareEntity boss = nightmare(helper);
+        Zombie husk = pitTarget(helper);
+        boss.wakeUp(husk);
+        helper.runAfterDelay(BoneNightmareEntity.WAKE_TICKS + 5, () -> boss.forceState(BoneNightmareEntity.STATE_CLAP, husk));
+        helper.runAfterDelay(BoneNightmareEntity.WAKE_TICKS + 15, () -> helper.succeedWhen(() -> {
+            helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "The clap must hit the target");
+            helper.assertTrue(husk.hasEffect(net.minecraft.world.effect.MobEffects.CONFUSION), "The clap leaves it dizzy");
+        }));
+    }
+
+    /** With no one to fight for too long it sinks back onto the altar, heals and sleeps. */
+    @GameTest(template = "nightmare_pit", timeoutTicks = 500)
+    public static void testNightmareReturnsToSleep(GameTestHelper helper) {
+        BoneNightmareEntity boss = nightmare(helper);
+        Zombie husk = pitTarget(helper);
+        boss.wakeUp(husk);
+        helper.runAfterDelay(BoneNightmareEntity.WAKE_TICKS + 5, () -> {
+            boss.setHealth(boss.getMaxHealth() * 0.7F);
+            boss.setTicksSinceHit(BoneNightmareEntity.RETURN_AFTER_NO_HIT + 1);
+        });
+        helper.runAfterDelay(BoneNightmareEntity.WAKE_TICKS + 10, () -> helper.succeedWhen(() -> {
+            helper.assertTrue(boss.isDormant(), "Back asleep");
+            helper.assertTrue(boss.getHealth() == boss.getMaxHealth(), "Healed");
+            helper.assertTrue(boss.blockPosition().equals(boss.getHomePos()), "On its altar");
+        }));
+    }
+
+    /** Natural generation: the pit only sinks into dry, level ground (no water and no hillside around its rim). */
+    @GameTest(template = "empty3x3")
+    public static void testNightmarePitNeedsDryLevelGround(GameTestHelper helper) {
+        var structure = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "nightmare_pit"));
+        helper.assertTrue(structure instanceof SunkenJigsawStructure, "The pit is a sunken jigsaw with the ground check");
+        int[] level = {70, 72, 68, 66};
+        boolean[] dry = new boolean[4];
+        helper.assertTrue(SunkenJigsawStructure.isSiteOk(70, false, level, dry, 2, 4), "Dry, level ground");
+        helper.assertFalse(SunkenJigsawStructure.isSiteOk(70, true, level, dry, 2, 4), "Water where the pit would be dug");
+        helper.assertFalse(SunkenJigsawStructure.isSiteOk(70, false, level, new boolean[]{false, true, false, false}, 2, 4), "A lake by the rim");
+        helper.assertFalse(SunkenJigsawStructure.isSiteOk(70, false, new int[]{70, 73, 70, 70}, dry, 2, 4), "A hillside over the rim");
+        helper.assertFalse(SunkenJigsawStructure.isSiteOk(70, false, new int[]{70, 65, 70, 70}, dry, 2, 4), "A drop that bares the wall");
+        helper.succeed();
+    }
+
+    private static void endSpawnProtection(net.minecraft.server.level.ServerPlayer player) {
+        try {
+            var field = net.minecraft.server.level.ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            field.setAccessible(true);
+            field.setInt(player, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static net.minecraft.server.level.ServerPlayer mockPlayerAt(GameTestHelper helper, BlockPos pos) {
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        BlockPos at = helper.absolutePos(pos);
+        player.moveTo(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
+        return player;
+    }
+
+    /** Reading the Magic Book unlocks magic for good: the first spell known and chosen, the mana bar full. */
+    @GameTest(template = "flat17")
+    public static void testMagicBookUnlocksMagic(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        MagicData data = Magic.of(player);
+        helper.assertFalse(data.isUnlocked(), "Locked before reading");
+        helper.assertFalse(Magic.cast(player), "No casting before reading the book");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.MAGIC_BOOK.get()));
+        player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(data.isUnlocked(), "Unlocked by reading");
+        helper.assertTrue(data.level(Spell.ARCANE_BOLT) == 1 && data.getSelected() == Spell.ARCANE_BOLT, "Arcane Bolt known and chosen");
+        helper.assertTrue(data.getMana() == MagicData.START_MAX_MANA && data.getMaxMana() == MagicData.START_MAX_MANA, "Mana bar full");
+        helper.assertTrue(player.getMainHandItem().is(OtherSide.MAGIC_BOOK.get()), "The book is kept");
+        helper.succeed();
+    }
+
+    /** Casting spends mana, starts the cooldown and gives Magic XP (more for hitting a hostile mob). */
+    @GameTest(template = "flat17")
+    public static void testArcaneBoltSpendsManaAndGivesXp(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 4));
+        player.setYRot(0.0F); // looking toward +z
+        player.setYHeadRot(0.0F);
+        player.setXRot(0.0F);
+        Magic.unlock(player);
+        Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 9));
+        husk.setNoAi(true);
+        MagicData data = Magic.of(player);
+        helper.assertTrue(Magic.cast(player), "Cast");
+        helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "The bolt hits the husk in front");
+        helper.assertTrue(data.getMana() == MagicData.START_MAX_MANA - Spell.ARCANE_BOLT.manaCost, "Mana spent: " + data.getMana());
+        helper.assertTrue(data.getXp() == Magic.XP_PER_CAST + Magic.XP_PER_HIT, "XP for the cast and the hit: " + data.getXp());
+        helper.assertFalse(Magic.cast(player), "Still recharging");
+        helper.succeed();
+    }
+
+    /** Magic XP learns and trains spells; spending mana makes the mana bar grow. */
+    @GameTest(template = "flat17")
+    public static void testSpellTrainingAndManaGrowth(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        helper.assertFalse(Magic.train(player, Spell.MANA_SHIELD), "Not enough Magic XP");
+        data.addXp(Spell.MANA_SHIELD.costFrom(0) + Spell.MANA_SHIELD.costFrom(1));
+        practiceUpTo(data, Spell.MANA_SHIELD.practiceFor(2));
+        helper.assertTrue(Magic.train(player, Spell.MANA_SHIELD) && data.level(Spell.MANA_SHIELD) == 1, "Learned");
+        helper.assertTrue(data.getSelected() == Spell.MANA_SHIELD, "A newly learned spell is chosen");
+        helper.assertTrue(Magic.train(player, Spell.MANA_SHIELD) && data.level(Spell.MANA_SHIELD) == 2, "Trained to level 2");
+        helper.assertTrue(data.getXp() == 0, "All the XP paid");
+        helper.assertTrue(Magic.cast(player) && player.hasEffect(net.minecraft.world.effect.MobEffects.ABSORPTION), "Mana Shield gives absorption");
+        helper.assertTrue(data.getMaxMana() == MagicData.START_MAX_MANA + 1, "10 mana spent: +1 max mana, got " + data.getMaxMana());
+        helper.succeed();
+    }
+
+    /** The abandoned taiga house: its chest holds the Magic Book. */
+    @GameTest(template = "abandoned_house")
+    public static void testAbandonedHouseHoldsMagicBook(GameTestHelper helper) {
+        // test structures sit one block above their origin
+        BlockPos at = new BlockPos(AssetGeneratorSpots.HOUSE_CHEST[0], AssetGeneratorSpots.HOUSE_CHEST[1] + 1, AssetGeneratorSpots.HOUSE_CHEST[2]);
+        helper.assertBlockPresent(Blocks.CHEST, at);
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(at);
+        var player = mockPlayerAt(helper, new BlockPos(5, 2, 4));
+        chest.unpackLootTable(player);
+        boolean book = false;
+        for (int i = 0; i < chest.getContainerSize(); i++) {
+            book |= chest.getItem(i).is(OtherSide.MAGIC_BOOK.get());
+        }
+        helper.assertTrue(book, "The chest holds the Magic Book");
+        helper.succeed();
+    }
+
+    private static void practiceUpTo(MagicData data, int level) {
+        while (data.practiceLevel() < level) {
+            data.addPractice(1);
+        }
+    }
+
+    /**
+     * Magic Practice is bought with Magic XP (10 a point), casting gives none; a spell opens for learning at its practice level (one every 10 levels) and
+     * each further spell level needs 5 practice levels more.
+     */
+    @GameTest(template = "flat17")
+    public static void testMagicPracticeGatesSpells(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        helper.assertTrue(MagicData.practiceLevel(50) == 10 && MagicData.practiceLevel(49) == 9, "Practice level 10 at 50 points");
+        helper.assertTrue(Spell.MANA_SHIELD.practice == 10 && Spell.BLINK.practice == 20 && Spell.HEAL.practice == 30 && Spell.SPIRIT_ROOTS.practice == 40,
+                "A new spell every 10 practice levels");
+        data.addXp(500);
+        helper.assertFalse(Magic.train(player, Spell.MANA_SHIELD), "Practice too low to learn it");
+        Magic.cast(player);
+        helper.assertTrue(data.getPractice() == 0, "A cast is no practice");
+        int xp = data.getXp();
+        helper.assertTrue(Magic.buyPractice(player, 3) == 3 && data.getPractice() == 3 && data.getXp() == xp - 3 * MagicData.PRACTICE_COST
+                && data.practiceLevel() == 1, "3 points for 30 XP: practice level 1");
+        data.setXp(5);
+        helper.assertTrue(Magic.buyPractice(player, 1) == 0 && data.getPractice() == 3, "Not with less than 10 XP");
+        data.addXp(500);
+        practiceUpTo(data, Spell.MANA_SHIELD.practice);
+        helper.assertTrue(Magic.train(player, Spell.MANA_SHIELD), "Learned at practice level 10");
+        helper.assertFalse(Magic.train(player, Spell.MANA_SHIELD), "Level 2 needs practice level 15");
+        practiceUpTo(data, Spell.MANA_SHIELD.practiceFor(2));
+        helper.assertTrue(Magic.train(player, Spell.MANA_SHIELD) && data.level(Spell.MANA_SHIELD) == 2, "Trained at practice level 15");
+        helper.succeed();
+    }
+
+    /** The spell tree: a spell is only learned once the one it grows from is known. */
+    @GameTest(template = "flat17")
+    public static void testSpellTreeNeedsParent(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        helper.assertTrue(Spell.ARCANE_BOLT.parent() == null && Spell.HEAL.parent() == Spell.MANA_SHIELD && Spell.SPIRIT_ROOTS.parent() == Spell.BLINK,
+                "The tree's branches");
+        for (Spell spell : Spell.values()) {
+            Spell parent = spell.parent();
+            helper.assertTrue(parent == null || parent.practice < spell.practice, "A branch opens after the one it grows from: " + spell);
+        }
+        data.addXp(1000);
+        practiceUpTo(data, Spell.HEAL.practice);
+        helper.assertFalse(Magic.train(player, Spell.HEAL), "Heal needs Mana Shield first");
+        helper.assertTrue(Magic.train(player, Spell.MANA_SHIELD) && Magic.train(player, Spell.HEAL), "Then it can be learned");
+        helper.succeed();
+    }
+
+    /** Souls: dropped by the Spirit Dimension's mobs (not elsewhere); 2 iron + 5 souls make the Otherside scissors. */
+    @GameTest(template = "flat17")
+    public static void testSoulsAndScissorsRecipe(GameTestHelper helper) {
+        var husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(4, 2, 4));
+        helper.assertFalse(SpiritDimension.dropsSoul(husk), "No souls outside the Spirit Dimension");
+        helper.assertTrue(SpiritDimension.keptOut(helper.spawnWithNoFreeWill(OtherSide.STONE_SENTINEL.get(), new BlockPos(8, 2, 8)), SpiritDimension.SPIRIT)
+                && !SpiritDimension.keptOut(husk, SpiritDimension.SPIRIT), "The Portal Guardian is kept out of the Spirit Dimension, other mobs are not");
+        var level = helper.getLevel();
+        var recipe = level.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "otherside_from_souls"));
+        helper.assertTrue(recipe.isPresent(), "The scissors recipe is there");
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(
+                new ItemStack(net.minecraft.world.item.Items.IRON_INGOT), new ItemStack(OtherSide.SOUL.get()), new ItemStack(net.minecraft.world.item.Items.IRON_INGOT),
+                new ItemStack(OtherSide.SOUL.get()), new ItemStack(OtherSide.SOUL.get()), new ItemStack(OtherSide.SOUL.get()),
+                new ItemStack(OtherSide.SOUL.get()), ItemStack.EMPTY, ItemStack.EMPTY));
+        var match = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
+        helper.assertTrue(match.isPresent() && match.get().value().assemble(input, level.registryAccess()).is(OtherSide.OTHERSIDE.get()),
+                "2 iron + 5 souls make the Otherside");
+        helper.succeed();
+    }
+
+    /**
+     * The grimoire: worn in the book slot; spells stronger, practice and Magic XP doubled, spells leave from it; the
+     * grimoire spells are only cast with it; its recipe.
+     */
+    @GameTest(template = "flat17")
+    public static void testGrimoireBoostsMagic(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        ItemStack grimoire = new ItemStack(OtherSide.GRIMOIRE.get());
+        helper.assertTrue(Accessories.fits(Accessories.GRIMOIRE, grimoire) && !Accessories.fits(Accessories.HEAD, grimoire)
+                && !Accessories.fits(Accessories.GRIMOIRE, new ItemStack(OtherSide.MAGIC_BOOK.get())), "Grimoire slot only");
+        helper.assertTrue(Magic.power(player, Spell.ARCANE_BOLT, 1) == Spell.ARCANE_BOLT.power(1), "No grimoire, no boost");
+
+        // a grimoire spell: learned, but not cast without a grimoire
+        data.addXp(Spell.FLAME.learnCost);
+        helper.assertTrue(Magic.train(player, Spell.FLAME) && data.level(Spell.FLAME) == 1, "The grimoire spells are learned like any other");
+        helper.assertTrue(Spell.FLAME.grimoire && Spell.GUST.parent() == Spell.FLAME && Spell.FROST.parent() == Spell.FLAME, "Their own branch");
+        data.select(Spell.FLAME);
+        helper.assertFalse(Magic.cast(player), "Not without a grimoire");
+
+        Accessories.of(player).setStackInSlot(Accessories.GRIMOIRE, grimoire);
+        helper.assertTrue(Magic.hasGrimoire(player) && Magic.power(player, Spell.ARCANE_BOLT, 1) > Spell.ARCANE_BOLT.power(1), "Stronger with it");
+        net.minecraft.world.phys.Vec3 origin = Magic.castOrigin(player);
+        helper.assertTrue(origin.distanceTo(player.getEyePosition()) > 0.5D, "Spells leave from the grimoire beside the player");
+        int xpBefore = data.getXp();
+        helper.assertTrue(Magic.cast(player), "Cast with the grimoire");
+        helper.assertTrue(data.getXp() - xpBefore >= Magic.XP_PER_CAST * Magic.GRIMOIRE_TRAINING, "Magic XP doubled: " + (data.getXp() - xpBefore));
+
+        var level = helper.getLevel();
+        var recipe = level.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "grimoire"));
+        helper.assertTrue(recipe.isPresent() && recipe.get().value().getResultItem(level.registryAccess()).is(OtherSide.GRIMOIRE.get()),
+                "The grimoire's recipe");
+        helper.succeed();
+    }
+
+    /**
+     * The Solar Panel charges the Battery Pack in it: by the sun, faster with Efficiency Chips, at once with the Creative
+     * Chip; only packs and chips go in its slots.
+     */
+    @GameTest(template = "flat17")
+    public static void testSolarPanelChargesBatteryPack(GameTestHelper helper) {
+        BlockPos at = new BlockPos(8, 2, 8);
+        helper.setBlock(at, OtherSide.SOLAR_PANEL.get());
+        var panel = (com.marco.otherside.energy.SolarPanelBlockEntity) helper.getBlockEntity(at);
+        var items = panel.items();
+        helper.assertFalse(items.isItemValid(0, new ItemStack(OtherSide.EFFICIENCY_CHIP.get())) || items.isItemValid(1, new ItemStack(OtherSide.BATTERY_PACK.get()))
+                || items.isItemValid(0, new ItemStack(net.minecraft.world.item.Items.DIRT)), "Pack slot for packs, chip slots for chips");
+        float rate = com.marco.otherside.energy.SolarPanelBlockEntity.rate(1.0F, 0);
+        helper.assertTrue(rate > 0.0F && com.marco.otherside.energy.SolarPanelBlockEntity.rate(1.0F, 2) == rate * 3.0F
+                && com.marco.otherside.energy.SolarPanelBlockEntity.rate(0.0F, 2) == 0.0F, "Chips multiply the sun's rate; no sun, no charge");
+        helper.getLevel().setDayTime(6000L);
+        helper.assertTrue(com.marco.otherside.energy.SolarPanelBlockEntity.sunlight(helper.getLevel(), helper.absolutePos(at)) > 0.5F, "Noon under the open sky");
+        helper.getLevel().setDayTime(18000L);
+        helper.assertTrue(com.marco.otherside.energy.SolarPanelBlockEntity.sunlight(helper.getLevel(), helper.absolutePos(at)) == 0.0F, "No sun at midnight");
+        helper.getLevel().setDayTime(6000L);
+
+        items.setStackInSlot(0, new ItemStack(OtherSide.BATTERY_PACK.get()));
+        BlockPos abs = helper.absolutePos(at);
+        com.marco.otherside.energy.SolarPanelBlockEntity.serverTick(helper.getLevel(), abs, helper.getBlockState(at), panel);
+        int after = com.marco.otherside.energy.BatteryPackItem.charge(items.getStackInSlot(0));
+        helper.assertTrue(after > 0 && after < com.marco.otherside.energy.BatteryPackItem.CAPACITY, "Charged a little by the sun: " + after);
+        items.setStackInSlot(1, new ItemStack(OtherSide.CREATIVE_CHIP.get()));
+        com.marco.otherside.energy.SolarPanelBlockEntity.serverTick(helper.getLevel(), abs, helper.getBlockState(at), panel);
+        helper.assertTrue(com.marco.otherside.energy.BatteryPackItem.charge(items.getStackInSlot(0)) == com.marco.otherside.energy.BatteryPackItem.CAPACITY,
+                "The Creative Chip fills it at once");
+        helper.succeed();
+    }
+
+    /**
+     * The Battery Pack goes on the back; with charge, the Energy Form makes the player fast, lets them fly and spends
+     * the charge; empty, it does not start.
+     */
+    @GameTest(template = "flat17")
+    public static void testEnergyForm(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        ItemStack pack = new ItemStack(OtherSide.BATTERY_PACK.get());
+        helper.assertTrue(Accessories.fits(Accessories.BACK, pack) && !Accessories.fits(Accessories.HEAD, pack), "Back slot");
+        Accessories.of(player).setStackInSlot(Accessories.BACK, pack);
+        com.marco.otherside.accessory.ElectricForm.set(player, true);
+        helper.assertFalse(com.marco.otherside.accessory.ElectricForm.isElectric(player), "An empty pack does not start it");
+
+        ItemStack full = com.marco.otherside.energy.BatteryPackItem.full();
+        Accessories.of(player).setStackInSlot(Accessories.BACK, full);
+        com.marco.otherside.accessory.ElectricForm.set(player, true);
+        helper.assertTrue(com.marco.otherside.accessory.ElectricForm.isElectric(player), "Into the Energy Form");
+        for (int i = 0; i < com.marco.otherside.accessory.ElectricForm.DRAIN_EVERY; i++) {
+            player.tickCount++;
+            Accessories.tick(player);
+        }
+        var speed = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        var flight = player.getAttribute(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT);
+        helper.assertTrue(speed.hasModifier(com.marco.otherside.accessory.ElectricForm.SPEED) && flight.hasModifier(com.marco.otherside.accessory.ElectricForm.FLIGHT),
+                "Fast and able to fly");
+        ItemStack worn = Accessories.of(player).getStackInSlot(Accessories.BACK);
+        helper.assertTrue(com.marco.otherside.energy.BatteryPackItem.charge(worn) < com.marco.otherside.energy.BatteryPackItem.CAPACITY, "It spends the charge");
+
+        com.marco.otherside.accessory.ElectricForm.set(player, false);
+        Accessories.tick(player);
+        helper.assertFalse(speed.hasModifier(com.marco.otherside.accessory.ElectricForm.SPEED) || flight.hasModifier(com.marco.otherside.accessory.ElectricForm.FLIGHT),
+                "Back to normal");
+        helper.assertTrue(com.marco.otherside.accessory.ElectricForm.MAX_HEIGHT == 10.0D, "Flies up to 10 blocks above the ground");
+        helper.succeed();
+    }
+
+    /**
+     * The Battery Pack's level 2, the Electric Ball: earned with time in the Energy Form; faster than level 1; shocks
+     * the creatures within 3 blocks (not farther, not its own pets) for a little damage.
+     */
+    @GameTest(template = "flat17")
+    public static void testElectricBall(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        net.minecraft.world.item.Item packItem = OtherSide.BATTERY_PACK.get();
+        helper.assertTrue(AccessoryLevel.maxLevel(packItem) == 2 && AccessoryLevel.xpToNext(packItem, 1) == AccessoryLevel.BATTERY_XP_TO_LEVEL_2,
+                "The Battery Pack evolves once");
+        helper.assertTrue(AccessoryLevel.DEFAULT.plusXp(packItem, AccessoryLevel.BATTERY_XP_TO_LEVEL_2).level() == 2, "Level 2 with its experience");
+
+        ItemStack pack = com.marco.otherside.energy.BatteryPackItem.full();
+        pack.set(OtherSide.ACCESSORY_LEVEL.get(), new AccessoryLevel(2, 0));
+        Accessories.of(player).setStackInSlot(Accessories.BACK, pack);
+        Zombie near = helper.spawn(EntityType.HUSK, new BlockPos(10, 2, 8));
+        near.setNoAi(true);
+        Zombie far = helper.spawn(EntityType.HUSK, new BlockPos(14, 2, 8));
+        far.setNoAi(true);
+        com.marco.otherside.accessory.ElectricForm.set(player, true);
+        helper.assertTrue(com.marco.otherside.accessory.ElectricForm.isBall(player), "Level 2: the Electric Ball");
+        for (int i = 0; i < com.marco.otherside.accessory.ElectricForm.SHOCK_EVERY; i++) {
+            player.tickCount++;
+            Accessories.tick(player);
+        }
+        helper.assertTrue(near.getHealth() < near.getMaxHealth() && near.getHealth() >= near.getMaxHealth() - 2.0F,
+                "A little damage within 3 blocks: " + near.getHealth());
+        helper.assertTrue(far.getHealth() == far.getMaxHealth(), "Nothing farther away");
+        var speed = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)
+                .getModifier(com.marco.otherside.accessory.ElectricForm.SPEED);
+        helper.assertTrue(speed != null && speed.amount() == com.marco.otherside.accessory.ElectricForm.BALL_SPEED_BONUS
+                && com.marco.otherside.accessory.ElectricForm.BALL_SPEED_BONUS > com.marco.otherside.accessory.ElectricForm.SPEED_BONUS, "Faster than level 1");
+        com.marco.otherside.accessory.ElectricForm.set(player, false);
+        helper.succeed();
+    }
+
+    /**
+     * Cables join the panel, each other and the Electric Furnace; the panel's energy reaches a furnace along the cables
+     * and one right beside it, none to a furnace standing alone.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 100)
+    public static void testCablesCarryPanelEnergy(GameTestHelper helper) {
+        helper.getLevel().setDayTime(6000L);
+        BlockPos panel = new BlockPos(4, 2, 8);
+        helper.setBlock(panel, OtherSide.SOLAR_PANEL.get());
+        for (int x = 5; x <= 8; x++) {
+            BlockPos at = new BlockPos(x, 2, 8);
+            helper.setBlock(at, OtherSide.CABLE.get().stateFor(helper.getLevel(), helper.absolutePos(at)));
+        }
+        BlockPos linked = new BlockPos(9, 2, 8);
+        BlockPos beside = new BlockPos(4, 2, 9);
+        BlockPos alone = new BlockPos(12, 2, 12);
+        for (BlockPos at : new BlockPos[]{linked, beside, alone}) {
+            helper.setBlock(at, OtherSide.ELECTRIC_FURNACE.get());
+        }
+        BlockState first = helper.getBlockState(new BlockPos(5, 2, 8));
+        helper.assertTrue(first.getValue(com.marco.otherside.energy.CableBlock.WEST) && first.getValue(com.marco.otherside.energy.CableBlock.EAST)
+                && !first.getValue(com.marco.otherside.energy.CableBlock.UP), "The cable joins the panel and the next cable");
+        helper.assertTrue(helper.getBlockState(new BlockPos(8, 2, 8)).getValue(com.marco.otherside.energy.CableBlock.EAST), "...and the furnace");
+        var reached = com.marco.otherside.energy.EnergyNetwork.consumers(helper.getLevel(), helper.absolutePos(panel));
+        helper.assertTrue(reached.size() == 2, "Two furnaces reached (along the cables, beside it), got " + reached.size());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(((com.marco.otherside.energy.ElectricFurnaceBlockEntity) helper.getBlockEntity(linked)).energy() > 0, "Energy along the cables");
+            helper.assertTrue(((com.marco.otherside.energy.ElectricFurnaceBlockEntity) helper.getBlockEntity(beside)).energy() > 0, "Energy beside the panel");
+            helper.assertTrue(((com.marco.otherside.energy.ElectricFurnaceBlockEntity) helper.getBlockEntity(alone)).energy() == 0, "None to a furnace alone");
+        });
+    }
+
+    /** The Electric Furnace smelts on energy (twice as fast as a furnace), and not without it. */
+    @GameTest(template = "flat17", timeoutTicks = 300)
+    public static void testElectricFurnaceSmelts(GameTestHelper helper) {
+        BlockPos at = new BlockPos(8, 2, 8);
+        helper.setBlock(at, OtherSide.ELECTRIC_FURNACE.get());
+        var furnace = (com.marco.otherside.energy.ElectricFurnaceBlockEntity) helper.getBlockEntity(at);
+        furnace.items().setStackInSlot(com.marco.otherside.energy.ElectricFurnaceBlockEntity.INPUT, new ItemStack(net.minecraft.world.item.Items.RAW_IRON, 2));
+        furnace.items().setStackInSlot(com.marco.otherside.energy.ElectricFurnaceBlockEntity.HEATER, new ItemStack(OtherSide.HEATER_1.get()));
+        helper.runAfterDelay(20, () -> helper.assertTrue(furnace.progress() == 0, "No energy, no smelting"));
+        helper.runAfterDelay(21, () -> furnace.receiveEnergy(com.marco.otherside.energy.ElectricFurnaceBlockEntity.CAPACITY));
+        helper.runAfterDelay(25, () -> helper.assertTrue(helper.getBlockState(at).getValue(com.marco.otherside.energy.ElectricFurnaceBlock.LIT), "Lit while it smelts"));
+        helper.succeedWhen(() -> {
+            ItemStack out = furnace.items().getStackInSlot(com.marco.otherside.energy.ElectricFurnaceBlockEntity.OUTPUT);
+            helper.assertTrue(out.is(net.minecraft.world.item.Items.IRON_INGOT) && out.getCount() == 2, "Two iron ingots");
+            helper.assertTrue(furnace.energy() == com.marco.otherside.energy.ElectricFurnaceBlockEntity.CAPACITY
+                    - 2 * com.marco.otherside.energy.ElectricFurnaceBlockEntity.COOK_TICKS * com.marco.otherside.energy.ElectricFurnaceBlockEntity.USE_PER_TICK,
+                    "Energy spent: " + furnace.energy());
+        });
+    }
+
+    /**
+     * Heat: an Electric Furnace with no cooler heats up as it smelts and, at the top, breaks (dropping what it held); a
+     * Furnace Cooler on top keeps it cool and steams.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 100)
+    public static void testFurnaceHeatAndCooler(GameTestHelper helper) {
+        BlockPos hot = new BlockPos(4, 2, 8);
+        BlockPos cool = new BlockPos(12, 2, 8);
+        helper.setBlock(hot, OtherSide.ELECTRIC_FURNACE.get());
+        helper.setBlock(cool, OtherSide.ELECTRIC_FURNACE.get());
+        helper.setBlock(cool.above(), OtherSide.FURNACE_COOLER.get());
+        var hotFurnace = (com.marco.otherside.energy.ElectricFurnaceBlockEntity) helper.getBlockEntity(hot);
+        var coolFurnace = (com.marco.otherside.energy.ElectricFurnaceBlockEntity) helper.getBlockEntity(cool);
+        for (var furnace : new com.marco.otherside.energy.ElectricFurnaceBlockEntity[]{hotFurnace, coolFurnace}) {
+            furnace.items().setStackInSlot(0, new ItemStack(net.minecraft.world.item.Items.RAW_IRON, 16));
+            furnace.items().setStackInSlot(com.marco.otherside.energy.ElectricFurnaceBlockEntity.HEATER, new ItemStack(OtherSide.HEATER_1.get()));
+            furnace.receiveEnergy(com.marco.otherside.energy.ElectricFurnaceBlockEntity.CAPACITY);
+        }
+        hotFurnace.setHeat(com.marco.otherside.energy.ElectricFurnaceBlockEntity.MAX_HEAT - 20);
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(coolFurnace.heat() == 0, "A cooler on top keeps it cool: " + coolFurnace.heat());
+            helper.assertTrue(helper.getBlockState(cool.above()).getValue(com.marco.otherside.energy.FurnaceCoolerBlock.ACTIVE), "...and steams while it works");
+            helper.assertBlockNotPresent(OtherSide.ELECTRIC_FURNACE.get(), hot);
+            helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(hot)).inflate(2.0D),
+                    e -> e.getItem().is(net.minecraft.world.item.Items.RAW_IRON)).isEmpty(), "Too hot: it broke, dropping what it held");
+            helper.succeed();
+        });
+    }
+
+    /** Items put into an Item Cable travel along it to the chest at the end. */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testItemCableCarriesItems(GameTestHelper helper) {
+        BlockPos chest = new BlockPos(10, 2, 8);
+        helper.setBlock(chest, net.minecraft.world.level.block.Blocks.CHEST);
+        for (int x = 6; x <= 9; x++) {
+            BlockPos at = new BlockPos(x, 2, 8);
+            helper.setBlock(at, OtherSide.ITEM_CABLE.get().stateFor(helper.getLevel(), helper.absolutePos(at)));
+        }
+        helper.assertTrue(helper.getBlockState(new BlockPos(9, 2, 8)).getValue(com.marco.otherside.energy.ItemCableBlock.EAST), "The cable joins the chest");
+        var first = (com.marco.otherside.energy.ItemCableBlockEntity) helper.getBlockEntity(new BlockPos(6, 2, 8));
+        var handler = helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
+                helper.absolutePos(new BlockPos(6, 2, 8)), net.minecraft.core.Direction.WEST);
+        helper.assertTrue(handler != null && handler.insertItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3), false).isEmpty(),
+                "A hopper (or anything) can put items in");
+        helper.assertTrue(first.travelers().size() == 1, "Travelling inside");
+        helper.succeedWhen(() -> {
+            var box = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(chest);
+            helper.assertTrue(box.countItem(net.minecraft.world.item.Items.DIAMOND) == 3, "The diamonds reach the chest");
+        });
+    }
+
+    /**
+     * The Electric Furnace's output goes on along an Item Cable to a chest, not back into the cable that feeds it (nor
+     * into the hopper feeding that one).
+     */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testFurnaceOutputThroughItemCable(GameTestHelper helper) {
+        BlockPos furnace = new BlockPos(8, 2, 8);
+        helper.setBlock(furnace, OtherSide.ELECTRIC_FURNACE.get());
+        // feeding side: a hopper turned into a cable that runs into the furnace
+        helper.setBlock(new BlockPos(8, 2, 10), net.minecraft.world.level.block.Blocks.HOPPER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HopperBlock.FACING, net.minecraft.core.Direction.NORTH));
+        BlockPos feed = new BlockPos(8, 2, 9);
+        helper.setBlock(feed, OtherSide.ITEM_CABLE.get().stateFor(helper.getLevel(), helper.absolutePos(feed)));
+        // output side: a cable east to a chest
+        BlockPos chest = new BlockPos(10, 2, 8);
+        helper.setBlock(chest, net.minecraft.world.level.block.Blocks.CHEST);
+        BlockPos out = new BlockPos(9, 2, 8);
+        helper.setBlock(out, OtherSide.ITEM_CABLE.get().stateFor(helper.getLevel(), helper.absolutePos(out)));
+        var be = (com.marco.otherside.energy.ElectricFurnaceBlockEntity) helper.getBlockEntity(furnace);
+        be.items().setStackInSlot(com.marco.otherside.energy.ElectricFurnaceBlockEntity.OUTPUT, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 5));
+        helper.succeedWhen(() -> {
+            var box = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(chest);
+            helper.assertTrue(box.countItem(net.minecraft.world.item.Items.IRON_INGOT) == 5, "The ingots reach the chest");
+            var hopper = (net.minecraft.world.level.block.entity.HopperBlockEntity) helper.getBlockEntity(new BlockPos(8, 2, 10));
+            helper.assertTrue(hopper.isEmpty(), "Nothing sent back into the feeding hopper");
+        });
+    }
+
+    /** The Furnace Cooler is a slab (the lower half of the block) and still cools a furnace from on top. */
+    @GameTest(template = "empty3x3")
+    public static void testCoolerIsSlab(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1, 2, 1);
+        helper.setBlock(at, OtherSide.FURNACE_COOLER.get());
+        var shape = helper.getBlockState(at).getShape(helper.getLevel(), helper.absolutePos(at));
+        helper.assertTrue(Math.abs(shape.max(net.minecraft.core.Direction.Axis.Y) - 0.5D) < 1.0E-6 && shape.min(net.minecraft.core.Direction.Axis.Y) == 0.0D,
+                "The cooler is half a block high, got " + shape.max(net.minecraft.core.Direction.Axis.Y));
+        helper.assertTrue(!helper.getBlockState(at).canOcclude(), "The cooler does not hide the faces around it");
+        helper.succeed();
+    }
+
+    /** The water effects' particles are registered (drawn on the client). */
+    @GameTest(template = "empty3x3")
+    public static void testWaterParticles(GameTestHelper helper) {
+        for (String name : new String[]{"water_ripple", "water_foam", "water_droplet"}) {
+            helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.containsKey(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, name)), "Missing particle " + name);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Shapeshift: without the Druid Gem Necklace (head slot only) nothing happens; with it the caster becomes the
+     * creature they defeated (its size), the bestiary's choice wins, casting again turns them back, and taking the
+     * necklace off ends it.
+     */
+    @GameTest(template = "flat17")
+    public static void testShapeshift(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setLevel(Spell.MORPH, 1);
+        data.select(Spell.MORPH);
+        data.setManaRaising(100);
+        var necklace = new ItemStack(OtherSide.DRUID_NECKLACE.get());
+        helper.assertTrue(com.marco.otherside.accessory.Accessories.fits(com.marco.otherside.accessory.Accessories.HEAD, necklace)
+                && !com.marco.otherside.accessory.Accessories.fits(com.marco.otherside.accessory.Accessories.BACK, necklace)
+                && !com.marco.otherside.accessory.Accessories.fits(com.marco.otherside.accessory.Accessories.GRIMOIRE, necklace), "The necklace goes on the head only");
+        var bestiary = com.marco.otherside.magic.Bestiary.of(player);
+        var cow = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.COW);
+        var chicken = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.CHICKEN);
+        bestiary.kill(cow);
+        bestiary.kill(cow);
+        bestiary.kill(chicken);
+        helper.assertFalse(Magic.cast(player) || com.marco.otherside.magic.Morph.isMorphed(player), "No necklace: no shapeshift");
+        com.marco.otherside.accessory.Accessories.of(player).setStackInSlot(com.marco.otherside.accessory.Accessories.HEAD, necklace);
+        helper.assertTrue(Magic.cast(player) && cow.equals(com.marco.otherside.magic.Morph.formOf(player)), "The creature defeated most: a cow");
+        helper.assertTrue(Math.abs(player.getBbHeight() - EntityType.COW.getHeight()) < 1.0E-3, "A cow's size, got " + player.getBbHeight());
+        helper.assertTrue(Math.abs(player.getMaxHealth() - 10.0F) < 1.0E-3 && Math.abs(player.getHealth() - 10.0F) < 1.0E-3,
+                "A cow's health (10), got " + player.getHealth() + "/" + player.getMaxHealth());
+        helper.assertTrue(Magic.cast(player) && !com.marco.otherside.magic.Morph.isMorphed(player) && Math.abs(player.getBbHeight() - 1.8F) < 1.0E-3,
+                "Cast again: back to a player");
+        helper.assertTrue(Math.abs(player.getMaxHealth() - 20.0F) < 1.0E-3 && Math.abs(player.getHealth() - 20.0F) < 1.0E-3, "A player's health again");
+        com.marco.otherside.magic.Morph.choose(player, chicken);
+        for (Spell spell : Spell.values()) {
+            data.setReadyAt(spell, 0L);
+        }
+        data.setManaRaising(100);
+        helper.assertTrue(Magic.cast(player) && chicken.equals(com.marco.otherside.magic.Morph.formOf(player)), "The bestiary's choice: a chicken");
+        helper.assertTrue(com.marco.otherside.magic.Morph.of(player).left() == 30 * 20, "30 seconds at level 1");
+        com.marco.otherside.magic.Morph.choose(player, net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.PIG));
+        helper.assertTrue(chicken.equals(com.marco.otherside.magic.Morph.of(player).chosen()), "Only a defeated creature can be chosen");
+        com.marco.otherside.accessory.Accessories.of(player).setStackInSlot(com.marco.otherside.accessory.Accessories.HEAD, ItemStack.EMPTY);
+        player.doTick();
+        helper.assertFalse(com.marco.otherside.magic.Morph.isMorphed(player), "Necklace off: back to a player");
+        helper.succeed();
+    }
+
+    /** {@code /magic xp set}, {@code /magic xp add} and {@code /magic mana set} (above the maximum, it goes up with it). */
+    @GameTest(template = "empty3x3")
+    public static void testMagicCommands(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(1, 2, 1));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        var server = helper.getLevel().getServer();
+        // as the player (a mock player is not in the player list, so no selector finds it)
+        var source = player.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+        server.getCommands().performPrefixedCommand(source, "magic xp set 250");
+        helper.assertTrue(data.getXp() == 250, "XP set to 250, got " + data.getXp());
+        server.getCommands().performPrefixedCommand(source, "magic xp add 30");
+        helper.assertTrue(data.getXp() == 280, "XP 280, got " + data.getXp());
+        server.getCommands().performPrefixedCommand(source, "magic mana set 5");
+        helper.assertTrue(data.getMana() == 5.0F && data.getMaxMana() == MagicData.START_MAX_MANA, "Mana 5, got " + data.getMana());
+        server.getCommands().performPrefixedCommand(source, "magic mana set 60");
+        helper.assertTrue(data.getMana() == 60.0F && data.getMaxMana() == 60, "Mana 60 raises the maximum, got " + data.getMaxMana());
+        helper.succeed();
+    }
+
+    /**
+     * Shapeshift costs mana every second (none refills meanwhile) and ends when it runs out; bosses cannot be become;
+     * the shape menu changes shape at once.
+     */
+    @GameTest(template = "flat17")
+    public static void testShapeshiftCostsMana(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setLevel(Spell.MORPH, 1);
+        data.select(Spell.MORPH);
+        data.setManaRaising(100);
+        com.marco.otherside.accessory.Accessories.of(player).setStackInSlot(com.marco.otherside.accessory.Accessories.HEAD,
+                new ItemStack(OtherSide.DRUID_NECKLACE.get()));
+        var bestiary = com.marco.otherside.magic.Bestiary.of(player);
+        var cow = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.COW);
+        var pig = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.PIG);
+        var warden = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.WARDEN);
+        var sentinel = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(OtherSide.STONE_SENTINEL.get());
+        bestiary.kill(warden);
+        bestiary.kill(warden);
+        bestiary.kill(sentinel);
+        bestiary.kill(cow);
+        bestiary.kill(pig);
+        helper.assertFalse(com.marco.otherside.magic.Morph.canBecome(helper.getLevel(), warden)
+                || com.marco.otherside.magic.Morph.canBecome(helper.getLevel(), sentinel), "No bosses");
+        com.marco.otherside.magic.Morph.choose(player, warden);
+        helper.assertTrue(com.marco.otherside.magic.Morph.of(player).chosen() == null, "A boss cannot be chosen");
+        helper.assertTrue(Magic.cast(player) && cow.equals(com.marco.otherside.magic.Morph.formOf(player)) || pig.equals(com.marco.otherside.magic.Morph.formOf(player)),
+                "The most defeated that is not a boss");
+        float mana = data.getMana();
+        for (int i = 0; i < 40; i++) {
+            player.doTick();
+        }
+        helper.assertTrue(Math.abs(mana - 2.0F * com.marco.otherside.magic.Morph.DRAIN - data.getMana()) < 0.01F,
+                "Two seconds: 2 mana, no refill (" + mana + " -> " + data.getMana() + ")");
+        helper.assertTrue(com.marco.otherside.magic.Morph.becomeFromMenu(player, pig) && pig.equals(com.marco.otherside.magic.Morph.formOf(player)),
+                "The menu changes shape at once");
+        data.setMana(0.5F);
+        for (int i = 0; i < 21; i++) {
+            player.doTick();
+        }
+        helper.assertFalse(com.marco.otherside.magic.Morph.isMorphed(player), "Out of mana: back to a player");
+        helper.succeed();
+    }
+
+    /** {@code /weather wind} raises the wind in the Overworld; {@code /weather clear} calms it. */
+    @GameTest(template = "empty3x3")
+    public static void testWindWeather(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var source = server.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+        server.getCommands().performPrefixedCommand(source, "weather wind 600");
+        var data = com.marco.otherside.world.WindWeather.data(server.overworld());
+        helper.assertTrue(com.marco.otherside.world.WindWeather.isWindy(server) && data.total == 600, "Windy for 600 ticks, got " + data.total);
+        helper.assertTrue(com.marco.otherside.world.WindWeather.strength(600, 600) == 0.0F
+                && com.marco.otherside.world.WindWeather.strength(300, 600) == 1.0F, "It rises and dies down");
+        server.getCommands().performPrefixedCommand(source, "weather clear");
+        helper.assertFalse(com.marco.otherside.world.WindWeather.isWindy(server), "Calm after /weather clear");
+        helper.succeed();
+    }
+
+    /** The creative tab's sections: each banner starts a row of its own, the items follow, and nothing is lost. */
+    @GameTest(template = "empty3x3")
+    public static void testCreativeSections(GameTestHelper helper) {
+        java.util.List<ItemStack> laid = new java.util.ArrayList<>();
+        var sections = java.util.List.of(
+                new com.marco.otherside.item.SectionMarkerItem.Section("a", java.util.List.of(() -> new ItemStack(net.minecraft.world.item.Items.STONE),
+                        () -> new ItemStack(net.minecraft.world.item.Items.DIRT))),
+                new com.marco.otherside.item.SectionMarkerItem.Section("b", java.util.List.<java.util.function.Supplier<ItemStack>>of(
+                        () -> new ItemStack(net.minecraft.world.item.Items.SAND))));
+        com.marco.otherside.item.SectionMarkerItem.fill((stack, visibility) -> laid.add(stack), sections);
+        helper.assertTrue(laid.size() == 4 * 9, "Four full rows, got " + laid.size());
+        helper.assertTrue(com.marco.otherside.item.SectionMarkerItem.headerOf(laid.get(0)) == 0
+                && com.marco.otherside.item.SectionMarkerItem.headerOf(laid.get(18)) == 1, "Banners at the start of rows 1 and 3");
+        helper.assertTrue(laid.get(9).is(net.minecraft.world.item.Items.STONE) && laid.get(27).is(net.minecraft.world.item.Items.SAND), "Items right under their banner");
+        long distinct = laid.stream().filter(com.marco.otherside.item.SectionMarkerItem::isMarker)
+                .map(st -> st.get(OtherSide.SECTION.get())).distinct().count();
+        helper.assertTrue(distinct == laid.stream().filter(com.marco.otherside.item.SectionMarkerItem::isMarker).count(), "Every marker different (the tab refuses twins)");
+        helper.succeed();
+    }
+
+    /**
+     * The Electric Furnace needs a heating element; the three tiers smelt faster and hotter; the chips change speed,
+     * heat and energy; the Creative Chip smelts at once; only elements go in the heater slot, only chips in the chip
+     * slots.
+     */
+    @GameTest(template = "flat17")
+    public static void testFurnaceHeatersAndChips(GameTestHelper helper) {
+        BlockPos at = new BlockPos(8, 2, 8);
+        helper.setBlock(at, OtherSide.ELECTRIC_FURNACE.get());
+        var furnace = (com.marco.otherside.energy.ElectricFurnaceBlockEntity) helper.getBlockEntity(at);
+        var items = furnace.items();
+        int heater = com.marco.otherside.energy.ElectricFurnaceBlockEntity.HEATER;
+        int chip = com.marco.otherside.energy.ElectricFurnaceBlockEntity.CHIP;
+        helper.assertTrue(items.isItemValid(heater, new ItemStack(OtherSide.HEATER_2.get())) && !items.isItemValid(heater, new ItemStack(OtherSide.SPEED_CHIP.get()))
+                && items.isItemValid(chip, new ItemStack(OtherSide.THERMAL_CHIP.get())) && !items.isItemValid(chip, new ItemStack(OtherSide.HEATER_1.get())),
+                "Elements in the heater slot, chips in the chip slots");
+        BlockPos abs = helper.absolutePos(at);
+        items.setStackInSlot(0, new ItemStack(net.minecraft.world.item.Items.RAW_IRON, 8));
+        furnace.receiveEnergy(com.marco.otherside.energy.ElectricFurnaceBlockEntity.CAPACITY);
+        com.marco.otherside.energy.ElectricFurnaceBlockEntity.serverTick(helper.getLevel(), abs, helper.getBlockState(at), furnace);
+        helper.assertTrue(furnace.progress() == 0, "No heating element, no smelting");
+        var s1 = furnace.computeStats();
+        items.setStackInSlot(heater, new ItemStack(OtherSide.HEATER_3.get()));
+        var s3 = furnace.computeStats();
+        items.setStackInSlot(heater, new ItemStack(OtherSide.HEATER_1.get()));
+        var t1 = furnace.computeStats();
+        helper.assertTrue(s1.tier() == 0 && t1.tier() == 1 && s3.tier() == 3 && s3.speed() == 4 * t1.speed() && s3.heat() > t1.heat() && s3.energy() > t1.energy(),
+                "Tier 3: four times as fast, hotter, hungrier");
+        items.setStackInSlot(chip, new ItemStack(OtherSide.SPEED_CHIP.get()));
+        items.setStackInSlot(chip + 1, new ItemStack(OtherSide.THERMAL_CHIP.get()));
+        items.setStackInSlot(chip + 2, new ItemStack(OtherSide.ECONOMY_CHIP.get()));
+        var chipped = furnace.computeStats();
+        helper.assertTrue(chipped.speed() > t1.speed() && chipped.heat() < t1.heat() && chipped.energy() < t1.energy() * 1.25F, "Chips: faster, cooler, thriftier");
+        items.setStackInSlot(chip, new ItemStack(OtherSide.CREATIVE_CHIP.get()));
+        com.marco.otherside.energy.ElectricFurnaceBlockEntity.serverTick(helper.getLevel(), abs, helper.getBlockState(at), furnace);
+        helper.assertTrue(items.getStackInSlot(1).is(net.minecraft.world.item.Items.IRON_INGOT), "The Creative Chip smelts at once");
+        helper.assertTrue(helper.getBlockState(at).getValue(com.marco.otherside.energy.ElectricFurnaceBlock.TIER) == 1, "The window shows the element");
+        helper.succeed();
+    }
+
+    /** The bestiary: a kind met is noted once; a creature the player kills is counted. */
+    @GameTest(template = "flat17")
+    public static void testBestiary(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        var data = com.marco.otherside.magic.Bestiary.of(player);
+        var husk = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.HUSK);
+        helper.assertTrue(data.see(husk) && !data.see(husk) && data.kills(husk) == 0, "Met once, not yet defeated");
+        Zombie target = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(9, 2, 8));
+        target.hurt(player.damageSources().playerAttack(player), 1000.0F);
+        var zombie = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.ZOMBIE);
+        helper.assertTrue(data.kills(zombie) == 1, "A kill counts: " + data.kills(zombie));
+        helper.assertTrue(com.marco.otherside.magic.Bestiary.isBoss(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(OtherSide.STONE_SENTINEL.get()))
+                && !com.marco.otherside.magic.Bestiary.isBoss(zombie), "The bosses are listed apart");
+        helper.succeed();
+    }
+
+    /** The energy cables light up while a panel sends energy through them to a machine. */
+    @GameTest(template = "flat17", timeoutTicks = 60)
+    public static void testEnergyCableGlows(GameTestHelper helper) {
+        helper.getLevel().setDayTime(6000L);
+        helper.setBlock(new BlockPos(4, 2, 4), OtherSide.SOLAR_PANEL.get());
+        BlockPos cable = new BlockPos(5, 2, 4);
+        helper.setBlock(cable, OtherSide.CABLE.get().stateFor(helper.getLevel(), helper.absolutePos(cable)));
+        helper.setBlock(new BlockPos(6, 2, 4), OtherSide.ELECTRIC_FURNACE.get());
+        helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(cable).getValue(com.marco.otherside.energy.CableBlock.POWERED), "Powered while energy flows"));
+    }
+
+    /** The Portal Key fills a closed frame's opening with portal blocks; an open one is left alone. */
+    @GameTest(template = "flat17")
+    public static void testPortalOpensClosedFrame(GameTestHelper helper) {
+        // a stone frame, 3 wide and 4 high inside, in the plane z = 8
+        for (int x = 5; x <= 9; x++) {
+            for (int y = 1; y <= 6; y++) {
+                boolean inside = x >= 6 && x <= 8 && y >= 2 && y <= 5;
+                helper.setBlock(new BlockPos(x, y, 8), inside ? Blocks.AIR : Blocks.STONE_BRICKS);
+            }
+        }
+        BlockPos frame = helper.absolutePos(new BlockPos(5, 3, 8));
+        int placed = com.marco.otherside.world.GuardianTemple.openPortal(helper.getLevel(), frame);
+        helper.assertTrue(placed == 12, "The 3x4 opening filled, got " + placed);
+        helper.assertBlockPresent(OtherSide.SPIRIT_PORTAL.get(), new BlockPos(7, 4, 8));
+        helper.assertTrue(helper.getBlockState(new BlockPos(7, 4, 8)).getValue(com.marco.otherside.block.SpiritPortalBlock.AXIS) == net.minecraft.core.Direction.Axis.X,
+                "The portal lies in the frame's plane");
+        helper.assertTrue(com.marco.otherside.world.GuardianTemple.openPortal(helper.getLevel(), helper.absolutePos(new BlockPos(2, 2, 2))) == 0,
+                "No frame, no portal");
+        helper.succeed();
+    }
+
+    /** Snow inside the temple's bounds is swept away. */
+    @GameTest(template = "flat17")
+    public static void testTempleSnowIsCleared(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(4, 2, 4), Blocks.SNOW);
+        helper.setBlock(new BlockPos(6, 2, 6), Blocks.POWDER_SNOW);
+        BlockPos a = helper.absolutePos(new BlockPos(0, 1, 0));
+        BlockPos b = helper.absolutePos(new BlockPos(16, 4, 16));
+        var box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(a, b);
+        int cleared = 0;
+        for (int cx = a.getX() >> 4; cx <= b.getX() >> 4; cx++) {
+            for (int cz = a.getZ() >> 4; cz <= b.getZ() >> 4; cz++) {
+                cleared += com.marco.otherside.world.GuardianTemple.clearSnow(helper.getLevel(), box, new net.minecraft.world.level.ChunkPos(cx, cz));
+            }
+        }
+        helper.assertTrue(cleared == 2, "Both snow blocks swept, got " + cleared);
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(4, 2, 4));
+        helper.succeed();
+    }
+
+    /**
+     * {@code /weather}: the mod's branches are merged into the vanilla command; outside the Spirit Dimension rain still
+     * sets the Overworld's weather and the Soul Force is refused; the Spirit Dimension's weather is set exactly.
+     */
+    @GameTest(template = "flat17")
+    public static void testWeatherCommandInSpirit(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var dispatcher = server.getCommands().getDispatcher();
+        var weather = dispatcher.getRoot().getChild("weather");
+        helper.assertTrue(weather != null && weather.getChild("soul_force") != null && weather.getChild("rain") != null
+                && weather.getChild("clear") != null && weather.getChild("thunder") != null, "One /weather with every branch");
+        var source = server.createCommandSourceStack().withSuppressedOutput();
+        try {
+            helper.assertTrue(dispatcher.execute("weather soul_force", source) == 0, "No Soul Force outside the Spirit Dimension");
+            helper.assertTrue(dispatcher.execute("weather rain 100", source) == 100 && server.overworld().getLevelData().isRaining(),
+                    "Rain still works in the Overworld");
+            dispatcher.execute("weather clear", source);
+            helper.assertFalse(server.overworld().getLevelData().isRaining(), "And clear");
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            helper.fail("Command failed: " + e.getMessage());
+        }
+        var data = new com.marco.otherside.world.SpiritWeather.Data();
+        var own = new com.marco.otherside.world.SpiritWeather.SpiritLevelData(server.getWorldData(), server.getWorldData().overworldData(), data);
+        com.marco.otherside.world.SpiritWeather.setExact(data, 0, 2400, true, false);
+        helper.assertTrue(own.isRaining() && own.getRainTime() == 2400 && !own.isThundering(), "Rain set exactly, not lengthened: " + own.getRainTime());
+        com.marco.otherside.world.SpiritWeather.setExact(data, 5000, 0, false, false);
+        helper.assertTrue(!own.isRaining() && own.getClearWeatherTime() == 5000, "Clear set exactly");
+        helper.succeed();
+    }
+
+    /** The Spirit Dimension's own weather: clear spells a quarter as long, rains half again as long. */
+    @GameTest(template = "flat17")
+    public static void testSpiritRainIsMoreFrequent(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var data = new com.marco.otherside.world.SpiritWeather.Data();
+        var own = new com.marco.otherside.world.SpiritWeather.SpiritLevelData(server.getWorldData(), server.getWorldData().overworldData(), data);
+        own.setRaining(false);
+        own.setRainTime(100000);
+        helper.assertTrue(own.getRainTime() == 100000 / com.marco.otherside.world.SpiritWeather.CLEAR_DIVISOR, "A new clear spell is shorter: " + own.getRainTime());
+        own.setRainTime(own.getRainTime() - 1);
+        helper.assertTrue(own.getRainTime() == 24999, "Counting down is untouched");
+        own.setRaining(true);
+        own.setRainTime(0);
+        own.setRainTime(20000);
+        helper.assertTrue(own.getRainTime() == 30000, "A new rain is longer: " + own.getRainTime());
+        helper.assertTrue(own.isRaining() && !server.getWorldData().overworldData().isRaining() || server.getWorldData().overworldData().isRaining(),
+                "Its own rain flag");
+        helper.succeed();
+    }
+
+    /** The Soul Force drags animals along the wind, the small ones more; its strength rises and dies down. */
+    @GameTest(template = "flat17")
+    public static void testSoulForceDragsAnimals(GameTestHelper helper) {
+        int total = com.marco.otherside.world.SpiritWeather.WIND_MIN;
+        helper.assertTrue(com.marco.otherside.world.SpiritWeather.strength(total, total) == 0.0F
+                && com.marco.otherside.world.SpiritWeather.strength(total / 2, total) == 1.0F
+                && com.marco.otherside.world.SpiritWeather.strength(1, total) < 0.1F, "Rises, blows, dies down");
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 2));
+        var chicken = helper.spawnWithNoFreeWill(EntityType.CHICKEN, new BlockPos(6, 2, 8));
+        var cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(10, 2, 8));
+        var data = new com.marco.otherside.world.SpiritWeather.Data();
+        data.windTotal = total;
+        data.windLeft = total / 2;
+        data.windAngle = 0.0F; // toward +z
+        com.marco.otherside.world.SpiritWeather.blow(helper.getLevel(), data);
+        helper.assertTrue(chicken.getDeltaMovement().z > cow.getDeltaMovement().z && cow.getDeltaMovement().z > 0.0D,
+                "Both pushed along the wind, the chicken more: " + chicken.getDeltaMovement() + " / " + cow.getDeltaMovement());
+        helper.assertTrue(player.getDeltaMovement().z == 0.0D, "Players are not pushed");
+        helper.succeed();
+    }
+
+    /** The fairy is peaceful: it never attacks, not even what its owner hits. */
+    @GameTest(template = "flat17", timeoutTicks = 100)
+    public static void testFairyNeverAttacks(GameTestHelper helper) {
+        var player = summonFairy(helper);
+        FairyEntity fairy = helper.getLevel().getEntitiesOfClass(FairyEntity.class, helper.getBounds().inflate(2.0D)).get(0);
+        Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(10, 2, 8));
+        husk.setNoAi(true);
+        husk.hurt(player.damageSources().playerAttack(player), 1.0F);
+        player.tickCount = 100;
+        player.setLastHurtMob(husk);
+        float afterOwnerHit = husk.getHealth();
+        helper.runAfterDelay(80, () -> {
+            helper.assertTrue(fairy.getTarget() == null, "The fairy must not take targets");
+            helper.assertTrue(husk.getHealth() == afterOwnerHit, "The fairy must never hurt anything");
+            helper.succeed();
+        });
+    }
+
+    /** Crafting: Fairy Crystal + Butterfly Body = Fairy. */
+    @GameTest(template = "empty3x3")
+    public static void testFairyRecipe(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1,
+                List.of(new ItemStack(OtherSide.FAIRY_CRYSTAL.get()), new ItemStack(OtherSide.BUTTERFLY_BODY.get())));
+        var recipe = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
+        helper.assertTrue(recipe.isPresent(), "Fairy Crystal + Butterfly Body must be a recipe");
+        ItemStack out = recipe.get().value().assemble(input, level.registryAccess());
+        helper.assertTrue(out.is(OtherSide.FAIRY.get()), "The recipe must make a Fairy, made " + out);
+        helper.succeed();
+    }
+
+    private static net.minecraft.server.level.ServerPlayer summonFairy(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        BlockPos stand = helper.absolutePos(new BlockPos(8, 2, 8));
+        player.moveTo(stand.getX() + 0.5D, stand.getY(), stand.getZ() + 0.5D);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.FAIRY.get()));
+        player.setShiftKeyDown(true);
+        BlockPos floor = helper.absolutePos(new BlockPos(9, 1, 8));
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(floor), net.minecraft.core.Direction.UP, floor, false);
+        player.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        return player;
+    }
+
+    /** Absolute positions of every {@code block} inside the test structure. */
+    private static List<BlockPos> findBlocks(GameTestHelper helper, net.minecraft.world.level.block.Block block) {
+        List<BlockPos> found = new ArrayList<>();
+        BlockPos.betweenClosedStream(helper.getBounds()).forEach(abs -> {
+            if (helper.getLevel().getBlockState(abs).is(block)) {
+                found.add(abs.immutable());
+            }
+        });
+        return found;
+    }
+
+    /** Right-clicks the block at an absolute position like a player would (item interaction first, then empty hand). */
+    private static void useBlockAbsolute(GameTestHelper helper, BlockPos abs, Player player) {
+        var level = helper.getLevel();
+        BlockState state = level.getBlockState(abs);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(abs),
+                net.minecraft.core.Direction.UP, abs, false);
+        var result = state.useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, hit);
+        if (result == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+            state.useWithoutItem(level, player, hit);
+        }
+    }
+
+    private static int countRats(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(FleshRatEntity.class, helper.getBounds().inflate(2.0D)).size();
+    }
+
+    private static int countFish(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(FleshFishEntity.class, helper.getBounds().inflate(2.0D)).size();
+    }
+
+    /** Crafting: glass, a gold ingot, glass over a Soul make the Ethereal Goggles. */
+    @GameTest(template = "empty3x3")
+    public static void testEtherealGogglesRecipe(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ItemStack glass = new ItemStack(net.minecraft.world.item.Items.GLASS);
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 2, List.of(glass.copy(), new ItemStack(net.minecraft.world.item.Items.GOLD_INGOT),
+                glass.copy(), ItemStack.EMPTY, new ItemStack(OtherSide.SOUL.get()), ItemStack.EMPTY));
+        var recipe = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
+        helper.assertTrue(recipe.isPresent(), "Glass, gold and a Soul must be a recipe");
+        ItemStack out = recipe.get().value().assemble(input, level.registryAccess());
+        helper.assertTrue(out.is(OtherSide.ETHEREAL_GOGGLES.get()), "The recipe must make the Ethereal Goggles, made " + out);
+        helper.succeed();
+    }
+
+    /**
+     * Chests hold Souls very rarely in the Overworld and never in the Nether (real dungeon chests rolled), and often in
+     * the Spirit Dimension (rolled too when the test server has it, else the modifier's chance read from its JSON).
+     */
+    @GameTest(template = "empty3x3")
+    public static void testSoulsInChests(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var table = server.reloadableRegistries().getLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON);
+        int overworld = soulsIn(server.overworld(), table, 1000);
+        helper.assertTrue(overworld >= 1 && overworld <= 60, "Overworld chests should very rarely hold Souls, got " + overworld + " in 1000");
+        var nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
+        if (nether != null) {
+            int n = soulsIn(nether, table, 300);
+            helper.assertTrue(n == 0, "Nether chests never hold Souls, got " + n);
+        }
+        var spirit = server.getLevel(com.marco.otherside.world.SpiritDimension.SPIRIT);
+        if (spirit != null) {
+            int n = soulsIn(spirit, table, 300);
+            helper.assertTrue(n >= 60, "Spirit chests should often hold Souls, got " + n + " in 300");
+        } else {
+            try (var in = OtherSide.class.getResourceAsStream("/data/otherside/loot_modifiers/soul_in_chests.json")) {
+                helper.assertTrue(in != null, "Missing soul_in_chests.json");
+                var json = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+                var modifier = com.marco.otherside.world.SoulLoot.CODEC.codec().parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+                float chance = modifier.chance(com.marco.otherside.world.SpiritDimension.SPIRIT);
+                helper.assertTrue(chance >= 0.25F && chance > modifier.chance(net.minecraft.world.level.Level.OVERWORLD) * 5.0F,
+                        "Spirit chests should often hold Souls, chance " + chance);
+            } catch (java.io.IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        helper.succeed();
+    }
+
+    private static int soulsIn(net.minecraft.server.level.ServerLevel level, net.minecraft.world.level.storage.loot.LootTable table, int rolls) {
+        int souls = 0;
+        for (int i = 0; i < rolls; i++) {
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            for (ItemStack stack : table.getRandomItems(params)) {
+                if (stack.is(OtherSide.SOUL.get())) {
+                    souls += stack.getCount();
+                }
+            }
+        }
+        return souls;
+    }
+
+    /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */
+    private static final class AssetGeneratorSpots {
+        static final int[] HOUSE_CHEST = {8, 1, 6};
+    }
+}

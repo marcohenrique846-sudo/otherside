@@ -1,0 +1,6 @@
+{
+  "parent": "otherside:block/furnace_cooler_base",
+  "textures": {
+    "top": "otherside:block/furnace_cooler_top_on"
+  }
+}

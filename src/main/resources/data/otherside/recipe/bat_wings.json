@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "W W",
+    "WCW"
+  ],
+  "key": {
+    "W": {
+      "item": "otherside:red_bat_wing"
+    },
+    "C": {
+      "item": "otherside:fairy_crystal"
+    }
+  },
+  "result": {
+    "id": "otherside:bat_wings",
+    "count": 1
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "tools",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "otherside:soul"
+    },
+    {
+      "item": "otherside:soul"
+    },
+    {
+      "item": "otherside:soul"
+    },
+    {
+      "item": "otherside:soul"
+    },
+    {
+      "item": "otherside:soul"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "otherside:otherside"
+  }
+}

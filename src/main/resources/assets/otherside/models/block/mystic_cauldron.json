@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/cauldron",
+  "textures": {
+    "particle": "otherside:block/mystic_cauldron_side",
+    "top": "otherside:block/mystic_cauldron_top",
+    "bottom": "otherside:block/mystic_cauldron_bottom",
+    "side": "otherside:block/mystic_cauldron_side",
+    "inside": "otherside:block/mystic_cauldron_inner"
+  }
+}

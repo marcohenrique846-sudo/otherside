@@ -1,0 +1,730 @@
+# LOGS — Other Side (NeoForge 1.21.1)
+
+Registro de onde o desenvolvimento parou. Atualizado ao fim de cada etapa importante.
+O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\libs`).
+
+## Estado atual
+
+- **Versão:** 1.30.3
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.30.3.jar` (gerado 2026-10-17)
+- **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
+- **Build:** OK — 111/111 GameTests e testes unitários passando; cliente abre sem erros
+- **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
+
+## Onde parei
+
+Correção de 2026-10-17 (1.30.3, crash do usuário na instância "gatito modrinte (1)") **concluída**:
+- **Causa:** `GhostBuffers` trocava também o tipo do brilho de encantamento (`ENCHANTED_GLINT_ENTITY/ITEM`) por `entityTranslucent`. O `VertexMultiConsumer.Double` preenche brilho e item vértice por vértice, e dois buffers não fixos ao mesmo tempo se encerram ("Not building!").
+- **Correção:** o brilho vira `NO_SHINE` e vai para um `VertexConsumer` que não desenha nada.
+- **Demo:** `-PcutsceneDemo=ghosts` (nova, `GhostDemo`): esqueleto com arco encantado e zumbi com espada e capacete encantados na Espiritual (`ghosts_enchanted.png`). Antes da correção o crash se reproduzia sem Sodium; depois, nem com nem sem Sodium.
+
+Pedido de 2026-10-17 ("1.30.2": receita dos Óculos Etéreos com 1 ouro, 2 vidros e 1 alma; alma em baús da Dimensão Espiritual e muito raramente no Overworld) **concluído**:
+- **Receita:** `data/otherside/recipe/ethereal_goggles.json` (`G#G` / ` S `).
+- **Loot:** modificador global `world/SoulLoot` (`otherside:soul_in_chests`, listado em `data/neoforge/loot_modifiers/global_loot_modifiers.json`): tabelas `chests/...`; Espiritual 35% (1–2), Overworld 2% (1), outras dimensões nada. As chances ficam em `data/otherside/loot_modifiers/soul_in_chests.json`.
+- **Testes:** `testEtherealGogglesRecipe`, `testSoulsInChests` (baú de masmorra rolado 1000 vezes no Overworld e 300 no Nether; o servidor de GameTest não tem a Dimensão Espiritual, então ali o teste lê a chance do JSON).
+
+Pedido de 2026-10-17 ("1.30.1": "configurações de partículas" com Otimizado / Padrão / Desativado, padrão Desativado, compatível com multiplayer) **concluído**:
+- **`client/ParticleSettings`:** config CLIENT (`otherside-client.toml`, `particleEffects`, padrão `OFF`); `amount()` = 0 / 0,5 / 1 vezes a opção de partículas do jogo; `forced` para as demos (toda demo menos `particles` força `DEFAULT`).
+  - Usado em `WaterEffects.onClientTick` e `splash` (menos anéis e gotas), `LeafEffects`, `WindClient` (limite `MAX_ALIVE*amount`) e no balanço das plantas (`WindClient.onRenderStage`: 0 / 0,6 / 1).
+- **`client/ParticleSettingsScreen`:** `ScreenEvent.Init.Post` põe um botão de 20×20 com a folha à esquerda de "Video Settings..." (procura o `TranslatableContents` `options.video`) e em (6, 6) na `VideoSettingsScreen` vanilla.
+- **Demo:** `-PcutsceneDemo=particles` (nova, `ParticleDemo`): `particles_options`, `particles_screen`; no log, partículas no vento: Desativado 123 (só vanilla), Otimizado 269, Padrão 380.
+
+Pedido de 2026-10-17 ("1.30.0": menos folhas no vento, neve some ao tocar bloco, otimizar o vento; pedido no meio: "movimento das gramas") **concluído**:
+- **Vento:**
+  - `WindClient.alive`/`MAX_ALIVE` 220; `Wisp`, `SnowPuff` e as folhas levadas pelo vento (`LeafEffects.Leaf.counted`) contam e descontam no `remove()`.
+  - `scanGround` (grade de 4 em 4 blocos, 32 de largura, a cada 40 ticks) liga `snowNear`/`grassNear`.
+  - `TAIL` 3; pedacinhos `strength*1,5`; folhas `110*(1+chuva+0,35*vento)`.
+  - `SnowPuff.move` remove a partícula se a colisão mudou o movimento.
+- **Balanço das plantas:** `client/PlantSway`.
+  - `BREEZE` 0,22 sempre, mais com vento; valores setados em `WindClient.onRenderStage`.
+  - Vanilla: pacote `plant_sway` (só sem Sodium/Iris).
+  - Sodium: mixins opcionais `@Pseudo` em `mixin/sodium` (`otherside.mixins.json`, `required:false`, declarado no `neoforge.mods.toml`):
+    - `ShaderLoader.getShaderSource` → `PlantSway.patchSodium` (no `block_layer_opaque.vsh`, o topo é `_vert_tex_diffuse_coord_bias.y > 0`);
+    - `DefaultShaderInterface.setupState` → `glUniform4f` em `u_OthersideWind`.
+  - Sem Sodium, o log mostra um WARN inofensivo do mixin ("Error loading class ... ShaderLoader").
+- **Demo `wind`:** as fotos das flores esperam a câmera parar (`wind_flowers_1/2` em 530/534).
+
+Pedido de 2026-10-17 ("1.29.0": efeitos de nadar e andar na água, barcos, e (pedido no meio) neve voando no vento) **concluído**:
+- **`WaterEffects.wakes`:** percorre `LivingEntity` e `Boat` a até 48 blocos que estão na superfície da água (a superfície entre os pés e o topo da caixa).
+  - `wade`: anel a cada 4 ticks; passo por `walkDist`.
+  - `swim`: `isSwimming` ou boiando; anéis a cada 3 ticks, espuma lateral, braçada a cada 10 ticks.
+  - `boat`: espuma na proa, borrifo acima de 0,15 bloco/tick, rastro na popa; remos por `getPaddleState`/`getRowingTime` (respingo quando a fase passa de π).
+  - Contador `WaterEffects.wakes` para a demo.
+- **Neve:** `WindClient.snow` + partícula `SnowPuff` (sprite `wind_wisp`) sobre blocos da tag `minecraft:snow`, usando o heightmap `WORLD_SURFACE`.
+- **Demo:** `-PcutsceneDemo=swim` (nova, `SwimDemo`, move o jogador apertando `keyUp`/`keyJump`): `swim_wading_1/2`, `swim_swimming_1/2`, `swim_boat_1/2`, `swim_snow_wind_1/2`.
+
+Correção de 2026-10-17 (1.28.10) **concluída**:
+- **Sodium:** o `rendertype_cutout.vsh/.json` saiu de `assets/minecraft/shaders/core` e foi para `resources/resourcepacks/plant_sway`.
+  - Pacote embutido adicionado por `AddPackFindersEvent` em `OtherSideClient`, sempre ativo, só se `WindClient.swayAvailable()` (sem sodium/iris/embeddium/oculus).
+  - Testado copiando o sodium e o iris da instância para `run/mods`: nenhum aviso do `Sodium-ResourcePackScanner`. Depois foram removidos de `run/mods`.
+- **Folhas azuis:** `WindClient` ignora blocos com fluido (a água está na tag `replaceable_by_trees`).
+- **Demo `wind`:** agora tem um lago (`wind_pond`).
+
+Pedido de 2026-10-17 ("1.28.9": correção do respingo na água corrente, efeitos na beira da lava, respingo na lava, mobs espirrando água) **concluído**:
+- **`WaterEffects` generalizado** para água e lava (`TagKey<Fluid>`).
+  - `falls` acompanha todo `LivingEntity` a até 48 blocos (`IN_FLUID`: bit 1 água, 2 lava).
+  - `splash(..., size, lava)`:
+    - `surfaceBlock`/`nearbySurface` acham o bloco de líquido;
+    - `room()` (0–3 blocos de superfície aberta em volta) limita o raio dos anéis;
+    - espuma só onde há o líquido; não-fonte → força ×0,6.
+  - Partículas com `.lava()` (brilho total; crosta esfriando de amarelo a quase preto; gota que solta fumaça).
+  - `edges` também para lava (crosta, fumaça, brasa `LAVA`, anel).
+- **Demo:** `-PcutsceneDemo=splash` (nova, `SplashDemo`): `splash_lava_edges`, `splash_cow_1/4/8`, `splash_zombie_lava_1/4/8`, `splash_stream_hop1..3_*` (pulos na água corrente).
+
+Pedido de 2026-10-17 ("1.26.8", numerada 1.28.7: mana da Metamorfose, sem chefes, menu segurando V, clima vento, mais folhas, vento no `/weather`) **concluído**:
+- **Metamorfose:**
+  - `Morph.DRAIN` = 1 mana/s (contador `drainTicks`); a mana não regenera enquanto `Morph.isMorphed` (em `Magic.onPlayerTick`).
+  - `canBecome` exclui `Bestiary.BOSSES`.
+  - Payload `Morph.Become` → `becomeFromMenu` (troca de forma sem recarga).
+  - `Sync` agora leva o tempo restante (`clientLeft`).
+- **Menu:** `client/magic/MorphMenuScreen`. `MagicClient` abre o menu após segurar o V por `MORPH_HOLD` (6 ticks) com MORPH escolhida; um toque lança. `MorphMenuScreen(false)` é o modo da demo (escolhe só por clique).
+- **Vento:**
+  - `world/WindWeather`: SavedData no Overworld; payload `Sync`; `/weather wind [duração]`. `SpiritWeather.setWeather` chama `WindWeather.calm` no `/weather clear` fora da Espiritual.
+  - Cliente `client/WindClient`: rajadas `wind_wisp`, pedacinhos de grama, som e o uniform `OthersideWind` setado em `AFTER_SKY`.
+- **Shader:** `assets/minecraft/shaders/core/rendertype_cutout.vsh/.json` substituem os do vanilla.
+  - Dobram o topo dos modelos em X: canto 0 ou 3 do quad (`gl_VertexID % 4`), y inteiro, x e z fora das bordas.
+  - **Atenção:** Sodium/Iris trocam o shader de terreno, então lá as plantas não balançam (não testado).
+- **Folhas:** `LeafEffects` com 110 tentativas e chance 0,45, mais com vento; o `Leaf` recebe a força do vento.
+- **Testes:** `testShapeshiftCostsMana`, `testWindWeather`.
+- **Demo:** `-PcutsceneDemo=wind` (nova, `WindDemo`): `wind_calm`, `wind_meadow_1/2`, `wind_flowers_1/2`, `wind_morph_menu`, `wind_morph_pig`; o log mostra a mana caindo.
+
+Pedido de 2026-10-17 ("1.26.7", numerada 1.28.6: Grimório transparente, vida da criatura na Metamorfose, Prática comprada com XP, comandos `/magic`, mais custo de mana) **concluído**:
+- **Grimório:** `GrimoireRenderer.ALPHA` = 40 com `RenderType.entityTranslucent`. O usuário pediu "quase invisível".
+- **Vida:** `Morph.setHealth` usa o modificador permanente `otherside:morph_health` (ADD_VALUE até a vida máxima do mob) e mantém a proporção de vida.
+- **Prática:**
+  - `MagicData.PRACTICE_COST` 10, `buyPractice`; `Magic.buyPractice`; ação `MagicPayloads.Action.PRACTICE` (o campo `spell` leva os pontos, 1 a 10).
+  - `Magic.cast` não soma mais prática.
+  - Botão desenhado em `MagicScreen.renderHeader` (`buyX/buyY/buyW`), com tooltip.
+- **Comandos:** `Magic.registerCommands` (`/magic xp set|add`, `/magic mana set`); `MagicData.setXp` e `setManaRaising`.
+- **Mana:** custos ×1,5 em `Spell`.
+- **Testes:** `testMagicCommands`; `testShapeshift` checa a vida; `testMagicPracticeGatesSpells` checa a compra.
+- **Demo:** `-PcutsceneDemo=druid` agora tira também `druid_morph_health` (HUD com 5 corações como vaca) e `druid_practice_shop`.
+
+Pedido de 2026-10-17 ("1.26.6", numerada 1.28.5: Metamorfose + Colar de Gema de Druída, folhas caindo, Grimório voando, sprites da Seiva Mística e da Chave do Portal) **concluído**:
+- **Metamorfose:** `magic/Morph`.
+  - Anexo `morph` (forma, escolhida, tempo, voa/nada/à prova de fogo), sem `copyOnDeath`.
+  - Payloads `Sync` (forma de cada jogador para quem vê) e `Choose` (nos dois sentidos).
+  - `EntityEvent.Size` aplica `type.getDimensions()`.
+  - `Spell.MORPH` é o último ordinal (saves antigos mantêm os níveis); `Magic.cast` reverte de graça antes da recarga e checa o colar.
+- **Cliente:** `client/MorphClient`.
+  - Um dublê (`type.create`, `setNoAi`) segue o jogador a cada tick, com `calculateEntityAnimation`, e é desenhado no `RenderPlayerEvent.Pre`, que é cancelado.
+  - A mão é escondida em primeira pessoa.
+  - Bestiário: `MagicScreen.beastCards`; o clique envia `Morph.Choose`.
+- **Colar:** `DRUID_NECKLACE` (`item/DruidNecklaceItem`), na tag `accessories/head`; drop no `BoneNightmareEntity.dropCustomDeathLoot`.
+- **Grimório:** `Magic.grimoirePos(player, at, time)` usa o game time (igual no servidor e nos clientes), com fase pelo UUID. `GrimoireRenderer` vira o livro para o dono.
+- **Folhas:** `client/LeafEffects`, partícula `falling_leaf` (registrada em `WaterParticles`); 60 tentativas por tick, o dobro na chuva.
+- **Sprites:** `AssetGenerator` desenha a Seiva Mística e a Chave do Portal com os pixels das imagens do usuário; `generateDruidParts` faz o colar e as folhas.
+- **Teste:** `testShapeshift`.
+- **Demo:** `-PcutsceneDemo=druid` (nova, `DruidDemo`): `druid_leaves`, `druid_leaves_close`, `druid_inventory`, `druid_grimoire_1..3`, `druid_bestiary`, `druid_morph_spider`, `druid_morph_spider_view`, `druid_morph_cow`.
+
+Pedido de 2026-10-17 ("1.26.5", numerada 1.28.4: efeitos de água, modelo novo da fornalha, esfriador em laje, roda de magias) **concluído**:
+- **Água:** `client/WaterEffects` (só cliente).
+  - Partículas `water_ripple`, `water_foam` e `water_droplet` (`world/WaterParticles`); texturas em `AssetGenerator.generateWaterParticles`.
+  - `FlatParticle` deita o quad na água (desenhado dos dois lados).
+  - Bordas: 60 colunas por tick a até 12 blocos; topo de água aberta (heightmap) com bloco sólido ao lado → espuma e, às vezes, anel e gotas.
+  - Queda: `isInWater` passa a true com `y - yo < -0,28` → `splash()`, com força até queda de 1,2 bloco/tick.
+  - Chuva: `isRainingAt` em cima da água → anéis pequenos e gotas.
+- **Modelos:** `electric_furnace_base.json` refeito (pés, colunas, tubos, lâmpada `#window`, chaminés até y 16); a fornalha agora é `noOcclusion` (os pés mostravam o mundo embaixo). `furnace_cooler_base.json` com 8 de altura; `FurnaceCoolerBlock` tem `SHAPE` de laje e é `noOcclusion`.
+- **Roda:** `MagicClient.renderSelector`.
+  - `wheelAt` gira com tempo real e `wrap()` escolhe o caminho curto; `wheelOpen` controla o afastamento.
+  - `WHEEL_RADIUS` 80, `WHEEL_STEP` 0,55 rad, `WHEEL_LIMIT` 1,25 rad.
+  - `turnSelector()` é usado pela demo.
+- **Testes:** `testCoolerIsSlab`, `testWaterParticles`.
+- **Demos:**
+  - `-PcutsceneDemo=water` (nova, `WaterDemo`): piscina no céu, `water_edges`, `water_edges_close`, `water_rain`, `water_rain_close`, e `water_splash_0/3/6/10/16` (queda de 10 blocos);
+  - `-PcutsceneDemo=magic` agora tira `magic_selector_opening`, `magic_selector`, `magic_selector_turning`, `magic_selector_turned`;
+  - `-PcutsceneDemo=machines` agora tira `machines_furnace_close`.
+
+Pedido de 2026-10-17 ("1.26.4", numerada 1.28.3: modelos da fornalha e do esfriador, chips da fornalha, resistências em 3 níveis, abas no menu de magia) **concluído**:
+- **Fornalha:** `ElectricFurnaceBlockEntity` reescrita.
+  - 6 slots (`INPUT`, `OUTPUT`, `HEATER`, `CHIP`..+2). Saves antigos são redimensionados no `deserializeNBT`.
+  - `SPEED` / `ENERGY` / `HEAT` por nível; `computeStats()` aplica os chips (`FurnaceChipItem` SPEED/THERMAL/ECONOMY e o criativo). Progresso e calor em float.
+  - `DATA_TIER`/`SPEED`/`USE`/`HEATING` aparecem na tela. `ElectricFurnaceBlock.TIER` (0–3) é atualizado pelo tick.
+  - Itens `HEATER_1..3` (`energy/HeaterItem`) e `SPEED_CHIP` / `THERMAL_CHIP` / `ECONOMY_CHIP`.
+  - Menu: `HEATER` em (56,50), chips em (80..116,62), inventário em y 94; tela com 176 de altura.
+- **Modelos:** `models/block/electric_furnace_base.json` (elementos: base, corpo, tampa, moldura, janela `#window`, painel, chaminé, porta). As variantes `electric_furnace_t{0-3}[_on]` trocam a janela (`ef_window_t*`, animadas quando acesas) e o blockstate tem facing × lit × tier. `furnace_cooler_base.json` (base, corpo, carcaça com `#top`, colunas, 12 aletas). Texturas em `AssetGenerator.generateFurnaceParts`.
+- **Bestiário:** `magic/Bestiary`.
+  - Anexo `bestiary` (tipo → derrotados) com `copyOnDeath`.
+  - Uma vez por segundo marca os `Mob` em linha de visão a até 24 blocos; `LivingDeathEvent` conta as mortes.
+  - Payload `Sync` → `Bestiary.client`. `BOSSES` = 5 do mod + 4 do vanilla.
+- **Abas:** `MagicScreen`.
+  - Faixa de abas (`STRIP` 22) com 3 abas e botões de janela (o ✕ fecha), e a barra de endereço no lugar do título.
+  - `renderSpells` (cartões; clicar → `SELECT`), a árvore na aba 1 (botões só nela) e `renderBestiary` (cartões com `InventoryScreen.renderEntityInInventoryFollowsMouse`; rolagem com a rodinha).
+  - `showTab()` é usado pela demo.
+- **Testes:** `testFurnaceHeatersAndChips`, `testBestiary`; testes antigos da fornalha agora colocam a resistência de Cobre.
+- **Demos:**
+  - `-PcutsceneDemo=magic` agora fotografa as abas (`magic_tab_spells`, `magic_tab_bestiary`, `magic_tab_bestiary_creatures`);
+  - `-PcutsceneDemo=machines` usa resistência nível 2 + Chip Térmico na fornalha principal.
+
+Pedido de 2026-10-17 ("1.26.3", numerada 1.28.2: telas de tecnologia e seções na aba do criativo) **concluído**:
+- **Telas:** `client/energy/TechGui` tem `panel`, `trace`, `slot`, `ghost`, `ledBar`, `divider` e `small`, todos animados pelo tempo real (`Util.getMillis`). `SolarPanelScreen` e `ElectricFurnaceScreen` foram reescritas com eles, e os rótulos foram redesenhados em cores claras (`renderLabels`).
+- **Seções do criativo:** `item/SectionMarkerItem`, um marcador invisível (componente `OtherSide.SECTION`, textura vazia), e `fill()`, que monta cada seção (faixa + 8 vazios, itens, completa a linha), todos `PARENT_TAB_ONLY` e com números diferentes. O marcador some se cair num inventário.
+  - `client/CreativeSections` desenha a faixa (`textures/gui/creative/banner_<id>.png`, 162x18) com o nome numa placa, sem tooltip, e bloqueia clique e teclas sobre marcadores.
+  - Faixas geradas em `AssetGenerator.generateCreativeBanners`.
+- **Teste:** `testCreativeSections`.
+- **Demo:** `-PcutsceneDemo=creative` (aba no topo e rolada até Tecnologia). As telas aparecem em `-PcutsceneDemo=machines`.
+
+Pedido de 2026-10-17 ("1.26.2", numerada 1.28.1: Grimório em pé, calor da fornalha e Esfriador, Cabo de Itens, efeitos no cabo de energia) **concluído**:
+- **Grimório:** `GrimoireRenderer`: `Y(-bodyYaw - 60)` + `Z(10)` (antes `Z 80`, deitado).
+- **Calor:**
+  - `ElectricFurnaceBlockEntity`: `heat` (`MAX_HEAT` 1200, `WARNING` 900, `HEATING` 2, `IDLE_COOLING` 1, `COOLING` 2 por esfriador em cima/lados).
+  - `breakDown()` solta o conteúdo, toca efeitos e remove o bloco sem drop. `DATA_HEAT` / `DATA_COOLERS` aparecem na tela.
+  - `FurnaceCoolerBlock` (`ACTIVE`, ligado pela fornalha a cada 10 ticks; vapor no `animateTick`; hélice animada).
+- **Cabo de Itens:** `ItemCableBlock` (`PipeBlock` 0,3125 + `EntityBlock`; liga em cabos e em blocos com `Capabilities.ItemHandler.BLOCK`) e `ItemCableBlockEntity`.
+  - Viajantes com `from`/`to`/`progress`, `SPEED` 0,125, máximo 6.
+  - `route()` faz uma busca até o recipiente mais próximo que aceite, ignorando a origem e os funis virados para o cabo (`feeds`).
+  - Sincronização pelo pacote do BE; o cliente anima entre as atualizações.
+  - `client/energy/ItemCableRenderer` (BER) desenha os itens. Capacidades registradas em `Energy.registerCapabilities` (cabo e fornalha, `handler()`). A fornalha empurra a saída para um cabo com rota (`pushOutput`).
+- **Cabo de energia:** `CableBlock.POWERED`, ligado pelo painel a cada 10 ticks (`EnergyNetwork.scan` agora lista os cabos). Modelos `_powered` com `cable_powered.png` animado; faíscas no `animateTick`.
+- **Assets:** `AssetGenerator.generateMachines2` (cabo energizado, vidro animado, esfriador com hélice). Receitas `furnace_cooler` e `item_cable` (8).
+- **Testes:** `testFurnaceHeatAndCooler`, `testItemCableCarriesItems`, `testFurnaceOutputThroughItemCable`, `testEnergyCableGlows`.
+- **Demo:** `-PcutsceneDemo=machines`:
+  - esfriador, funil → cabo → fornalha → cabo → baú;
+  - uma fornalha quente sem esfriador (quebra);
+  - no log: lingotes chegando ao baú, calor 0 na fornalha com esfriador.
+- **Comportamento conhecido:** um item sem destino espera no cabo (por exemplo, ouro esperando a fornalha terminar o ferro); com 6 itens parados o cabo enche e o funil espera.
+
+Pedido de 2026-10-17 (v1.28.0; o usuário pulou a 1.27: cabo e Fornalha Elétrica) **concluído**:
+- **Rede:** `energy/EnergyNetwork`.
+  - `consumers()` faz uma busca a partir do painel (vizinhos diretos + cabos, até 256), refeita a cada tick.
+  - `share()` reparte por igual, respeitando o espaço de cada um.
+  - Interface `EnergyNetwork.Consumer` (`energySpace`, `receiveEnergy`).
+- **Painel:** o `serverTick` reparte a geração entre as máquinas e a mochila (`PackTaker`). O Chip do Criativo enche tudo. `DATA_MACHINES` aparece na tela.
+- **Cabo:** `energy/CableBlock` (`PipeBlock` com apótema 0,125), que liga em cabos, painéis e fornalhas (`connects`). Blockstate multipart (`cable_core` + `cable_side` girado) e modelo de item próprio.
+- **Fornalha:** `ElectricFurnaceBlock` (`FACING`, `LIT`, luz 12, faíscas em `animateTick`).
+  - `ElectricFurnaceBlockEntity`: entrada e saída, energia 4000, 4/tick, 100 ticks por item, receitas de `SMELTING`, XP guardado e entregue no `onTake` do slot de saída.
+  - `ElectricFurnaceMenu` e `client/energy/ElectricFurnaceScreen`.
+- **Assets:** `AssetGenerator.generateMachines` (cabo, lados, topo, frente e frente acesa da fornalha). Receitas `cable` (8) e `electric_furnace`; tabelas de loot; picareta.
+- **Testes:** `testCablesCarryPanelEnergy`, `testElectricFurnaceSmelts`.
+- **Demo:** `-PcutsceneDemo=machines` (painel + cabos subindo um degrau + 2 fornalhas acesas; telas da fornalha e do painel com "Máquinas: 2").
+
+Pedido de 2026-10-17 (v1.26.1: nível 2 da Mochila com Bateria, Bola Elétrica) **concluído**:
+- **Níveis:** `AccessoryLevel.maxLevel` / `xpToNext` agora incluem a mochila (`BATTERY_XP_TO_LEVEL_2` = 30). O XP vem de `ElectricForm.gainXp`, 1 a cada `XP_TICKS` (400) na forma, contados em `AccessoryInventory.electricTicks`. `AccessoryLeveling.celebrate` tem a mensagem `message.otherside.battery_ball`. As linhas do painel de nível são `accessory_level.otherside.battery_pack.*`.
+- **Bola Elétrica (servidor):**
+  - `ElectricForm.isBall` (forma + nível ≥ 2).
+  - `shock()` a cada `SHOCK_EVERY` (10) ticks: 1 de dano (tipo `LIGHTNING_BOLT`, causado pelo jogador) em tudo a até `BALL_RADIUS` (3) blocos. `shocks()` poupa animais do próprio dono, aliados, armor stands e jogadores protegidos.
+  - Velocidade +200% e voo 0,15. `setModifier` troca o valor do modificador quando o nível muda.
+- **Cliente:** `ElectricClient.onRenderPlayer` / `onRenderHand` escondem o corpo e a mão. `ball()` desenha discos virados para a câmera, arcos na superfície e arcos até os alvos logo após cada choque, e há mais faíscas.
+- **Teste:** `testElectricBall`.
+- **Demo:** `-PcutsceneDemo=energy` agora termina com a Bola Elétrica entre 3 husks (no log, cada um perde ~4,7 de vida em ~2 s) e uma vaca fora do alcance (intacta).
+
+Pedido de 2026-10-17 (v1.26.0: Mochila com Bateria, Painel Solar com HUD e chips, Forma de Energia no G) **concluído**:
+- **Pacote `energy/`:**
+  - `Energy` registra o block entity e o menu (primeiros do mod).
+  - `SolarPanelBlock` + `SolarPanelBlockEntity`:
+    - `ItemStackHandler` de 4 slots (mochila + 3 chips);
+    - `sunlight()` (dia, céu aberto, chuva ×0,6, trovoada ×0,3) e `rate()` = 4/tick × sol × (1 + chips);
+    - Chip do Criativo enche na hora;
+    - `ContainerData` com carga, taxa, sol e criativo.
+  - `SolarPanelMenu` (`IMenuTypeExtension`); `BatteryPackItem` (componente `OtherSide.CHARGE`, capacidade 6000, barra); `ChipItem` (`boost` e `creative`).
+- **Forma de Energia:** `accessory/ElectricForm`.
+  - Velocidade +120% (`ADD_MULTIPLIED_BASE`), voo pelo atributo `CREATIVE_FLIGHT` e velocidade de voo 0,1. Gasta 2/tick, tirados a cada 10 ticks.
+  - Sem dano de queda; queda lenta ao terminar no ar. O servidor corta o voo acima de 13 blocos.
+  - Estado `electric` no `AccessoryInventory`, sincronizado no `AccessoryPayloads.Sync` (novo campo). Payload `Electric` do cliente para o servidor.
+- **Cliente:**
+  - `client/accessory/ElectricClient`:
+    - tecla: o G dos tentáculos chama `onBackKey` quando a mochila é a de bateria;
+    - trava de altura em 10 blocos (no `PlayerTickEvent.Pre`), faíscas, estalos, zumbido (`Hum`);
+    - raios desenhados com `RenderType.lightning` no `AFTER_ENTITIES`;
+    - HUD da bateria e borda elétrica.
+  - `client/renderer/ElectricAuraLayer`: mochila 3D nas costas (`renderStatic` FIXED) e a aura (`energySwirl` com `textures/entity/electric_aura.png` sobre o modelo `PLAYER_INNER_ARMOR`).
+  - `client/energy/SolarPanelScreen`, desenhada sem textura.
+- **Assets:** `AssetGenerator.generateEnergy` (topo, lado e base do painel, chips, peças da mochila, aura). Modelos `block/solar_panel.json` e `item/battery_pack.json` (3D). Receitas `solar_panel`, `battery_pack` e `efficiency_chip`; tabela de loot; tag de picareta.
+- **Testes:** `testSolarPanelChargesBatteryPack`, `testEnergyForm`.
+- **Demo:** `-PcutsceneDemo=energy` (painel no mundo, tela, Chip do Criativo, mochila nas costas, forma de costas e de frente, voo travado em 10,12 blocos, HUD).
+
+Pedido de 2026-10-17 (v1.25.0: sem névoa; slot do livro; Grimório: A Verdade do Potencial; magias de Grimório) **concluído**:
+- **Névoa removida:** `client/SpiritMist.java`, a partícula `spirit_mist`, as texturas e o gerador foram apagados.
+- **Slot:** `Accessories.GRIMOIRE` (índice 3, `SLOTS` = 4) e a tag `accessories/grimoire`. No `AccessoryPanel`, `HEIGHT` 98 e o slot fica em {7, 74}, com o ícone `textures/gui/accessory/grimoire.png`.
+- **Item:** `item/GrimoireItem` (campo `power` 1.3), `OtherSide.GRIMOIRE`, receita `recipe/grimoire.json`.
+  - Modelo 3D escrito à mão: `models/item/grimoire.json`.
+  - Texturas de `AssetGenerator.generateGrimoire`: `grimoire_cover`, `grimoire_parts`, `entity/grimoire_book` (layout do livro da mesa de encantamento) e o ícone do slot.
+- **Poder:**
+  - `Magic.power(player, spell, level)` = `spell.power(level) * grimoirePower`; o Escudo usa o amplificador a partir do poder.
+  - Treino: `Magic.GRIMOIRE_TRAINING` = 2 (XP e Prática por lançamento).
+- **Origem das magias:** `Magic.grimoirePos` (à direita 0,95, à frente 0,2, altura 1,35, girando com o corpo) e `castOrigin`. `fromGrimoire` solta partículas e manda o payload `MagicPayloads.GrimoireCast` (só para quem tem o canal; o jogador simulado do GameTest não tem).
+- **Livro flutuando:** `client/GrimoireRenderer.java` (RenderLevelStageEvent AFTER_ENTITIES, `BookModel` vanilla com a textura própria, de pé com Z 80°, página virada e brilho `eyes` ao lançar). Desenhado para todos os jogadores.
+- **Magias novas:** `Spell.FLAME`, `GUST` e `FROST` com `grimoire = true` (ramo à esquerda: FLAME → GUST / FROST). `Magic.cast` recusa sem Grimório (`message.otherside.no_grimoire`). Os helpers `aim` e `beam` são compartilhados.
+- **Tela e HUD:** marca do Grimório nos nós, linha "Só com um Grimório equipado" e bônus no painel, valores com o bônus. O HUD e o seletor escurecem magias sem Grimório.
+- **Testes:** `testGrimoireBoostsMagic` (novo); o teste do slot de cabeça agora conta 4 slots.
+- **Falha intermitente da Espada Ancestral resolvida (só nos testes):** `testPetStrikesFiveTimesOnly` (e às vezes `testPetAttacksWhatOwnerHits`) falhava com `left=4` porque a espada, ao circular o alvo a 2,2 blocos, saía da área `empty3x3` para um chunk vizinho que o servidor de GameTest não atualiza, e congelava ali (`tickCount` parado em 35). No jogo isso não acontece, porque os chunks em volta do jogador são atualizados. Os 4 testes da espada agora rodam no centro da `flat17`; foram 5 rodadas seguidas com 91/91. O código da espada não mudou.
+- **Demo:** `-PcutsceneDemo=magic` agora também tira `grimoire_back`, `grimoire_front`, `grimoire_cast`, `grimoire_first_person`, `grimoire_inventory` e `grimoire_tree`.
+
+Pedido de 2026-10-16 (v1.24.3: Alma; receita da tesoura; Guardião fora da Espiritual; névoa; Grimório em árvore; HUD que se esconde; sprites da Mochila e do Grimório) **concluído**:
+- **Alma:** `OtherSide.SOUL`. O drop está em `SpiritDimension.onDrops` (LivingDropsEvent, qualquer `Mob` morto na Espiritual: 1, ou 2 com chance de 1/4). A receita é `data/otherside/recipe/otherside_from_souls.json` (sem forma). A textura vem de `AssetGenerator.generateSoul`.
+- **Guardião:** `SpiritDimension.keptOut` / `onJoin` cancelam o `EntityJoinLevelEvent` do `StoneSentinelEntity` na Espiritual.
+- **Névoa:** `client/SpiritMist.java` (partícula `otherside:spirit_mist`, registrada em `SpiritWeather.PARTICLES`). Texturas em `AssetGenerator.generateSpiritMist`. São 3 nuvens por tick com "Todas" e 1 com "Reduzidas".
+- **Árvore de magias:**
+  - `Spell` ganhou `parent()`, `treeX` e `treeY`; `MagicData.rooted` bloqueia aprender sem a magia-mãe.
+  - `MagicScreen` foi reescrita: árvore com arrastar e zoom, grade, ramos com fluxo de luz, nós em disco, a raiz (livro) com dentes girando, tooltip e painel à direita. As linhas de requisito ficam reservadas logo acima dos botões.
+- **HUD:** em `MagicClient.tickHud`, o HUD desce depois de `HUD_IDLE_TICKS` (100) sem uso. Conta como uso: seletor aberto, mana não cheia, alguma recarga ativa ou mudança de XP, magia, nível ou Prática.
+- **Sprites:** `textures/item/tentacle_pack.png` e `magic_book.png` agora são desenhos do usuário; o AssetGenerator não gera mais esses dois.
+- **Testes:** `testSpellTreeNeedsParent`, `testSoulsAndScissorsRecipe` (inclui `keptOut`).
+- **Demos:**
+  - `-PcutsceneDemo=magic` agora inclui `magic_hud_after_use`, `magic_hud_hidden` e `magic_tree`, com os sprites novos na hotbar.
+  - `-PcutsceneDemo=portal` agora mata um husk e registra no log as almas e os Guardiões; inclui também `portal_mist` em terra firme.
+
+Pedido de 2026-10-16 (v1.24.2: `/weather` na Espiritual com chuva e Força das Almas; raízes com mais movimento e textura; todos os mobs ciano e transparentes) **concluído**:
+- **`/weather`:**
+  - O `/weather` do vanilla sempre muda o clima do Overworld (`server.overworld()`), então o que a 1.24.1 dizia estava errado.
+  - `SpiritWeather.registerCommands` (RegisterCommandsEvent) registra de novo os ramos clear/rain/thunder e adiciona `soul_force`. O Brigadier funde as árvores e o comando novo substitui o vanilla.
+  - Na Espiritual: `setExact` grava o clima direto no `Data`, sem a escala ÷4 / ×1,5. `clear` chama `calm`. Fora dela, o comportamento é o do vanilla.
+- **Raízes:** `AssetGenerator.generateSpiritRoots` reescrito (borda, grão, veio, raízes médias, radículas, capilares, nós e esporos, `putRoot`). O shader `rendertype_spirit_roots.fsh` tem balanço duplo, contorção, pulsos e nós pulsando; os pixels com mais vermelho em relação ao verde contam como nós.
+- **Fantasmas:** `SpiritDimension.isSpiritGhost` = qualquer `Mob` (substitui `isSpiritMonster`). Os animais continuam escondidos sem os óculos. Tinta ciano em `GhostBuffers.Tint`, e luz mínima de bloco 12 (`SpiritClient.glow`) para continuarem visíveis no escuro.
+- **Testes:** `testWeatherCommandInSpirit` (novo); o teste dos fantasmas passou a cobrir todos os mobs. `testPetStrikesFiveTimesOnly` agora checa o resultado várias vezes até passar, em vez de num tick fixo (falhava às vezes quando o servidor estava lento).
+- **Demo:** `-PcutsceneDemo=portal` agora põe aldeão, husk, borboleta e golem à frente e liga chuva e Força das Almas via `/weather` (`portal_ghosts_rain`).
+
+Pedido de 2026-10-16 (v1.24.1: seletor Alt+rodinha, Grimório em tela cheia, Prática de Magia, custos maiores; Chave do Portal e portal do templo; templo sem neve; raízes animadas; mais chuva e Força das Almas na Espiritual) **concluído**:
+- **Magia:**
+  - **Prática:** `MagicData.practice`, níveis via `pointsToNext(l) = 3 + l/2`. `Spell.practice` (0/10/20/30/40) e `practiceFor(level)` (+5 por nível). XP: `costFrom` = aprender + 10 por nível.
+  - **Seletor:** `MagicClient.onScroll` (Alt + rodinha, cancela a rolagem da hotbar) e `renderSelector`.
+  - **Grimório:** `MagicScreen` em tela cheia, com cabeçalho, linhas e ícones que se ajustam à altura.
+- **Portal:**
+  - `block/SpiritPortalBlock` (eixo, sem colisão, quebra sem moldura) e `item/PortalKeyItem` (drop garantido do `StoneSentinelEntity`).
+  - `world/GuardianTemple.openPortal` preenche a abertura fechada (até 64 blocos) aqui e no mundo gêmeo. A viagem é `SpiritDimension.travelByPortal` (sem fenda; cooldown enquanto o jogador continua no portal).
+  - O arco do templo fica no lado norte: x 14–18, y 1–7, z 2 do NBT.
+- **Neve:** o templo não tinha neve no NBT; ela vem da geração do mundo. `GuardianTemple` limpa neve e neve fofa na caixa do templo (+3 de altura) no `ChunkEvent.Load` e a cada 600 ticks.
+- **Raízes animadas:** shader próprio `assets/otherside/shaders/core/rendertype_spirit_roots.*` (cópia do translúcido vanilla com balanço e brilho por `GameTime`), registrado em `OtherSideClient.registerShaders`. Não substitui nenhum shader do vanilla.
+- **Clima da Espiritual:** `world/SpiritWeather.java`.
+  - Troca `levelData`/`serverLevelData` da dimensão (access transformer `public-f`) por `SpiritLevelData`, com clima próprio salvo em `otherside_spirit_weather`.
+  - Períodos secos ÷4, chuvas ×1,5.
+  - Força das Almas: `startWind` / `blow`, payload `WindSync`, partícula `otherside:soul_wisp`. No cliente, `client/SoulWindClient.java` (rastros, chamas de alma, som).
+- **Verificação:** `-PcutsceneDemo=portal` (novo: templo, portal fechado/aberto, travessia, Força das Almas, raízes em dois momentos); `-PcutsceneDemo=magic` agora mostra o Grimório novo e o seletor.
+- **Testes:** `testMagicPracticeGatesSpells`, `testPortalOpensClosedFrame`, `testTempleSnowIsCleared`, `testSpiritRainIsMoreFrequent`, `testSoulForceDragsAnimals`; o drop do Guardião agora checa a chave.
+- **Pendente:** a textura do portal se repete bloco a bloco (dá para fazer uma maior e contínua).
+
+Pedido de 2026-10-16 (v1.24.0: sistema de magia, Casa Abandonada, raízes ciano e biomas cinza na Espiritual) **concluído**:
+- **Magia (servidor):** pacote `magic/`.
+  - `Spell` (enum: custo, recarga, preço, `power(level)`).
+  - `MagicData` (attachment `otherside:magic`, `copyOnDeath`: mana, mana máxima e crescimento, XP, níveis, magia escolhida).
+  - `Magic`: lançar, treinar, regenerar mana, sincronizar.
+  - `MagicPayloads`: `Sync` e `Action` (CAST / TRAIN / SELECT).
+- **Livro:** `item/MagicBookItem.java` (`otherside:magic_book`), textura em `AssetGenerator.generateMagicBook`.
+- **Cliente:** `client/magic/MagicClient.java` (teclas F6 e V, cópia dos dados, camada de HUD `magic_hud` acima da hotbar) e `client/magic/MagicScreen.java` (Grimório).
+- **Casa Abandonada:** `AssetGenerator.buildAbandonedHouse` gera `structure/abandoned_house.nbt` (11x9x9).
+  - Estrutura `sunken_jigsaw` em `#minecraft:is_taiga` (spacing 24, separation 8).
+  - Baú com o loot `chests/abandoned_house` (Livro de Magia garantido).
+- **Espiritual:**
+  - raízes em ciano com alfa até 0,45 (`generateSpiritRoots`);
+  - `client/SpiritColors.java` registra de novo as cores de grama, plantas e folhas do vanilla, deixando-as cinza quando o jogador está na Espiritual.
+- **Verificação:** `-PcutsceneDemo=magic` (novo, `MagicDemo`): casa por fora e por dentro, leitura do livro (HUD), Grimório, Disparo Arcano e Raízes Espirituais em husks.
+- **Testes:**
+  - GameTests: `testMagicBookUnlocksMagic`, `testArcaneBoltSpendsManaAndGivesXp`, `testSpellTrainingAndManaGrowth`, `testAbandonedHouseHoldsMagicBook`;
+  - unitário: `testAbandonedHouseIsUpToDate`;
+  - `testPetStrikesFiveTimesOnly` ficou mais robusto (falhou uma vez de forma intermitente).
+- **Atenção:** depois de `generateAssets`, rode os testes de novo se uma estrutura nova não for achada (o `processResources` roda antes do gerador).
+
+Pedido de 2026-10-16 (v1.23.2: raízes da Espiritual, spawn do Morcego Vermelho, mobs hostis fantasmas) **concluído**:
+- **Raízes:** `client/SpiritRoots.java` substitui os shaders de terreno (o pacote `resourcepacks/spirit_roots` e o `SpiritRoots` uniform foram removidos).
+  - **Malha:** uma malha por seção de 16³ perto da câmera (3 seções para os lados, 2 para cima e para baixo), com quads sobre as faces de blocos cheios abertas para o ar.
+  - **Atualização:** reconstruídas aos poucos no tick do cliente (as 27 seções em volta do jogador com mais frequência), e de novo no `ChunkEvent.Load`.
+  - **Desenho:** no estágio `AFTER_BLOCK_ENTITIES` (antes da água), com o shader `rendertype_translucent` do vanilla, então segue luz e neblina.
+  - **Textura:** `textures/environment/spirit_roots.png`, um bloco de 8x8 blocos sem emenda, gerado em `AssetGenerator.generateSpiritRoots`.
+  - **Verificado com o Sodium 0.8.13 no cliente de dev** (jar copiado para `run/mods`, depois removido): sem erro e com as raízes visíveis.
+- **Morcego Vermelho:** `biome_modifier/red_bat_spawns.json` com peso 6 e grupos de 2 a 5.
+  - **Diagnóstico:** `-PcutsceneDemo=bats` (novo, `BatProbe`) conta morcegos e morcegos vermelhos por 2 minutos. Antes: cerca de 8 morcegos para 1 vermelho.
+- **Mobs hostis:** `SpiritDimension.isSpiritMonster` (`Enemy`). O `SpiritClient.onRenderLiving` sempre os desenha pelo `GhostBuffers`.
+- **Verificação:** `-PcutsceneDemo=spirit` agora tira `spirit_roots.png` (olhando para o chão) e põe um husk entre os animais.
+
+Pedido de 2026-10-16 (v1.23.1: correções do Sodium, escudo, espada, rato, arena do Guardião; textura do tronco; cutscenes novas) **concluído**:
+- **Sodium:** os shaders de terreno das raízes foram movidos para `resources/resourcepacks/spirit_roots/` (pacote interno).
+  - `SpiritClient.addPackFinders` só o adiciona se `sodium`, `embeddium`, `iris` e `oculus` não estiverem carregados (`terrainRendererLoaded`).
+  - O erro era do `Sodium-ResourcePackScanner` ("replaces terrain shaders, which are not supported"), visto no log da instância de teste.
+- **Parry:** `SentinelShieldItem.PARRY_TICKS = 4` (0,2 s) e `RAISE_COOLDOWN = 20`, aplicado em `releaseUsing`.
+- **Pose de defesa do escudo:** `tools/bbmodel_item_to_json.py` calcula o `sentinel_shield_blocking.json` a partir da pose do escudo vanilla (`VANILLA_BLOCKING`, `vanilla_pose()`), com o modelo em 0,75 do tamanho.
+- **Espada Ancestral:** `BladeFamiliarEntity.STRIKES_PER_HIT = 5`, `strikeAt(target)`. O `HurtByTargetGoal` e a reação ao jogador ferido foram removidos.
+- **Flesh Rat:** `FleshRatModel` usa `RenderType::entityCutout` (com culling) em vez do padrão sem culling.
+- **Tronco Seivoso:** `textures/block/sap_log.png` é a textura desenhada à mão. O `AssetGenerator.generateSapTextures` tira dela o `sap_log_vein.png` (pixels azuis e roxos), que brilha por cima.
+- **Cutscenes:** `CutsceneKind.PORTAL_GUARDIAN` e `BONE_NIGHTMARE` (títulos em `textures/gui/cutscene/`), detectadas em `BossCutscene.scan`.
+  - No servidor, `introHold` segura os ataques até o fim (`BossIntro.PORTAL_GUARDIAN_TICKS` / `BONE_NIGHTMARE_TICKS`).
+- **Guardião:** `RETURN_AFTER_NO_HIT` = 1 minuto, qualquer mob conta (`onLandedHit`). Tem `keepInArena` (`ARENA_RADIUS` 20, `ARENA_HEIGHT` 10).
+- **Verificação:**
+  - `-PcutsceneDemo=guardian_intro` e `-PcutsceneDemo=nightmare_intro` (novos);
+  - `-PcutsceneDemo=guardian` agora termina com o Flesh Rat de perto.
+- **Testes:** `testPetStrikesFiveTimesOnly`, `testGuardianStaysInArena`, `testGuardianAnyHitCountsAndIntroHold`; o do parry agora checa a recarga.
+
+Pedido de 2026-10-16 (v1.23.0: modelo do Guardião do Portal, escudo novo, raízes/neblina/animais na Espiritual, Óculos Etéreos) **concluído**:
+- **Guardião do Portal** = o `StoneSentinelEntity` (o id continua `stone_sentinel`; só o nome exibido mudou).
+  - **Modelo:** `blockbench/portal_guardian.bbmodel`, convertido por `tools/bbmodel_to_java.py` em `PortalGuardianGeometry`, `PortalGuardianAnimations` e `portal_guardian.png`. O brilho é derivado no `AssetGenerator.generateSentinelTextures`.
+  - **Animações novas:** `tools/author_guardian_animations.py` grava `andar`, `correndo`, `pancada` e `espinhos` dentro do .bbmodel. Para refazer, rode o autor e depois o conversor.
+  - **Estados × animações:** `client/model/PortalGuardianModel.java`.
+    - Despertar esticado em 40 ticks.
+    - Investida por trechos (impacto no tick 10).
+    - Cansaço com o meio esticado pelo `TIRED_LENGTH`, que agora é sincronizado (`getTiredTicks`).
+    - Andar via `animateWalk`, misturado ao `parado`.
+  - **Escudo no antebraço:** `StoneSentinelRenderer.ShieldLayer`.
+    - Desenha o item com `ItemDisplayContext.NONE`, preso pela face de trás ao lado externo do antebraço (base `STRAP` calculada para a pose de guarda), em escala 1.9.
+    - Os antigos `StoneSentinelModel` e `SentinelShieldItemRenderer` foram removidos.
+- **Escudo (item):** `tools/bbmodel_item_to_json.py` converte `blockbench/guardian_shield_item.bbmodel` em `models/item/sentinel_shield.json`, `sentinel_shield_blocking.json` e `textures/item/guardian_shield.png`.
+  - As poses de primeira pessoa foram ajustadas no script (`HELD` / `BLOCKING`), porque a do arquivo deixava o escudo fora da tela.
+- **Espiritual — raízes:** os shaders `rendertype_solid`, `cutout` e `cutout_mipped` foram sobrescritos em `assets/minecraft/shaders/core/`, com o padrão em `include/otherside_spirit_roots.glsl`.
+  - O padrão é procedural, em pixels de 1/16 e preso à posição dentro da seção (repete a cada 16 blocos).
+  - Liga pelo uniform `SpiritRoots`, definido em `client/SpiritClient`.
+  - Incompatível com Sodium/Iris: eles trocam os shaders de terreno, então as raízes não aparecem, mas nada quebra.
+- **Espiritual — neblina e animais:**
+  - Neblina: `SpiritClient.onRenderFog`, até 40 blocos.
+  - Animais: `SpiritDimension.isSpiritCreature` define quais somem (no cliente, `setInvisible` a cada tick e o render cancelado).
+  - Com os óculos, `client/GhostBuffers.java` redesenha cada camada como `entityTranslucent` da mesma textura, tingida de azul. Os campos do `RenderType` foram abertos no access transformer.
+- **Óculos Etéreos:** `item/EtherealGogglesItem.java` (tag `accessories/head`), `client/renderer/EtherealGogglesLayer.java`, texturas em `AssetGenerator.generateEtherealGoggles`.
+- **Verificação:**
+  - `-PcutsceneDemo=guardian` (novo): estados de perto, de lado, andando e o escudo na mão.
+  - `-PcutsceneDemo=spirit`: agora também mostra os animais sem e com os óculos.
+- **Testes:** `testEtherealGogglesAndHiddenSpiritAnimals`, `testGuardianTiredLengthIsSynced`.
+- **Pendente:**
+  - com o escudo enorme, em algumas poses (cansado, impacto da pancada) ele fica de lado atrás do corpo, pelas poses das animações prontas;
+  - a tesoura, o Suborno e os óculos ainda não têm receita nem drop.
+
+Pedido de 2026-10-16 (v1.22.0: Dimensão Espiritual + correções) **concluído**:
+- **Dimensão:**
+  - `data/otherside/dimension/spirit.json` usa o gerador `noise` com `minecraft:overworld` + `multi_noise` overworld, então o mundo sai igual com a mesma semente.
+  - `dimension_type/spirit.json` é igual ao do Overworld, com `effects` = `otherside:spirit`.
+- **Espelho:** `world/SpiritDimension.java`.
+  - **Eventos que marcam posições:** quebra, colocação (inclusive múltipla), ferramenta, clique direito em bloco (o bloco, os de cima e de baixo e o da face) e explosão.
+  - **Fim do tick:** `flush` copia o estado final com flags `UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE`. Se o chunk espiritual não está carregado, guarda em `SpiritDimension.Pending` (SavedData `otherside_spirit_mirror` no Overworld).
+  - **Carregamento:** `ChunkEvent.Load` da Espiritual põe o chunk na fila, e o que esperava é aplicado no próximo `flush`.
+- **Viagem:**
+  - `SpiritDimension.travel` / `arrival`: mesmo x/z/y ou o espaço livre mais próximo, via `changeDimension` + `DimensionTransition`.
+  - A primeira visita a uma área gera os chunks lá na hora, como os portais do Nether.
+- **Rasgo:** `entity/SpiritRiftEntity.java` (não é salvo).
+  - Abre em 14 ticks, dura 12 s e fecha em 16 ticks; o de saída dura 2 s.
+  - Leva o jogador que entrar na caixa dele.
+  - Desenho: `client/renderer/SpiritRiftRenderer.java` (halo, vórtice translúcido + aditivo girando ao contrário, borda crepitante).
+  - Texturas `spirit_rift_void` / `spirit_rift_glow`.
+- **Tesoura:** `item/OthersideItem.java` (id `otherside:otherside`); pixel art em `AssetGenerator.generateSpiritTextures`.
+- **Visual escuro:** `client/SpiritEffects.java`.
+  - Lightmap × (0.6, 0.55, 0.78) e neblina violeta.
+  - Céu próprio: domo e 1800 estrelas em VertexBuffer feitos uma vez, sol e lua violeta, sem nuvens e sem nascer do sol.
+- **Correções:**
+  - `butterfly_spawns` (peso 80, 3–6, mais biomas);
+  - `flesh_lab` com `otherside:sunken_jigsaw` (raio 13–19, ±3) e sem pântano;
+  - `fallen_tree` com `rarity_filter` 64;
+  - `Accessories.equipFromHand` removido, e os itens não equipam no `use`.
+- **Testes:**
+  - `testOverworldChangesReachTheSpiritDimension`: o servidor de GameTest (mundo plano) não carrega dimensões de datapack, então o Nether faz o papel de destino em y=64.
+  - `testOthersideCutsARiftInFront` e `testRightClickDoesNotEquipAccessories`.
+- **Verificação:** `./gradlew runClient -PcutsceneDemo=spirit`.
+  - Procura uma clareira, constrói um pilar de ouro e cava como jogador, corta o rasgo, entra, fotografa e volta.
+  - Confirmado: o pilar aparece na Espiritual.
+  - Fotos em `run/screenshots/spirit_*.png`.
+- **Pendente:**
+  - mudanças naturais do Overworld não são copiadas;
+  - a tesoura e o Suborno ainda não têm receita nem drop;
+  - não testei num servidor dedicado com vários jogadores.
+
+Pedido de 2026-10-16 (v1.21.2: sprites, modelo e animação das asas, bolinha de carregamento) **concluído**:
+- **Sprites:** grades de pixel art no `AssetGenerator`, usando `pixelArt(grade, palette(...))` e `blitGrid`.
+  - Fada e Fada Sombria (mesma grade, paletas diferentes), Corpo de Borboleta, Asas de Morcego e Asa de Morcego Vermelho.
+  - Os rascunhos em Python que geraram as grades não ficaram no projeto; a grade no Java é a fonte.
+- **Asas no corpo:** `client/model/BatWingsModel.java`.
+  - Partes: `left_wing`/`right_wing` (braço + membrana interna 8x13 + nó do pulso) e `left_hand`/`right_hand` (dedo principal + garra + membrana 12x14).
+  - Textura 64x32: as membranas vêm das grades `inner` e `hand`; a face sul é o espelho da norte (as duas caem nos mesmos texels).
+  - Animação em `setupAnim(state, partial, limbSwing, limbSwingAmount, age)`: `elevation(t)` com `DOWNSTROKE` = 0.42, a mão dobra na subida e a borda gira (`xRot`).
+  - `WingState` ganhou `amp`/`bank` e passou a contar a fase em batidas; a velocidade vem de `x - xo` (vale para outros jogadores).
+- **Bolinha de carregamento:** `client/accessory/AccessoryHud.java` (camada de GUI `accessory_timers`).
+  - Fada: payload `AccessoryPayloads.FairyStatus`, enviado por `FairyFlight.sync` só quando a fase muda.
+  - Raio X: cooldown do item.
+  - `FairyFlight.setForTesting` serve para demos e testes.
+- **Verificação:**
+  - `./gradlew runClient -PcutsceneDemo=hud` (novo): anéis voando, recarregando, brilho de pronto e inventário com os sprites. Fotos em `run/screenshots/hud_*.png`.
+  - `-PcutsceneDemo=wings`: fotos das poses novas.
+- **Pendente:**
+  - a Visão Raio X e o Suborno do Poder ainda não têm receita nem drop;
+  - as asas em primeira pessoa continuam sem aparecer.
+
+Pedido de 2026-10-16 (v1.21.0: slot Cabeça, Visão Raio X, aba do criativo) **concluído**:
+- **Slot Cabeça:** `Accessories.HEAD` = 2 (índice novo no fim, para os saves antigos manterem Costas = 0 e Lâmina = 1), com `SLOTS` = 3.
+  - Tag `tags/item/accessories/head.json`.
+  - O `AccessoryPanel` desenha Cabeça, Costas e Lâmina (`SLOT_POS` por índice; `HEIGHT` = 76) e usa o ícone `minecraft:textures/item/empty_armor_slot_helmet.png`.
+  - O `AccessoryInventory.deserializeNBT` já redimensiona inventários salvos com 2 slots.
+- **Visão Raio X:** `item/XRayMonocleItem.java` (id `xray_monocle`).
+  - Servidor: `accessory/XRayVision.pulse` — raio de 24 blocos, revelação de 2 s, recarga de 15 s guardada como cooldown do item.
+  - Payloads `XRayPulse` (cliente → servidor) e `XRayReveal` (servidor → quem usa).
+  - Cliente: `client/accessory/XRayClient.java`.
+    - Tecla Shift+R (`KeyModifier.SHIFT`, IN_GAME).
+    - Acende o contorno só neste cliente, pela flag 6 com `setSharedFlag`, liberado no `accesstransformer.cfg`.
+    - O roxo vem de um time no placar do cliente.
+    - Pisca 6 ticks aceso, 2 apagado, e tem a camada de GUI `xray_flash`.
+  - Modelo na cabeça: `client/renderer/XRayMonocleLayer.java` (armação, toco da ponte, haste, gema e lente com brilho em `RenderType.eyes`).
+  - Texturas geradas em `AssetGenerator.generateXRayMonocle`.
+- **Aba do criativo:** `OtherSide.OTHERSIDE_TAB` (id `otherside:otherside`), agrupada e com comentários. Os itens e o bloco de exemplo foram removidos, junto com os testes e os textos deles.
+- **Verificação:** `client/cutscene/XRayDemo.java` (`./gradlew runClient -PcutsceneDemo=xray`).
+  - Fotos em `run/screenshots/xray_*.png`: monóculo no rosto, painel com o slot Cabeça, contornos através de uma parede de pedra, contornos sumindo e recarga.
+- **Testes:** `testHeadSlotHoldsXRayVision` e `testXRayRevealsCreaturesThenRecharges`.
+- **Pendente:**
+  - a Visão Raio X e o Suborno do Poder ainda não têm receita nem drop;
+  - não verifiquei os contornos num servidor dedicado com vários jogadores (devem aparecer só para quem usa).
+
+Pedido de 2026-10-16 (v1.20.0: níveis dos acessórios, Fada Sombria, Suborno do Poder) **concluído**:
+- **Nível no item:** componente `otherside:accessory_level` (`accessory/AccessoryLevel.java`, um record com `level` e `xp`).
+  - As regras ficam em `maxLevel`/`xpToNext`: a Fada vai até o nível 2 com `FAIRY_FLIGHTS_TO_LEVEL_2` = 20; os outros acessórios ficam no nível 1.
+  - O registro está em `OtherSide.DATA_COMPONENTS`.
+- **Servidor:** `accessory/AccessoryLeveling.java`.
+  - `flightSpent`: chamado pela `FairyFlight` quando os 30 s acabam.
+  - `grantXp`: grava na pilha do slot se a companheira estiver equipada, ou nela mesma se estiver solta.
+  - `bribe` (Suborno) e `celebrate` (efeitos da subida de nível).
+- **Companheiras:** `CompanionEntity` ganhou o nível sincronizado (`LEVEL`), o progresso salvo em NBT e o `toItem` devolvendo o componente.
+  - O `CompanionItem.useOn` copia o nível do item para a entidade.
+  - O `Accessories.tickCompanion` espelha o nível do slot a cada tick. Novo `Accessories.slotOf`.
+- **Fada Sombria:**
+  - Voo: `FairyFlight.tickDark` (sem contagem).
+  - Partículas e aura: `FairyEntity.isDark` / `spawnAura`, no cliente.
+  - Visual: paleta escura no `FairyRenderer`, com uma esfera translúcida escura em volta do núcleo.
+  - Ícone: `fairy_dark.png`, trocado pela propriedade `otherside:level` registrada no `OtherSideClient`.
+- **Suborno do Poder:** `item/PowerBribeItem.java`; textura gerada em `AssetGenerator.generatePowerBribe`. O brilho vem de `ENCHANTMENT_GLINT_OVERRIDE`.
+- **HUD:** `client/accessory/LevelHud.java`.
+  - Tecla `KEY` (G, contexto GUI); a tecla dos tentáculos passou para o contexto IN_GAME.
+  - Lê a tecla direto com `InputConstants.isKeyDown`, porque as KeyMappings não atualizam com uma tela aberta.
+  - Cancela o tooltip (`RenderTooltipEvent.Pre`) e usa `AccessoryPanel.hoveredStack` para os slots do painel.
+- **Verificação:** `client/cutscene/LevelDemo.java` (`./gradlew runClient -PcutsceneDemo=levels`). Fotos `run/screenshots/level_*.png`: Fada nível 1 e 2, HUD antes e depois do Suborno, subida de nível e aura de frente e de costas.
+- **Testes:**
+  - `testFairyEvolvesAfterTwentyFlights`, `testDarkFairyFlightHasNoLimit`, `testPowerBribeRaisesWornAccessory`, `testPlacedFairyKeepsItsLevel`;
+  - o teste de voo da Fada agora também confere 1 de XP por voo gasto.
+- **Pendente:**
+  - o Suborno do Poder ainda não tem como ser obtido no survival (sem receita nem drop);
+  - os outros acessórios ainda não têm níveis;
+  - o HUD só foi visto pela demo (renderização forçada); falta segurar G com o mouse de verdade.
+
+Pedido de 2026-10-16 (v1.19.0: Asas de Morcego) **concluído**:
+- **Bug da animação:** a asa direita era uma cópia espelhada (`.mirror()`) que recebia a guinada (`yRot`) com o sinal trocado, então batia para dentro do corpo.
+  - Agora ela usa as mesmas peças da esquerda, presas a uma base `right_base` girada 180°, e recebe os **mesmos ângulos** (`client/model/BatWingsModel.java`).
+- **Pose dobrada nova:** a envergadura encolhe com `xScale`, as membranas descem pelas costas e as pontas dobram para cima, acima dos ombros.
+- **Voo:**
+  - Modificador próprio `Accessories.WINGS_FLIGHT`, ativo enquanto as asas estão nas costas. Não usa mais a `FairyFlight`.
+  - O timer da Fada fica parado enquanto as asas estão equipadas.
+  - Saiu o `hadWings` do `AccessoryInventory`.
+- **Planar:**
+  - `Accessories.glideBoost` (+0,7 ao abrir) e `glideThrust` (+0,04 por tick, até `GLIDE_TOP_SPEED` = 1,6 bloco/tick).
+  - Rodam no cliente, em `BatWingsClient.toggleGlide` e `onClientTick`, porque é o cliente que move o jogador.
+- **Efeitos** (só no cliente, para todo jogador com asas à vista), em `BatWingsClient.animate`:
+  - poeira `DustColorTransitionOptions` carmesim → preto;
+  - rastro nas pontas;
+  - explosões ao abrir a planada e ao levantar voo.
+  - As veias brilham pela `BatWingsLayer`, com `RenderType.eyes` e a textura `bat_wings_glow.png` (gerada no `AssetGenerator`).
+- **Verificação:** `client/cutscene/BatWingsDemo.java` (`./gradlew runClient -PcutsceneDemo=wings`).
+  - Usa uma plataforma de barreira no alto, que é removida no final.
+  - Tira fotos das asas dobradas, batendo e planando: `run/screenshots/wings_*.png`.
+  - O log registra a velocidade: 0,75 → 1,6 em cerca de 20 ticks.
+- **Testes:** `testBatWingsFlightAndGlide` (voo continua depois de 30 s) e `testBatWingsGlideSpeedsUp` (novo).
+- **Não testado:** asas em primeira pessoa (continuam sem aparecer); planar num servidor dedicado.
+
+Pedido de 2026-10-16 (v1.18.1: geração natural do Fosso do Pesadelo) **concluído**:
+- **Verificação:** `client/cutscene/PitProbe.java` (`./gradlew runClient -PpitProbe`).
+  - Abre o mundo `PitProbe`, que é uma cópia do "New World" sem `region/`, `entities/`, `poi/`, `DIM*` e `data/`, para tudo gerar do zero. Recrie a cópia antes de cada rodada.
+  - Localiza fossos em 49 pontos, mede água e terreno em volta da borda e visita 4. Em cada visita confere a água dentro e o boss dormindo no altar, e tira um screenshot.
+  - Resultados e fotos: `run/screenshots/pit_probe_report.txt` e `pit_probe_*.png`.
+- **Problemas achados na v1.18.0:**
+  - Fosso dentro de rio: as velas, lanternas e escadas viravam fontes de água (waterlogging).
+  - Encostas: o morro cobria o fosso ou a parede ficava exposta.
+  - Água acima da borda: 1 caso em 41.
+- **Correção:** `worldgen/SunkenJigsawStructure.java`, tipo `otherside:sunken_jigsaw`, registrado em `OtherSide.STRUCTURE_TYPES`.
+  - Envolve um `JigsawStructure` com `LiquidSettings.IGNORE_WATERLOGGING`.
+  - Rejeita o lugar se as colunas de ruído em anéis de raio 17, 20 e 23 (16 pontos cada) tiverem água, chão mais de `max_rise` (2) acima ou mais de `max_drop` (4) abaixo do chão no centro.
+  - Parâmetros em `worldgen/structure/nightmare_pit.json`. O `structure_set` passou para spacing 20 / separation 8.
+  - Teste: `testNightmarePitNeedsDryLevelGround`.
+- **Limitação:** riachos de 2 a 3 blocos de largura podem passar entre os pontos checados. Foi visto um passando abaixo da borda, sem inundar.
+
+Pedido de 2026-10-16 (v1.18.0: boss voador + Morcego Vermelho + Asas de Morcego) **concluído**:
+- **Boss:** `entity/BoneNightmareEntity.java`.
+  - Crânio voador: atravessa blocos e paira em `HOVER_HEIGHT` acima do altar.
+  - Mãos: `BoneNightmarePart` (PartEntity), com a posição sincronizada em `HAND_L`/`HAND_R`. Acertar uma mão não causa dano (`hurtHand`); projéteis no crânio fazem 50%.
+  - Estados: dormindo, acordando, pairando, Chuva de Ossos, Mão Esmagadora, Palmas, Investida (só na fúria), voltando e morrendo.
+  - Blocos arremessados: `entity/ConjuredBlockEntity.java`.
+  - Visual: `client/model/BoneNightmareModel.java` (crânio e mão) e `client/renderer/BoneNightmareRenderer.java` (poses das mãos por estado; mão esquerda espelhada). Os blocos usam `ConjuredBlockRenderer`.
+- **Estrutura:** `AssetGenerator.buildNightmarePit()` gera o `nightmare_pit.nbt`.
+  - Cilindro de 33x14x33, com o boss em `NIGHTMARE_SPOT` (16,2,16).
+  - Worldgen em `worldgen/*/nightmare_pit.json`: `start_height` -11 (afundado), `terrain_adaptation` none.
+- **Morcego Vermelho:** `entity/RedBatEntity.java` (estende `Bat`) e `client/renderer/RedBatRenderer.java`.
+  - Spawn: `neoforge/biome_modifier/red_bat_spawns.json`. Loot: `loot_table/entities/red_bat.json`.
+  - A textura é o morcego vanilla recolorido (`AssetGenerator.generateBatTextures`).
+- **Asas de Morcego:** `item/BatWingsItem.java`; tag `accessories/back`; receita `recipe/bat_wings.json`.
+  - Voo: o `FairyFlight` agora aceita qualquer fonte (Fada ou Asas), via `Accessories.tickBatWings` (na v1.19.0 as Asas passaram a ter voo próprio, sem limite).
+  - Planar: payload `AccessoryPayloads.Glide` e `Accessories.setGliding`. O servidor religa a flag de elytra a cada tick, porque o vanilla a desliga sem elytra no peito.
+  - Cliente: `client/accessory/BatWingsClient.java` (tecla de correr no ar e estado da animação) e `client/renderer/BatWingsLayer.java` + `client/model/BatWingsModel.java` (camada no corpo do jogador).
+- **Demo:** `client/cutscene/NightmareDemo.java` (`-PcutsceneDemo=nightmare`): procura um lugar seco, coloca o fosso e tira as screenshots.
+- **Não testado:**
+  - planar num servidor dedicado;
+  - asas em primeira pessoa (não aparecem).
+- **Risco** (resolvido na v1.18.1): um fosso gerado ao lado de um lago ou rio mais alto que a borda podia encher de água.
+
+Pedido anterior (estrutura do usuário + modelo só com escudo) concluído em v1.17.0:
+- **Estrutura:** é o `portal_temple.nbt` do usuário (cópia em `src/test/resources/structures/`). `AssetGenerator.buildSentinelTemple` o lê, grava como DataVersion 3955 e coloca o boss em `SENTINEL_SPOT` (16,2,18), em cima do estrado. O portal fica na borda norte, atrás do boss.
+- **Modelo:** `StoneSentinelModel` refeito só com o escudo (filho do corpo, as duas mãos seguram; `holdShield`), com elmo de chifres e ombreiras. A textura nova sai de `generateSentinelTextures`.
+
+Pedido anterior (novo boss + estrutura) concluído em v1.16.0:
+- **Boss:** `entity/StoneSentinelEntity.java`.
+  - Escudo: só as costas tomam dano, e mesmo assim 20% são bloqueados (`hurt`/`isFromBehind`).
+  - Estado cansado: `STATE_TIRED`.
+  - Habilidades: pancada, investida, golpe sísmico e espinhos (`EvokerFangs`).
+  - Fúria abaixo de 50% de vida.
+  - Volta para casa depois de 5 min sem acertar um jogador; o contador é zerado em `OtherSide.onLivingDamaged`.
+- **Visual:** `client/model/StoneSentinelModel.java` (poses procedurais) e `client/renderer/StoneSentinelRenderer.java` (camada de brilho).
+- **Estrutura:** JSONs em `worldgen/*/sentinel_temple.json` (substituída na v1.17.0 pela estrutura do usuário). Bioma: só picos (`tags/worldgen/biome/has_structure/sentinel_temple.json`).
+- **Escudo:** `item/SentinelShieldItem.java` (parry em `onIncomingDamage`) e `client/renderer/SentinelShieldItemRenderer.java` (modelo vanilla com textura própria).
+
+Pedido anterior (Fada como orbe) concluído em v1.15.0: `client/renderer/FairyRenderer.java` desenha o orbe (núcleo, casca, 2 anéis, halo, faíscas); as partículas ficam em `FairyEntity.spawnOrbParticles`; texturas `fairy_orb`/`fairy_glow` geradas no `AssetGenerator`. O `FairyModel` foi removido.
+
+Pedido anterior (ajustes) concluído em v1.14.0:
+- **Tentáculos estilo Dr. Octopus:** pular duas vezes ergue o jogador. A altura vai de 1 a 5 blocos (segure pulo para subir, agache para descer), e pular duas vezes de novo desce devagar até o chão. Código em `client/accessory/TentacleClient.java`; as pernas em arco ficam em `TentaclePackRenderer`.
+- **Clique direito equipa:** `Accessories.equipFromHand`, chamado em `CompanionItem.use/useOn` e `TentaclePackItem.use`. Agachado + clique no chão solta o companheiro.
+- **Ícones do painel:** a mochila é gerada no `AssetGenerator` (`gui/accessory/back.png`); a espada usa o `minecraft:textures/item/empty_slot_sword.png`.
+
+Pedido anterior (painel de acessórios) concluído em v1.13.0:
+- **Painel de acessórios** (`accessory/`):
+  - `Accessories`: slots, tags `tags/item/accessories/back|blade.json`, ticks, sync, rede e drops ao morrer.
+  - `AccessoryInventory`: attachment do jogador.
+  - `AccessoryPayloads`.
+  - Desenho e cliques no cliente: `client/accessory/AccessoryPanel.java`. Não são slots do menu: o clique vai por payload, e no criativo vai por `CreativeSet`.
+- **Companheiros equipados:** `CompanionEntity.isEquipped()`. O slot invoca o companheiro e ele some ao desequipar. Não é salvo e não toma dano.
+- **Fada:** o estado do voo foi para o jogador (`accessory/FairyFlight.java`): READY -> FLYING (30s desde a decolagem) -> LANDING (espera tocar o chão) -> RECHARGING (15s).
+- **Espada equipada:** Ciclone Ancestral (`BladeFamiliarEntity.cyclone`), com giro em `BladeFamiliarRenderer.setupRotations`.
+- **Agente B-75:** estado `STATE_TENTACLES` (`tickTentacles`) e drop da `TENTACLE_PACK`. Os tentáculos são desenhados em `AgentB75Renderer.renderTentacles` com `client/renderer/TentacleRenderer.java`.
+- **Mochila de Tentáculos:**
+  - Item: `item/TentaclePackItem.java`.
+  - Bônus no servidor: `Accessories.tickTentaclePack`.
+  - Movimento (erguer com G, escalar): `client/accessory/TentacleClient.java`.
+  - Visual nas costas: `client/renderer/TentaclePackRenderer.java`.
+
+Pendente / ideias:
+- **Testar no cliente:**
+  - enquadramento da cutscene no templo/acampamento;
+  - ouvir os dois temas numa luta real;
+  - a árvore caída gerando em mundo novo;
+  - escalar e se erguer com a mochila num servidor dedicado (no singleplayer foi visto pela demo);
+  - os tentáculos em primeira pessoa não aparecem (só em terceira pessoa ou para outros jogadores).
+- Texturas são placeholders geradas por código (borboleta, fada, caldeirão, seiva, tentáculos, mochila, ícones do painel); dá para trocar por arte própria nos mesmos arquivos.
+- Templo do Sentinela: ver gerando de verdade num pico de montanha (só foi colocado pela demo e pelo GameTest); não tem cutscene nem música de boss ainda.
+- Bug antigo encontrado (não corrigido): o Altar das Dunas exige ferramenta correta, mas não está na tag de picareta, então não dropa ao quebrar.
+
+Ferramentas de verificação no cliente (abrem o mundo "New World"):
+- `./gradlew runClient -PcutsceneDemo=blade` / `agent` -> screenshots da cutscene.
+- `./gradlew runClient -PcutsceneDemo=showcase` -> screenshots de borboletas, seiva, caldeirão e fada + voo (restaura os blocos depois).
+- `./gradlew runClient -PcutsceneDemo=sentinel` -> coloca o templo do Sentinela ao lado do jogador, fotos das poses do boss e do escudo, e restaura os blocos.
+- `./gradlew runClient -PcutsceneDemo=guardian` -> o Guardião do Portal de perto (estátua, despertar, guarda, investida, pancada, espinhos, cansado, de lado, andando), o escudo na mão (segurando e defendendo) e o Flesh Rat de perto.
+- `./gradlew runClient -PcutsceneDemo=creative` -> aba do criativo com as faixas Other Side e Tecnologia.
+- `./gradlew runClient -PcutsceneDemo=ghosts` -> esqueleto e zumbi com itens encantados como fantasmas na Dimensão Espiritual (verifica o crash do brilho).
+- `./gradlew runClient -PcutsceneDemo=particles` -> tela de Opções com o botão das Configurações de Partículas, a tela delas, e a contagem de partículas no vento em cada nível (log `[particles demo]`).
+- `./gradlew runClient -PcutsceneDemo=swim` -> jogador andando em água rasa, nadando, remando um barco, e neve voando no vento.
+- `./gradlew runClient -PcutsceneDemo=splash` -> piscinas de água e lava e um riacho: beira da lava, vaca caindo na água, zumbi caindo na lava, pulos na água corrente.
+- `./gradlew runClient -PcutsceneDemo=wind` -> campo com flores: calmo, com vento (plantas balançando), menu da Metamorfose e transformação em porco gastando mana.
+- `./gradlew runClient -PcutsceneDemo=druid` -> ilha com árvores: folhas caindo, colar na cabeça, sprites novos, Grimório voando, Bestiário com a forma escolhida e a Metamorfose em aranha e vaca.
+- `./gradlew runClient -PcutsceneDemo=water` -> piscina no céu: espuma nas bordas, anéis da chuva e o respingo de uma queda de 10 blocos (restaura os blocos depois).
+- `./gradlew runClient -PcutsceneDemo=machines` -> Painel Solar, cabos (inclusive subindo um degrau) e duas Fornalhas Elétricas acesas; telas da fornalha e do painel.
+- `./gradlew runClient -PcutsceneDemo=energy` -> Painel Solar (mundo, tela, Chip do Criativo), Mochila com Bateria nas costas, Forma de Energia de costas, de frente e voando no limite de 10 blocos, HUD da bateria.
+- `./gradlew runClient -PcutsceneDemo=portal` -> templo do Guardião, portal fechado e aberto com a chave, travessia para a Espiritual, Força das Almas e as raízes animadas.
+- `./gradlew runClient -PcutsceneDemo=magic` -> Casa Abandonada, leitura do Livro de Magia, HUD de mana/XP de Magia, Grimório e duas magias.
+- `./gradlew runClient -PcutsceneDemo=bats` -> conta morcegos e morcegos vermelhos no mundo carregado por 2 minutos (log `[bat probe]`).
+- `./gradlew runClient -PcutsceneDemo=guardian_intro` / `nightmare_intro` -> a cutscene de entrada do Guardião do Portal / do Bone Nightmare.
+- `./gradlew runClient -PcutsceneDemo=spirit` -> constrói um pilar no Overworld, corta um rasgo com a Otherside, entra na Dimensão Espiritual (o pilar está lá), volta e desfaz tudo; fotos `spirit_*.png`.
+- `./gradlew runClient -PcutsceneDemo=hud` -> fotos da bolinha de carregamento (Fada e Visão Raio X) e dos sprites novos no inventário (devolve tudo depois).
+- `./gradlew runClient -PcutsceneDemo=xray` -> fotos da Visão Raio X no rosto, do slot Cabeça e dos contornos roxos através de uma parede (devolve tudo depois).
+- `./gradlew runClient -PcutsceneDemo=levels` -> fotos da Fada nível 1 e Sombria, do painel de nível antes e depois do Suborno do Poder e da aura em voo (devolve tudo depois).
+- `./gradlew runClient -PcutsceneDemo=wings` -> fotos das Asas de Morcego dobradas, batendo e planando, e velocidade da planada no log (devolve modo de jogo, acessório e posição).
+- `./gradlew runClient -PpitProbe` -> mundo `PitProbe` (cópia sem chunks do "New World"): localiza Fossos do Pesadelo gerados naturalmente, mede água/terreno na borda, confere o boss e tira screenshots.
+- `./gradlew runClient -PcutsceneDemo=accessories` -> screenshots do painel, da mochila erguida e dos tentáculos do Agente (devolve modo de jogo e acessórios depois).
+
+Antes (v1.10.0 -> v1.12.0): tema do Agente B-75; Borboleta, árvore caída, Seiva Mística, Caldeirão Místico, Cristal Feérico; Fada; base comum `CompanionEntity`.
+
+Antes (v1.9.1): câmera da cutscene corrigida (posição aplicada no `ComputeFov`, depois do `Camera.setup`) e verificada no cliente.
+
+Antes (v1.9.0):
+- **Cutscenes de entrada** do Agente B-75 e da Lâmina Ancestral (`client/cutscene/`):
+  - `BossCutscene`: detecta o boss acordando, controla a câmera e trava os controles.
+  - `CutsceneOverlay`: barras pretas, vinheta, flash e títulos.
+  - `CutsceneKind`: configuração de cada boss.
+  - Artes em `textures/gui/cutscene/`.
+  - A câmera usa um Access Transformer (`META-INF/accesstransformer.cfg`: `Camera.setPosition` e `Camera.detached`).
+  - O servidor segura os ataques do boss pela duração da cutscene (`entity/BossIntro.java`, campo `introHold` nos dois bosses).
+- **Pet Espada Ancestral:**
+  - Atravessa paredes e o jogador (`noPhysics` quando não está cravada).
+  - Não empurra ninguém.
+  - Alvo do dono com lógica própria (`followOwnersFight`).
+
+Pendente / ideias:
+- Testar no cliente: enquadramento da cutscene dentro do templo e no acampamento (só foi vista em campo aberto), animações, tema musical e o pet.
+- Ver uma cutscene sem jogar: `./gradlew runClient -PcutsceneDemo=blade` ou `agent` (screenshots em `run/screenshots`).
+- Opcional: modelo/texturas feitos no Blockbench para a Lâmina e para a Espada Ancestral.
+
+Para recriar os OGGs do tema (precisa de `pip install numpy imageio-ffmpeg`):
+`python tools/make_boss_theme.py` (gera os dois temas; ou passe `agent_b75` / `ancient_blade`)
+
+## Conteúdo do mod
+
+| Conteúdo | Arquivos principais |
+|---|---|
+| Guardião das Dunas (boss) + Santuário do Deserto | `entity/DuneGuardianEntity.java`, `block/DuneAltarBlock.java`, `block/SandSealBlock.java` |
+| Agente B-75 (boss) + Acampamento no deserto + Drones | `entity/AgentB75Entity.java`, `entity/AgentDroneEntity.java`, `blockbench/agent_b75.bbmodel` |
+| Flesh Fish (cresce 3x, duplica/muta na 4ª presa) | `entity/FleshFishEntity.java`, `blockbench/flesh_fish.bbmodel` |
+| Flesh Rat (mutação) | `entity/FleshRatEntity.java`, `blockbench/flesh_rat.bbmodel` |
+| Laboratório de Carne + cartão de acesso | `block/CageGlassBlock.java`, `block/KeycardReaderBlock.java`, `AssetGenerator.buildLab()` (src/test) |
+| Lâmina Ancestral (boss) + Templo de Pedra + tema musical | `entity/AncientBladeEntity.java`, `client/model/AncientBladeModel.java`, `client/sound/*`, `AssetGenerator.buildTemple()` |
+| Cutscenes de entrada dos bosses | `client/cutscene/*`, `entity/BossIntro.java`, `META-INF/accesstransformer.cfg` |
+| Borboleta, árvore caída, Seiva Mística, Caldeirão Místico, Cristal Feérico | `entity/ButterflyEntity.java`, `worldgen/FallenTreeFeature.java`, `block/SapLogBlock.java`, `block/MysticCauldronBlock.java` |
+| Painel de acessórios, Mochila de Tentáculos | `accessory/Accessories.java`, `client/accessory/AccessoryPanel.java`, `client/accessory/TentacleClient.java`, `item/TentaclePackItem.java` |
+| Fada (pet, voo de 30s) | `entity/FairyEntity.java`, `entity/CompanionEntity.java`, `item/CompanionItem.java` |
+| Espada Ancestral (pet) | `item/AncientSwordItem.java`, `entity/BladeFamiliarEntity.java`, `client/model/BladeFamiliarModel.java` |
+
+## Comandos úteis
+
+- Build + exportar jar e changelog para `F:\Mod\libs`: `./gradlew build`
+- GameTests: `./gradlew runGameTestServer`
+- Regerar estruturas/texturas placeholder: `./gradlew generateAssets`
+- Modelo Blockbench → Java: `python tools/bbmodel_to_java.py blockbench/<arquivo>.bbmodel <Prefixo> <textura>`
+- Animações do Agente B-75: `python tools/author_agent_animations.py <original.bbmodel> blockbench/agent_b75.bbmodel`
+
+Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection", rodar com
+`JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=F:\Mod\.gradle-tmp`.
+
+## Histórico de etapas
+
+| Data | Versão | Etapa |
+|---|---|---|
+| 2026-10-14 | 1.2.0 | Guardião das Dunas refeito (estrutura, modelo, habilidades) |
+| 2026-10-14 | 1.3.0 | Agente B-75 + acampamento no deserto |
+| 2026-10-14 | 1.4.0 | Agente sentado de pernas cruzadas, morte de joelhos com efeitos; Flesh Fish duplica na 4ª presa |
+| 2026-10-14 | 1.4.1 | Correção do modelo do Flesh Fish (gerado do .bbmodel) |
+| 2026-10-14 | 1.5.0 | Flesh Rat + mutação com efeitos visuais |
+| 2026-10-14 | 1.6.0 | Laboratório de Carne com jaulas, livros de teste e sistema de cartão |
+| 2026-10-14 | 1.7.0 | Templo de Pedra + boss Lâmina Ancestral (espada voadora) + Espada Ancestral |
+| 2026-10-15 | 1.8.0 | Tema musical da Lâmina Ancestral (fade in/out + loop sem corte); Espada Ancestral vira pet |
+| 2026-10-15 | 1.9.0 | Cutscenes de entrada dos bosses; pet atravessa paredes/jogador e ataca de verdade o alvo do dono |
+| 2026-10-15 | 1.9.1 | Cutscene: câmera não fica mais dentro do personagem; verificada no cliente |
+| 2026-10-15 | 1.10.0 | Tema musical do Agente B-75 (fade in/out + loop sem corte) |
+| 2026-10-15 | 1.11.0 | Borboleta; árvore caída com Seiva Mística; Caldeirão Místico; Cristal Feérico |
+| 2026-10-15 | 1.12.0 | Fada (pet que segue e dá 30s de voo); base comum dos companheiros |
+| 2026-10-15 | 1.13.0 | Painel de acessórios (Fada/Mochila nas costas, Espada na lâmina); recarga da Fada após pousar; Ciclone Ancestral; tentáculos do Agente; Mochila de Tentáculos |
+| 2026-10-15 | 1.14.0 | Tentáculos estilo Dr. Octopus (pulo duplo); clique direito equipa; ícones de mochila e espada no painel |
+| 2026-10-15 | 1.15.0 | Fada vira um orbe de luz (giro, anéis, halo, faíscas, partículas) |
+| 2026-10-15 | 1.16.0 | Templo do Guardião do Portal no topo de montanhas (com portal desligado); boss Sentinela de Pedra; Escudo do Sentinela com parry |
+| 2026-10-15 | 1.17.0 | Estrutura do usuário (portal_temple) como templo do Sentinela; boss refeito só com escudo |
+| 2026-10-16 | 1.18.0 | Boss voador Pesadelo Ósseo + Fosso do Pesadelo; Morcego Vermelho; Asas de Morcego (voo + planar) |
+| 2026-10-16 | 1.18.1 | Fosso do Pesadelo verificado na geração natural; só nasce em chão seco e plano (sem inundar nem ficar coberto por morro) |
+| 2026-10-16 | 1.19.0 | Asas de Morcego: as duas asas aparecem (animação corrigida), voo sem limite, planar acelera, efeitos carmesim e veias brilhando |
+| 2026-10-16 | 1.20.0 | Níveis dos acessórios (HUD com G e barra de XP); Fada Sombria no nível 2 (voo infinito, tom escuro, aura); Suborno do Poder |
+| 2026-10-16 | 1.21.0 | Slot Cabeça no painel; Visão Raio X (Shift+R revela criaturas por 2s, recarga 15s); aba do criativo organizada sem os itens de exemplo |
+| 2026-10-16 | 1.21.2 | Sprites novos (Fada nv1/nv2, Corpo de Borboleta, asas); modelo e animação novos das Asas de Morcego; bolinha de carregamento dos equipados |
+| 2026-10-16 | 1.22.0 | Dimensão Espiritual (cópia escura do Overworld, espelha mudanças) + tesoura Otherside com rasgo; mais borboletas; Laboratório fora da água; árvore com seiva rara; equipar só no inventário |
+| 2026-10-16 | 1.23.0 | Guardião do Portal com o modelo do Blockbench, escudo grande no antebraço e animações novas; escudo com modelo novo; raízes, neblina e animais invisíveis na Espiritual; Óculos Etéreos |
+| 2026-10-16 | 1.23.1 | Correção do Sodium, parry 0,2 s com recarga, pose de defesa do escudo, Espada Ancestral com 5 ataques, orelha do Flesh Rat, arena e retorno de 1 min do Guardião; textura do Tronco Seivoso; cutscenes do Bone Nightmare e do Guardião do Portal |
+| 2026-10-16 | 1.23.2 | Raízes da Espiritual desenhadas pelo mod (funcionam com Sodium); Morcego Vermelho em grupos maiores nas cavernas; mobs hostis como fantasmas na Espiritual |
+| 2026-10-16 | 1.24.0 | Sistema de magia (Livro de Magia, Grimório no F6, 5 magias, barras de Mana e XP de Magia); Casa Abandonada na taiga; raízes ciano e biomas cinza na Espiritual |
+| 2026-10-16 | 1.24.1 | Seletor de magia (Alt+rodinha), Grimório em tela cheia, Prática de Magia, custos maiores; Chave do Portal e portal do templo para a Espiritual; templo sem neve; raízes animadas; mais chuva e Força das Almas na Espiritual |
+| 2026-10-16 | 1.24.2 | `/weather` na Espiritual (chuva, trovoada, `soul_force`); raízes com mais textura e movimento; todos os mobs fantasmas ciano |
+| 2026-10-16 | 1.24.3 | Alma (drop de todo mob da Espiritual); tesoura com 2 ferros + 5 almas; Guardião fora da Espiritual; névoa de partículas; Grimório em árvore; HUD de magia que se esconde; sprites da Mochila e do Grimório |
+| 2026-10-17 | 1.25.0 | Grimório: A Verdade do Potencial (slot do livro, +30% de poder, treino x2, flutua ao lado, magias saem dele); Chama Arcana, Rajada e Toque Gélido (só com Grimório); névoa removida |
+| 2026-10-17 | 1.26.0 | Painel Solar (tela, sol, 3 slots de chip; Chip de Eficiência e Chip do Criativo); Mochila com Bateria (slot das costas, carga 6000); Forma de Energia no G (brilho elétrico, raios, muito rápido, voo até 10 blocos) |
+| 2026-10-17 | 1.26.1 | Mochila com Bateria sobe de nível (20 s de forma = 1 XP, 30 XP); nível 2: Bola Elétrica (choque de 1 de dano a 3 blocos, +200% de velocidade) |
+| 2026-10-17 | 1.28.0 | Cabo (liga painéis e máquinas, até 256); o Painel Solar alimenta máquinas encostadas ou por cabo; Fornalha Elétrica (2× mais rápida, 4 de energia por tick) |
+| 2026-10-17 | 1.28.1 | Grimório em pé; calor da Fornalha Elétrica (quebra no máximo) e Esfriador de Fornalha; Cabo de Itens transparente; efeitos no cabo de energia |
+| 2026-10-17 | 1.28.2 | Telas de tecnologia (neon, LEDs, circuitos) no Painel Solar e na Fornalha Elétrica; aba do criativo com seções Other Side e Tecnologia |
+| 2026-10-17 | 1.28.3 | Fornalha precisa de resistência (3 níveis) e tem 3 slots de chip (Velocidade/Térmico/Economia); modelos 3D da fornalha e do esfriador; menu de magia com abas estilo Chrome (Minhas Magias, Loja de XP, Bestiário) |
+| 2026-10-17 | 1.28.4 | Água com espuma nas bordas, respingo ao cair e anéis da chuva; modelo novo da fornalha; esfriador em laje; seletor de magias em roda (abre se afastando, gira suave) |
+| 2026-10-17 | 1.28.5 | Metamorfose (vira criaturas derrotadas, precisa do Colar de Gema de Druída que o Bone Nightmare dropa, só na cabeça); folhas caindo; Grimório voando em volta do jogador; sprites novos da Seiva Mística e da Chave do Portal |
+| 2026-10-17 | 1.28.6 | Grimório quase invisível; vida da criatura na Metamorfose; Prática de Magia comprada com XP (10 por ponto); `/magic xp set/add` e `/magic mana set`; magias custam 1,5× mana |
+| 2026-10-17 | 1.28.7 | Metamorfose gasta 1 mana/s e não vira chefes; menu da Metamorfose segurando V; clima novo Vento (`/weather wind`) com grama e flores balançando; mais folhas caindo |
+| 2026-10-17 | 1.28.9 | Respingo na água corrente corrigido (fica dentro da água); mobs também espirram água; crosta e fumaça na beira da lava; respingo de lava para jogador e mobs |
+| 2026-10-17 | 1.28.10 | Correção: erro com o Sodium (shader das plantas só sem Sodium/Iris); pedacinhos azuis do vento sobre a água |
+| 2026-10-17 | 1.29.0 | Efeitos de andar e nadar na água (jogador e mobs); efeitos dos barcos (proa, rastro, remos); neve voando no vento |
+| 2026-10-17 | 1.30.0 | Menos folhas no vento; neve some ao tocar blocos; vento otimizado (limite de 220 partículas, busca por neve/grama só quando há); grama e flores balançam sempre, agora também com Sodium (mixin opcional) |
+| 2026-10-17 | 1.30.1 | Configurações de Partículas (Desativado / Otimizado / Padrão, padrão Desativado) para vento, água, folhas e balanço das plantas; config do cliente, cada jogador escolhe a sua |
+| 2026-10-17 | 1.30.2 | Receita dos Óculos Etéreos (2 vidros, 1 ouro, 1 alma); Almas em baús da Dimensão Espiritual (35%) e muito raramente no Overworld (2%) |
+| 2026-10-17 | 1.30.3 | Correção: crash na Dimensão Espiritual com mobs segurando/vestindo itens encantados (brilho não é mais desenhado nos fantasmas) |

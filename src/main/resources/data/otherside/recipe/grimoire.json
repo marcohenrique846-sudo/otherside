@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GAG",
+    "SBS",
+    "GAG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "S": {
+      "item": "otherside:soul"
+    },
+    "B": {
+      "item": "otherside:magic_book"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "otherside:grimoire"
+  }
+}

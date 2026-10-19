@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "otherside:mystic_cauldron",
+    "otherside:solar_panel",
+    "otherside:electric_furnace",
+    "otherside:furnace_cooler",
+    "otherside:item_cable"
+  ]
+}
