@@ -957,7 +957,12 @@ public class MagicScreen extends Screen {
         int left = MagicClient.cooldownLeft(spell);
         boolean usable = level > 0 ? this.minecraft == null || MagicClient.castable(this.minecraft, spell) : open(state, spell);
         return new SpellCard.Face(spell, level, state.selected() == spell.ordinal(), lit, usable,
-                left > 0 ? left / (float) Math.max(1, cooldown) : 0.0F, cooldown, spell.power(Math.max(1, level)) * this.grimoire(), detailed, time);
+                left > 0 ? left / (float) Math.max(1, cooldown) : 0.0F, cooldown, spell.power(Math.max(1, level)) * this.boost(spell), detailed, time);
+    }
+
+    /** What a grimoire multiplies {@code spell}'s number by (1: no grimoire, or a spell it does not strengthen). */
+    private float boost(Spell spell) {
+        return spell.boosted() ? this.grimoire() : 1.0F;
     }
 
     /**
@@ -975,7 +980,8 @@ public class MagicScreen extends Screen {
         float tiltY = Mth.sin(time * 0.7F + seed * 0.8F) * 6.0F;
         float tiltX = 0.0F;
         float grow = 1.0F;
-        float z = 0.0F;
+        // lifted well off the page: a card leaning in 3D reaches behind it, and the page (drawn first) would cut that part off
+        float z = 120.0F;
         if (face.lit()) {
             bob = -5.0F;
             roll *= 0.3F;
@@ -1066,7 +1072,7 @@ public class MagicScreen extends Screen {
         lines.add(Component.translatable(spell.group.nameKey()).withColor(spell.group.frame & 0xFFFFFF).getVisualOrderText());
         lines.addAll(this.font.split(Component.translatable(spell.descKey()).withStyle(ChatFormatting.GRAY), 220));
         lines.add(Component.translatable("screen.otherside.magic.now").append(Component.translatable(spell.effectKey(),
-                number(spell.power(Math.max(1, level)) * this.grimoire()))).withStyle(ChatFormatting.WHITE).getVisualOrderText());
+                number(spell.power(Math.max(1, level)) * this.boost(spell)))).withStyle(ChatFormatting.WHITE).getVisualOrderText());
         lines.add(Component.translatable("screen.otherside.magic.cost", spell.manaCost, seconds(MagicClient.cooldownOf(spell)))
                 .withStyle(ChatFormatting.AQUA).getVisualOrderText());
         return lines;
@@ -2221,7 +2227,7 @@ public class MagicScreen extends Screen {
             needs.add(Component.translatable("screen.otherside.magic.needs_xp", cost).withStyle(state.xp() >= cost ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
         int textBottom = bottom - needs.size() * 9;
-        float boost = this.grimoire();
+        float boost = this.boost(spell);
         int below = 32 + (spell.grimoire || boost > 1.0F ? 10 : 0);
 
         // the card, as big as fits

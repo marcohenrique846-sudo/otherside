@@ -6,6 +6,35 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.32.3] - 2026-10-19
+
+### Animação de lançar magia
+- **Ao lançar uma magia, o personagem ergue o braço** e aponta para onde olha, segura um instante e abaixa, com faíscas da cor da magia na mão. As magias avançadas (Raízes Espirituais, Metamorfose, Cataclismo) erguem **os dois braços** bem alto. Todo mundo em volta vê; em primeira pessoa, a mão avança para a frente.
+
+### Novo grupo: Magias Utilitárias
+- Um grupo novo, com moldura verde, para magias que ajudam em vez de lutar. Fica num ramo novo da árvore, **abaixo do livro**.
+- **Transferência de Itens** (Prática 5): olhe para um baú, barril ou outro recipiente e lance: tudo o que couber vem para o seu inventário. **Agachado**, é o contrário: o seu inventário (menos a barra de atalhos) vai para o recipiente. Alcance de 8, 12 ou 16 blocos conforme o nível. Não abre baús trancados nem onde você não pode construir. Sem recipiente na mira, nada é gasto.
+- **Voo** (Prática 30, nasce da Transferência): **voo lento** até você lançar de novo para pousar (pousar é de graça e funciona mesmo recarregando). Cada segundo no ar gasta mana: **4 no nível 1, 2 no nível 2 e nada no nível 3**. Enquanto o voo gasta, a mana não se recupera; se ela acabar, você cai devagar.
+
+### Chefes cortam o voo
+- **De vez em quando um chefe corta o voo de quem voa perto dele** (até 32 blocos, se ele te vê): a magia de Voo, a bênção da fada, as Asas de Morcego (voo e planar), a Forma Elétrica ou um elitro. Por **5 segundos** ninguém consegue voar ali e você cai devagar. Uma corrente escura sai do chefe até você.
+
+### Menu Alt
+- **As magias que você não pode usar não aparecem mais no menu Alt**: as de Grimório sem um Grimório equipado e a Metamorfose sem o Colar de Gemas Druídicas.
+- **Espaço entre as cartas:** elas não se sobrepõem mais. Com muitas magias, a mão vira **duas fileiras** (até 6 cartas por fileira), a primeira em cima.
+- As cartas saem do peito mais longe do rosto, para não passarem coladas na câmera.
+
+### Correções nas cartas
+- **F6:** a carta inclinada (balançando ou seguindo o mouse) era cortada pelo fundo da página, e uma parte dela sumia ou parecia deslocada. Agora ela fica inteira.
+- **Alt:** nas cartas escurecidas (magia indisponível ou recarregando), o nome, o texto e o ícone sumiam. Agora a carta escurece nas próprias cores e tudo continua visível; o ícone da magia que recarrega fica mais escuro.
+- **Alt:** o Grimório que voa em volta de você passava na frente das cartas em primeira pessoa e parecia uma carta em branco. Agora ele se esconde enquanto o menu está aberto.
+
+### Outros
+- **Visão Raio X nível 2:** o painel de inspeção ficou **transparente**, então dá para ver o mundo atrás dele.
+- **Mobs comuns agora nascem com Prática de Magia aleatória entre 0 e 20** (qualquer criatura que não seja chefe nem tenha prática própria). Ela fica salva e aparece no painel do Raio X: um pouco de resistência à magia e um pouco mais de força na magia deles.
+
+---
+
 ## [1.32.2] - 2026-10-19
 
 ### Magias em cartas (F6 e Alt)

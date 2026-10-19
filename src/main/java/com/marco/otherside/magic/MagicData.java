@@ -46,6 +46,8 @@ public class MagicData implements INBTSerializable<CompoundTag> {
     private final long[] readyAt = new long[Spell.count()];
     /** No cooldowns at all (the {@code /magic cooldown off} command). */
     private boolean noCooldown;
+    /** Flying by the Flight spell (not saved: the flight ends with the session, see {@link UtilitySpells}). */
+    private boolean spellFlight;
 
     public boolean isUnlocked() {
         return this.unlocked;
@@ -241,6 +243,14 @@ public class MagicData implements INBTSerializable<CompoundTag> {
         if (off) {
             java.util.Arrays.fill(this.readyAt, 0L);
         }
+    }
+
+    public boolean spellFlight() {
+        return this.spellFlight;
+    }
+
+    public void setSpellFlight(boolean on) {
+        this.spellFlight = on;
     }
 
     /** Ticks {@code spell} recharges after a cast: shorter with Magic Practice, none with the cooldowns off. */

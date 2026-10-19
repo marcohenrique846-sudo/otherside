@@ -56,6 +56,10 @@ public final class Magic {
     /** Practice and Magic XP from a cast are multiplied by this while a grimoire is equipped. */
     public static final int GRIMOIRE_TRAINING = 2;
 
+    /** Client: a player cast a spell (set by the client setup: they raise their arm). */
+    public static Consumer<MagicPayloads.Cast> clientCast = payload -> {
+    };
+
     /** Client: a player cast a spell from their grimoire (its entity id; set by the client setup). */
     public static java.util.function.IntConsumer clientGrimoireCast = id -> {
     };
@@ -87,6 +91,7 @@ public final class Magic {
         NeoForge.EVENT_BUS.addListener(Cataclysm::onServerTick);
         MagicPower.register();
         MobSpells.register();
+        Grounding.register();
     }
 
     public static MagicData of(Player player) {
@@ -99,6 +104,7 @@ public final class Magic {
         registrar.playToServer(MagicPayloads.Action.TYPE, MagicPayloads.Action.CODEC, Magic::handleAction);
         registrar.playToClient(MagicPayloads.GrimoireCast.TYPE, MagicPayloads.GrimoireCast.CODEC,
                 (payload, context) -> clientGrimoireCast.accept(payload.entity()));
+        registrar.playToClient(MagicPayloads.Cast.TYPE, MagicPayloads.Cast.CODEC, (payload, context) -> clientCast.accept(payload));
         registrar.playToServer(SpellMenu.Toggle.TYPE, SpellMenu.Toggle.CODEC, SpellMenu::handleToggle);
         registrar.playToClient(SpellMenu.Shown.TYPE, SpellMenu.Shown.CODEC, (payload, context) -> SpellMenu.client.accept(payload));
         registrar.playToClient(Cataclysm.Shown.TYPE, Cataclysm.Shown.CODEC, (payload, context) -> Cataclysm.client.accept(payload));
@@ -277,8 +283,9 @@ public final class Magic {
             return;
         }
         MagicData data = of(player);
-        if (!data.isUnlocked() || data.getMana() >= data.getMaxMana() || Morph.isMorphed(player)) {
-            return; // a shape (Shapeshift) holds the mana back
+        boolean held = UtilitySpells.tickFlight(player);
+        if (!data.isUnlocked() || data.getMana() >= data.getMaxMana() || Morph.isMorphed(player) || held) {
+            return; // a shape (Shapeshift) and the Flight spell (below level 3) hold the mana back
         }
         data.setMana(data.getMana() + data.regenPerTick());
         if (player.tickCount % 10 == 0 || data.getMana() >= data.getMaxMana()) {
@@ -300,7 +307,7 @@ public final class Magic {
             cooldowns[spell.ordinal()] = (int) Math.max(0L, data.readyAt(spell) - now);
         }
         sp.connection.send(new MagicPayloads.Sync(data.isUnlocked(), data.getMana(), data.getMaxMana(), data.getGrowth(), data.getXp(),
-                levels, data.getSelected().ordinal(), cooldowns, data.getPractice(), data.noCooldown()));
+                levels, data.getSelected().ordinal(), cooldowns, data.getPractice(), data.noCooldown(), data.spellFlight()));
     }
 
     // ---------------------------------------------------------------------
@@ -317,9 +324,21 @@ public final class Magic {
         return com.marco.otherside.accessory.Accessories.grimoire(player).getItem() instanceof com.marco.otherside.item.GrimoireItem;
     }
 
+    /**
+     * Whether {@code player} can use {@code spell} with what they wear (both sides): the grimoire's spells need a
+     * grimoire equipped, Shapeshift the Druid Gem Necklace (or to be in a shape already, to turn back). The spells they
+     * cannot use stay out of the spell menu.
+     */
+    public static boolean canUse(Player player, Spell spell) {
+        if (spell == Spell.MORPH) {
+            return Morph.isMorphed(player) || Morph.hasNecklace(player);
+        }
+        return !spell.grimoire || hasGrimoire(player);
+    }
+
     /** What {@code spell} does at {@code level} for {@code player} (stronger with a grimoire). */
     public static float power(Player player, Spell spell, int level) {
-        return spell.power(level) * grimoirePower(player);
+        return spell.boosted() ? spell.power(level) * grimoirePower(player) : spell.power(level);
     }
 
     /**
@@ -385,6 +404,12 @@ public final class Magic {
             sync(player);
             return true;
         }
+        if (spell == Spell.FLIGHT && data.spellFlight()) {
+            // landing is free and always allowed
+            UtilitySpells.stopFlight(player, null);
+            castMotion(player, spell);
+            return true;
+        }
         if (now < data.readyAt(spell)) {
             return false;
         }
@@ -408,6 +433,14 @@ public final class Magic {
             player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.5F, 0.6F);
             return false;
         }
+        if (spell == Spell.TRANSFER && UtilitySpells.container(player, power(player, spell, level)) == null) {
+            UtilitySpells.transfer(player, level); // says why
+            return false;
+        }
+        if (spell == Spell.FLIGHT && Grounding.isGrounded(player)) {
+            UtilitySpells.startFlight(player); // says why
+            return false;
+        }
         boolean hit = switch (spell) {
             case ARCANE_BOLT -> arcaneBolt(player, level);
             case MANA_SHIELD -> manaShield(player, level);
@@ -420,6 +453,14 @@ public final class Magic {
             case MORPH -> Morph.cast(player, level);
             case CATACLYSM -> {
                 Cataclysm.cast(player, level);
+                yield false;
+            }
+            case TRANSFER -> {
+                UtilitySpells.transfer(player, level);
+                yield false;
+            }
+            case FLIGHT -> {
+                UtilitySpells.startFlight(player);
                 yield false;
             }
         };
@@ -442,8 +483,20 @@ public final class Magic {
             data.setReadyAt(spell, now + data.cooldown(spell));
         }
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        castMotion(player, spell);
         sync(player);
         return true;
+    }
+
+    /** Those around (and the caster) see {@code player} cast {@code spell}: they raise their arm (both, for the big ones). */
+    private static void castMotion(ServerPlayer player, Spell spell) {
+        MagicPayloads.Cast cast = new MagicPayloads.Cast(player.getId(), spell.ordinal());
+        for (ServerPlayer viewer : player.serverLevel().players()) {
+            if ((viewer == player || viewer.distanceToSqr(player) < 96.0D * 96.0D) && viewer.connection != null
+                    && viewer.connection.hasChannel(MagicPayloads.Cast.TYPE)) {
+                viewer.connection.send(cast);
+            }
+        }
     }
 
     /** Whether {@code player} is holding a shield up (from the moment it is raised): no magic then. */

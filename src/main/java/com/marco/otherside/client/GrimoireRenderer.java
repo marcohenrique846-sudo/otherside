@@ -111,6 +111,10 @@ public final class GrimoireRenderer {
             // a faint glow of its own
             light = LightTexture.pack(Math.max(LightTexture.block(light), 9), LightTexture.sky(light));
             boolean ghost = player == mc.player && mc.options.getCameraType().isFirstPerson();
+            if (ghost && com.marco.otherside.client.magic.SpellMenuRenderer.ownOpen()) {
+                pose.popPose(); // flying round the eyes, it would pass in front of the spell menu's cards
+                continue;
+            }
             model.render(pose, buffers.getBuffer(RenderType.entityTranslucent(TEXTURE)), light, OverlayTexture.NO_OVERLAY,
                     (ghost ? ALPHA : 255) << 24 | 0xFFFFFF);
             if (since < CAST_TICKS) {

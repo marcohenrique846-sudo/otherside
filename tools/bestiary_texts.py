@@ -272,6 +272,17 @@ DATA[(I, 'grimoire')][2].append(('1.32.2',
     'As magias de Grimório agora são um grupo próprio (básicas e avançadas), mais fortes que as comuns; o Cataclismo do Pentagrama virou Magia Avançada de Grimório.',
     'The grimoire spells are now groups of their own (basic and advanced), stronger than the common ones; Pentagram Cataclysm became an Advanced Grimoire Spell.'))
 
+# 1.32.3: the bosses cut flights short; the fairy's and the wings' flight can be cut; the Magic Book's utility spells
+for _id in ['dune_guardian', 'agent_b75', 'ancient_blade', 'stone_sentinel', 'bone_nightmare']:
+    DATA[(C, _id)][2].append(('1.32.3',
+        'De vez em quando corta o voo de quem voa perto dele (magia de Voo, fada, Asas de Morcego, elitro): por 5 segundos ninguém ali consegue voar.',
+        'Now and then it cuts the flight of whoever flies near it (the Flight spell, the fairy, the Bat Wings, an elytra): for 5 seconds they cannot fly.'))
+DATA[(I, 'fairy')][2].append(('1.32.3', 'Os chefes podem cortar o voo que a fada dá, por 5 segundos.', "Bosses can cut the fairy's flight short, for 5 seconds."))
+DATA[(I, 'bat_wings')][2].append(('1.32.3', 'Os chefes podem cortar o voo das asas (e o planar), por 5 segundos.', "Bosses can cut the wings' flight (and the glide) short, for 5 seconds."))
+DATA[(I, 'magic_book')][2].append(('1.32.3',
+    'Novo grupo: Magias Utilitárias, com a Transferência de Itens (esvazia o baú que você olha, ou guarda o inventário nele) e o Voo (voo lento que gasta mana; de graça no nível 3).',
+    'A new group: Utility Spells, with Item Transfer (empties the chest you look at, or stores your inventory in it) and Flight (slow flight that costs mana; free at level 3).'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -283,7 +294,7 @@ DATES = {
  '1.24.3': '2026-10-16', '1.25.0': '2026-10-17', '1.26.0': '2026-10-17', '1.26.1': '2026-10-17', '1.28.0': '2026-10-17',
  '1.28.1': '2026-10-17', '1.28.2': '2026-10-17', '1.28.3': '2026-10-17', '1.28.4': '2026-10-17', '1.28.5': '2026-10-17',
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
- '1.32.1': '2026-10-19', '1.32.2': '2026-10-19',
+ '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19',
 }
 
 

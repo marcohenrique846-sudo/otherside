@@ -160,9 +160,13 @@ public final class XRayClient {
         return !REVEALED.isEmpty() || flash > 0;
     }
 
+    /** How opaque the inspect panel's background is, and its text and bars (0 to 255): see-through, the world shows behind. */
+    private static final int PANEL_ALPHA = 0x60;
+    private static final int CONTENT_ALPHA = 0xE0;
+
     /**
      * GUI layer: the level 2 lens's inspect panel, right of the crosshair: the name, a health bar, the mana (or none),
-     * the Magic Practice, the item in hand and the chosen spell.
+     * the Magic Practice, the item in hand and the chosen spell. It is see-through, so it hides little of the world.
      */
     public static void renderInspect(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
@@ -173,17 +177,17 @@ public final class XRayClient {
             return;
         }
         Font font = mc.font;
-        int a = Math.round(shown * 255.0F);
+        int a = Math.round(shown * CONTENT_ALPHA);
         int w = 128;
         int h = 72;
         int x = g.guiWidth() / 2 + 14 + Math.round((1.0F - shown) * 8.0F);
         int y = g.guiHeight() / 2 - 34;
         g.pose().pushPose();
         g.pose().translate(0.0F, 0.0F, 200.0F);
-        g.fill(x, y, x + w, y + h, Math.round(shown * 0xD8) << 24 | 0x120A1C);
-        g.fill(x, y, x + 2, y + h, a << 24 | 0x9A3CFF);
-        g.fill(x + 2, y, x + w, y + 1, (a / 2) << 24 | 0x9A3CFF);
-        g.fill(x + 2, y + h - 1, x + w, y + h, (a / 2) << 24 | 0x9A3CFF);
+        g.fill(x, y, x + w, y + h, Math.round(shown * PANEL_ALPHA) << 24 | 0x120A1C);
+        g.fill(x, y, x + 2, y + h, (a * 3 / 4) << 24 | 0x9A3CFF);
+        g.fill(x + 2, y, x + w, y + 1, (a / 3) << 24 | 0x9A3CFF);
+        g.fill(x + 2, y + h - 1, x + w, y + h, (a / 3) << 24 | 0x9A3CFF);
         int tx = x + 6;
         int ty = y + 4;
         // the name
@@ -244,8 +248,8 @@ public final class XRayClient {
     }
 
     private static void bar(GuiGraphics g, int x, int y, int w, float fill, int color, int a) {
-        g.fill(x, y, x + w, y + 4, (a * 3 / 4) << 24);
-        g.fill(x, y, x + Math.round(w * Mth.clamp(fill, 0.0F, 1.0F)), y + 4, color);
+        g.fill(x, y, x + w, y + 4, (a / 3) << 24);
+        g.fill(x, y, x + Math.round(w * Mth.clamp(fill, 0.0F, 1.0F)), y + 4, color & 0xFFFFFF | (Math.min(color >>> 24, 0xC0)) << 24);
     }
 
     /** {@code argb} with its alpha at most {@code a} (never so low that the font draws it opaque). */

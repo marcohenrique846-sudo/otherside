@@ -314,7 +314,7 @@ public final class Accessories {
     /** Starts or ends a bat-wing glide (server: what the owner asked for, if the wings allow it). */
     public static void setGliding(Player player, boolean gliding) {
         AccessoryInventory inv = of(player);
-        if (gliding && hasBatWings(player)) {
+        if (gliding && hasBatWings(player) && !com.marco.otherside.magic.Grounding.isGrounded(player)) {
             if (player.getAbilities().flying) {
                 player.getAbilities().flying = false; // from hovering straight into the glide
                 player.onUpdateAbilities();

@@ -5,14 +5,80 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.32.2
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.2.jar` (gerado 2026-10-19)
+- **Versão:** 1.32.3
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.3.jar` (gerado 2026-10-19)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 130/130 GameTests e testes unitários passando; cliente abre sem erros
+- **Build:** OK — 135/135 GameTests e testes unitários passando; cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-19 ("1.32.3": animação de lançar magia; grupo de magias utilitárias com transferência de itens e voo; chefes cortam voo; magias inusáveis fora do menu Alt; bug das cartas; espaço entre as cartas; painel do Raio X transparente; mobs comuns com prática 0–20) **concluído**:
+- **Bug das cartas (causas):**
+  - **F6:** as cartas inclinam em 3D (`drawCard`: tilt Y/X). Com o z perto de 0, a metade que ia para trás ficava atrás do fundo da página no depth buffer (desenhado antes, em z 0) e era cortada; parecia uma moldura deslocada. `drawCard` agora usa z base 120 (300 quando sob o mouse).
+  - **Alt:** no mundo, texto e ícones são de outros render types e saem do buffer depois dos retângulos (`textBackground`). Por isso a camada escura das cartas indisponíveis (camada 12) e a da recarga (camada 10) escondiam nome, texto e ícone pelo depth.
+    - Agora não há nada por cima: `SpellCard.Dimmed` escurece as cores da carta.
+    - A sombra da recarga ficou na camada 7, embaixo do ícone (camada 8).
+    - `Canvas.item` ganhou `bright`: no `World` vira a luz do item (`LightTexture.pack`), no `Gui` vira `setShaderColor`.
+  - **Alt (primeira pessoa):** o Grimório que orbita o dono (`GrimoireRenderer`, fantasma em primeira pessoa) passava na frente das cartas, provavelmente a "carta marrom em branco" da imagem do usuário. Ele não é desenhado para o dono em primeira pessoa enquanto `SpellMenuRenderer.ownOpen()`.
+  - Isolado na demo: com a luz cheia no item, a forma translúcida continuava e mudava de lugar; era o livro, não a carta.
+- **Mão de cartas (`SpellMenu`):**
+  - Constantes: `CARD_H` 0,42, `GAP` 0,05 entre cartas, `ROW_GAP` 0,07, `PER_ROW` 6, `CURVE` 0,03, `LIFT` 0,06.
+  - `rows`/`perRow` deixam as fileiras o mais iguais possível (7 → 4+3, 12 → 6+6), com `row`, `along`, `cardX` e `cardY` (a primeira fileira em cima), `top`/`bottom` e `cardPitch` pelo `cardY`.
+  - `slotAt` escolhe a carta mais próxima: área de meia largura mais meio espaço de cada lado, de meia fileira abaixo até `H/2+LIFT` acima.
+  - `SPREAD` e `step` saíram. As cartas saem do peito a 0,8 bloco do olho, não mais 0,35.
+- **Magias inusáveis fora do Alt:**
+  - `Magic.canUse(player, spell)` (os dois lados): as de Grimório pedem Grimório; a Metamorfose pede o colar ou já estar transformado.
+  - `SpellMenu.spells(player, data)` e `SpellMenuRenderer.openOwn` filtram por ele. `MagicClient.castable` usa `canUse`.
+- **Grupo `SpellGroup.UTILITY`** (moldura 0xFF3FAF7F), com magias no fim do enum (os ordinais antigos não mudam):
+  - `TRANSFER` (baú, 10 de mana, recarga 40, XP 8, Prática 5, do livro, árvore (0; 2,2), alcance 8/12/16).
+  - `FLIGHT` (pena, 15 de mana, recarga 20, XP 30, Prática 30, pai TRANSFER, (1,8; 2,2); `power` = mana/s 4/2/0).
+  - `Spell.boosted()` é falso no Voo: o Grimório não multiplica o que ele gasta (`Magic.power` e `MagicScreen.boost`).
+- **`magic/UtilitySpells` (novo):**
+  - **Transferência:**
+    - `container` faz `clip OUTLINE` até o alcance e pega `Capabilities.ItemHandler.BLOCK`. Recusa sem `mayInteract` ou com baú trancado (`canOpen`).
+    - `take` passa tudo o que cabe para o inventário; `store`, agachado, passa os slots 9–35 (sem a barra de atalhos) com `insertItemStacked`.
+    - Sem recipiente, `Magic.cast` não lança e não gasta.
+  - **Voo:**
+    - `startFlight` põe o modificador `CREATIVE_FLIGHT` "spell_flight", `flying` = true, velocidade 0,025 (fora da Forma Elétrica) e um empurrão para cima.
+    - `stopFlight` tira o modificador, volta a velocidade para 0,05 e dá Queda Lenta 5 s no ar.
+    - `tickFlight` (em `Magic.onPlayerTick`, antes da regeneração) reaplica, gasta `custo/20` por tick no ar, pousa sem mana e diz se a mana fica presa (níveis 1 e 2).
+    - Lançar com o voo ligado pousa (de graça, mesmo recarregando). O estado é `MagicData.spellFlight` (não salvo) e vai no `Sync` (campo novo `flying`).
+- **`magic/Grounding` (novo):**
+  - A cada 20 ticks, para quem está voando (`flying` ou `isFallFlying`, fora do criativo), cada chefe (`Bestiary.BOSSES`) vivo a até 32 blocos e com linha de visão tem 1 chance em 8.
+  - `ground` grava `OtherSideGroundedUntil` (+100 ticks) e põe o modificador `CREATIVE_FLIGHT` "grounded" (−1, `ADD_MULTIPLIED_TOTAL`; o atributo vai a 0 e o vanilla para o voo).
+  - Também desliga o voo da magia, o planar das asas (`setGliding` recusa enquanto preso) e o elitro, dá Queda Lenta e desenha uma corrente de partículas.
+  - `tick` reaplica e tira o modificador (ele não sobrevive a respawn ou login).
+- **Animação de lançar:**
+  - `MagicPayloads.Cast(entity, spell)` vai do servidor para quem está a até 96 blocos (e o próprio jogador), via `Magic.castMotion` no fim de `cast` (e no pouso do Voo).
+  - `client/magic/CastAnimation` guarda o `tickCount` do início. Em 14 ticks o braço sobe (22%), segura até 55% e desce.
+  - Pose: braço principal apontando para onde olha (como o arco) e o outro aberto. Nas magias de grupo avançado, os dois braços erguidos (−2,7 rad) e abertos.
+  - Partículas na mão em terceira pessoa. Em primeira pessoa, `RenderHandEvent` avança a mão.
+  - O mixin `mixin/core/HumanoidModelCastMixin` (lista `client` de `otherside.core.mixins.json`, obrigatório) chama `CastAnimation.pose` no `TAIL` de `HumanoidModel.setupAnim(LivingEntity…)`, antes de o `PlayerModel` copiar os braços para as mangas.
+- **Prática dos mobs comuns:**
+  - Em `MobSpells.onJoin`, todo `Mob` que não é chefe nem tem prática em `MagicPower.MOBS` sorteia uma vez 0–20 (`OtherSideMobPractice`, `rollPractice`).
+  - `MagicPower.practice` usa o máximo entre esse valor, o tipo e o mago (15).
+  - No servidor de GameTest não há sorteio, como nos magos.
+- **Raio X nível 2:** painel com fundo `PANEL_ALPHA` 0x60 (era 0xD8), texto até 0xE0, bordas e barras mais claras.
+- **Bestiário:** histórico 1.32.3 dos 5 chefes (cortam voo), fada, Asas de Morcego e Livro de Magia (`tools/bestiary_texts.py`, regenerado).
+- **Testes:**
+  - Novos: `testSpellMenuHidesUnusableSpells`, `testTransferSpell`, `testFlightSpell`, `testBossGroundsFlyers`, `testCommonMobsPractice`.
+  - `testSpellMenu` foi reescrito para as fileiras e o espaço entre cartas (2 a 14 cartas sem sobreposição; 12 = 6+6, todas apontáveis; o vão aponta para a carta mais perto). `testSpellGroups` inclui o grupo utilitário.
+  - Total: 135, todos passando.
+- **Demo `spells`:**
+  - Novas cenas: `spells_cast_rising`/`spells_cast_raised` (Cura vista de frente) e `spells_menu_no_grimoire` (primeira pessoa, sem Grimório: 7 cartas, 4+3).
+  - O Grimório sai antes do F6, para as cartas de Grimório aparecerem escurecidas.
+  - Conferido nas screenshots:
+    - as duas fileiras com espaço e sem o livro na frente;
+    - a Cura recarregando escurecida, com o ícone visível;
+    - o painel do F6 inteiro, com o ramo utilitário na árvore;
+    - o Raio X transparente;
+    - o braço erguido ao lançar.
+- **Não testado:**
+  - dois jogadores de verdade (ver o braço de outro jogador, a corrente do chefe);
+  - um chefe de verdade derrubando alguém em jogo: só por GameTest, com `ground` chamado direto;
+  - transferência com baús de outros mods.
 
 Pedido de 2026-10-19 ("1.32.2": Prática até 10000; comando que tira a recarga; recarga menor a cada 50 de Prática; Visão Raio X nível 2 que mostra nome/vida/mana/prática/item/magia de quem se olha; mobs raros com magias fracas; tema de carta nas magias do F6 e do Alt, com animação; chefes se adaptam à prática do atacante; grupos de magias, com o Cataclismo como Magia Avançada de Grimório) **concluído**:
 - **Prática até 10000 (`MagicData`):**
@@ -855,3 +921,4 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-19 | 1.32.0 | Menu de magias físico (Alt: arco de magias na frente do jogador, escolha com clique direito, visível para os outros); Cataclismo do Pentagrama (Prática 200, 500 de mana, pentagrama e explosão que destrói o terreno); `/magic practice set/add` |
 | 2026-10-19 | 1.32.1 | Prática de Magia dá mais dano e resistência mágica (jogadores e mobs); chefes resistem à magia de quem tem menos prática que eles; magias não ferem chefes de outros mods (tipo de dano `otherside:spell`); menu de magias em lista, como o bestiário |
 | 2026-10-19 | 1.32.2 | Magias em cartas no F6 e no Alt (animadas; mão de cartas em leque); grupos de magias (Básica, Avançada, de Grimório) com o Cataclismo como Avançada de Grimório; Prática até 10000 e recarga menor a cada 50 níveis; `/magic cooldown off/on`; chefes se adaptam à prática de quem ataca; 1 em 30 monstros usa magia fraca; Visão Raio X nível 2 inspeciona quem você olha |
+| 2026-10-19 | 1.32.3 | Animação de lançar magia (braço erguido; os dois nas avançadas); grupo Magias Utilitárias com Transferência de Itens e Voo (mana por segundo, de graça no nível 3); chefes cortam o voo por 5 s; magias inusáveis fora do menu Alt; cartas com espaço e em fileiras; correções das cartas (F6 cortada pelo fundo, texto/ícone sumindo nas escurecidas, Grimório na frente); painel do Raio X transparente; mobs comuns com Prática 0–20 |

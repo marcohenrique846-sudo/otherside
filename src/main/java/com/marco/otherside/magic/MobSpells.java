@@ -28,6 +28,10 @@ import java.util.EnumSet;
  * few seconds: an arcane bolt, a frost ray or a jet of flame, much weaker than a player's. A faint swirl of the spell's
  * colour gives them away. They have a little Magic Practice ({@link #PRACTICE}). Which spell (if any) is kept in the
  * mob's persistent data, so it stays a caster after the world is saved.
+ * <p>
+ * Every common mob (any creature but the players, the bosses and those with a practice of their own in
+ * {@link MagicPower#MOBS}) is also born with a random Magic Practice from 0 to {@link #MAX_COMMON_PRACTICE}, rolled
+ * once and kept the same way: a little resistance to magic, and a little more strength to their own.
  */
 public final class MobSpells {
 
@@ -43,6 +47,10 @@ public final class MobSpells {
     /** The spell known (its index in {@link #SPELLS} plus 1; 0: none), and whether the dice were rolled. */
     private static final String SPELL = "OtherSideMobSpell";
     private static final String ROLLED = "OtherSideMobSpellRolled";
+    /** The most Magic Practice a common mob is born with (from 0). */
+    public static final int MAX_COMMON_PRACTICE = 20;
+    /** A common mob's own Magic Practice (its persistent data; absent: not rolled yet). */
+    private static final String PRACTICE_KEY = "OtherSideMobPractice";
 
     private MobSpells() {
     }
@@ -83,13 +91,40 @@ public final class MobSpells {
         }
     }
 
+    /** Whether {@code entity} is a common mob, born with a random Magic Practice: not a player, a boss, or one with its own. */
+    public static boolean common(Entity entity) {
+        if (!(entity instanceof net.minecraft.world.entity.Mob)) {
+            return false;
+        }
+        var id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        return !Bestiary.isBoss(id) && MagicPower.practice(id) == 0;
+    }
+
+    /** {@code entity}'s own Magic Practice, rolled when it was born (0: none, or not a common mob). */
+    public static int commonPractice(Entity entity) {
+        return entity instanceof net.minecraft.world.entity.Mob ? entity.getPersistentData().getInt(PRACTICE_KEY) : 0;
+    }
+
+    /** Gives common mob {@code mob} its Magic Practice, from 0 to {@link #MAX_COMMON_PRACTICE}, unless it has one already. */
+    public static void rollPractice(net.minecraft.world.entity.Mob mob) {
+        if (common(mob) && !mob.getPersistentData().contains(PRACTICE_KEY)) {
+            mob.getPersistentData().putInt(PRACTICE_KEY, mob.getRandom().nextInt(MAX_COMMON_PRACTICE + 1));
+        }
+    }
+
     private static void onJoin(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Monster mob) || !canCast(mob)) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof net.minecraft.world.entity.Mob entity)) {
+            return;
+        }
+        // no dice in the GameTests: their mobs must behave the same every run (a test makes its casters itself)
+        boolean testing = entity.getServer() instanceof net.minecraft.gametest.framework.GameTestServer;
+        if (!testing) {
+            rollPractice(entity);
+        }
+        if (!(entity instanceof Monster mob) || !canCast(mob)) {
             return;
         }
         var data = mob.getPersistentData();
-        // no dice in the GameTests: their monsters must behave the same every run (a test makes its casters itself)
-        boolean testing = mob.getServer() instanceof net.minecraft.gametest.framework.GameTestServer;
         if (!data.getBoolean(ROLLED) && !testing) {
             data.putBoolean(ROLLED, true);
             if (mob.getRandom().nextInt(ONE_IN) == 0) {

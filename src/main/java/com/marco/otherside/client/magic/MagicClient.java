@@ -221,7 +221,8 @@ public final class MagicClient {
 
     /** Development aid (the spell demo): how many spells the menu shows. */
     public static int knownCount() {
-        return known().size();
+        Minecraft mc = Minecraft.getInstance();
+        return (int) known().stream().filter(spell -> mc.player != null && Magic.canUse(mc.player, spell)).count();
     }
 
     /** Development aid (the spell demo): picks the spell the open menu is pointed at, as a right-click would. */
@@ -246,7 +247,7 @@ public final class MagicClient {
     private static void choose(Minecraft mc, Spell next) {
         // shown at once; the server confirms with its next sync
         state = new MagicPayloads.Sync(state.unlocked(), state.mana(), state.maxMana(), state.growth(), state.xp(), state.levels(),
-                next.ordinal(), state.cooldowns(), state.practice(), state.noCooldown());
+                next.ordinal(), state.cooldowns(), state.practice(), state.noCooldown(), state.flying());
         SpellMenuRenderer.chosenOwn(next.ordinal());
         send(MagicPayloads.Action.SELECT, next);
         mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_HIT, 1.6F, 0.6F));
@@ -265,13 +266,7 @@ public final class MagicClient {
 
     /** False for a grimoire spell while no grimoire is equipped, and for every spell while a shield is held up. */
     static boolean castable(Minecraft mc, Spell spell) {
-        if (mc.player != null && Magic.defending(mc.player)) {
-            return false;
-        }
-        if (spell == Spell.MORPH) {
-            return mc.player != null && (com.marco.otherside.magic.Morph.isMorphed(mc.player) || com.marco.otherside.magic.Morph.hasNecklace(mc.player));
-        }
-        return !spell.grimoire || mc.player != null && Magic.hasGrimoire(mc.player);
+        return mc.player != null && !Magic.defending(mc.player) && Magic.canUse(mc.player, spell);
     }
 
     /** Magic XP needed for the cheapest spell to learn or train (0: everything is at its top level). */

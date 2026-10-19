@@ -32,8 +32,8 @@ import java.util.Iterator;
 import java.util.Map;
 
 /**
- * Draws the players' spell menus in the world ({@link SpellMenu}): a hand of cards fanned out in front of each owner, one
- * {@link SpellCard} per spell, a title above. The cards never stand still: each sways and bobs a little on its own; the
+ * Draws the players' spell menus in the world ({@link SpellMenu}): a hand of cards in front of each owner, side by side
+ * with a gap between them (in rows when there are many), one {@link SpellCard} per spell, a title above. The cards never stand still: each sways and bobs a little on its own; the
  * chosen one glows in its colour; the one looked at rises, comes nearer, grows and shines. Opening, the cards are dealt
  * out of the owner's chest one after the other, spinning into place; closing, they fly back. A card just picked turns
  * round once. Each card has the same face on both sides, so those in front of the owner see the hand too. Only the
@@ -45,8 +45,6 @@ public final class SpellMenuRenderer {
     private static final float OPEN_MS = 260.0F;
     /** Milliseconds a card just picked takes to turn round. */
     private static final float FLIP_MS = 420.0F;
-    /** How far apart in depth two cards of the hand are (blocks): each a little nearer the owner than the one on its left. */
-    private static final float SPACING = 0.018F;
     /** Text sizes: small print, the title (blocks per font pixel). */
     private static final float SMALL = 0.0055F;
     private static final float TITLE = 0.0085F;
@@ -125,7 +123,7 @@ public final class SpellMenuRenderer {
         if (mc.player == null || state == null) {
             return;
         }
-        int[] spells = MagicClient.known().stream().mapToInt(Spell::ordinal).toArray();
+        int[] spells = MagicClient.known().stream().filter(spell -> Magic.canUse(mc.player, spell)).mapToInt(Spell::ordinal).toArray();
         int[] levels = new int[spells.length];
         for (int i = 0; i < spells.length; i++) {
             levels[i] = state.levels()[spells[i]];
@@ -146,7 +144,7 @@ public final class SpellMenuRenderer {
         }
     }
 
-    static boolean ownOpen() {
+    public static boolean ownOpen() {
         Minecraft mc = Minecraft.getInstance();
         Menu menu = mc.player != null ? MENUS.get(mc.player.getId()) : null;
         return menu != null && menu.open;
@@ -220,28 +218,27 @@ public final class SpellMenuRenderer {
         // turned like that, +x is on the owner's left: flipped, +x is on their right (and -z toward them)
         pose.scale(-1.0F, 1.0F, 1.0F);
         int n = menu.spells.length;
-        float cardH = (float) SpellMenu.CARD_H;
         if (open > 0.45F) {
             // the title above the hand, on both sides
             Component title = own ? Component.translatable("spell_menu.otherside.title")
                     : Component.translatable("spell_menu.otherside.title_of", owner.getDisplayName());
-            float y = (float) (-SpellMenu.DROP + cardH / 2.0F + SpellMenu.LIFT + 0.06F);
+            float y = (float) (SpellMenu.top(n) + SpellMenu.LIFT + 0.06F);
             for (int side = 0; side < 2; side++) {
                 pose.pushPose();
                 if (side == 1) {
                     pose.mulPose(Axis.YP.rotationDegrees(180.0F));
                 }
-                centered(mc, pose, buffers, title, y, -0.02F - n * SPACING, TITLE, alpha(GOLD, (open - 0.45F) / 0.55F));
+                centered(mc, pose, buffers, title, y, -0.02F, TITLE, alpha(GOLD, (open - 0.45F) / 0.55F));
                 if (own && side == 0 && open > 0.9F) {
                     centered(mc, pose, buffers, Component.translatable("spell_menu.otherside.hint"),
-                            (float) (-SpellMenu.DROP - cardH / 2.0F - 0.06F), -0.02F - n * SPACING, SMALL, FADED);
+                            (float) (SpellMenu.bottom(n) - 0.06F), -0.02F, SMALL, FADED);
                 }
                 pose.popPose();
             }
         }
-        // where the cards come from: the owner's chest
-        float chestY = -0.45F;
-        float chestZ = -(float) SpellMenu.DISTANCE + 0.35F;
+        // where the cards come from: the owner's chest (not so near the eyes that they fly into the face)
+        float chestY = -0.55F;
+        float chestZ = -(float) SpellMenu.DISTANCE + 0.8F;
         for (int i = 0; i < n; i++) {
             // dealt one after the other
             float k = Mth.clamp(open * 1.7F - 0.2F - i * 0.5F / Math.max(1, n), 0.0F, 1.0F);
@@ -253,12 +250,12 @@ public final class SpellMenuRenderer {
             int level = i < menu.levels.length ? menu.levels[i] : 1;
             boolean lit = spell == pointed;
             boolean chosen = spell.ordinal() == menu.selected;
-            float off = n > 1 ? 2.0F * i / (n - 1) - 1.0F : 0.0F;
-            // in the fan: lower toward its ends, leaning out; each a little nearer the owner than the one on its left
+            float off = (float) SpellMenu.along(i, n);
+            // side by side, a gap between them; a slight fan: lower toward the ends of the row, leaning out
             float x = (float) SpellMenu.cardX(i, n);
-            float y = (float) -SpellMenu.DROP - 0.035F * off * off;
-            float z = -i * SPACING;
-            float roll = off * 7.0F;
+            float y = (float) SpellMenu.cardY(i, n);
+            float z = 0.0F;
+            float roll = off * 4.0F;
             // never still: each sways and bobs on its own
             y += Mth.sin(time * 1.8F + i * 1.3F) * 0.006F;
             roll += Mth.sin(time * 1.2F + i * 0.9F) * 1.1F;
@@ -278,7 +275,7 @@ public final class SpellMenuRenderer {
             y = Mth.lerp(ease, chestY, y);
             z = Mth.lerp(ease, chestZ, z);
             roll += (1.0F - ease) * (off < 0.0F ? 50.0F : -50.0F);
-            scale *= 0.35F + 0.65F * ease;
+            scale *= 0.2F + 0.8F * ease;
             // a card just picked turns round once
             float flip = 0.0F;
             if (chosen && now - menu.pickedAt < FLIP_MS) {

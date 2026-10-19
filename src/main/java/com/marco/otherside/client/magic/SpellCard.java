@@ -33,7 +33,10 @@ import java.util.List;
  *   <li>the text box, like parchment: what it does now and, when there is room, its description;</li>
  *   <li>the foot: its level and its cooldown.</li>
  * </ul>
- * It is drawn through a {@link Canvas}: one for the screen ({@link Gui}), one for the world ({@link World}).
+ * It is drawn through a {@link Canvas}: one for the screen ({@link Gui}), one for the world ({@link World}). Nothing is
+ * laid over the icon or the text: in the world, the text and the icons are drawn after every rectangle (other render
+ * types), so a darkening layer in front of them would hide them. A card that cannot be cast now is darkened in its own
+ * colours instead ({@link Dimmed}), and the recharge shade sits under the icon.
  */
 public final class SpellCard {
 
@@ -64,8 +67,26 @@ public final class SpellCard {
         /** {@code text} with its top-left at ({@code x}, {@code y}), {@code scale} card units a font pixel. */
         void text(FormattedCharSequence text, float x, float y, float scale, int argb, int layer);
 
-        /** {@code stack}'s icon, {@code size} units wide, its middle at ({@code cx}, {@code cy}). */
-        void item(ItemStack stack, float cx, float cy, float size, int layer);
+        /** {@code stack}'s icon, {@code size} units wide, its middle at ({@code cx}, {@code cy}), as bright as {@code bright} (1: fully). */
+        void item(ItemStack stack, float cx, float cy, float size, int layer, float bright);
+    }
+
+    /** Draws on another canvas with every colour darkened to {@code k} of itself: a card that cannot be cast now. */
+    private record Dimmed(Canvas c, float k) implements Canvas {
+        @Override
+        public void fill(float x0, float y0, float x1, float y1, int argb, int layer) {
+            this.c.fill(x0, y0, x1, y1, argb & 0xFF000000 | shade(argb, this.k), layer);
+        }
+
+        @Override
+        public void text(FormattedCharSequence text, float x, float y, float scale, int argb, int layer) {
+            this.c.text(text, x, y, scale, argb & 0xFF000000 | shade(argb, this.k), layer);
+        }
+
+        @Override
+        public void item(ItemStack stack, float cx, float cy, float size, int layer, float bright) {
+            this.c.item(stack, cx, cy, size, layer, bright * this.k);
+        }
     }
 
     private SpellCard() {
@@ -75,8 +96,9 @@ public final class SpellCard {
         return Minecraft.getInstance().font;
     }
 
-    /** Draws {@code face} on {@code c}, from (0, 0) to ({@link #W}, {@link #H}). */
-    public static void draw(Canvas c, Face face) {
+    /** Draws {@code face} on {@code canvas}, from (0, 0) to ({@link #W}, {@link #H}). */
+    public static void draw(Canvas canvas, Face face) {
+        Canvas c = face.usable ? canvas : new Dimmed(canvas, 0.5F);
         Spell spell = face.spell;
         SpellGroup group = spell.group;
         float t = face.time;
@@ -152,12 +174,12 @@ public final class SpellCard {
             c.fill(Math.max(ax0, at), ay0, Math.min(ax1, at + band), ay1, 0x26FFFFFF, 7);
             c.fill(Math.max(ax0, at + band * 0.35F), ay0, Math.min(ax1, at + band * 0.6F), ay1, 0x20FFFFFF, 7);
         }
-        float bob = Mth.sin(t * 1.9F + spell.ordinal()) * 1.3F;
-        c.item(new ItemStack(spell.icon), cx, cy + bob, 20.0F * (face.lit ? 1.08F : 1.0F), 8);
         if (face.recharge > 0.0F) {
-            // recharging: darkened from the top, as much as is left
-            c.fill(ax0, ay0, ax1, ay0 + (ay1 - ay0) * Mth.clamp(face.recharge, 0.0F, 1.0F), 0xA0000000, 10);
+            // recharging: the art darkened from the top, as much as is left (under the icon, which dims)
+            c.fill(ax0, ay0, ax1, ay0 + (ay1 - ay0) * Mth.clamp(face.recharge, 0.0F, 1.0F), 0xA0000000, 7);
         }
+        float bob = Mth.sin(t * 1.9F + spell.ordinal()) * 1.3F;
+        c.item(new ItemStack(spell.icon), cx, cy + bob, 20.0F * (face.lit ? 1.08F : 1.0F), 8, face.recharge > 0.0F ? 0.45F : 1.0F);
 
         // the type line: the group and the level
         c.fill(4.0F, 48.6F, W - 4.0F, 55.2F, BAR, 4);
@@ -215,10 +237,6 @@ public final class SpellCard {
                 : Component.translatable("card.otherside.unknown").getString()), 5.6F, 82.6F, footScale, foot, 7);
         String recharge = Component.translatable("card.otherside.cooldown_short", seconds(face.cooldown)).getString();
         c.text(text(recharge), W - 5.6F - font().width(recharge) * footScale, 82.6F, footScale, foot, 7);
-
-        if (!face.usable) {
-            c.fill(0.0F, 0.0F, W, H, 0x58000000, 12);
-        }
     }
 
     // ---------------------------------------------------------------------
@@ -319,14 +337,16 @@ public final class SpellCard {
         }
 
         @Override
-        public void item(ItemStack stack, float cx, float cy, float size, int layer) {
+        public void item(ItemStack stack, float cx, float cy, float size, int layer, float bright) {
             PoseStack pose = this.g.pose();
             pose.pushPose();
             // flattened: a 3D model (the shield) would stick out through the card's layers otherwise
             float flat = 0.05F;
             pose.translate(cx - size / 2.0F, cy - size / 2.0F, layer * 0.5F - 150.0F * flat);
             pose.scale(size / 16.0F, size / 16.0F, flat);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(bright, bright, bright, 1.0F);
             this.g.renderItem(stack, 0, 0);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             pose.popPose();
         }
     }
@@ -378,13 +398,15 @@ public final class SpellCard {
         }
 
         @Override
-        public void item(ItemStack stack, float cx, float cy, float size, int layer) {
+        public void item(ItemStack stack, float cx, float cy, float size, int layer, float bright) {
             Minecraft mc = Minecraft.getInstance();
             this.pose.pushPose();
             this.pose.translate(cx, cy, -layer * LAYER);
             this.pose.scale(size, -size, 0.001F);
             this.pose.mulPose(Axis.YP.rotationDegrees(180.0F));
-            mc.getItemRenderer().renderStatic(stack, ItemDisplayContext.GUI, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, this.pose,
+            // dimmed by its light: it is drawn after everything else, so nothing laid over it would show
+            int light = Mth.clamp(Math.round(15.0F * bright), 0, 15);
+            mc.getItemRenderer().renderStatic(stack, ItemDisplayContext.GUI, LightTexture.pack(light, light), OverlayTexture.NO_OVERLAY, this.pose,
                     this.buffers, mc.level, 0);
             this.pose.popPose();
         }

@@ -138,6 +138,10 @@ public class OtherSideClient {
         com.marco.otherside.client.SoulWindClient.init();
         com.marco.otherside.client.GrimoireRenderer.init();
         com.marco.otherside.client.magic.SpellMenuRenderer.init();
+        // A player casting raises their arm (the model is posed by a mixin)
+        com.marco.otherside.client.magic.CastAnimation.init();
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CastAnimation::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CastAnimation::onRenderHand);
         com.marco.otherside.client.magic.CataclysmRenderer.init();
         // Shapeshift: players drawn as their creature; falling leaves
         com.marco.otherside.client.MorphClient.init();

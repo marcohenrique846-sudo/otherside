@@ -7,6 +7,9 @@
     "LevelMixin",
     "SignBlockEntityMixin"
   ],
+  "client": [
+    "HumanoidModelCastMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

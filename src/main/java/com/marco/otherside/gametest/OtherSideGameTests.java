@@ -1901,7 +1901,9 @@ public class OtherSideGameTests {
         helper.assertTrue(Spell.ARCANE_BOLT.group == com.marco.otherside.magic.SpellGroup.BASIC
                 && Spell.FLAME.group == com.marco.otherside.magic.SpellGroup.GRIMOIRE_BASIC
                 && Spell.SPIRIT_ROOTS.group == com.marco.otherside.magic.SpellGroup.ADVANCED
-                && Spell.CATACLYSM.group == com.marco.otherside.magic.SpellGroup.GRIMOIRE_ADVANCED, "The groups of the spells");
+                && Spell.CATACLYSM.group == com.marco.otherside.magic.SpellGroup.GRIMOIRE_ADVANCED
+                && Spell.TRANSFER.group == com.marco.otherside.magic.SpellGroup.UTILITY && Spell.FLIGHT.group == com.marco.otherside.magic.SpellGroup.UTILITY,
+                "The groups of the spells");
         for (int level = 1; level <= Spell.MAX_LEVEL; level++) {
             helper.assertTrue(Spell.FLAME.power(level) > Spell.ARCANE_BOLT.power(level) && Spell.FROST.power(level) > Spell.ARCANE_BOLT.power(level),
                     "The grimoire's basic attacks hit harder than the Arcane Bolt at level " + level);
@@ -2079,8 +2081,8 @@ public class OtherSideGameTests {
 
     /**
      * The spell menu: Alt opens it (only with spells known), a hand of cards in front of where the player faced, side by
-     * side from left to right; looking at a card points at it (where many overlap, the visible strip of each); letting
-     * go closes it.
+     * side from left to right with a gap between them, in rows when there are many (the first row on top); looking at a
+     * card points at it; letting go closes it.
      */
     @GameTest(template = "flat17")
     public static void testSpellMenu(GameTestHelper helper) {
@@ -2093,42 +2095,241 @@ public class OtherSideGameTests {
         data.setPracticeLevel(10);
         Magic.train(player, Spell.MANA_SHIELD);
         Magic.train(player, Spell.BLINK);
-        int[] spells = com.marco.otherside.magic.SpellMenu.spells(data);
+        int[] spells = com.marco.otherside.magic.SpellMenu.spells(player, data);
         helper.assertTrue(spells.length == 3, "Bolt, Shield, Step, got " + spells.length);
         com.marco.otherside.magic.SpellMenu.setOpen(player, true);
         helper.assertTrue(com.marco.otherside.magic.SpellMenu.isOpen(player), "Open while Alt is held");
         var eye = player.getEyePosition();
         float yaw = 30.0F;
+        var right = com.marco.otherside.magic.SpellMenu.right(yaw);
         for (int i = 0; i < spells.length; i++) {
             var card = com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, i, spells.length);
-            helper.assertTrue(Math.abs(card.subtract(eye).dot(com.marco.otherside.magic.SpellMenu.forward(yaw)) - com.marco.otherside.magic.SpellMenu.DISTANCE) < 0.01D,
-                    "The cards float at arm's length");
+            helper.assertTrue(Math.abs(card.subtract(eye).dot(com.marco.otherside.magic.SpellMenu.forward(yaw)) - com.marco.otherside.magic.SpellMenu.DISTANCE) < 0.01D, "The cards float at arm's length");
             helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, card.subtract(eye), yaw, spells.length) == i, "Looking at card " + i + " points at it");
             // the card's top corner counts, not just its middle
-            var corner = card.add(com.marco.otherside.magic.SpellMenu.right(yaw).scale(com.marco.otherside.magic.SpellMenu.CARD_W * 0.15D))
-                    .add(0.0D, com.marco.otherside.magic.SpellMenu.CARD_H * 0.45D, 0.0D);
-            helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, corner.subtract(eye), yaw, spells.length) == i, "Card " + i + "'s top points at it too");
+            var corner = card.add(right.scale(com.marco.otherside.magic.SpellMenu.CARD_W * 0.4D)).add(0.0D, com.marco.otherside.magic.SpellMenu.CARD_H * 0.45D, 0.0D);
+            helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, corner.subtract(eye), yaw, spells.length) == i, "Card " + i + "'s top corner points at it too");
         }
         // the first card on the left, the last on the right
-        var right = com.marco.otherside.magic.SpellMenu.right(yaw);
-        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, 0, 3).subtract(eye).dot(right)
-                < com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, 2, 3).subtract(eye).dot(right), "The first spell is on the left");
-        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, new net.minecraft.world.phys.Vec3(0.0D, 1.0D, 0.0D), yaw, spells.length) == -1,
-                "Looking up points at none");
-        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, com.marco.otherside.magic.SpellMenu.forward(yaw + 60.0F), yaw, spells.length) == -1,
-                "Looking well aside points at none");
-        // ten cards overlap, but each can still be pointed at, and no wider than the hand's spread
-        for (int i = 0; i < 10; i++) {
-            var card = com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, i, 10);
-            helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, card.subtract(eye), yaw, 10) == i, "Card " + i + " of 10 can be pointed at");
+        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, 0, 3).subtract(eye).dot(right) < com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, 2, 3).subtract(eye).dot(right),
+                "The first spell is on the left");
+        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, new net.minecraft.world.phys.Vec3(0.0D, 1.0D, 0.0D), yaw, spells.length) == -1, "Looking up points at none");
+        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, com.marco.otherside.magic.SpellMenu.forward(yaw + 60.0F), yaw, spells.length) == -1, "Looking well aside points at none");
+        // a gap between the cards side by side: they never overlap, however many
+        for (int count = 2; count <= 14; count++) {
+            for (int i = 0; i + 1 < count; i++) {
+                if (com.marco.otherside.magic.SpellMenu.row(i, count) == com.marco.otherside.magic.SpellMenu.row(i + 1, count)) {
+                    helper.assertTrue(com.marco.otherside.magic.SpellMenu.cardX(i + 1, count) - com.marco.otherside.magic.SpellMenu.cardX(i, count) >= com.marco.otherside.magic.SpellMenu.CARD_W + com.marco.otherside.magic.SpellMenu.GAP - 1.0E-6D,
+                            "A gap between cards " + i + " and " + (i + 1) + " of " + count);
+                }
+            }
+            helper.assertTrue(com.marco.otherside.magic.SpellMenu.perRow(count) <= com.marco.otherside.magic.SpellMenu.PER_ROW, "At most " + com.marco.otherside.magic.SpellMenu.PER_ROW + " in a row");
         }
-        helper.assertTrue(com.marco.otherside.magic.SpellMenu.cardX(9, 10) - com.marco.otherside.magic.SpellMenu.cardX(0, 10)
-                + com.marco.otherside.magic.SpellMenu.CARD_W <= com.marco.otherside.magic.SpellMenu.SPREAD + 1.0E-6D, "The hand stays within its spread");
+        // twelve cards: two rows of six, the first on top, each can be pointed at
+        helper.assertTrue(com.marco.otherside.magic.SpellMenu.rows(12) == 2 && com.marco.otherside.magic.SpellMenu.perRow(12) == 6 && com.marco.otherside.magic.SpellMenu.rows(7) == 2 && com.marco.otherside.magic.SpellMenu.perRow(7) == 4 && com.marco.otherside.magic.SpellMenu.rows(5) == 1, "Rows of six at most, as even as can be");
+        helper.assertTrue(com.marco.otherside.magic.SpellMenu.cardY(0, 12) > com.marco.otherside.magic.SpellMenu.cardY(6, 12) + com.marco.otherside.magic.SpellMenu.CARD_H, "The first row above the second, apart");
+        for (int i = 0; i < 12; i++) {
+            var card = com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, i, 12);
+            helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, card.subtract(eye), yaw, 12) == i, "Card " + i + " of 12 can be pointed at");
+        }
+        // the gap between two cards points at the nearer one
+        var a = com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, 0, 3);
+        var b = com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, 1, 3);
+        var nearA = a.add(b.subtract(a).scale(0.45D));
+        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, nearA.subtract(eye), yaw, 3) == 0, "The gap, nearer the first card: the first");
         // straight ahead of the player (yaw 0 looks along +Z)
         var middle = com.marco.otherside.magic.SpellMenu.slotPos(eye, 0.0F, 1, 3);
         helper.assertTrue(middle.z > eye.z + 1.5D && Math.abs(middle.x - eye.x) < 0.01D, "The hand is in front");
         com.marco.otherside.magic.SpellMenu.setOpen(player, false);
         helper.assertFalse(com.marco.otherside.magic.SpellMenu.isOpen(player), "Closed when Alt is let go");
+        helper.succeed();
+    }
+
+    /** The spells a player cannot use with what they wear stay out of the spell menu: the grimoire's without a grimoire. */
+    @GameTest(template = "flat17")
+    public static void testSpellMenuHidesUnusableSpells(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setXp(10000);
+        data.setPracticeLevel(40);
+        Magic.train(player, Spell.FLAME);
+        Magic.train(player, Spell.TRANSFER);
+        int[] spells = com.marco.otherside.magic.SpellMenu.spells(player, data);
+        helper.assertTrue(java.util.Arrays.stream(spells).noneMatch(i -> i == Spell.FLAME.ordinal()), "No Arcane Flame without a grimoire");
+        helper.assertTrue(java.util.Arrays.stream(spells).anyMatch(i -> i == Spell.TRANSFER.ordinal()) && spells.length == 2, "The others are there");
+        helper.assertFalse(Magic.canUse(player, Spell.MORPH), "No Shapeshift without the necklace");
+        Accessories.of(player).setStackInSlot(Accessories.GRIMOIRE, new ItemStack(OtherSide.GRIMOIRE.get()));
+        spells = com.marco.otherside.magic.SpellMenu.spells(player, data);
+        helper.assertTrue(java.util.Arrays.stream(spells).anyMatch(i -> i == Spell.FLAME.ordinal()) && spells.length == 3, "With a grimoire, it is in the hand");
+        helper.succeed();
+    }
+
+    /** Item Transfer: the chest looked at empties into the inventory; sneaking, the inventory (not the hotbar) goes into it; nothing to look at, nothing spent. */
+    @GameTest(template = "flat17")
+    public static void testTransferSpell(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 3));
+        BlockPos chestPos = new BlockPos(8, 2, 7);
+        helper.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST);
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(chestPos);
+        chest.setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 5));
+        chest.setItem(4, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(chestPos)));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setXp(1000);
+        data.setPracticeLevel(10);
+        helper.assertTrue(Spell.TRANSFER.group == com.marco.otherside.magic.SpellGroup.UTILITY && Spell.TRANSFER.parent() == null, "A utility spell, from the book");
+        helper.assertTrue(Magic.train(player, Spell.TRANSFER) && data.getSelected() == Spell.TRANSFER, "Learned and chosen");
+        data.setManaRaising(100);
+        helper.assertTrue(Magic.cast(player), "Cast at the chest");
+        helper.assertTrue(player.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND) == 5
+                && player.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE) == 64, "The chest's items came to the inventory");
+        helper.assertTrue(chest.isEmpty(), "The chest is empty");
+        helper.assertTrue(data.getMana() == 100 - Spell.TRANSFER.manaCost, "Its mana spent, left " + data.getMana());
+        // sneaking: the inventory goes in, but not the hotbar
+        data.setNoCooldown(true);
+        player.getInventory().items.set(20, new ItemStack(net.minecraft.world.item.Items.GOLD_INGOT, 7));
+        player.getInventory().items.set(0, new ItemStack(net.minecraft.world.item.Items.STICK, 3));
+        player.setShiftKeyDown(true);
+        helper.assertTrue(Magic.cast(player), "Cast sneaking");
+        helper.assertTrue(chest.countItem(net.minecraft.world.item.Items.GOLD_INGOT) == 7 && player.getInventory().items.get(20).isEmpty(), "The inventory went into the chest");
+        helper.assertTrue(player.getInventory().items.get(0).is(net.minecraft.world.item.Items.STICK), "Not the hotbar");
+        player.setShiftKeyDown(false);
+        // looking at the sky: no container, not cast, nothing spent
+        player.setXRot(-90.0F);
+        float mana = data.getMana();
+        helper.assertFalse(Magic.cast(player), "Nothing to reach");
+        helper.assertTrue(data.getMana() == mana, "Nothing spent");
+        helper.succeed();
+    }
+
+    /**
+     * Flight: cast to fly (slowly), again to land; every second in the air costs mana at level 1 (less at 2, none at 3),
+     * the mana does not refill meanwhile, and running out lands the player.
+     */
+    @GameTest(template = "flat17")
+    public static void testFlightSpell(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setXp(100000);
+        data.setPracticeLevel(29);
+        helper.assertFalse(Magic.train(player, Spell.FLIGHT), "Not before Magic Practice 30 and Item Transfer");
+        data.setPracticeLevel(40);
+        helper.assertTrue(Spell.FLIGHT.parent() == Spell.TRANSFER && Spell.FLIGHT.group == com.marco.otherside.magic.SpellGroup.UTILITY, "Grown from Item Transfer");
+        Magic.train(player, Spell.TRANSFER);
+        helper.assertTrue(Magic.train(player, Spell.FLIGHT), "Learned");
+        data.setManaRaising(100);
+        helper.assertFalse(player.mayFly(), "No flight before casting");
+        helper.assertTrue(Magic.cast(player), "Cast");
+        helper.assertTrue(com.marco.otherside.magic.UtilitySpells.flying(player) && player.mayFly() && player.getAbilities().flying, "Flying");
+        helper.assertTrue(player.getAbilities().getFlyingSpeed() == com.marco.otherside.magic.UtilitySpells.FLYING_SPEED && com.marco.otherside.magic.UtilitySpells.FLYING_SPEED < com.marco.otherside.magic.UtilitySpells.VANILLA_FLYING_SPEED, "Slowly");
+        helper.assertTrue(data.getMana() == 100 - Spell.FLIGHT.manaCost, "Taking off costs its mana");
+        float before = data.getMana();
+        for (int i = 0; i < 20; i++) {
+            helper.assertTrue(com.marco.otherside.magic.UtilitySpells.tickFlight(player), "The mana is held back at level 1");
+        }
+        float spent = before - data.getMana();
+        helper.assertTrue(Math.abs(spent - Spell.FLIGHT.power(1)) < 0.01F && Spell.FLIGHT.power(1) == 4.0F, "4 mana a second in the air, spent " + spent);
+        helper.assertTrue(Spell.FLIGHT.power(2) < Spell.FLIGHT.power(1) && Spell.FLIGHT.power(3) == 0.0F, "Less at level 2, none at level 3");
+        // landing is free
+        data.setReadyAt(Spell.FLIGHT, helper.getLevel().getGameTime() + 1000);
+        helper.assertTrue(Magic.cast(player), "Cast again, even recharging");
+        helper.assertFalse(com.marco.otherside.magic.UtilitySpells.flying(player) || player.mayFly(), "Landed");
+        helper.assertTrue(player.getAbilities().getFlyingSpeed() == com.marco.otherside.magic.UtilitySpells.VANILLA_FLYING_SPEED, "The usual speed back");
+        // out of mana in the air: the flight ends
+        data.setReadyAt(Spell.FLIGHT, 0L);
+        data.setManaRaising(16);
+        helper.assertTrue(Magic.cast(player), "Up again");
+        player.getAbilities().flying = true;
+        for (int i = 0; i < 40 && com.marco.otherside.magic.UtilitySpells.flying(player); i++) {
+            com.marco.otherside.magic.UtilitySpells.tickFlight(player);
+        }
+        helper.assertFalse(com.marco.otherside.magic.UtilitySpells.flying(player) || player.mayFly(), "Out of mana, landed");
+        // level 3: free, and the mana refills
+        Magic.train(player, Spell.FLIGHT);
+        Magic.train(player, Spell.FLIGHT);
+        helper.assertTrue(data.level(Spell.FLIGHT) == 3, "Level 3");
+        data.setManaRaising(100);
+        data.setReadyAt(Spell.FLIGHT, 0L);
+        helper.assertTrue(Magic.cast(player), "Up at level 3");
+        float full = data.getMana();
+        player.getAbilities().flying = true;
+        for (int i = 0; i < 40; i++) {
+            helper.assertFalse(com.marco.otherside.magic.UtilitySpells.tickFlight(player), "Nothing held back at level 3");
+        }
+        helper.assertTrue(data.getMana() == full && com.marco.otherside.magic.UtilitySpells.flying(player), "No mana spent at level 3");
+        helper.succeed();
+    }
+
+    /**
+     * A boss can cut a flight short: whatever flies the player (here the Flight spell and the Bat Wings), they cannot fly
+     * for a while, the spell ends and cannot be cast again until the hold is over.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testBossGroundsFlyers(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 6, 8));
+        player.setOnGround(false);
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setXp(100000);
+        data.setPracticeLevel(40);
+        Magic.train(player, Spell.TRANSFER);
+        Magic.train(player, Spell.FLIGHT);
+        data.setManaRaising(200);
+        data.setNoCooldown(true);
+        Accessories.of(player).setStackInSlot(Accessories.BACK, new ItemStack(OtherSide.BAT_WINGS.get()));
+        Accessories.tick(player);
+        helper.assertTrue(Magic.cast(player) && com.marco.otherside.magic.UtilitySpells.flying(player) && player.mayFly(), "Flying by the spell (and the wings)");
+        var guardian = helper.spawnWithNoFreeWill(OtherSide.DUNE_GUARDIAN.get(), new BlockPos(4, 2, 4));
+        helper.assertTrue(com.marco.otherside.magic.Grounding.inFlight(player), "In flight");
+        com.marco.otherside.magic.Grounding.ground(player, guardian);
+        helper.assertTrue(com.marco.otherside.magic.Grounding.isGrounded(player) && !player.mayFly() && !player.getAbilities().flying, "Grounded: no flight at all, even with the wings");
+        helper.assertFalse(com.marco.otherside.magic.UtilitySpells.flying(player), "The Flight spell ended");
+        helper.assertTrue(player.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING), "Falling slowly");
+        helper.assertFalse(Magic.cast(player), "The spell cannot take off while held");
+        Accessories.setGliding(player, true);
+        helper.assertFalse(Accessories.isGliding(player), "Nor the wings glide");
+        helper.runAfterDelay(com.marco.otherside.magic.Grounding.TICKS + 5, () -> {
+            com.marco.otherside.magic.Grounding.tick(player);
+            Accessories.tick(player);
+            helper.assertFalse(com.marco.otherside.magic.Grounding.isGrounded(player), "The hold is over");
+            helper.assertTrue(player.mayFly(), "The wings fly again");
+            helper.assertTrue(Magic.cast(player) && com.marco.otherside.magic.UtilitySpells.flying(player), "The spell takes off again");
+            helper.succeed();
+        });
+    }
+
+    /** Common mobs are born with a Magic Practice from 0 to 20 (rolled once); bosses and players are not. */
+    @GameTest(template = "flat17")
+    public static void testCommonMobsPractice(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+        var cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(8, 2, 4));
+        helper.assertTrue(com.marco.otherside.magic.MobSpells.common(zombie) && com.marco.otherside.magic.MobSpells.common(cow), "Common mobs");
+        helper.assertFalse(com.marco.otherside.magic.MobSpells.common(OtherSide.DUNE_GUARDIAN.get().create(level)), "Not a boss");
+        helper.assertFalse(com.marco.otherside.magic.MobSpells.common(EntityType.WITCH.create(level)), "Not the witch: its own practice");
+        boolean any = false;
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int i = 0; i < 200; i++) {
+            var mob = EntityType.ZOMBIE.create(level);
+            com.marco.otherside.magic.MobSpells.rollPractice(mob);
+            int practice = com.marco.otherside.magic.MagicPower.practice(mob);
+            helper.assertTrue(practice >= 0 && practice <= com.marco.otherside.magic.MobSpells.MAX_COMMON_PRACTICE, "From 0 to 20, got " + practice);
+            seen.add(practice);
+        }
+        helper.assertTrue(seen.size() > 10 && com.marco.otherside.magic.MobSpells.MAX_COMMON_PRACTICE == 20, "Random: " + seen);
+        // rolled once, and kept
+        com.marco.otherside.magic.MobSpells.rollPractice(zombie);
+        int first = com.marco.otherside.magic.MagicPower.practice(zombie);
+        com.marco.otherside.magic.MobSpells.rollPractice(zombie);
+        helper.assertTrue(com.marco.otherside.magic.MagicPower.practice(zombie) == first, "Rolled once");
+        var tag = new net.minecraft.nbt.CompoundTag();
+        zombie.saveWithoutId(tag);
+        var copy = EntityType.ZOMBIE.create(level);
+        copy.load(tag);
+        helper.assertTrue(com.marco.otherside.magic.MagicPower.practice(copy) == first, "Kept when saved");
         helper.succeed();
     }
 

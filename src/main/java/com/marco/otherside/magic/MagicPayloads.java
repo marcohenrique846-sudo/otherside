@@ -12,9 +12,12 @@ public final class MagicPayloads {
     private MagicPayloads() {
     }
 
-    /** Server to client: the player's own magic (cooldowns as ticks left per spell; {@code noCooldown}: the command took them away). */
+    /**
+     * Server to client: the player's own magic (cooldowns as ticks left per spell; {@code noCooldown}: the command took
+     * them away; {@code flying}: the Flight spell is on).
+     */
     public record Sync(boolean unlocked, float mana, int maxMana, float growth, int xp, int[] levels, int selected,
-                       int[] cooldowns, int practice, boolean noCooldown) implements CustomPacketPayload {
+                       int[] cooldowns, int practice, boolean noCooldown, boolean flying) implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "magic_sync"));
         public static final StreamCodec<FriendlyByteBuf, Sync> CODEC = CustomPacketPayload.codec(Sync::write, Sync::read);
 
@@ -29,11 +32,12 @@ public final class MagicPayloads {
             buf.writeVarIntArray(this.cooldowns);
             buf.writeVarInt(this.practice);
             buf.writeBoolean(this.noCooldown);
+            buf.writeBoolean(this.flying);
         }
 
         private static Sync read(FriendlyByteBuf buf) {
             return new Sync(buf.readBoolean(), buf.readFloat(), buf.readVarInt(), buf.readFloat(), buf.readVarInt(),
-                    buf.readVarIntArray(), buf.readVarInt(), buf.readVarIntArray(), buf.readVarInt(), buf.readBoolean());
+                    buf.readVarIntArray(), buf.readVarInt(), buf.readVarIntArray(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean());
         }
 
         @Override
@@ -59,6 +63,22 @@ public final class MagicPayloads {
 
         @Override
         public Type<Action> type() {
+            return TYPE;
+        }
+    }
+
+    /** Server to client: player {@code entity} cast {@code spell} (its ordinal): they raise their arm (both, for the big ones). */
+    public record Cast(int entity, int spell) implements CustomPacketPayload {
+        public static final Type<Cast> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "spell_cast"));
+        public static final StreamCodec<FriendlyByteBuf, Cast> CODEC = CustomPacketPayload.codec(
+                (p, buf) -> {
+                    buf.writeVarInt(p.entity);
+                    buf.writeVarInt(p.spell);
+                },
+                buf -> new Cast(buf.readVarInt(), buf.readVarInt()));
+
+        @Override
+        public Type<Cast> type() {
             return TYPE;
         }
     }

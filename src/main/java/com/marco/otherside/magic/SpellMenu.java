@@ -21,10 +21,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /**
- * The spell menu in the world: while its owner holds Alt, the spells they know float in front of them as a hand of
- * cards at arm's length, fanned out side by side (overlapping when there are many); they pick one by looking at its
- * card and right-clicking. Everyone around sees it (the server tells them: {@link Shown}); only its owner can pick from
- * it. The hand stays the way the owner faced when it opened and moves with them.
+ * The spell menu in the world: while its owner holds Alt, the spells they know (and can use with what they wear: no
+ * grimoire spells without a grimoire, see {@link Magic#canUse}) float in front of them as a hand of cards at arm's
+ * length, side by side with a gap between them, in rows of at most {@link #PER_ROW} (the first row on top); they pick
+ * one by looking at its card and right-clicking. Everyone around sees it (the server tells them: {@link Shown}); only
+ * its owner can pick from it. The hand stays the way the owner faced when it opened and moves with them.
  */
 public final class SpellMenu {
 
@@ -32,12 +33,17 @@ public final class SpellMenu {
     public static final double DISTANCE = 1.6D;
     public static final double DROP = 0.14D;
     /** A card's size (blocks; a playing card's proportions). */
-    public static final double CARD_H = 0.5D;
+    public static final double CARD_H = 0.42D;
     public static final double CARD_W = CARD_H * 63.0D / 88.0D;
-    /** The widest the hand spreads (blocks, from the first card's left edge to the last one's right edge). */
-    public static final double SPREAD = 1.55D;
+    /** The space between two cards side by side, and between two rows (blocks). */
+    public static final double GAP = 0.05D;
+    public static final double ROW_GAP = 0.07D;
+    /** The most cards in a row. */
+    public static final int PER_ROW = 6;
+    /** How much lower the cards at the ends of a row are than its middle (blocks): a slight fan. */
+    public static final double CURVE = 0.03D;
     /** How far up the card pointed at rises (blocks): it can be pointed at up there too. */
-    public static final double LIFT = 0.08D;
+    public static final double LIFT = 0.06D;
     /** Players this far away are told. */
     private static final double SEEN = 64.0D;
 
@@ -66,14 +72,50 @@ public final class SpellMenu {
         return forward(yaw + 90.0F);
     }
 
-    /** How far apart two cards' middles are, with {@code count} of them. */
-    public static double step(int count) {
-        return count <= 1 ? 0.0D : Math.min(CARD_W + 0.04D, (SPREAD - CARD_W) / (count - 1));
+    /** How many rows {@code count} cards make. */
+    public static int rows(int count) {
+        return Math.max(1, (count + PER_ROW - 1) / PER_ROW);
     }
 
-    /** How far right of the middle the {@code i}-th of {@code count} cards is (the first on the left). */
+    /** How many cards a full row holds, with {@code count} of them (the rows as even as can be). */
+    public static int perRow(int count) {
+        return Math.max(1, (count + rows(count) - 1) / rows(count));
+    }
+
+    /** The row of the {@code i}-th of {@code count} cards (0: the top one). */
+    public static int row(int i, int count) {
+        return i / perRow(count);
+    }
+
+    /** How many cards the row of the {@code i}-th of {@code count} holds. */
+    private static int inRow(int i, int count) {
+        return Math.min(perRow(count), count - row(i, count) * perRow(count));
+    }
+
+    /** Where the {@code i}-th of {@code count} cards is in its row, from -1 (its left end) to 1 (its right end). */
+    public static double along(int i, int count) {
+        int in = inRow(i, count);
+        return in <= 1 ? 0.0D : 2.0D * (i % perRow(count)) / (in - 1) - 1.0D;
+    }
+
+    /** How far right of the middle the {@code i}-th of {@code count} cards is (the first of a row on its left). */
     public static double cardX(int i, int count) {
-        return (i - (count - 1) / 2.0D) * step(count);
+        return (i % perRow(count) - (inRow(i, count) - 1) / 2.0D) * (CARD_W + GAP);
+    }
+
+    /** How far above the eyes the middle of the {@code i}-th of {@code count} cards is (below: less than 0). */
+    public static double cardY(int i, int count) {
+        double off = along(i, count);
+        return -DROP + ((rows(count) - 1) / 2.0D - row(i, count)) * (CARD_H + ROW_GAP) - CURVE * off * off;
+    }
+
+    /** The top of the hand's top row and the bottom of its bottom row, above the eyes (blocks). */
+    public static double top(int count) {
+        return -DROP + (rows(count) - 1) / 2.0D * (CARD_H + ROW_GAP) + CARD_H / 2.0D;
+    }
+
+    public static double bottom(int count) {
+        return -DROP - (rows(count) - 1) / 2.0D * (CARD_H + ROW_GAP) - CARD_H / 2.0D - CURVE;
     }
 
     /** The middle of the hand (at eye height), for eyes at {@code eye} and a menu opened facing {@code yaw}. */
@@ -83,7 +125,7 @@ public final class SpellMenu {
 
     /** The middle of the {@code i}-th of {@code count} cards. */
     public static Vec3 slotPos(Vec3 eye, float yaw, int i, int count) {
-        return center(eye, yaw).add(right(yaw).scale(cardX(i, count))).add(0.0D, -DROP, 0.0D);
+        return center(eye, yaw).add(right(yaw).scale(cardX(i, count))).add(0.0D, cardY(i, count), 0.0D);
     }
 
     /** How far to turn (yaw, degrees; right is more) from the menu's way to look at the {@code i}-th of {@code count} cards. */
@@ -93,12 +135,12 @@ public final class SpellMenu {
 
     /** How far down (pitch, degrees) to look from the eyes at the {@code i}-th of {@code count} cards. */
     public static float cardPitch(int i, int count) {
-        return (float) Math.toDegrees(Math.atan2(DROP, Math.hypot(DISTANCE, cardX(i, count))));
+        return (float) Math.toDegrees(Math.atan2(-cardY(i, count), Math.hypot(DISTANCE, cardX(i, count))));
     }
 
     /**
-     * The card that eyes at {@code eye} looking along {@code look} point at; -1: none. Where cards overlap, the one whose
-     * middle is nearest (the hand's visible strip of each card picks it).
+     * The card that eyes at {@code eye} looking along {@code look} point at; -1: none. Looking at the gap between two
+     * cards points at the nearer one; a card rises when pointed at, so the space just above it counts too.
      */
     public static int slotAt(Vec3 eye, Vec3 look, float yaw, int count) {
         Vec3 f = forward(yaw);
@@ -109,27 +151,28 @@ public final class SpellMenu {
         }
         Vec3 hit = eye.add(dir.scale(DISTANCE / facing)).subtract(center(eye, yaw));
         double side = hit.dot(right(yaw));
-        double up = hit.y + DROP;
-        if (up < -CARD_H / 2.0D || up > CARD_H / 2.0D + LIFT) {
-            return -1;
-        }
         int best = -1;
-        double nearest = CARD_W / 2.0D;
+        double nearest = Double.MAX_VALUE;
         for (int i = 0; i < count; i++) {
-            double off = Math.abs(side - cardX(i, count));
-            if (off <= nearest) {
-                nearest = off;
+            double dx = side - cardX(i, count);
+            double dy = hit.y - cardY(i, count);
+            if (Math.abs(dx) > (CARD_W + GAP) / 2.0D || dy < -(CARD_H + ROW_GAP) / 2.0D || dy > CARD_H / 2.0D + LIFT) {
+                continue;
+            }
+            double d = dx * dx / (CARD_W * CARD_W) + dy * dy / (CARD_H * CARD_H);
+            if (d < nearest) {
+                nearest = d;
                 best = i;
             }
         }
         return best;
     }
 
-    /** The spells {@code data} knows, in their order (the hand's cards, left to right). */
-    public static int[] spells(MagicData data) {
+    /** The spells {@code player} knows and can use now (with what they wear), in their order (the hand's cards). */
+    public static int[] spells(Player player, MagicData data) {
         List<Integer> known = new ArrayList<>();
         for (Spell spell : Spell.values()) {
-            if (data.level(spell) > 0) {
+            if (data.level(spell) > 0 && Magic.canUse(player, spell)) {
                 known.add(spell.ordinal());
             }
         }
@@ -147,7 +190,7 @@ public final class SpellMenu {
     /** Opens (facing where the player now faces) or closes {@code player}'s menu, and tells everyone around. */
     public static void setOpen(ServerPlayer player, boolean open) {
         MagicData data = Magic.of(player);
-        if (open && (!data.isUnlocked() || player.isSpectator() || spells(data).length == 0)) {
+        if (open && (!data.isUnlocked() || player.isSpectator() || spells(player, data).length == 0)) {
             open = false;
         }
         if (open == isOpen(player)) {
@@ -181,7 +224,7 @@ public final class SpellMenu {
     private static void tell(ServerPlayer player) {
         Float yaw = OPEN.get(player.getUUID());
         MagicData data = Magic.of(player);
-        int[] spells = spells(data);
+        int[] spells = spells(player, data);
         int[] levels = new int[spells.length];
         for (int i = 0; i < spells.length; i++) {
             levels[i] = data.level(Spell.byIndex(spells[i]));

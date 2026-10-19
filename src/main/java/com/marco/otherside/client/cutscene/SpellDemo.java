@@ -26,12 +26,13 @@ import java.util.List;
 
 /**
  * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=spells}): the spell menu's hand of cards and Pentagram
- * Cataclysm. Gives the player magic up to Magic Practice 200 with every spell and a grimoire, holds the menu open (from
- * behind, from in front as the others see it, and from the eyes pointing at a card and picking it), then casts the
- * Cataclysm among a few still zombies (charging, bursting, after), 400 blocks from where the player stood (its crater
- * stays there). Then the magic screen's cards (the spells tab and the XP shop's panel), and a level 2 X-Ray Vision
- * inspecting a zombie that casts. Screenshots {@code run/screenshots/spells_*.png}; then puts the player's magic and
- * accessories back and quits.
+ * Cataclysm. Gives the player magic up to Magic Practice 200 with every spell and a grimoire, casts Heal seen from in
+ * front (the arm raised), holds the menu open (from behind, from in front as the others see it, and from the eyes
+ * pointing at a card and picking it; Heal still recharging), then casts the Cataclysm among a few still zombies (both
+ * arms raised; charging, bursting, after), 400 blocks from where the player stood (its crater stays there). Then, the
+ * grimoire taken off, the magic screen's cards (the spells tab and the XP shop's panel), a level 2 X-Ray Vision
+ * inspecting a zombie that casts, and the menu again without the grimoire's spells. Screenshots
+ * {@code run/screenshots/spells_*.png}; then puts the player's magic and accessories back and quits.
  */
 public final class SpellDemo {
 
@@ -72,6 +73,21 @@ public final class SpellDemo {
                 mc.options.hideGui = false;
             }
             case 30 -> server.execute(() -> setUp(server.getPlayerList().getPlayer(uuid)));
+            case 46 -> {
+                look(mc, 0.0F, 10.0F);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            }
+            case 50 -> server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                if (player != null) {
+                    Magic.of(player).select(Spell.HEAL);
+                    Magic.cast(player);
+                    Magic.of(player).select(Spell.ARCANE_BOLT);
+                    Magic.sync(player);
+                }
+            });
+            case 53 -> shot(mc, "spells_cast_rising");
+            case 56 -> shot(mc, "spells_cast_raised");
             case 60 -> {
                 look(mc, 0.0F, 10.0F);
                 mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -113,6 +129,16 @@ public final class SpellDemo {
             case 158 -> shot(mc, "spells_cataclysm_burst");
             case 163 -> shot(mc, "spells_cataclysm_wave");
             case 178 -> shot(mc, "spells_cataclysm_after");
+            case 180 -> server.execute(() -> {
+                // the grimoire off: its spells darkened in the magic screen, gone from the menu
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                if (player != null) {
+                    com.marco.otherside.accessory.Accessories.of(player).setStackInSlot(com.marco.otherside.accessory.Accessories.GRIMOIRE,
+                            net.minecraft.world.item.ItemStack.EMPTY);
+                    Magic.of(player).select(Spell.FLAME);
+                    Magic.sync(player);
+                }
+            });
             case 182 -> {
                 com.marco.otherside.client.magic.MagicScreen.showTab(0);
                 mc.setScreen(new com.marco.otherside.client.magic.MagicScreen());
@@ -129,8 +155,15 @@ public final class SpellDemo {
             }
             case 238 -> look(mc, 0.0F, 12.0F);
             case 252 -> shot(mc, "spells_xray_inspect");
-            case 260 -> server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
-            case 270 -> {
+            case 254 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                look(mc, 0.0F, 10.0F);
+                MagicClient.showSelector(true);
+            }
+            case 264 -> shot(mc, "spells_menu_no_grimoire");
+            case 266 -> MagicClient.showSelector(false);
+            case 272 -> server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
+            case 282 -> {
                 OtherSide.LOGGER.info("[spell demo] done");
                 mc.stop();
             }

@@ -1,15 +1,16 @@
 package com.marco.otherside.magic;
 
 /**
- * The groups of spells: the common ones (basic and advanced) and the grimoire's, which are only cast with a grimoire
- * equipped and are stronger than the common spells of their rank. A spell's card shows its group (its frame colour and
- * its type line).
+ * The groups of spells: the common ones (basic and advanced), the grimoire's, which are only cast with a grimoire
+ * equipped and are stronger than the common spells of their rank, and the utility ones, which help rather than fight
+ * (moving items, flying). A spell's card shows its group (its frame colour and its type line).
  */
 public enum SpellGroup {
     BASIC("basic", 0xFF9AA4B0, false),
     ADVANCED("advanced", 0xFF4F86E0, false),
     GRIMOIRE_BASIC("grimoire_basic", 0xFFA066E0, true),
-    GRIMOIRE_ADVANCED("grimoire_advanced", 0xFFD0343F, true);
+    GRIMOIRE_ADVANCED("grimoire_advanced", 0xFFD0343F, true),
+    UTILITY("utility", 0xFF3FAF7F, false);
 
     public final String id;
     /** The colour of its cards' frame. */

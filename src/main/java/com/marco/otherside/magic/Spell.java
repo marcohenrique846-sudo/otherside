@@ -9,9 +9,9 @@ import net.minecraft.world.item.Items;
  * once the Magic Practice reaches {@link #practice} (one new spell every 5 practice levels), and each further level
  * of it needs 5 practice levels more. The spells form a tree in the magic screen ({@link #parent()}, {@link #treeX},
  * {@link #treeY}): a spell can only be learned once the one it grows from is known. Each belongs to a
- * {@link SpellGroup}: basic or advanced, common or of the grimoire. The grimoire's spells (their own branch, to the
- * left) are only cast with a grimoire equipped and are stronger than the common ones of their rank; {@link #MORPH}
- * only with the Druid Gem Necklace worn.
+ * {@link SpellGroup}: basic or advanced, common or of the grimoire, or a utility one. The grimoire's spells (their own
+ * branch, to the left) are only cast with a grimoire equipped and are stronger than the common ones of their rank;
+ * {@link #MORPH} only with the Druid Gem Necklace worn. The utility spells (below the book) help rather than fight.
  */
 public enum Spell {
     /** A bolt of arcane light at what the caster looks at. Known as soon as the book is read. */
@@ -42,7 +42,18 @@ public enum Spell {
      * bursts in a huge explosion that blows a crater in the ground. The strongest spell: Magic Practice 200 and 500 mana,
      * an advanced grimoire spell (it grows from Gust).
      */
-    CATACLYSM("cataclysm", Items.NETHER_STAR, 500, 1200, 500, 200, 0xFF3050, 6, -5.2F, -1.3F, SpellGroup.GRIMOIRE_ADVANCED);
+    CATACLYSM("cataclysm", Items.NETHER_STAR, 500, 1200, 500, 200, 0xFF3050, 6, -5.2F, -1.3F, SpellGroup.GRIMOIRE_ADVANCED),
+    // The utility spells (their own branch, below the book): they help rather than fight
+    /**
+     * Item Transfer: the container the caster looks at (a chest, a barrel...) empties into their inventory; sneaking, their
+     * inventory (not the hotbar) goes into it instead. The range grows with the level.
+     */
+    TRANSFER("transfer", Items.CHEST, 10, 40, 8, 5, 0xE8B85A, -1, 0.0F, 2.2F, SpellGroup.UTILITY),
+    /**
+     * Flight: slow flight, cast again to land. It spends mana every second spent flying (less at level 2, none at level 3)
+     * and holds the mana back meanwhile (see {@link UtilitySpells}).
+     */
+    FLIGHT("flight", Items.FEATHER, 15, 20, 30, 30, 0xC8F0FF, 10, 1.8F, 2.2F, SpellGroup.UTILITY);
 
     public static final int MAX_LEVEL = 3;
     /** Every this many Magic Practice levels shorten all the cooldowns a little ({@link #COOLDOWN_STEP} more of a cut). */
@@ -140,7 +151,14 @@ public enum Spell {
             case FROST -> 3.0F + 2.0F * l;         // damage 5 / 7 / 9
             case MORPH -> 15.0F * (1 << l);        // seconds 30 / 60 / 120
             case CATACLYSM -> 9.0F + 3.0F * l;      // radius 12 / 15 / 18
+            case TRANSFER -> 4.0F + 4.0F * l;      // range 8 / 12 / 16
+            case FLIGHT -> 2.0F * (3 - l);         // mana a second 4 / 2 / 0
         };
+    }
+
+    /** Whether a grimoire makes it stronger (not Flight: its number is what it spends). */
+    public boolean boosted() {
+        return this != FLIGHT;
     }
 
     public static Spell byIndex(int index) {

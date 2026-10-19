@@ -21,7 +21,8 @@ import java.util.Map;
 /**
  * How strong magic is, from Magic Practice: whoever deals magic damage deals more the more they have practised, and
  * whoever takes it takes less. Players have their Magic Practice level ({@link MagicData#practiceLevel()}); creatures a
- * fixed one ({@link #MOBS}: the bosses and the spell-casting mobs; the others 0).
+ * fixed one ({@link #MOBS}: the bosses and the spell-casting mobs), the common mobs a random one from 0 to 20, rolled
+ * when they are born ({@link MobSpells#rollPractice}).
  * <p>
  * Bosses ({@link Bestiary#BOSSES}) are different: they shrug most magic off until the one casting it has practised as
  * much as they have ({@link #bossResistance}), and they adapt a little to a player who has practised more: hit by
@@ -95,7 +96,7 @@ public final class MagicPower {
         if (entity == null) {
             return 0;
         }
-        int base = practice(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
+        int base = Math.max(practice(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())), MobSpells.commonPractice(entity));
         if (MobSpells.isCaster(entity)) {
             base = Math.max(base, MobSpells.PRACTICE);
         }

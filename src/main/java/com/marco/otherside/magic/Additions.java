@@ -74,18 +74,18 @@ public final class Additions {
 
     // generated from the bestiary texts: the updates that changed each entry (the first is when it came)
     private static final Map<String, List<String>> HISTORY = Map.ofEntries(
-            Map.entry("creature:dune_guardian", List.of("1.1.0", "1.2.0", "1.31.0", "1.32.1", "1.32.2")),
+            Map.entry("creature:dune_guardian", List.of("1.1.0", "1.2.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
             Map.entry("creature:flesh_fish", List.of("1.2.0", "1.4.0", "1.4.1", "1.5.0", "1.6.0")),
-            Map.entry("creature:agent_b75", List.of("1.3.0", "1.4.0", "1.9.0", "1.10.0", "1.13.0", "1.31.0", "1.32.1", "1.32.2")),
+            Map.entry("creature:agent_b75", List.of("1.3.0", "1.4.0", "1.9.0", "1.10.0", "1.13.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
             Map.entry("creature:agent_drone", List.of("1.3.0")),
             Map.entry("creature:flesh_rat", List.of("1.5.0", "1.23.1")),
-            Map.entry("creature:ancient_blade", List.of("1.7.0", "1.8.0", "1.9.0", "1.31.0", "1.32.1", "1.32.2")),
+            Map.entry("creature:ancient_blade", List.of("1.7.0", "1.8.0", "1.9.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
             Map.entry("creature:blade_familiar", List.of("1.8.0", "1.9.0", "1.13.0", "1.23.1")),
             Map.entry("creature:butterfly", List.of("1.11.0", "1.22.0")),
             Map.entry("creature:fairy", List.of("1.12.0", "1.13.0", "1.15.0", "1.20.0", "1.21.2", "1.32.1")),
-            Map.entry("creature:stone_sentinel", List.of("1.16.0", "1.17.0", "1.23.0", "1.23.1", "1.24.3", "1.31.0", "1.32.1", "1.32.2")),
+            Map.entry("creature:stone_sentinel", List.of("1.16.0", "1.17.0", "1.23.0", "1.23.1", "1.24.3", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
             Map.entry("creature:red_bat", List.of("1.18.0", "1.23.2")),
-            Map.entry("creature:bone_nightmare", List.of("1.18.0", "1.18.1", "1.23.1", "1.28.5", "1.31.0", "1.32.1", "1.32.2")),
+            Map.entry("creature:bone_nightmare", List.of("1.18.0", "1.18.1", "1.23.1", "1.28.5", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
             Map.entry("item:dune_altar", List.of("1.1.0", "1.2.0")),
             Map.entry("item:dune_core", List.of("1.1.0", "1.2.0")),
             Map.entry("item:sand_seal", List.of("1.2.0")),
@@ -98,16 +98,16 @@ public final class Additions {
             Map.entry("item:mystic_sap", List.of("1.11.0", "1.28.5")),
             Map.entry("item:mystic_cauldron", List.of("1.11.0")),
             Map.entry("item:fairy_crystal", List.of("1.11.0")),
-            Map.entry("item:fairy", List.of("1.12.0", "1.13.0", "1.14.0", "1.20.0", "1.21.2")),
+            Map.entry("item:fairy", List.of("1.12.0", "1.13.0", "1.14.0", "1.20.0", "1.21.2", "1.32.3")),
             Map.entry("item:tentacle_pack", List.of("1.13.0", "1.14.0", "1.24.3")),
             Map.entry("item:sentinel_shield", List.of("1.16.0", "1.23.0", "1.23.1")),
             Map.entry("item:red_bat_wing", List.of("1.18.0")),
-            Map.entry("item:bat_wings", List.of("1.18.0", "1.19.0", "1.21.2")),
+            Map.entry("item:bat_wings", List.of("1.18.0", "1.19.0", "1.21.2", "1.32.3")),
             Map.entry("item:power_bribe", List.of("1.20.0")),
             Map.entry("item:xray_monocle", List.of("1.21.0", "1.32.2")),
             Map.entry("item:otherside", List.of("1.22.0", "1.24.3")),
             Map.entry("item:ethereal_goggles", List.of("1.23.0", "1.30.2")),
-            Map.entry("item:magic_book", List.of("1.24.0", "1.31.0")),
+            Map.entry("item:magic_book", List.of("1.24.0", "1.31.0", "1.32.3")),
             Map.entry("item:portal_key", List.of("1.24.1", "1.28.5")),
             Map.entry("item:soul", List.of("1.24.3", "1.30.2", "1.31.0")),
             Map.entry("item:grimoire", List.of("1.25.0", "1.28.1", "1.28.5", "1.28.6", "1.31.0", "1.32.2")),
@@ -176,7 +176,8 @@ public final class Additions {
             Map.entry("1.31.0", "2026-10-19"),
             Map.entry("1.31.1", "2026-10-19"),
             Map.entry("1.32.1", "2026-10-19"),
-            Map.entry("1.32.2", "2026-10-19"));
+            Map.entry("1.32.2", "2026-10-19"),
+            Map.entry("1.32.3", "2026-10-19"));
 
     private Additions() {
     }
