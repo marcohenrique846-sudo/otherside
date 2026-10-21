@@ -74,6 +74,12 @@ neoForge {
                 systemProperty 'otherside.cutsceneDemo', 'pitprobe'
                 programArguments.addAll('--quickPlaySingleplayer', 'PitProbe')
             }
+            // Dev aid: ./gradlew runClient -ParenaProbe opens the "ArenaProbe" world (a copy of "New World" without its chunks),
+            // finds naturally generated Ancient Blade arenas, logs how the ground meets them and screenshots a few
+            if (project.hasProperty('arenaProbe')) {
+                systemProperty 'otherside.cutsceneDemo', 'arenaprobe'
+                programArguments.addAll('--quickPlaySingleplayer', 'ArenaProbe')
+            }
         }
 
         server {

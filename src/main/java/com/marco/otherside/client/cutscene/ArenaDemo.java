@@ -68,7 +68,7 @@ public final class ArenaDemo {
                 level.getEntities(OtherSide.ANCIENT_BLADE.get(), blade -> true).forEach(net.minecraft.world.entity.Entity::discard);
                 BlockPos ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, player.blockPosition());
                 origin = ground.offset(-31, -1, 8);
-                StructureTemplate template = level.getStructureManager().getOrCreate(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "stone_temple"));
+                StructureTemplate template = level.getStructureManager().getOrCreate(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "ancestral_sword"));
                 template.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.random, 2);
                 OtherSide.LOGGER.info("[arena demo] arena at {}", origin);
             });

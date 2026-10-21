@@ -19,6 +19,7 @@ import com.marco.otherside.client.cutscene.XRayDemo;
 import com.marco.otherside.client.cutscene.HudDemo;
 import com.marco.otherside.client.cutscene.SpiritDemo;
 import com.marco.otherside.client.cutscene.GuardianDemo;
+import com.marco.otherside.client.cutscene.ArenaProbe;
 import com.marco.otherside.client.cutscene.PitProbe;
 import com.marco.otherside.client.accessory.TentacleClient;
 import com.marco.otherside.client.model.AgentB75Model;
@@ -285,6 +286,9 @@ public class OtherSideClient {
         }
         if (PitProbe.enabled()) {
             NeoForge.EVENT_BUS.addListener(PitProbe::onClientTick);
+        }
+        if (ArenaProbe.enabled()) {
+            NeoForge.EVENT_BUS.addListener(ArenaProbe::onClientTick);
         }
         if (ShowcaseDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(ShowcaseDemo::onClientTick);

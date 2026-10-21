@@ -547,6 +547,7 @@
   "history.otherside.creature.ancient_blade.1.32.3": "Now and then it cuts the flight of whoever flies near it (the Flight spell, the fairy, the Bat Wings, an elytra): for 5 seconds they cannot fly.",
   "history.otherside.creature.ancient_blade.1.33.0": "The Stone Temple became a round open-air arena, with two rings of basalt columns with candles and the dais in the middle. Blue lights and particles go round the arena, faster once the blade wakes.",
   "history.otherside.creature.ancient_blade.1.33.1": "Longer cooldown between its attacks: it rests 3.5 s between techniques (it was 2 s; in fury, 2 s instead of 1.1 s) and the rain of blades only comes back after 20 s (it was 12 s; in fury, 14 s instead of 8 s).",
+  "history.otherside.creature.ancient_blade.1.33.2": "The ground adapts to the arena: its floor sits at the average height of the land around it, hills are cut and holes filled, with no steps and no floating floor. The structure is now called ancestral_sword.",
   "about.otherside.creature.blade_familiar": "The Ancient Sword as a companion: it floats by your side and attacks what you attack.",
   "history.otherside.creature.blade_familiar.1.8.0": "The Ancient Sword became a pet.",
   "history.otherside.creature.blade_familiar.1.9.0": "Goes through walls and the player and really hits its owner's target.",

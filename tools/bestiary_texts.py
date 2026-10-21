@@ -313,6 +313,11 @@ DATA[(C, 'ancient_blade')][2].append(('1.33.1',
     'Recarga maior entre os ataques: descansa 3,5 s entre uma técnica e outra (eram 2 s; na fúria, 2 s em vez de 1,1 s) e a chuva de lâminas só volta depois de 20 s (eram 12 s; na fúria, 14 s em vez de 8 s).',
     'Longer cooldown between its attacks: it rests 3.5 s between techniques (it was 2 s; in fury, 2 s instead of 1.1 s) and the rain of blades only comes back after 20 s (it was 12 s; in fury, 14 s instead of 8 s).'))
 
+# 1.33.2: the ground adapts to the Ancient Blade's arena
+DATA[(C, 'ancient_blade')][2].append(('1.33.2',
+    'O terreno se adapta à arena: o chão fica na altura média do terreno em volta, morros são cortados e buracos preenchidos, sem degraus nem piso flutuando. A estrutura passou a se chamar ancestral_sword.',
+    'The ground adapts to the arena: its floor sits at the average height of the land around it, hills are cut and holes filled, with no steps and no floating floor. The structure is now called ancestral_sword.'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -325,7 +330,7 @@ DATES = {
  '1.28.1': '2026-10-17', '1.28.2': '2026-10-17', '1.28.3': '2026-10-17', '1.28.4': '2026-10-17', '1.28.5': '2026-10-17',
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
- '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21',
+ '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
 }
 
 

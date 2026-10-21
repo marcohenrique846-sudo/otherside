@@ -1,0 +1,11 @@
+{
+  "type": "otherside:levelled_jigsaw",
+  "biomes": "#otherside:has_structure/ancestral_sword",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_box",
+  "start_pool": "otherside:ancestral_sword",
+  "radius": 30,
+  "max_rise": 14,
+  "max_drop": 10
+}

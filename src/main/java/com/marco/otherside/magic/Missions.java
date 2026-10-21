@@ -46,7 +46,7 @@ public final class Missions {
     public static final List<Mission> ALL = List.of(
             mission("dune_guardian", "desert_sanctuary", Items.SANDSTONE),
             mission("agent_b75", "agent_camp", Items.IRON_BLOCK),
-            mission("ancient_blade", "stone_temple", Items.IRON_SWORD),
+            mission("ancient_blade", "ancestral_sword", Items.IRON_SWORD),
             mission("stone_sentinel", "sentinel_temple", Items.SHIELD),
             mission("bone_nightmare", "nightmare_pit", Items.SKELETON_SKULL));
 

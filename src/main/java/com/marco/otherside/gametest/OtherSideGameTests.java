@@ -34,6 +34,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import java.util.List;
 import com.marco.otherside.entity.DuneGuardianEntity;
+import com.marco.otherside.worldgen.LevelledJigsawStructure;
 import com.marco.otherside.worldgen.SunkenJigsawStructure;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -289,7 +290,7 @@ public class OtherSideGameTests {
     }
 
     /** The Stone Temple ships the Ancient Blade planted (dormant) on its dais, immune to damage until pulled out. */
-    @GameTest(template = "stone_temple", timeoutTicks = 200)
+    @GameTest(template = "ancestral_sword", timeoutTicks = 200)
     public static void testTempleBladeAwakensWhenPulled(GameTestHelper helper) {
         List<AncientBladeEntity> blades = helper.getLevel().getEntitiesOfClass(AncientBladeEntity.class, helper.getBounds());
         helper.assertTrue(blades.size() == 1, "Temple must contain exactly one Ancient Blade, found " + blades.size());
@@ -1617,6 +1618,26 @@ public class OtherSideGameTests {
         helper.assertFalse(SunkenJigsawStructure.isSiteOk(70, false, level, new boolean[]{false, true, false, false}, 2, 4), "A lake by the rim");
         helper.assertFalse(SunkenJigsawStructure.isSiteOk(70, false, new int[]{70, 73, 70, 70}, dry, 2, 4), "A hillside over the rim");
         helper.assertFalse(SunkenJigsawStructure.isSiteOk(70, false, new int[]{70, 65, 70, 70}, dry, 2, 4), "A drop that bares the wall");
+        helper.succeed();
+    }
+
+    /** Natural generation: the Ancient Blade's arena sits at the median height of the ground under it, which adapts to it. */
+    @GameTest(template = "empty3x3")
+    public static void testAncestralSwordArenaFitsTheGround(GameTestHelper helper) {
+        var structure = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "ancestral_sword"));
+        helper.assertTrue(structure instanceof LevelledJigsawStructure, "The arena is a levelled jigsaw");
+        helper.assertTrue(structure.terrainAdaptation() == net.minecraft.world.level.levelgen.structure.TerrainAdjustment.BEARD_BOX,
+                "The ground is cut and filled to the arena's whole box");
+        boolean[] dry = new boolean[5];
+        var ground = LevelledJigsawStructure.groundFor(new int[]{75, 64, 70, 71, 69}, dry, 14, 10);
+        helper.assertTrue(ground.isPresent() && ground.getAsInt() == 70, "At the median, not at the middle column: " + ground);
+        helper.assertTrue(LevelledJigsawStructure.groundFor(new int[]{70, 70, 86, 70, 70}, dry, 14, 10).isEmpty(), "A mountain over the arena");
+        helper.assertTrue(LevelledJigsawStructure.groundFor(new int[]{70, 70, 58, 70, 70}, dry, 14, 10).isEmpty(), "A cliff under the arena");
+        helper.assertTrue(LevelledJigsawStructure.groundFor(new int[]{63, 70, 70, 70, 70}, new boolean[]{true, false, false, false, false}, 14, 10).isEmpty(),
+                "Water in the middle");
+        helper.assertTrue(LevelledJigsawStructure.groundFor(new int[]{70, 63, 63, 70, 70}, new boolean[]{false, true, true, false, false}, 14, 10).isEmpty(),
+                "Mostly a lake");
         helper.succeed();
     }
 

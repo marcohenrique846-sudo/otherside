@@ -1,12 +1,12 @@
 {
-  "name": "otherside:stone_temple",
+  "name": "otherside:ancestral_sword",
   "fallback": "minecraft:empty",
   "elements": [
     {
       "weight": 1,
       "element": {
         "element_type": "minecraft:single_pool_element",
-        "location": "otherside:stone_temple",
+        "location": "otherside:ancestral_sword",
         "projection": "rigid",
         "processors": "minecraft:empty"
       }

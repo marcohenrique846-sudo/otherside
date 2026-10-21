@@ -5,14 +5,31 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.33.1
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.33.1.jar` (gerado 2026-10-21)
+- **Versão:** 1.33.2
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.33.2.jar` (gerado 2026-10-21)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 142/142 GameTests e testes unitários passando; cliente abre sem erros
+- **Build:** OK — 143/143 GameTests e testes unitários passando; cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-21 ("1.33.2": o terreno se adapta à estrutura da Espada Ancestral; renomear a estrutura para `ancestral_sword`) **concluído**:
+- **Renome:** `stone_temple` → `ancestral_sword` em `structure/*.nbt`, `worldgen/structure`, `structure_set`, `template_pool`, tag `has_structure`, `gameteststructures/*.snbt`, `AssetGenerator.TEMPLE_STRUCTURE`, `Missions`, `ArenaDemo` e no template do GameTest. O loot continua `chests/stone_temple`, para baús ainda fechados de mundos antigos não ficarem vazios.
+- **Novo tipo `otherside:levelled_jigsaw` (`worldgen/LevelledJigsawStructure`):**
+  - Usa um `JigsawStructure` montado em y 0 e depois move as peças.
+  - Mede o chão de verdade (`getBaseColumn`, como o `SunkenJigsawStructure`) no meio e em 3 anéis de 16 pontos até `radius` 30.
+  - O piso (camada de baixo do template) fica em mediana − 1, então o topo do piso fica na altura mediana do chão.
+  - `groundFor` recusa o lugar se o meio for água, se mais de 25% dos pontos forem água, ou se algum ponto passar de mediana + `max_rise` 14 ou ficar abaixo de mediana − `max_drop` 10.
+  - O `afterPlace` (como na mansão) enche com terra (3 primeiros) e pedra cada coluna do piso que ainda esteja sobre ar ou líquido.
+  - O `terrain_adaptation` passou de `beard_thin` para `beard_box`, que corta e preenche a caixa inteira mais 12 blocos em rampa.
+- **Cuidado:** `StructureStart.getBoundingBox()` vem inflado em 12 blocos quando há adaptação de terreno. Para a caixa real, use as peças.
+- **Verificação:** ferramenta nova `client/cutscene/ArenaProbe` (`./gradlew runClient -ParenaProbe`), no mundo `ArenaProbe`, uma cópia do "New World" sem `region/`, `entities/`, `poi/`, `DIM*` e `data/`. Recrie a cópia antes de cada rodada.
+  - Mede 8 arenas: colunas do piso sem chão embaixo, altura do chão a r 33 e r 40, e tira 5 fotos.
+  - Antes: 5 de 8 com problema (até 294 colunas sobre buraco, queda de 36 na borda).
+  - Depois: nenhuma coluna sobre buraco; borda entre −8 e +1.
+  - Em planície nevada a neve cobre o piso, como já acontecia antes.
+- **Testes:** `testAncestralSwordArenaFitsTheGround` (tipo, `BEARD_BOX`, mediana e recusas). Resultado: 143/143 GameTests, duas vezes.
 
 Pedido de 2026-10-21 ("1.33.1": "Countdown maior pra Espada ancestral" — o usuário esclareceu que é o chefe, não o pet) **concluído**:
 - `AncientBladeEntity`: as recargas viraram constantes públicas.
@@ -952,6 +969,7 @@ Ferramentas de verificação no cliente (abrem o mundo "New World"):
 - `./gradlew runClient -PcutsceneDemo=guardian` -> o Guardião do Portal de perto (estátua, despertar, guarda, investida, pancada, espinhos, cansado, de lado, andando), o escudo na mão (segurando e defendendo) e o Flesh Rat de perto.
 - `./gradlew runClient -PcutsceneDemo=creative` -> aba do criativo com as faixas Other Side e Tecnologia.
 - `./gradlew runClient -PcutsceneDemo=arena` -> arena da Lâmina Ancestral ao lado do jogador, à noite: vista de cima e do altar com as luzes azuis, poste de muro no vento (não pode balançar) e a arena com a lâmina acordada.
+- `./gradlew runClient -ParenaProbe` -> mundo `ArenaProbe` (cópia sem chunks do "New World"): localiza arenas da Lâmina Ancestral geradas naturalmente, mede o chão embaixo e em volta e tira screenshots.
 - `./gradlew runClient -PcutsceneDemo=ghosts` -> esqueleto e zumbi com itens encantados como fantasmas na Dimensão Espiritual (verifica o crash do brilho).
 - `./gradlew runClient -PcutsceneDemo=particles` -> tela de Opções com o botão das Configurações de Partículas, a tela delas, e a contagem de partículas no vento em cada nível (log `[particles demo]`).
 - `./gradlew runClient -PcutsceneDemo=swim` -> jogador andando em água rasa, nadando, remando um barco, e neve voando no vento.
@@ -1094,3 +1112,4 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-19 | 1.32.6 | Configuração de tamanho e distância do menu de magias (Alt) nas configurações do mod |
 | 2026-10-21 | 1.33.0 | Arena da Lâmina Ancestral trocada pela prisão ancestral do usuário (arena redonda a céu aberto); luzes e partículas azuis girando em volta dela; correção de muros, velas e lanternas balançando como plantas no Sodium |
 | 2026-10-21 | 1.33.1 | Lâmina Ancestral (chefe) com recarga maior entre ataques (3,5 s; 2 s na fúria) e entre chuvas de lâminas (20 s; 14 s na fúria) |
+| 2026-10-21 | 1.33.2 | Terreno se adapta à arena da Lâmina Ancestral (piso na altura mediana do chão, `beard_box`, buracos preenchidos, lugares íngremes recusados); estrutura renomeada para `ancestral_sword` |

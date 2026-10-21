@@ -6,6 +6,17 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.33.2] - 2026-10-21
+
+### Arena da Lâmina Ancestral
+- **O terreno se adapta à arena:**
+  - O chão da arena fica na altura média do terreno em volta, e não mais na altura do ponto do meio.
+  - Morros em volta são cortados e buracos e vales são preenchidos até a borda, em rampa suave.
+  - Acabaram os pedaços de piso flutuando sobre buracos: o que sobrar embaixo é preenchido com terra e pedra.
+  - A arena não aparece mais em lugares muito íngremes (montanha ou penhasco de mais de ~10 blocos) nem quase toda sobre água.
+- **A estrutura mudou de nome:** agora é `ancestral_sword`. Para achar: `/locate structure otherside:ancestral_sword`
+- Arenas já geradas no seu mundo não mudam; a nova regra vale para terrenos novos.
+
 ## [1.33.1] - 2026-10-21
 
 ### Lâmina Ancestral (chefe)

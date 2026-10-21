@@ -35,6 +35,7 @@ import com.marco.otherside.item.CompanionItem;
 import com.marco.otherside.item.DuneCoreItem;
 import com.marco.otherside.item.TentaclePackItem;
 import com.marco.otherside.worldgen.FallenTreeFeature;
+import com.marco.otherside.worldgen.LevelledJigsawStructure;
 import com.marco.otherside.worldgen.SunkenJigsawStructure;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -439,6 +440,10 @@ public class OtherSide {
     // Jigsaw sunk into the ground that only generates on dry, level ground (the Nightmare Pit)
     public static final DeferredHolder<StructureType<?>, StructureType<SunkenJigsawStructure>> SUNKEN_JIGSAW = STRUCTURE_TYPES.register(
             "sunken_jigsaw", () -> () -> SunkenJigsawStructure.CODEC);
+
+    // Wide flat jigsaw the ground adapts to: floor at the ground's median height (the Ancient Blade's arena)
+    public static final DeferredHolder<StructureType<?>, StructureType<LevelledJigsawStructure>> LEVELLED_JIGSAW = STRUCTURE_TYPES.register(
+            "levelled_jigsaw", () -> () -> LevelledJigsawStructure.CODEC);
 
     // Fairy: Fairy Crystal + Butterfly Body; placed on the ground it follows its owner and grants 30 s of flight
     public static final DeferredHolder<EntityType<?>, EntityType<FairyEntity>> FAIRY_ENTITY = ENTITY_TYPES.register(

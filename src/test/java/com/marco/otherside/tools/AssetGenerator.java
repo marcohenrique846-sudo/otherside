@@ -68,7 +68,7 @@ public final class AssetGenerator {
         Files.writeString(root.resolve("gameteststructures/flat17.snbt"), NbtUtils.structureToSnbt(flat));
         CompoundTag temple = buildTemple();
         NbtIo.writeCompressed(temple, resources.resolve(TEMPLE_STRUCTURE));
-        Files.writeString(root.resolve("gameteststructures/stone_temple.snbt"), NbtUtils.structureToSnbt(temple));
+        Files.writeString(root.resolve("gameteststructures/ancestral_sword.snbt"), NbtUtils.structureToSnbt(temple));
         generateBatTextures(root, resources);
         generateSpiritTextures(resources);
         generateSpiritRoots(resources);
@@ -639,7 +639,7 @@ public final class AssetGenerator {
     // Stone Temple: the Ancient Blade's arena, the ancestral prison built by hand
     // ------------------------------------------------------------------
 
-    public static final String TEMPLE_STRUCTURE = "data/otherside/structure/stone_temple.nbt";
+    public static final String TEMPLE_STRUCTURE = "data/otherside/structure/ancestral_sword.nbt";
     /** The ancestral prison as built by hand (src/test/resources/structures/ancestral_prison.nbt). */
     public static final String TEMPLE_SOURCE = "/structures/ancestral_prison.nbt";
     /** The middle of the round arena (the top of the dais). */
