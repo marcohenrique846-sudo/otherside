@@ -5,14 +5,23 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.33.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.33.0.jar` (gerado 2026-10-21)
+- **Versão:** 1.33.1
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.33.1.jar` (gerado 2026-10-21)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
 - **Build:** OK — 142/142 GameTests e testes unitários passando; cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-21 ("1.33.1": "Countdown maior pra Espada ancestral" — o usuário esclareceu que é o chefe, não o pet) **concluído**:
+- `AncientBladeEntity`: as recargas viraram constantes públicas.
+  - `ATTACK_COOLDOWN` 70 (era 40) e `ENRAGED_ATTACK_COOLDOWN` 40 (era 22), usadas em `chooseAttack`.
+  - `RAIN_COOLDOWN` 400 (era 240) e `ENRAGED_RAIN_COOLDOWN` 280 (era 160), usadas em `tickRain`.
+  - As esperas curtas depois do despertar (20) e da fúria (10) não mudaram.
+- Primeiro mexi por engano no pet (`BladeFamiliarEntity`); isso foi desfeito e o pet está igual à 1.33.0.
+- Histórico 1.33.1 da Lâmina no bestiário (`tools/bestiary_texts.py`, rodado).
+- Testes: 142/142 GameTests, duas vezes; nenhum teste novo.
 
 Pedido de 2026-10-21 ("1.33.0": mudar a arena da Lâmina Ancestral para a estrutura do usuário; partículas e efeitos azuis girando em volta dela; correção dos blocos da estrutura balançando como planta) **concluído**:
 - **Balanço das plantas (`client/PlantSway.bend` para o Sodium e `resourcepacks/plant_sway/.../rendertype_cutout.vsh`):**
@@ -1084,3 +1093,4 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-19 | 1.32.5 | Meteoro (Magia Avançada de Grimório: meteoro em chamas, cratera e meteorito; menores em volta nos níveis 2 e 3); Construção (Magia Utilitária Avançada: parede, piso, ponte ou escada com os blocos voando até o lugar); mana máxima 3000; mana recarrega mais rápido com a Prática (até ×5) |
 | 2026-10-19 | 1.32.6 | Configuração de tamanho e distância do menu de magias (Alt) nas configurações do mod |
 | 2026-10-21 | 1.33.0 | Arena da Lâmina Ancestral trocada pela prisão ancestral do usuário (arena redonda a céu aberto); luzes e partículas azuis girando em volta dela; correção de muros, velas e lanternas balançando como plantas no Sodium |
+| 2026-10-21 | 1.33.1 | Lâmina Ancestral (chefe) com recarga maior entre ataques (3,5 s; 2 s na fúria) e entre chuvas de lâminas (20 s; 14 s na fúria) |

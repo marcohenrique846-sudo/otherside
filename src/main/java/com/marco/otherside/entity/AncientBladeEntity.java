@@ -111,6 +111,12 @@ public class AncientBladeEntity extends Monster {
     @Nullable
     private Vec3 home;
     private int stateTicks;
+    /** Ticks it rests between techniques (3.5 s; 2 s in fury), and between rains of blades (20 s; 14 s in fury). */
+    public static final int ATTACK_COOLDOWN = 70;
+    public static final int ENRAGED_ATTACK_COOLDOWN = 40;
+    public static final int RAIN_COOLDOWN = 400;
+    public static final int ENRAGED_RAIN_COOLDOWN = 280;
+
     private int attackCooldown = 40;
     private int rainCooldown = 120;
     private int noTargetTicks;
@@ -418,7 +424,7 @@ public class AncientBladeEntity extends Monster {
             }
         }
         this.setState(next);
-        this.attackCooldown = enraged ? 22 : 40;
+        this.attackCooldown = enraged ? ENRAGED_ATTACK_COOLDOWN : ATTACK_COOLDOWN;
     }
 
     private void tickState(ServerLevel level, int state, @Nullable LivingEntity target) {
@@ -669,7 +675,7 @@ public class AncientBladeEntity extends Monster {
         }
         if (t == 1) {
             this.playSound(SoundEvents.ILLUSIONER_CAST_SPELL, 2.0F, 0.6F);
-            this.rainCooldown = this.isEnraged() ? 160 : 240;
+            this.rainCooldown = this.isEnraged() ? ENRAGED_RAIN_COOLDOWN : RAIN_COOLDOWN;
         }
         if (target != null && t >= 10 && t <= 34 && t % 3 == 1) {
             int count = this.isEnraged() ? 2 : 1;

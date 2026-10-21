@@ -6,6 +6,16 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.33.1] - 2026-10-21
+
+### Lâmina Ancestral (chefe)
+- **Recarga maior entre os ataques:**
+  - Descansa 3,5 s entre uma técnica e outra; antes eram 2 s.
+  - Na fúria, descansa 2 s; antes era 1,1 s.
+  - A chuva de lâminas só volta depois de 20 s; antes eram 12 s.
+  - Na fúria, a chuva volta depois de 14 s; antes eram 8 s.
+- A Espada Ancestral (o pet) não muda.
+
 ## [1.33.0] - 2026-10-21
 
 ### Nova arena da Lâmina Ancestral
