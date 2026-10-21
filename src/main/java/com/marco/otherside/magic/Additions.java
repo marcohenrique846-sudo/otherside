@@ -80,7 +80,7 @@ public final class Additions {
             Map.entry("creature:agent_b75", List.of("1.3.0", "1.4.0", "1.9.0", "1.10.0", "1.13.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
             Map.entry("creature:agent_drone", List.of("1.3.0")),
             Map.entry("creature:flesh_rat", List.of("1.5.0", "1.23.1")),
-            Map.entry("creature:ancient_blade", List.of("1.7.0", "1.8.0", "1.9.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
+            Map.entry("creature:ancient_blade", List.of("1.7.0", "1.8.0", "1.9.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.33.0")),
             Map.entry("creature:blade_familiar", List.of("1.8.0", "1.9.0", "1.13.0", "1.23.1")),
             Map.entry("creature:butterfly", List.of("1.11.0", "1.22.0")),
             Map.entry("creature:fairy", List.of("1.12.0", "1.13.0", "1.15.0", "1.20.0", "1.21.2", "1.32.1")),
@@ -181,7 +181,8 @@ public final class Additions {
             Map.entry("1.32.2", "2026-10-19"),
             Map.entry("1.32.3", "2026-10-19"),
             Map.entry("1.32.4", "2026-10-19"),
-            Map.entry("1.32.5", "2026-10-19"));
+            Map.entry("1.32.5", "2026-10-19"),
+            Map.entry("1.33.0", "2026-10-21"));
 
     private Additions() {
     }

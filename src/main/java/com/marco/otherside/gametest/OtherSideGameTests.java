@@ -295,8 +295,12 @@ public class OtherSideGameTests {
         helper.assertTrue(blades.size() == 1, "Temple must contain exactly one Ancient Blade, found " + blades.size());
         AncientBladeEntity blade = blades.get(0);
         helper.assertTrue(blade.isDormant(), "Blade must start planted in the dais");
+        // (the test's coordinates are one block above the template's: the structure block lies under it)
+        helper.assertTrue(blade.blockPosition().equals(helper.absolutePos(new BlockPos(31, 3, 31))), "Blade must stand in the middle of the arena, on the dais, was "
+                + blade.blockPosition() + " for " + helper.absolutePos(new BlockPos(31, 3, 31)));
+        helper.assertTrue(blade.getArenaCenter() != null, "A planted blade is the middle of its arena");
 
-        Zombie attacker = helper.spawn(EntityType.HUSK, new BlockPos(13, 2, 12));
+        Zombie attacker = helper.spawn(EntityType.HUSK, new BlockPos(31, 2, 24));
         attacker.setNoAi(true);
         blade.hurt(blade.damageSources().mobAttack(attacker), 20.0F);
         helper.assertTrue(blade.getHealth() == blade.getMaxHealth(), "Planted blade must not take damage");
@@ -307,8 +311,13 @@ public class OtherSideGameTests {
         helper.assertTrue(blade.getAttackState() == AncientBladeEntity.STATE_AWAKENING, "Right-click must pull the blade out");
 
         double startY = blade.getY();
-        helper.succeedWhen(() -> helper.assertTrue(blade.isAwake() && blade.getY() > startY + 1.5D,
-                "Blade must rise and start flying after awakening"));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(blade.isAwake() && blade.getY() > startY + 1.5D, "Blade must rise and start flying after awakening, state " + blade.getAttackState() + " y " + (blade.getY() - startY));
+            // flying, the arena's middle is still the dais (the client lights the arena round it)
+            Vec3 center = blade.getArenaCenter();
+            helper.assertTrue(center != null && center.distanceTo(helper.absoluteVec(new Vec3(31.5D, 3.0D, 31.5D))) < 0.01D,
+                    "The arena's middle must stay on the dais while the blade flies, was " + center);
+        });
     }
 
     /** Lunging into a wall or the floor leaves the blade stuck and vulnerable (takes extra damage). */

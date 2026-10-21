@@ -95,6 +95,8 @@ public class AncientBladeEntity extends Monster {
 
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(AncientBladeEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> ENRAGED = SynchedEntityData.defineId(AncientBladeEntity.class, EntityDataSerializers.BOOLEAN);
+    /** The middle of its arena (where it is planted), for the arena's lights on the client. */
+    private static final EntityDataAccessor<java.util.Optional<BlockPos>> HOME = SynchedEntityData.defineId(AncientBladeEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
 
     private static final double LEASH_RADIUS = 40.0D;
     private static final double HOVER_HEIGHT = 1.0D;
@@ -150,6 +152,7 @@ public class AncientBladeEntity extends Monster {
         super.defineSynchedData(builder);
         builder.define(STATE, STATE_DORMANT);
         builder.define(ENRAGED, false);
+        builder.define(HOME, java.util.Optional.empty());
     }
 
     @Override
@@ -198,6 +201,16 @@ public class AncientBladeEntity extends Monster {
     @Nullable
     public Vec3 getHome() {
         return this.home;
+    }
+
+    /** Where it is planted (the middle of its arena), on both sides: the server's home, or where it stands if planted. */
+    @Nullable
+    public Vec3 getArenaCenter() {
+        java.util.Optional<BlockPos> synced = this.entityData.get(HOME);
+        if (synced.isPresent()) {
+            return Vec3.atBottomCenterOf(synced.get());
+        }
+        return this.isDormant() ? this.position() : null;
     }
 
     /** Client-side: ticks (with partial tick) elapsed in the current state. */
@@ -282,6 +295,7 @@ public class AncientBladeEntity extends Monster {
         if (this.home == null) {
             this.home = this.position();
         }
+        this.entityData.set(HOME, java.util.Optional.of(BlockPos.containing(this.home)));
 
         int state = this.getAttackState();
         if (state == STATE_DORMANT) {

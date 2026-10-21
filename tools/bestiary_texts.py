@@ -303,6 +303,11 @@ DATA[(I, 'grimoire')][2].append(('1.32.5',
     'Nova Magia Avançada de Grimório: o Meteoro. Um meteoro em chamas cai do céu onde você olha e abre uma cratera, deixando um meteorito de magma; nos níveis 2 e 3, meteoros menores caem em volta.',
     'A new advanced grimoire spell: the Meteor. A burning meteor falls from the sky onto where you look and blows a crater, leaving a magma meteorite; at levels 2 and 3, smaller meteors fall around it.'))
 
+# 1.33.0: the Ancient Blade's new arena, with blue lights going round it
+DATA[(C, 'ancient_blade')][2].append(('1.33.0',
+    'O Templo de Pedra virou uma arena redonda a céu aberto, com dois anéis de colunas de basalto com velas e o altar no meio. Luzes e partículas azuis giram em volta da arena, mais rápidas quando a lâmina acorda.',
+    'The Stone Temple became a round open-air arena, with two rings of basalt columns with candles and the dais in the middle. Blue lights and particles go round the arena, faster once the blade wakes.'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -315,7 +320,7 @@ DATES = {
  '1.28.1': '2026-10-17', '1.28.2': '2026-10-17', '1.28.3': '2026-10-17', '1.28.4': '2026-10-17', '1.28.5': '2026-10-17',
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
- '1.32.5': '2026-10-19',
+ '1.32.5': '2026-10-19', '1.33.0': '2026-10-21',
 }
 
 

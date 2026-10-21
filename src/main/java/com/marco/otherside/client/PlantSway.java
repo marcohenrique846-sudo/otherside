@@ -48,6 +48,10 @@ public final class PlantSway {
                 + "        vec3 swayF = fract(" + position + ");\n"
                 + "        bool swayTop = (" + top + ") && (swayF.y < 0.02 || swayF.y > 0.98);\n"
                 + "        bool swayInside = swayF.x > 0.02 && swayF.x < 0.98 && swayF.z > 0.02 && swayF.z < 0.98;\n"
+                // only the crossed planes of a plant: their corners lie on the block's diagonals, near the corners (a wall's
+                // post, a candle or a lantern has corners off the edges too, but not there)
+                + "        vec2 swayD = abs(swayF.xz - 0.5);\n"
+                + "        swayInside = swayInside && swayD.x > 0.3 && abs(swayD.x - swayD.y) < 0.06;\n"
                 + "        if (swayTop && swayInside) {\n"
                 + "            float swayT = " + uniform + ".w;\n"
                 + "            float swayWave = 0.5 + 0.5 * sin(swayT * 2.3 + " + position + ".x * 0.55 + " + position + ".z * 0.4);\n"

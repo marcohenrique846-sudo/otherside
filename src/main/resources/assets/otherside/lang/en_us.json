@@ -545,6 +545,7 @@
   "history.otherside.creature.ancient_blade.1.32.1": "Got Magic Practice 120: it resists up to 75% of the spells of anyone with less practice than that, and the resistance fades as you get there.",
   "history.otherside.creature.ancient_blade.1.32.2": "Adapts a little to anyone with more Magic Practice than it: hit by them, it climbs a tenth of the way to their practice, resists a little more and its magic grows stronger.",
   "history.otherside.creature.ancient_blade.1.32.3": "Now and then it cuts the flight of whoever flies near it (the Flight spell, the fairy, the Bat Wings, an elytra): for 5 seconds they cannot fly.",
+  "history.otherside.creature.ancient_blade.1.33.0": "The Stone Temple became a round open-air arena, with two rings of basalt columns with candles and the dais in the middle. Blue lights and particles go round the arena, faster once the blade wakes.",
   "about.otherside.creature.blade_familiar": "The Ancient Sword as a companion: it floats by your side and attacks what you attack.",
   "history.otherside.creature.blade_familiar.1.8.0": "The Ancient Sword became a pet.",
   "history.otherside.creature.blade_familiar.1.9.0": "Goes through walls and the player and really hits its owner's target.",

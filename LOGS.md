@@ -5,14 +5,47 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.32.6
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.32.6.jar` (gerado 2026-10-19)
+- **Versão:** 1.33.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.33.0.jar` (gerado 2026-10-21)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
 - **Build:** OK — 142/142 GameTests e testes unitários passando; cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-21 ("1.33.0": mudar a arena da Lâmina Ancestral para a estrutura do usuário; partículas e efeitos azuis girando em volta dela; correção dos blocos da estrutura balançando como planta) **concluído**:
+- **Balanço das plantas (`client/PlantSway.bend` para o Sodium e `resourcepacks/plant_sway/.../rendertype_cutout.vsh`):**
+  - Causa: o critério só exigia um vértice no topo do bloco e fora das bordas. O poste do `deepslate_brick_wall` (x/z 0,25–0,75, topo em y inteiro) passava; no Sodium o patch vale para todos os passes, inclusive o sólido.
+  - Agora também precisa estar numa diagonal do bloco, perto de um canto: `d = abs(fract(xz) - 0.5)`, `d.x > 0.3 && abs(d.x - d.y) < 0.06`. Os planos do modelo `cross` têm os cantos em 0,05/0,95.
+  - Verificado com Sodium 0.8.13 e vento forçado: duas fotos do poste com velas, 7 ticks entre elas, ficaram iguais (`arena_wall_a/_b`).
+- **Arena (`AssetGenerator.buildTemple`):**
+  - Lê `src/test/resources/structures/ancestral_prison.nbt` (cópia de `F:\Modssets\Estruturas`, 63×8×63, DataVersion 3955). O nome continua `stone_temple`: worldgen, missão e loot não mudam.
+  - Só entram as colunas com chão em y 0. O ar fora do círculo fica de fora, para não cortar o terreno em volta.
+  - Altura `TEMPLE_HEIGHT` 16, com ar sobre o chão: limpa árvores e deixa a lâmina voar. Com 8 de altura, o teto de barreira do GameTest a prendia.
+  - `BLADE_SPOT` (31,5; 2; 31,5) é o topo do altar. `lectern` da crônica em (31,1,25) virado ao norte; baús com `chests/stone_temple` em (29,1,26) e (33,1,26).
+  - `TEMPLE_X/Y/Z` e os helpers do templo antigo foram removidos.
+- **Centro da arena no cliente:**
+  - `AncientBladeEntity` ganhou o dado sincronizado `HOME` (`OPTIONAL_BLOCK_POS`), escrito a cada `customServerAiStep`.
+  - `getArenaCenter()` devolve esse valor, ou a posição da lâmina se ela está cravada e o servidor ainda não mandou nada.
+- **Efeito (`client/BladeArena`):**
+  - A cada tick pega as lâminas a até 96 blocos. `power` vai a 1 com ela acordada (passo 0,02/tick); o ângulo gira `0,006 + 0,016·power` rad/tick.
+  - Desenho em `AFTER_PARTICLES` com `RenderType.lightning()`, usando `CataclysmRenderer.ring/quad/v` (agora `public`):
+    - anéis no chão (borda 29,5; 18 traços em 27,5; 12 traços em 20 girando ao contrário; altar 3,6);
+    - 3 cortinas de 0,9 rad na borda, com altura 2,5 + 2·power, sumindo nas pontas e no alto.
+  - Partículas `Mote`:
+    - `TextureSheetParticle` que orbita um centro, com sprites do atlas de partículas (`soul_fire_flame`, `glitter_N`) pegos pelo `TextureManager`; o `ModelManager` não tem esse atlas.
+    - 4 + 4·power por tick × `amount`: 70% entre 26,5 e 30 de raio, 30% entre 17 e 22. Mais uma espiral subindo em volta do altar.
+    - `amount` = max(0,4; nível das Configurações de Partículas) × partículas do jogo (Mínimo zera).
+- **Bestiário:** histórico 1.33.0 da Lâmina Ancestral em `tools/bestiary_texts.py` (rodado).
+- **Testes:** `testTempleBladeAwakensWhenPulled` agora confere:
+  - a lâmina no meio do altar, em (31,3,31): as coordenadas do GameTest ficam 1 acima das do template;
+  - o centro da arena sincronizado e parado no altar enquanto ela voa.
+  - O `ModUnitTest` do templo continua valendo (baús, atril, tijolos). Resultado: 142/142 GameTests, duas vezes.
+- **Demo `-PcutsceneDemo=arena` (nova, `ArenaDemo`):**
+  - Põe o template ao lado do jogador, à noite, e apaga lâminas de rodadas anteriores (acordadas, elas cortam o voo).
+  - Tira `arena_overview`, `arena_dais`, `arena_wall_a/_b` (vento forçado) e, depois da cutscene e já espectador, `arena_awake`.
+  - Rodada sem e com Sodium.
 
 Pedido de 2026-10-19 ("1.32.5", numerado 1.32.6: configuração de tamanho e distância do menu de seleção de magia (Alt), no menu de configurações do mod) **concluído**:
 - `client/ParticleSettings` (config de cliente `otherside-client.toml`) ganhou `spellMenuScale` (0,5–2,0, padrão 1) e `spellMenuDistance` (0,8–4,0, padrão `SpellMenu.DISTANCE` 1,6), com `menuScale()`/`menuDistance()`. Aparecem sozinhas na `ConfigurationScreen` do NeoForge (Mods → Config), com nomes e dicas em `options.otherside.spell_menu_*`.
@@ -909,6 +942,7 @@ Ferramentas de verificação no cliente (abrem o mundo "New World"):
 - `./gradlew runClient -PcutsceneDemo=sentinel` -> coloca o templo do Sentinela ao lado do jogador, fotos das poses do boss e do escudo, e restaura os blocos.
 - `./gradlew runClient -PcutsceneDemo=guardian` -> o Guardião do Portal de perto (estátua, despertar, guarda, investida, pancada, espinhos, cansado, de lado, andando), o escudo na mão (segurando e defendendo) e o Flesh Rat de perto.
 - `./gradlew runClient -PcutsceneDemo=creative` -> aba do criativo com as faixas Other Side e Tecnologia.
+- `./gradlew runClient -PcutsceneDemo=arena` -> arena da Lâmina Ancestral ao lado do jogador, à noite: vista de cima e do altar com as luzes azuis, poste de muro no vento (não pode balançar) e a arena com a lâmina acordada.
 - `./gradlew runClient -PcutsceneDemo=ghosts` -> esqueleto e zumbi com itens encantados como fantasmas na Dimensão Espiritual (verifica o crash do brilho).
 - `./gradlew runClient -PcutsceneDemo=particles` -> tela de Opções com o botão das Configurações de Partículas, a tela delas, e a contagem de partículas no vento em cada nível (log `[particles demo]`).
 - `./gradlew runClient -PcutsceneDemo=swim` -> jogador andando em água rasa, nadando, remando um barco, e neve voando no vento.
@@ -964,7 +998,7 @@ Para recriar os OGGs do tema (precisa de `pip install numpy imageio-ffmpeg`):
 | Flesh Fish (cresce 3x, duplica/muta na 4ª presa) | `entity/FleshFishEntity.java`, `blockbench/flesh_fish.bbmodel` |
 | Flesh Rat (mutação) | `entity/FleshRatEntity.java`, `blockbench/flesh_rat.bbmodel` |
 | Laboratório de Carne + cartão de acesso | `block/CageGlassBlock.java`, `block/KeycardReaderBlock.java`, `AssetGenerator.buildLab()` (src/test) |
-| Lâmina Ancestral (boss) + Templo de Pedra + tema musical | `entity/AncientBladeEntity.java`, `client/model/AncientBladeModel.java`, `client/sound/*`, `AssetGenerator.buildTemple()` |
+| Lâmina Ancestral (boss) + Templo de Pedra (arena: `src/test/resources/structures/ancestral_prison.nbt`) + luzes da arena + tema musical | `entity/AncientBladeEntity.java`, `client/model/AncientBladeModel.java`, `client/BladeArena.java`, `client/sound/*`, `AssetGenerator.buildTemple()` |
 | Cutscenes de entrada dos bosses | `client/cutscene/*`, `entity/BossIntro.java`, `META-INF/accesstransformer.cfg` |
 | Borboleta, árvore caída, Seiva Mística, Caldeirão Místico, Cristal Feérico | `entity/ButterflyEntity.java`, `worldgen/FallenTreeFeature.java`, `block/SapLogBlock.java`, `block/MysticCauldronBlock.java` |
 | Painel de acessórios, Mochila de Tentáculos | `accessory/Accessories.java`, `client/accessory/AccessoryPanel.java`, `client/accessory/TentacleClient.java`, `item/TentaclePackItem.java` |
@@ -1049,3 +1083,4 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-19 | 1.32.3 | Animação de lançar magia (braço erguido; os dois nas avançadas); grupo Magias Utilitárias com Transferência de Itens e Voo (mana por segundo, de graça no nível 3); chefes cortam o voo por 5 s; magias inusáveis fora do menu Alt; cartas com espaço e em fileiras; correções das cartas (F6 cortada pelo fundo, texto/ícone sumindo nas escurecidas, Grimório na frente); painel do Raio X transparente; mobs comuns com Prática 0–20 |
 | 2026-10-19 | 1.32.5 | Meteoro (Magia Avançada de Grimório: meteoro em chamas, cratera e meteorito; menores em volta nos níveis 2 e 3); Construção (Magia Utilitária Avançada: parede, piso, ponte ou escada com os blocos voando até o lugar); mana máxima 3000; mana recarrega mais rápido com a Prática (até ×5) |
 | 2026-10-19 | 1.32.6 | Configuração de tamanho e distância do menu de magias (Alt) nas configurações do mod |
+| 2026-10-21 | 1.33.0 | Arena da Lâmina Ancestral trocada pela prisão ancestral do usuário (arena redonda a céu aberto); luzes e partículas azuis girando em volta dela; correção de muros, velas e lanternas balançando como plantas no Sodium |

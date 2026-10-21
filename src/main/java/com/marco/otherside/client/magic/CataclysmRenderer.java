@@ -189,7 +189,7 @@ public final class CataclysmRenderer {
     }
 
     /** A quad seen from both sides (the glow is drawn one-sided). Corners in order, each x, y, z, then r, g, b, a. */
-    static void quad(Matrix4f m, VertexConsumer b, float[] p0, float[] p1, float[] p2, float[] p3) {
+    public static void quad(Matrix4f m, VertexConsumer b, float[] p0, float[] p1, float[] p2, float[] p3) {
         float[][] corners = {p0, p1, p2, p3};
         for (int side = 0; side < 2; side++) {
             for (int k = 0; k < 4; k++) {
@@ -199,7 +199,7 @@ public final class CataclysmRenderer {
         }
     }
 
-    static float[] v(float x, float y, float z, float r, float g, float b, float a) {
+    public static float[] v(float x, float y, float z, float r, float g, float b, float a) {
         return new float[]{x, y, z, r, g, b, a};
     }
 
@@ -208,7 +208,7 @@ public final class CataclysmRenderer {
     }
 
     /** A ring lying on the ground. */
-    static void ring(Matrix4f m, VertexConsumer b, float r, float width, float alpha, float red, float green, float blue, float spin, float part) {
+    public static void ring(Matrix4f m, VertexConsumer b, float r, float width, float alpha, float red, float green, float blue, float spin, float part) {
         if (r <= 0.01F) {
             return;
         }

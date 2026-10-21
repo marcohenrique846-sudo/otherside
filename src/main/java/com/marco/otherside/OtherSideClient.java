@@ -189,6 +189,9 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.MeteorRenderer::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.BuildRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.BuildRenderer::onClientTick);
+        // The Ancient Blade's arena: blue lights going round it
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.BladeArena::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.BladeArena::onRenderStage);
         AccessoryHud.init();
 
         NeoForge.EVENT_BUS.addListener(BossMusicController::onClientTick);
@@ -240,6 +243,9 @@ public class OtherSideClient {
         }
         if (com.marco.otherside.client.cutscene.GhostDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.GhostDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.ArenaDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArenaDemo::onClientTick);
         }
         if (com.marco.otherside.client.cutscene.ParticleDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ParticleDemo::onClientTick);

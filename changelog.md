@@ -6,6 +6,25 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.33.0] - 2026-10-21
+
+### Nova arena da Lâmina Ancestral
+- **O Templo de Pedra virou uma arena redonda a céu aberto** (a prisão ancestral): 63 blocos de diâmetro, dois anéis de colunas de basalto com muros e velas, caminhos de tijolos em cruz e o altar elevado no meio, onde a Lâmina fica cravada.
+- O livro da crônica e os dois baús do templo continuam lá, no caminho ao norte do altar.
+- Só o círculo da arena muda o terreno; em volta dele o mundo fica como estava. Árvores dentro da arena são limpas.
+- Templos já gerados no seu mundo não mudam; a arena nova aparece em terrenos novos.
+
+### Luzes azuis na arena
+- **Partículas e efeitos azuis giram em volta da arena da Lâmina Ancestral:**
+  - Anéis de luz azul no chão: um na borda, um de traços girando junto às colunas de fora, outro girando ao contrário entre as colunas, e um em volta do altar.
+  - Três cortinas de luz azul varrem a borda da arena, girando.
+  - Faíscas azuis e chamas de alma circulam a arena, e uma espiral de faíscas sobe em volta do altar.
+- Quando a Lâmina acorda, tudo gira mais rápido, brilha mais e as cortinas ficam mais altas.
+- É parte da arena do chefe, então aparece mesmo com as Configurações de Partículas em Desativado; nesse caso, e em Otimizado, há menos partículas. Com as partículas do jogo em Mínimo, ficam só as luzes.
+
+### Correções
+- **Blocos balançando como plantas:** com o Sodium, os postes de muro (como os das colunas da arena), velas e lanternas balançavam no vento como se fossem grama. Agora só as plantas em X (grama, flores, mudas, samambaias…) balançam.
+
 ## [1.32.6] - 2026-10-19
 
 > Pedida como 1.32.5; numerada 1.32.6.

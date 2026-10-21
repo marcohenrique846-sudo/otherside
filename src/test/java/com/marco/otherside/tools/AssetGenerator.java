@@ -7,6 +7,7 @@ import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -15,7 +16,9 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -633,264 +636,82 @@ public final class AssetGenerator {
     }
 
     // ------------------------------------------------------------------
-    // Stone Temple: the Ancient Blade is planted in the central dais
+    // Stone Temple: the Ancient Blade's arena, the ancestral prison built by hand
     // ------------------------------------------------------------------
 
     public static final String TEMPLE_STRUCTURE = "data/otherside/structure/stone_temple.nbt";
-    public static final int TEMPLE_X = 27;
-    public static final int TEMPLE_Y = 16;
-    public static final int TEMPLE_Z = 33;
-    /** Where the blade stands (feet) on the dais. */
-    public static final double[] BLADE_SPOT = {13.5D, 3.0D, 17.5D};
+    /** The ancestral prison as built by hand (src/test/resources/structures/ancestral_prison.nbt). */
+    public static final String TEMPLE_SOURCE = "/structures/ancestral_prison.nbt";
+    /** The middle of the round arena (the top of the dais). */
+    public static final int TEMPLE_CENTER = 31;
+    /** How tall the arena is (the hand-built one is 8 blocks; the rest is air). */
+    public static final int TEMPLE_HEIGHT = 16;
+    /** Where the blade stands (feet): planted in the dais in the middle. */
+    public static final double[] BLADE_SPOT = {31.5D, 2.0D, 31.5D};
 
     private static final String TEMPLE_LOOT = "otherside:chests/stone_temple";
-    private static final String STONE_BRICKS = "minecraft:stone_bricks";
-    private static final String TEMPLE_CHISELED = "minecraft:chiseled_stone_bricks";
-    private static final String POLISHED = "minecraft:polished_andesite";
 
-    private static String agedBrick(java.util.Random r) {
-        float f = r.nextFloat();
-        return f < 0.2F ? "minecraft:mossy_stone_bricks" : f < 0.32F ? "minecraft:cracked_stone_bricks" : STONE_BRICKS;
-    }
-
-    private static String stairs(String facing) {
-        return "minecraft:stone_brick_stairs[facing=" + facing + ",half=bottom,shape=straight,waterlogged=false]";
-    }
-
-    public static CompoundTag buildTemple() {
-        StructureBuilder s = new StructureBuilder(TEMPLE_X, TEMPLE_Y, TEMPLE_Z);
-        java.util.Random r = new java.util.Random(4242L);
-        int cx = 13;
-        int cz = 17;
-
-        // Clear the site, foundation and raised platform
-        for (int x = 0; x < TEMPLE_X; x++) {
-            for (int z = 0; z < TEMPLE_Z; z++) {
-                for (int y = 1; y < TEMPLE_Y; y++) {
+    /**
+     * The hand-built ancestral prison (a round open arena, two rings of basalt columns with candles, a raised dais in the
+     * middle) with the Ancient Blade planted in the dais, the chronicle on a lectern and two chests on the path north of
+     * it. The air around the round floor is left out, so the land outside the arena stays as it was.
+     */
+    public static CompoundTag buildTemple() throws IOException {
+        CompoundTag source;
+        try (var in = AssetGenerator.class.getResourceAsStream(TEMPLE_SOURCE)) {
+            if (in == null) {
+                throw new IOException("Missing " + TEMPLE_SOURCE);
+            }
+            source = NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        }
+        ListTag size = source.getList("size", Tag.TAG_INT);
+        int sx = size.getInt(0);
+        int built = size.getInt(1);
+        // taller than built: the air over the floor clears trees growing in the arena (and leaves the blade room to fly)
+        int sy = Math.max(built, TEMPLE_HEIGHT);
+        int sz = size.getInt(2);
+        List<String> palette = new ArrayList<>();
+        for (Tag t : source.getList("palette", Tag.TAG_COMPOUND)) {
+            CompoundTag state = (CompoundTag) t;
+            StringBuilder name = new StringBuilder(state.getString("Name"));
+            CompoundTag props = state.getCompound("Properties");
+            if (!props.isEmpty()) {
+                // sorted, so the same state always reads the same
+                name.append('[').append(String.join(",", new java.util.TreeSet<>(props.getAllKeys()).stream()
+                        .map(k -> k + "=" + props.getString(k)).toList())).append(']');
+            }
+            palette.add(name.toString());
+        }
+        ListTag blocks = source.getList("blocks", Tag.TAG_COMPOUND);
+        boolean[][] floor = new boolean[sx][sz];
+        for (Tag t : blocks) {
+            ListTag pos = ((CompoundTag) t).getList("pos", Tag.TAG_INT);
+            if (pos.getInt(1) == 0 && !AIR.equals(palette.get(((CompoundTag) t).getInt("state")))) {
+                floor[pos.getInt(0)][pos.getInt(2)] = true;
+            }
+        }
+        // only the arena (its floor and the air over it): what lies around the round floor is left as it was
+        StructureBuilder s = new StructureBuilder(sx, sy, sz);
+        for (Tag t : blocks) {
+            CompoundTag block = (CompoundTag) t;
+            ListTag pos = block.getList("pos", Tag.TAG_INT);
+            if (floor[pos.getInt(0)][pos.getInt(2)]) {
+                s.set(pos.getInt(0), pos.getInt(1), pos.getInt(2), palette.get(block.getInt("state")));
+            }
+        }
+        for (int x = 0; x < sx; x++) {
+            for (int z = 0; z < sz; z++) {
+                for (int y = built; y < sy && floor[x][z]; y++) {
                     s.set(x, y, z, AIR);
                 }
-                if (z >= 4 || (z == 3 && x >= 8 && x <= 18)) {
-                    s.set(x, 0, z, r.nextFloat() < 0.3F ? "minecraft:cobblestone" : "minecraft:stone");
-                }
-                if (z >= 4) {
-                    boolean edge = x == 0 || x == TEMPLE_X - 1 || z == 4 || z == TEMPLE_Z - 1;
-                    s.set(x, 1, z, edge ? POLISHED : agedBrick(r));
-                }
             }
         }
-        // Approach path and entrance steps
-        for (int x = 10; x <= 16; x++) {
-            for (int z = 0; z <= 2; z++) {
-                s.set(x, 0, z, r.nextFloat() < 0.25F ? "minecraft:mossy_cobblestone" : STONE_BRICKS);
-            }
-            s.set(x, 1, 3, stairs("south"));
-        }
-        // Portico: two columns and a slab roof in front of the door
-        for (int y = 1; y <= 8; y++) {
-            String block = y == 1 || y == 8 ? TEMPLE_CHISELED : POLISHED;
-            s.set(9, y, 3, block);
-            s.set(17, y, 3, block);
-        }
-        for (int x = 9; x <= 17; x++) {
-            for (int z = 3; z <= 4; z++) {
-                s.set(x, 9, z, "minecraft:stone_brick_slab[type=bottom,waterlogged=false]");
-            }
-        }
+        int c = TEMPLE_CENTER;
+        lectern(s, c, 1, c - 6, "north", BLADE_CHRONICLE);
+        s.setWithLoot(c - 2, 1, c - 5, "minecraft:chest[facing=north,type=single,waterlogged=false]", "minecraft:chest", TEMPLE_LOOT);
+        s.setWithLoot(c + 2, 1, c - 5, "minecraft:chest[facing=north,type=single,waterlogged=false]", "minecraft:chest", TEMPLE_LOOT);
 
-        // Hall: walls x 1..25, z 5..29, y 2..12; roof y 13
-        for (int x = 1; x <= 25; x++) {
-            for (int z = 5; z <= 29; z++) {
-                boolean wallX = x == 1 || x == 25;
-                boolean wallZ = z == 5 || z == 29;
-                if (wallX || wallZ) {
-                    boolean pillar = (wallZ && (x - 1) % 4 == 0) || (wallX && (z - 5) % 4 == 0);
-                    for (int y = 2; y <= 12; y++) {
-                        String block;
-                        if (pillar) {
-                            block = y == 2 || y == 7 || y == 12 ? TEMPLE_CHISELED : POLISHED;
-                        } else {
-                            block = agedBrick(r);
-                        }
-                        s.set(x, y, z, block);
-                    }
-                }
-                int d = Math.max(Math.abs(x - cx), Math.abs(z - cz));
-                String roof;
-                if (d <= 2) {
-                    roof = AIR; // oculus: a shaft of light falls on the planted sword
-                } else if (d == 3) {
-                    roof = TEMPLE_CHISELED;
-                } else {
-                    roof = r.nextFloat() < 0.15F ? "minecraft:cracked_stone_bricks" : STONE_BRICKS;
-                }
-                s.set(x, 13, z, roof);
-                if ((wallX || wallZ) && (x + z) % 2 == 0) {
-                    s.set(x, 14, z, agedBrick(r)); // crenellations
-                }
-            }
-        }
-        for (int[] corner : new int[][]{{1, 5}, {25, 5}, {1, 29}, {25, 29}}) {
-            s.set(corner[0], 14, corner[1], TEMPLE_CHISELED);
-            s.set(corner[0], 15, corner[1], "minecraft:stone_brick_slab[type=bottom,waterlogged=false]");
-        }
-
-        // Interior floor: checkered stone with a chiseled ring around the dais
-        for (int x = 2; x <= 24; x++) {
-            for (int z = 6; z <= 28; z++) {
-                int d = Math.max(Math.abs(x - cx), Math.abs(z - cz));
-                String floor;
-                if (d == 6) {
-                    floor = TEMPLE_CHISELED;
-                } else if ((x + z) % 2 == 0) {
-                    floor = POLISHED;
-                } else {
-                    floor = r.nextFloat() < 0.15F ? "minecraft:cracked_stone_bricks" : STONE_BRICKS;
-                }
-                s.set(x, 1, z, floor);
-            }
-        }
-        for (int z = 6; z <= 10; z++) {
-            for (int x = 12; x <= 14; x++) {
-                s.set(x, 1, z, "minecraft:smooth_stone"); // aisle from the door
-            }
-        }
-
-        // Doorway, windows and the passage to the vault
-        for (int x = 12; x <= 14; x++) {
-            for (int y = 2; y <= 6; y++) {
-                s.set(x, y, 5, AIR);
-            }
-            for (int y = 2; y <= 4; y++) {
-                s.set(x, y, 29, AIR);
-            }
-        }
-        for (int x = 11; x <= 15; x++) {
-            s.set(x, 7, 5, TEMPLE_CHISELED);
-        }
-        for (int y = 6; y <= 8; y++) {
-            for (int z = 7; z <= 27; z += 4) {
-                s.set(1, y, z, "minecraft:iron_bars[east=false,north=true,south=true,waterlogged=false,west=false]");
-                s.set(25, y, z, "minecraft:iron_bars[east=false,north=true,south=true,waterlogged=false,west=false]");
-            }
-            for (int x : new int[]{3, 7, 19, 23}) {
-                s.set(x, y, 5, "minecraft:iron_bars[east=true,north=false,south=false,waterlogged=false,west=true]");
-                s.set(x, y, 29, "minecraft:iron_bars[east=true,north=false,south=false,waterlogged=false,west=true]");
-            }
-        }
-
-        // Inner columns (a lunging blade that rams one gets stuck)
-        for (int x : new int[]{5, 21}) {
-            for (int z : new int[]{9, 13, 21, 25}) {
-                for (int y = 2; y <= 12; y++) {
-                    s.set(x, y, z, y == 2 || y == 12 ? TEMPLE_CHISELED : POLISHED);
-                }
-            }
-        }
-
-        // Dais: stepped 5x5 platform, cracked where the sword is planted
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                int x = cx + dx;
-                int z = cz + dz;
-                String block;
-                if (Math.abs(dx) == 2 && Math.abs(dz) == 2) {
-                    block = TEMPLE_CHISELED;
-                } else if (dz == 2) {
-                    block = stairs("north");
-                } else if (dz == -2) {
-                    block = stairs("south");
-                } else if (dx == -2) {
-                    block = stairs("east");
-                } else if (dx == 2) {
-                    block = stairs("west");
-                } else if (dx == 0 && dz == 0) {
-                    block = "minecraft:cracked_stone_bricks";
-                } else {
-                    block = POLISHED;
-                }
-                s.set(x, 2, z, block);
-            }
-        }
-        // Soul lantern posts around the dais and lanterns hanging on chains
-        for (int[] p : new int[][]{{9, 13}, {17, 13}, {9, 21}, {17, 21}}) {
-            s.set(p[0], 2, p[1], POLISHED);
-            s.set(p[0], 3, p[1], TEMPLE_CHISELED);
-            s.set(p[0], 4, p[1], "minecraft:soul_lantern[hanging=false,waterlogged=false]");
-        }
-        for (int[] p : new int[][]{{9, 9}, {17, 9}, {9, 25}, {17, 25}}) {
-            for (int y = 10; y <= 12; y++) {
-                s.set(p[0], y, p[1], "minecraft:chain[axis=y,waterlogged=false]");
-            }
-            s.set(p[0], 9, p[1], "minecraft:soul_lantern[hanging=true,waterlogged=false]");
-        }
-
-        // Ruin details: moss along the walls, cobwebs in the corners, a collapsed roof patch and fallen challengers
-        for (int x = 2; x <= 24; x++) {
-            for (int z = 6; z <= 28; z++) {
-                boolean nearWall = x == 2 || x == 24 || z == 6 || z == 28;
-                if (nearWall && Math.abs(x - cx) > 1 && r.nextFloat() < 0.3F) {
-                    s.set(x, 2, z, "minecraft:moss_carpet");
-                }
-            }
-        }
-        for (int[] c : new int[][]{{2, 6}, {24, 6}, {2, 28}, {24, 28}}) {
-            for (int y = 10; y <= 12; y++) {
-                s.set(c[0], y, c[1], "minecraft:cobweb");
-            }
-            s.set(c[0] == 2 ? 3 : 23, 12, c[1], "minecraft:cobweb");
-        }
-        for (int x = 6; x <= 7; x++) {
-            for (int z = 22; z <= 23; z++) {
-                s.set(x, 13, z, AIR);
-            }
-        }
-        s.set(6, 2, 22, "minecraft:cobblestone");
-        s.set(6, 3, 22, "minecraft:mossy_cobblestone");
-        s.set(7, 2, 22, "minecraft:stone_brick_slab[type=bottom,waterlogged=false]");
-        s.set(6, 2, 23, "minecraft:mossy_cobblestone");
-        s.set(7, 2, 23, "minecraft:cobblestone");
-        s.set(8, 2, 23, "minecraft:stone_brick_slab[type=bottom,waterlogged=false]");
-        s.set(19, 2, 16, "minecraft:skeleton_skull[rotation=4]");
-        s.set(20, 2, 16, "minecraft:bone_block[axis=x]");
-        s.set(7, 2, 18, "minecraft:skeleton_skull[rotation=12]");
-        s.set(18, 2, 24, "minecraft:bone_block[axis=z]");
-
-        // Outer vines
-        for (int z = 8; z <= 26; z += 6) {
-            for (int y = 3; y <= 10; y++) {
-                if (r.nextFloat() < 0.75F) {
-                    s.set(0, y, z, "minecraft:vine[east=true,north=false,south=false,up=false,west=false]");
-                }
-                if (r.nextFloat() < 0.75F) {
-                    s.set(26, y, z + 2, "minecraft:vine[east=false,north=false,south=false,up=false,west=true]");
-                }
-            }
-        }
-
-        // Vault behind the dais: treasure chests and the chronicle of the blade
-        for (int x = 9; x <= 17; x++) {
-            for (int z = 29; z <= 32; z++) {
-                boolean wall = x == 9 || x == 17 || z == 32;
-                for (int y = 2; y <= 6; y++) {
-                    if (z == 29) {
-                        continue; // shared with the hall's back wall
-                    }
-                    s.set(x, y, z, wall ? agedBrick(r) : AIR);
-                }
-                s.set(x, 7, z, z == 29 ? s.get(x, 7, z) : STONE_BRICKS);
-                if (z > 29 && !wall) {
-                    s.set(x, 1, z, POLISHED);
-                }
-            }
-        }
-        s.setWithLoot(10, 2, 31, "minecraft:chest[facing=east,type=single,waterlogged=false]", "minecraft:chest", TEMPLE_LOOT);
-        s.setWithLoot(16, 2, 31, "minecraft:chest[facing=west,type=single,waterlogged=false]", "minecraft:chest", TEMPLE_LOOT);
-        s.setWithLoot(10, 2, 30, "minecraft:barrel[facing=up,open=false]", "minecraft:barrel", TEMPLE_LOOT);
-        lectern(s, 13, 2, 31, "north", BLADE_CHRONICLE);
-        s.set(11, 6, 30, "minecraft:soul_lantern[hanging=true,waterlogged=false]");
-        s.set(15, 6, 30, "minecraft:soul_lantern[hanging=true,waterlogged=false]");
-
-        // The boss: planted in the dais, facing the door
+        // The boss: planted in the dais
         CompoundTag blade = new CompoundTag();
         blade.putString("id", "otherside:ancient_blade");
         ListTag rotation = new ListTag();
