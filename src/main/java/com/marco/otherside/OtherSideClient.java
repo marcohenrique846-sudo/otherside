@@ -287,6 +287,9 @@ public class OtherSideClient {
         if (PitProbe.enabled()) {
             NeoForge.EVENT_BUS.addListener(PitProbe::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.AngelDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDemo::onClientTick);
+        }
         if (ArenaProbe.enabled()) {
             NeoForge.EVENT_BUS.addListener(ArenaProbe::onClientTick);
         }
@@ -324,6 +327,7 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.STONE_SENTINEL.get(), StoneSentinelRenderer::new);
         event.registerEntityRenderer(OtherSide.RED_BAT.get(), RedBatRenderer::create);
         event.registerEntityRenderer(OtherSide.BONE_NIGHTMARE.get(), BoneNightmareRenderer::new);
+        event.registerEntityRenderer(OtherSide.LITTLE_ANGEL.get(), com.marco.otherside.client.renderer.LittleAngelRenderer::new);
         event.registerEntityRenderer(OtherSide.CONJURED_BLOCK.get(), ConjuredBlockRenderer::new);
         event.registerEntityRenderer(OtherSide.TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.client.renderer.TrainingDummyRenderer::new);
     }
@@ -365,6 +369,7 @@ public class OtherSideClient {
         event.registerLayerDefinition(com.marco.otherside.client.renderer.EtherealGogglesLayer.LAYER_LOCATION, com.marco.otherside.client.renderer.EtherealGogglesLayer::createLayer);
         event.registerLayerDefinition(BoneNightmareModel.SKULL_LAYER, BoneNightmareModel::createSkullLayer);
         event.registerLayerDefinition(BoneNightmareModel.HAND_LAYER, BoneNightmareModel::createHandLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.LittleAngelModel.LAYER_LOCATION, com.marco.otherside.client.model.LittleAngelModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.TrainingDummyModel.LAYER_LOCATION, com.marco.otherside.client.model.TrainingDummyModel::createBodyLayer);
     }
 }

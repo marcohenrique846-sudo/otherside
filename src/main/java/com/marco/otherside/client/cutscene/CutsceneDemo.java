@@ -29,7 +29,7 @@ public final class CutsceneDemo {
     }
 
     public static boolean enabled() {
-        return MODE.equals("agent") || MODE.equals("blade") || MODE.equals("guardian_intro") || MODE.equals("nightmare_intro");
+        return MODE.equals("agent") || MODE.equals("blade") || MODE.equals("guardian_intro") || MODE.equals("nightmare_intro") || MODE.equals("angel_intro");
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -90,11 +90,17 @@ public final class CutsceneDemo {
             // Leftovers of earlier demo runs in this dev world
             for (var old : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, player.getBoundingBox().inflate(96.0D),
                     e -> e instanceof AncientBladeEntity || e instanceof AgentB75Entity || e instanceof com.marco.otherside.entity.AgentDroneEntity
-                            || e instanceof StoneSentinelEntity || e instanceof BoneNightmareEntity)) {
+                            || e instanceof StoneSentinelEntity || e instanceof BoneNightmareEntity
+                            || e instanceof com.marco.otherside.entity.LittleAngelEntity)) {
                 old.discard();
             }
             Vec3 ahead = player.position().add(Vec3.directionFromRotation(0.0F, player.getYRot()).scale(8.0D));
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(ahead.x), (int) Math.floor(ahead.z));
+            if (MODE.equals("angel_intro")) {
+                // called down from the sky, as with the Celestial Feather (it starts coming down at once)
+                boss = com.marco.otherside.entity.LittleAngelEntity.summon(level, ahead, player);
+                return;
+            }
             boss = switch (MODE) {
                 case "blade" -> OtherSide.ANCIENT_BLADE.get().create(level);
                 case "guardian_intro" -> OtherSide.STONE_SENTINEL.get().create(level);

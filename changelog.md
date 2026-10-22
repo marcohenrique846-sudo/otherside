@@ -6,6 +6,33 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.34.0] - 2026-10-22
+
+Pedida como 1.33.2; numerada 1.34.0 (a 1.33.2 já existia).
+
+### Novo chefe: Little Angel
+- **Um cavaleiro alado gigante** (uns 5 blocos de altura), inspirado no Gabriel de ULTRAKILL: armadura dourada e branca, elmo com crista, chifres e uma cruz na viseira, ombreiras enormes com espinhos, tabardo branco até o chão, duas espadas longas, e asas e auréola de luz azul.
+- **900 de vida.**
+- **Como chamar:** com a nova **Pena Celestial** (na bancada: ouro, Alma e ouro em cima; ouro, pena e ouro no meio; diamante embaixo). Use a céu aberto e ele desce do céu à sua frente, entre raios, com cutscene de entrada.
+- **Primeira fase, no chão:**
+  - Cortes duplos com as duas espadas.
+  - Some num clarão e reaparece atrás de você, cortando.
+  - Arremessa lanças de luz em leque.
+  - Arremessa a espada, que gira até você e volta para a mão dele.
+- **Ele rouba a Espada Ancestral:** se você estiver com ela equipada (no slot de acessório, como pet, ou na mão), ele mergulha em você e a toma. O pet some, e ele passa a lutar com ela na mão esquerda e até a arremessa. Quando ele é derrotado, ou vai embora, a espada volta para o seu inventário.
+- **Segunda fase, no céu:**
+  - Na metade da vida, ele ruge, agarra você e sobe com você (e com todos que estiverem lutando por perto) até uma arena de nuvens bem alta, cercada de raios e névoa.
+  - **Habilidades novas lá em cima:**
+    - Chuva de lanças, com círculos dourados marcando onde cada uma vai cair.
+    - Raios de julgamento: dois feixes giram rente às nuvens; pule por cima.
+    - Explosão da auréola: ele mergulha nas nuvens e um anel de luz se espalha; pule por cima.
+    - Rajadas de penas azuis.
+  - Quem cai das nuvens é pego pelas asas dele e posto de volta, com um pouco de dano.
+  - No chão ele não morre: a segunda metade da vida só pode ser tirada no céu.
+- **No fim:** todos voltam para onde estavam no chão, o loot cai ali (diamantes, blocos de ouro, maçãs douradas, às vezes uma encantada e sucata de netherita) e as nuvens somem.
+- A barra de chefe toca a música de chefe do jogo.
+- Aparece no bestiário, entre os chefes, e tem ovo gerador no criativo.
+
 ## [1.33.2] - 2026-10-21
 
 ### Arena da Lâmina Ancestral

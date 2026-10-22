@@ -14,6 +14,7 @@ import com.marco.otherside.block.KeycardReaderBlock;
 import com.marco.otherside.block.SandSealBlock;
 import com.marco.otherside.entity.AgentB75Entity;
 import com.marco.otherside.entity.AncientBladeEntity;
+import com.marco.otherside.entity.LittleAngelEntity;
 import com.marco.otherside.entity.BladeFamiliarEntity;
 import com.marco.otherside.magic.Magic;
 import com.marco.otherside.magic.MagicData;
@@ -1649,6 +1650,116 @@ public class OtherSideGameTests {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** The Little Angel: 900 health, a boss, and it cannot be beaten on the ground (the second half is fought in the sky). */
+    @GameTest(template = "flat17", timeoutTicks = 60)
+    public static void testLittleAngelHalfOnTheGround(GameTestHelper helper) {
+        LittleAngelEntity angel = helper.spawn(OtherSide.LITTLE_ANGEL.get(), new BlockPos(8, 2, 8));
+        helper.assertTrue(angel.getMaxHealth() == 900.0F && angel.getHealth() == 900.0F, "The Little Angel has 900 health");
+        helper.assertTrue(com.marco.otherside.magic.Bestiary.isBoss(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(OtherSide.LITTLE_ANGEL.get())),
+                "The Little Angel is a boss");
+        helper.assertFalse(angel.hurt(helper.getLevel().damageSources().generic(), 10.0F), "No harm while it comes down from the sky");
+        angel.forceAttack(LittleAngelEntity.STATE_IDLE);
+        angel.hurt(helper.getLevel().damageSources().generic(), 5000.0F);
+        angel.hurt(helper.getLevel().damageSources().generic(), 5000.0F);
+        helper.assertTrue(angel.isAlive() && angel.getHealth() >= 440.0F, "On the ground it only loses half its health, has " + angel.getHealth());
+        helper.succeed();
+    }
+
+    /** The Little Angel steals the Ancient Sword (worn, which sends the pet away, or held) and gives it back when beaten. */
+    @GameTest(template = "flat17", timeoutTicks = LittleAngelEntity.STEAL_DURATION + LittleAngelEntity.DEATH_DURATION + 60)
+    public static void testLittleAngelStealsAndReturnsTheSword(GameTestHelper helper) {
+        var wearer = mockPlayerAt(helper, new BlockPos(5, 2, 8));
+        Accessories.of(wearer).setStackInSlot(Accessories.BLADE, new ItemStack(OtherSide.ANCIENT_SWORD.get()));
+        Accessories.tick(wearer);
+        var holder = mockPlayerAt(helper, new BlockPos(11, 2, 8));
+        holder.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.ANCIENT_SWORD.get()));
+        LittleAngelEntity angel = helper.spawn(OtherSide.LITTLE_ANGEL.get(), new BlockPos(8, 2, 8));
+        angel.forceAttack(LittleAngelEntity.STATE_IDLE);
+        helper.assertTrue(LittleAngelEntity.carriesAncientSword(wearer) && LittleAngelEntity.carriesAncientSword(holder), "Both carry the sword");
+
+        // Swooping on the wearer, as in a fight
+        angel.setTarget(wearer);
+        angel.forceAttack(LittleAngelEntity.STATE_STEAL);
+        helper.runAfterDelay(LittleAngelEntity.STEAL_DURATION, () -> {
+            // (in its left hand, or flying: it may have thrown it at someone already)
+            helper.assertTrue(angel.hasStolenSword() && (angel.getOffhandItem().is(OtherSide.ANCIENT_SWORD.get()) || angel.isSwordThrown()),
+                    "It took the worn sword into its left hand");
+            helper.assertTrue(Accessories.of(wearer).getStackInSlot(Accessories.BLADE).isEmpty(), "The worn sword is gone");
+            Accessories.tick(wearer);
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(BladeFamiliarEntity.class, helper.getBounds().inflate(8.0D)).isEmpty(), "The pet went with it");
+            helper.assertFalse(angel.steal(holder), "Only one sword at a time");
+            helper.assertTrue(holder.getMainHandItem().is(OtherSide.ANCIENT_SWORD.get()), "The second one is kept");
+            angel.kill();
+        });
+        helper.runAfterDelay(LittleAngelEntity.STEAL_DURATION + LittleAngelEntity.DEATH_DURATION + 10, () -> {
+            helper.assertTrue(wearer.getInventory().countItem(OtherSide.ANCIENT_SWORD.get()) == 1, "The sword came back to whoever it was taken from");
+            helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(8.0D),
+                    item -> item.getItem().is(net.minecraft.world.item.Items.DIAMOND)).isEmpty(), "Its loot is dropped");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * At half health the Little Angel carries its target up to a floor of clouds in the sky; whoever falls is put back on
+     * it; when it is beaten everyone is brought back down and the clouds go away.
+     */
+    @GameTest(template = "flat17", timeoutTicks = LittleAngelEntity.ASCEND_DURATION + LittleAngelEntity.DEATH_DURATION + 80)
+    public static void testLittleAngelCarriesTheFightToTheSky(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 5));
+        net.minecraft.world.phys.Vec3 start = player.position();
+        LittleAngelEntity angel = helper.spawn(OtherSide.LITTLE_ANGEL.get(), new BlockPos(8, 3, 10));
+        angel.forceAttack(LittleAngelEntity.STATE_IDLE);
+        angel.setTarget(player);
+        angel.setHealth(440.0F);
+        List<BlockPos> clouds = new ArrayList<>();
+        helper.runAfterDelay(LittleAngelEntity.ASCEND_DURATION + 5, () -> {
+            helper.assertTrue(angel.isSkyPhase() && angel.getSkyCenter() != null, "It fights in the sky now");
+            net.minecraft.world.phys.Vec3 sky = angel.getSkyCenter();
+            helper.assertTrue(sky.y - start.y >= 60.0D, "The clouds are high up, " + (sky.y - start.y) + " blocks");
+            helper.assertTrue(angel.getClouds().size() > 500, "A wide floor of clouds, " + angel.getClouds().size() + " blocks");
+            clouds.addAll(angel.getClouds());
+            helper.assertTrue(Math.abs(player.getY() - sky.y) < 0.5D && player.position().distanceTo(sky) < LittleAngelEntity.SKY_RADIUS,
+                    "The player stands on the clouds, at " + player.position());
+            helper.assertTrue(helper.getLevel().getBlockState(BlockPos.containing(player.position()).below()).is(OtherSide.HEAVENLY_CLOUD.get()), "Clouds under the player");
+            // Falling off: caught and put back
+            player.teleportTo(helper.getLevel(), sky.x + 30.0D, sky.y - 20.0D, sky.z, 0.0F, 0.0F);
+        });
+        helper.runAfterDelay(LittleAngelEntity.ASCEND_DURATION + 8, () -> {
+            net.minecraft.world.phys.Vec3 sky = angel.getSkyCenter();
+            helper.assertTrue(Math.abs(player.getY() - sky.y) < 0.5D, "Whoever falls is put back on the clouds, at " + player.position());
+            angel.forceAttack(LittleAngelEntity.STATE_IDLE);
+            angel.hurt(helper.getLevel().damageSources().generic(), 5000.0F);
+            helper.assertTrue(angel.isDeadOrDying(), "In the sky it can be beaten");
+        });
+        helper.runAfterDelay(LittleAngelEntity.ASCEND_DURATION + LittleAngelEntity.DEATH_DURATION + 15, () -> {
+            helper.assertTrue(player.position().distanceTo(start) < 1.5D, "Back where they were taken from, at " + player.position());
+            for (BlockPos pos : clouds) {
+                helper.assertTrue(helper.getLevel().getBlockState(pos).isAir(), "The clouds are gone");
+            }
+            // (on the ground there, or already picked up)
+            var diamonds = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(start, start).inflate(64.0D, 200.0D, 64.0D),
+                    item -> item.getItem().is(net.minecraft.world.item.Items.DIAMOND));
+            helper.assertTrue(player.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND) > 0
+                    || diamonds.stream().anyMatch(item -> item.position().distanceTo(start) < 4.0D),
+                    "The loot comes down with the player; landing " + angel.getLastLanding() + " start " + start + " inv " + player.getInventory().items.stream().filter(st -> !st.isEmpty()).map(Object::toString).toList() + " dead=" + angel.isRemoved() + " diamonds at " + diamonds.stream().map(item -> item.position().toString()).toList() + ", player at " + player.position());
+            helper.succeed();
+        });
+    }
+
+    /** The Little Angel's spears of light fly at its target and hurt it. */
+    @GameTest(template = "flat17", timeoutTicks = LittleAngelEntity.SPEARS_DURATION + 40)
+    public static void testLittleAngelSpearsHit(GameTestHelper helper) {
+        // (a husk: a player that has just joined cannot be hurt for a few seconds)
+        Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 3));
+        husk.setNoAi(true);
+        LittleAngelEntity angel = helper.spawn(OtherSide.LITTLE_ANGEL.get(), new BlockPos(8, 2, 12));
+        angel.forceAttack(LittleAngelEntity.STATE_IDLE);
+        angel.setTarget(husk);
+        angel.forceAttack(LittleAngelEntity.STATE_SPEARS);
+        float health = husk.getHealth();
+        helper.succeedWhen(() -> helper.assertTrue(husk.getHealth() < health, "The spears must hit their target"));
     }
 
     private static net.minecraft.server.level.ServerPlayer mockPlayerAt(GameTestHelper helper, BlockPos pos) {

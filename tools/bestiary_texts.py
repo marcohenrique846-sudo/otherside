@@ -88,6 +88,16 @@ DATA = {
    ('1.28.5', 'Deixa cair o Colar de Gema de Druída.', 'Drops the Druid Gem Necklace.'),
    ('1.31.0', 'Cutscene só uma vez; virou a 5ª missão.', 'Cutscene only once; became the 5th mission.')]),
 
+ (C, 'little_angel'): (
+  'Um cavaleiro alado gigante de armadura dourada, chamado do céu com a Pena Celestial. Luta com duas espadas, some e reaparece atrás de você e arremessa lanças de luz. Rouba a Espada Ancestral de quem a tiver equipada. Na metade da vida leva todos para uma arena de nuvens no céu, com chuva de lanças, raios de julgamento, uma explosão da auréola e rajadas de penas.',
+  'A giant winged knight in golden armour, called down from the sky with the Celestial Feather. He fights with two swords, vanishes and reappears behind you and hurls spears of light. He steals the Ancient Sword from anyone who has it equipped. At half health he carries everyone up to an arena of clouds in the sky, with a rain of spears, beams of judgment, a burst of his halo and volleys of feathers.',
+  [('1.34.0', 'Chegou: 900 de vida e uma segunda fase no céu.', 'Came: 900 health and a second phase in the sky.')]),
+
+ (I, 'celestial_feather'): (
+  'Uma pena dourada que chama o Little Angel. Use a céu aberto e ele desce do céu à sua frente.',
+  'A golden feather that calls the Little Angel. Use it under the open sky and he comes down in front of you.',
+  [('1.34.0', 'Chegou.', 'Came.')]),
+
  (I, 'dune_altar'): (
   'O altar do Santuário das Dunas. Ponha um Núcleo das Dunas nele para despertar o Guardião das Areias.',
   'The Dune Sanctuary\'s altar. Place a Dune Core on it to wake the Dune Guardian.',
@@ -331,6 +341,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
+ '1.34.0': '2026-10-22',
 }
 
 

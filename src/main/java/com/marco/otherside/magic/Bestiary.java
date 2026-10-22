@@ -55,6 +55,7 @@ public final class Bestiary {
             ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "ancient_blade"),
             ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "stone_sentinel"),
             ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "bone_nightmare"),
+            ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "little_angel"),
             ResourceLocation.withDefaultNamespace("ender_dragon"),
             ResourceLocation.withDefaultNamespace("wither"),
             ResourceLocation.withDefaultNamespace("warden"),

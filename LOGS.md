@@ -5,14 +5,58 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.33.2
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.33.2.jar` (gerado 2026-10-21)
+- **Versão:** 1.34.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.34.0.jar` (gerado 2026-10-22)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 143/143 GameTests e testes unitários passando; cliente abre sem erros
+- **Build:** OK — 147/147 GameTests e testes unitários passando; cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-22 ("1.33.2", numerado 1.34.0: chefe novo "Little Angel" com o Gabriel de ULTRAKILL como referência; segunda fase no céu com habilidades novas; ele rouba a Espada Ancestral equipada; 900 de vida; depois: "refaça o modelo, maior e mais ameaçador, batalha épica") **concluído**:
+- **Entidade (`entity/LittleAngelEntity`):**
+  - `Monster` voador, 900 de vida, `sized(1.6, 4.8)`.
+  - A IA fica em `customServerAiStep`, com estados sincronizados (`STATE`, `SKY`, `STOLEN` = a pilha roubada, `THROWN` = posição da espada no ar).
+  - Chamado por `summon(level, at, caller)`: nasce 26 blocos acima do chão e desce (`STATE_DESCENDING`, 60 ticks). A cutscene dispara nesse estado (`BossCutscene.scan`, `CutsceneKind.LITTLE_ANGEL`, `BossIntro.LITTLE_ANGEL_TICKS`).
+  - **Fase 1:** `SLASH` (dois cortes), `TELEPORT` (some e reaparece atrás), `SPEARS` (lanças em leque, lista `bolts`), `SWORD_THROW` (vai e volta).
+  - **`STEAL`:** se o alvo tem a espada (`carriesAncientSword`: slot `Accessories.BLADE` ou uma das mãos), ele mergulha e chama `steal`. A pilha fica em `stolen` (salva no NBT) e na mão esquerda; a chance de drop dela é 0. `returnStolen` devolve a espada ao inventário do dono (ou a deixa cair).
+  - **No chão ele não morre:** o `hurt` limita o dano a metade da vida mais 1. Com vida ≤ 50%, o estado `ASCEND` (100 ticks) começa:
+    - agarra o alvo e todos num raio de 24 (`captives`, com as posições de origem);
+    - sobe, e no tick 80 `buildSkyArena` faz um disco de raio 14 de `heavenly_cloud` (só onde há ar), em chão + 100, limitado à altura máxima − 12.
+  - **Fase 2:** `SPEAR_RAIN` (`strikes`), `JUDGMENT` (2 feixes girando na altura dos pés; pular desvia), `HALO_BURST` (anel que se expande), `FEATHERS`.
+  - `catchFallers` põe de volta quem cai mais de 10 blocos abaixo das nuvens, com 4 de dano.
+  - **`releaseAll`** (roda uma vez: na morte, ao ir embora com `LEAVING` depois de 300 ticks sem alvo, ou num `remove` que destrói):
+    - devolve os jogadores à origem e traz os itens e o XP das nuvens;
+    - apaga as nuvens e devolve a espada.
+    - O loot e 600 de XP caem na origem do alvo atual (`lastLanding`).
+  - **Épico:**
+    - `setPlayBossMusic(true)` (música de chefe do jogo);
+    - raios só visuais (`thunder`) ao pousar, ao subir, a cada 90 ticks em volta das nuvens e na morte;
+    - rugido do dragão;
+    - névoa (`setCreateWorldFog`) na fase do céu.
+  - O alvo é checado por `getAbilities().instabuild` e não por `isCreative()`. **Cuidado:** o jogador falso do GameTest sempre diz `isCreative() == true`.
+- **Bloco `block/HeavenlyCloudBlock`:**
+  - Inquebrável, não dropa nada, luz 10, propriedade `rim` (borda dourada). Não tem item.
+  - Se não houver um Little Angel a até 48 blocos, some sozinho por random tick, com chance de 1 em 4.
+- **Item `item/CelestialFeatherItem`:** precisa de céu aberto (`canSeeSky`) e de nenhum anjo a até 128 blocos. Receita `recipe/celestial_feather.json` (GSG / GFG / _D_).
+- **Visual:**
+  - `client/model/LittleAngelModel`, textura 128×256, `ArmedModel` para a espada roubada (`ItemInHandLayer`).
+  - Auréola e asas são planos só de brilho, transparentes na textura principal.
+  - Renderizador `LittleAngelRenderer`: escala 1,6, camada de brilho `eyes`, mais clara no céu, e a espada arremessada girando (o item roubado ou a peça do modelo).
+  - Texturas, ícones e título da cutscene gerados por `src/test/java/.../tools/LittleAngelAssets.java`, rodado com `java <arquivo> .` (só JDK). Ele imprime os `texOffs`.
+- **Registros:**
+  - `OtherSide`: `LITTLE_ANGEL`, ovo, `CELESTIAL_FEATHER`, `HEAVENLY_CLOUD`, atributos e aba criativa.
+  - `Bestiary.BOSSES`, `MagicPower` (240), `Additions` (1.34.0), `tools/bestiary_texts.py` (rodado) e lang.
+  - Não é missão: não tem estrutura.
+- **Demos:**
+  - `-PcutsceneDemo=angel` (`AngelDemo`): fotos de frente, de lado e de costas, com a espada roubada, no céu, na morte e na volta.
+  - `-PcutsceneDemo=angel_intro`: cutscene.
+- **Testes (147/147, várias rodadas):**
+  - `testLittleAngelHalfOnTheGround`;
+  - `testLittleAngelStealsAndReturnsTheSword`;
+  - `testLittleAngelCarriesTheFightToTheSky`;
+  - `testLittleAngelSpearsHit` (usa um husk: o jogador recém-criado é invulnerável por 60 ticks).
 
 Pedido de 2026-10-21 ("1.33.2": o terreno se adapta à estrutura da Espada Ancestral; renomear a estrutura para `ancestral_sword`) **concluído**:
 - **Renome:** `stone_temple` → `ancestral_sword` em `structure/*.nbt`, `worldgen/structure`, `structure_set`, `template_pool`, tag `has_structure`, `gameteststructures/*.snbt`, `AssetGenerator.TEMPLE_STRUCTURE`, `Missions`, `ArenaDemo` e no template do GameTest. O loot continua `chests/stone_temple`, para baús ainda fechados de mundos antigos não ficarem vazios.
@@ -964,6 +1008,7 @@ Pendente / ideias:
 
 Ferramentas de verificação no cliente (abrem o mundo "New World"):
 - `./gradlew runClient -PcutsceneDemo=blade` / `agent` -> screenshots da cutscene.
+- `./gradlew runClient -PcutsceneDemo=angel` -> Little Angel posado (frente, lado, costas, com a espada roubada), depois a luta: subida ao céu, arena de nuvens, morte e volta ao chão. `angel_intro` -> a cutscene.
 - `./gradlew runClient -PcutsceneDemo=showcase` -> screenshots de borboletas, seiva, caldeirão e fada + voo (restaura os blocos depois).
 - `./gradlew runClient -PcutsceneDemo=sentinel` -> coloca o templo do Sentinela ao lado do jogador, fotos das poses do boss e do escudo, e restaura os blocos.
 - `./gradlew runClient -PcutsceneDemo=guardian` -> o Guardião do Portal de perto (estátua, despertar, guarda, investida, pancada, espinhos, cansado, de lado, andando), o escudo na mão (segurando e defendendo) e o Flesh Rat de perto.
@@ -1025,6 +1070,7 @@ Para recriar os OGGs do tema (precisa de `pip install numpy imageio-ffmpeg`):
 | Flesh Fish (cresce 3x, duplica/muta na 4ª presa) | `entity/FleshFishEntity.java`, `blockbench/flesh_fish.bbmodel` |
 | Flesh Rat (mutação) | `entity/FleshRatEntity.java`, `blockbench/flesh_rat.bbmodel` |
 | Laboratório de Carne + cartão de acesso | `block/CageGlassBlock.java`, `block/KeycardReaderBlock.java`, `AssetGenerator.buildLab()` (src/test) |
+| Little Angel (boss) + Pena Celestial + arena de nuvens no céu | `entity/LittleAngelEntity.java`, `client/model/LittleAngelModel.java`, `client/renderer/LittleAngelRenderer.java`, `block/HeavenlyCloudBlock.java`, `item/CelestialFeatherItem.java`, `tools/LittleAngelAssets.java` (testes) |
 | Lâmina Ancestral (boss) + Templo de Pedra (arena: `src/test/resources/structures/ancestral_prison.nbt`) + luzes da arena + tema musical | `entity/AncientBladeEntity.java`, `client/model/AncientBladeModel.java`, `client/BladeArena.java`, `client/sound/*`, `AssetGenerator.buildTemple()` |
 | Cutscenes de entrada dos bosses | `client/cutscene/*`, `entity/BossIntro.java`, `META-INF/accesstransformer.cfg` |
 | Borboleta, árvore caída, Seiva Mística, Caldeirão Místico, Cristal Feérico | `entity/ButterflyEntity.java`, `worldgen/FallenTreeFeature.java`, `block/SapLogBlock.java`, `block/MysticCauldronBlock.java` |
@@ -1113,3 +1159,4 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-21 | 1.33.0 | Arena da Lâmina Ancestral trocada pela prisão ancestral do usuário (arena redonda a céu aberto); luzes e partículas azuis girando em volta dela; correção de muros, velas e lanternas balançando como plantas no Sodium |
 | 2026-10-21 | 1.33.1 | Lâmina Ancestral (chefe) com recarga maior entre ataques (3,5 s; 2 s na fúria) e entre chuvas de lâminas (20 s; 14 s na fúria) |
 | 2026-10-21 | 1.33.2 | Terreno se adapta à arena da Lâmina Ancestral (piso na altura mediana do chão, `beard_box`, buracos preenchidos, lugares íngremes recusados); estrutura renomeada para `ancestral_sword` |
+| 2026-10-22 | 1.34.0 | Novo chefe Little Angel (Gabriel de ULTRAKILL): 900 de vida, rouba a Espada Ancestral, segunda fase numa arena de nuvens no céu; Pena Celestial para chamá-lo |

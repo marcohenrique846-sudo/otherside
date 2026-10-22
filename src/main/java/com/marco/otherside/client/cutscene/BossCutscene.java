@@ -159,6 +159,14 @@ public final class BossCutscene {
                 start(mc, CutsceneKind.BONE_NIGHTMARE, nightmare);
             }
         }
+        for (com.marco.otherside.entity.LittleAngelEntity angel : mc.level.getEntitiesOfClass(com.marco.otherside.entity.LittleAngelEntity.class, area)) {
+            int state = angel.getAttackState();
+            seen.put(angel.getId(), state);
+            if (state == com.marco.otherside.entity.LittleAngelEntity.STATE_DESCENDING
+                    && justWoke(angel, com.marco.otherside.entity.LittleAngelEntity.STATE_DORMANT)) {
+                start(mc, CutsceneKind.LITTLE_ANGEL, angel);
+            }
+        }
         LAST_STATE.clear();
         LAST_STATE.putAll(seen);
     }

@@ -682,6 +682,39 @@ public class OtherSide {
             () -> new DeferredSpawnEggItem(BONE_NIGHTMARE, 0xE6DCC0, 0x3FE0C8, new Item.Properties())
     );
 
+    // Little Angel: winged knight called down from the sky with a Celestial Feather; fights its second half on clouds
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.LittleAngelEntity>> LITTLE_ANGEL = ENTITY_TYPES.register(
+            "little_angel",
+            () -> EntityType.Builder.<com.marco.otherside.entity.LittleAngelEntity>of(com.marco.otherside.entity.LittleAngelEntity::new, MobCategory.MONSTER)
+                    .sized(1.6F, 4.8F)
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .build("little_angel")
+    );
+
+    public static final DeferredItem<Item> LITTLE_ANGEL_SPAWN_EGG = ITEMS.register(
+            "little_angel_spawn_egg",
+            () -> new DeferredSpawnEggItem(LITTLE_ANGEL, 0xE9E7E1, 0xD9A531, new Item.Properties())
+    );
+
+    public static final DeferredItem<com.marco.otherside.item.CelestialFeatherItem> CELESTIAL_FEATHER = ITEMS.register(
+            "celestial_feather",
+            () -> new com.marco.otherside.item.CelestialFeatherItem(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC))
+    );
+
+    public static final DeferredBlock<com.marco.otherside.block.HeavenlyCloudBlock> HEAVENLY_CLOUD = BLOCKS.registerBlock(
+            "heavenly_cloud",
+            com.marco.otherside.block.HeavenlyCloudBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SNOW)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.WOOL)
+                    .noLootTable()
+                    .lightLevel(state -> 10)
+                    .isValidSpawn((state, level, pos, type) -> false)
+    );
+
     // Creative Mode Tab
     // The mod's creative tab, grouped: accessories, boss rewards, materials, blocks, bosses, creatures
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> OTHERSIDE_TAB = CREATIVE_MODE_TABS.register("otherside", () -> CreativeModeTab.builder()
@@ -709,6 +742,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(GRAPPLING_HOOK.get()),
                             () -> new net.minecraft.world.item.ItemStack(TRAINING_DUMMY.get()),
                             () -> new net.minecraft.world.item.ItemStack(DUNE_CORE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(CELESTIAL_FEATHER.get()),
                             () -> new net.minecraft.world.item.ItemStack(LAB_KEYCARD.get()),
                             () -> new net.minecraft.world.item.ItemStack(FAIRY_CRYSTAL.get()),
                             () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_BODY.get()),
@@ -725,6 +759,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(ANCIENT_BLADE_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(STONE_SENTINEL_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(BONE_NIGHTMARE_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(LITTLE_ANGEL_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(FLESH_FISH_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(FLESH_RAT_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_SPAWN_EGG.get()),
@@ -801,6 +836,7 @@ public class OtherSide {
         event.put(STONE_SENTINEL.get(), StoneSentinelEntity.createAttributes().build());
         event.put(RED_BAT.get(), net.minecraft.world.entity.ambient.Bat.createAttributes().build());
         event.put(BONE_NIGHTMARE.get(), BoneNightmareEntity.createAttributes().build());
+        event.put(LITTLE_ANGEL.get(), com.marco.otherside.entity.LittleAngelEntity.createAttributes().build());
         event.put(TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.entity.TrainingDummyEntity.createAttributes().build());
     }
 
@@ -826,6 +862,7 @@ public class OtherSide {
             event.accept(STONE_SENTINEL_SPAWN_EGG);
             event.accept(RED_BAT_SPAWN_EGG);
             event.accept(BONE_NIGHTMARE_SPAWN_EGG);
+            event.accept(LITTLE_ANGEL_SPAWN_EGG);
         }
     }
 

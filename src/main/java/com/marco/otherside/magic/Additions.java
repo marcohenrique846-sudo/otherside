@@ -26,7 +26,8 @@ public final class Additions {
             Map.entry("fairy", "1.12.0"),
             Map.entry("stone_sentinel", "1.16.0"),
             Map.entry("red_bat", "1.18.0"),
-            Map.entry("bone_nightmare", "1.18.0"));
+            Map.entry("bone_nightmare", "1.18.0"),
+            Map.entry("little_angel", "1.34.0"));
 
     private static final Map<String, String> ITEMS = Map.ofEntries(
             Map.entry("dune_altar", "1.1.0"),
@@ -71,7 +72,8 @@ public final class Additions {
             Map.entry("druid_necklace", "1.28.5"),
             Map.entry("solid_soul", "1.31.0"),
             Map.entry("grappling_hook", "1.31.0"),
-            Map.entry("training_dummy", "1.32.4"));
+            Map.entry("training_dummy", "1.32.4"),
+            Map.entry("celestial_feather", "1.34.0"));
 
     // generated from the bestiary texts: the updates that changed each entry (the first is when it came)
     private static final Map<String, List<String>> HISTORY = Map.ofEntries(
@@ -87,6 +89,8 @@ public final class Additions {
             Map.entry("creature:stone_sentinel", List.of("1.16.0", "1.17.0", "1.23.0", "1.23.1", "1.24.3", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
             Map.entry("creature:red_bat", List.of("1.18.0", "1.23.2")),
             Map.entry("creature:bone_nightmare", List.of("1.18.0", "1.18.1", "1.23.1", "1.28.5", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
+            Map.entry("creature:little_angel", List.of("1.34.0")),
+            Map.entry("item:celestial_feather", List.of("1.34.0")),
             Map.entry("item:dune_altar", List.of("1.1.0", "1.2.0")),
             Map.entry("item:dune_core", List.of("1.1.0", "1.2.0")),
             Map.entry("item:sand_seal", List.of("1.2.0")),
@@ -184,7 +188,8 @@ public final class Additions {
             Map.entry("1.32.5", "2026-10-19"),
             Map.entry("1.33.0", "2026-10-21"),
             Map.entry("1.33.1", "2026-10-21"),
-            Map.entry("1.33.2", "2026-10-21"));
+            Map.entry("1.33.2", "2026-10-21"),
+            Map.entry("1.34.0", "2026-10-22"));
 
     private Additions() {
     }

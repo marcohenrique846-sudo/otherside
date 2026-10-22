@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "rim=false": {
+      "model": "otherside:block/heavenly_cloud"
+    },
+    "rim=true": {
+      "model": "otherside:block/heavenly_cloud_rim"
+    }
+  }
+}
