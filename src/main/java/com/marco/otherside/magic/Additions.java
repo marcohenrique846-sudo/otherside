@@ -73,7 +73,10 @@ public final class Additions {
             Map.entry("solid_soul", "1.31.0"),
             Map.entry("grappling_hook", "1.31.0"),
             Map.entry("training_dummy", "1.32.4"),
-            Map.entry("celestial_feather", "1.34.0"));
+            Map.entry("celestial_feather", "1.34.0"),
+            Map.entry("server", "1.35.0"),
+            Map.entry("monitor", "1.35.0"),
+            Map.entry("glass_door", "1.35.0"));
 
     // generated from the bestiary texts: the updates that changed each entry (the first is when it came)
     private static final Map<String, List<String>> HISTORY = Map.ofEntries(
@@ -91,6 +94,9 @@ public final class Additions {
             Map.entry("creature:bone_nightmare", List.of("1.18.0", "1.18.1", "1.23.1", "1.28.5", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
             Map.entry("creature:little_angel", List.of("1.34.0")),
             Map.entry("item:celestial_feather", List.of("1.34.0")),
+            Map.entry("item:server", List.of("1.35.0")),
+            Map.entry("item:monitor", List.of("1.35.0")),
+            Map.entry("item:glass_door", List.of("1.35.0")),
             Map.entry("item:dune_altar", List.of("1.1.0", "1.2.0")),
             Map.entry("item:dune_core", List.of("1.1.0", "1.2.0")),
             Map.entry("item:sand_seal", List.of("1.2.0")),
@@ -112,7 +118,7 @@ public final class Additions {
             Map.entry("item:xray_monocle", List.of("1.21.0", "1.32.2")),
             Map.entry("item:otherside", List.of("1.22.0", "1.24.3")),
             Map.entry("item:ethereal_goggles", List.of("1.23.0", "1.30.2")),
-            Map.entry("item:magic_book", List.of("1.24.0", "1.31.0", "1.32.3", "1.32.4", "1.32.5")),
+            Map.entry("item:magic_book", List.of("1.24.0", "1.31.0", "1.32.3", "1.32.4", "1.32.5", "1.35.0")),
             Map.entry("item:portal_key", List.of("1.24.1", "1.28.5")),
             Map.entry("item:soul", List.of("1.24.3", "1.30.2", "1.31.0")),
             Map.entry("item:grimoire", List.of("1.25.0", "1.28.1", "1.28.5", "1.28.6", "1.31.0", "1.32.2", "1.32.4", "1.32.5")),
@@ -189,7 +195,8 @@ public final class Additions {
             Map.entry("1.33.0", "2026-10-21"),
             Map.entry("1.33.1", "2026-10-21"),
             Map.entry("1.33.2", "2026-10-21"),
-            Map.entry("1.34.0", "2026-10-22"));
+            Map.entry("1.34.0", "2026-10-22"),
+            Map.entry("1.35.0", "2026-10-27"));
 
     private Additions() {
     }

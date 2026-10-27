@@ -33,6 +33,11 @@ public final class AssetGenerator {
     public static void main(String[] args) throws IOException {
         Path root = Path.of(args.length > 0 ? args[0] : "").toAbsolutePath();
         Path resources = root.resolve("src/main/resources");
+        writeSafCastle(root, resources);
+        if (args.length > 1 && args[1].equals("saf")) {
+            // only Saf's castle: ./gradlew generateAssets --args="<project dir> saf"
+            return;
+        }
         generateGuardianTextures(resources.resolve("assets/otherside/textures/entity"));
         generateSealTexture(resources.resolve("assets/otherside/textures/block"));
         Path nbt = resources.resolve(STRUCTURE);
@@ -2983,6 +2988,195 @@ public final class AssetGenerator {
 
     /** Minimal structure-template writer: palette, blocks (with optional block entity NBT) and entities. */
     // ------------------------------------------------------------------
+    // Saf's castle: the user's build (src/test/resources/structures/saf_castle.nbt) and its basement arena
+    // ------------------------------------------------------------------
+
+    public static final String SAF_CASTLE_STRUCTURE = "data/otherside/structure/saf_castle.nbt";
+    public static final String SAF_BASEMENT_STRUCTURE = "data/otherside/structure/saf_castle_basement.nbt";
+    public static final String SAF_SOURCE = "/structures/saf_castle.nbt";
+    /** How far below the castle's floor the basement template starts (its top layer is the castle's floor). */
+    public static final int SAF_BASEMENT_DEPTH = 25;
+    /** Saf's monitor: on the wall facing the entrance, looking west at it, over the desk monitors in front of it. */
+    public static final double[] SAF_SPOT = {21.25D, 2.0D, 23.0D};
+    /** The chest with the Magic Book, in the library. */
+    public static final int[] SAF_CHEST = {5, 1, 14};
+    /** The entrance (west wall): two glass door leaves, at z and z + 1, three blocks tall from y. */
+    public static final int[] SAF_DOOR = {0, 1, 22};
+    /** The top step of the stairs down to the basement (in the hole in the corner); each step is one lower, one north. */
+    public static final int[] SAF_STAIRS_TOP = {33, 0, 40};
+    public static final int SAF_STAIRS = 25;
+    /** The basement arena, inside its walls (castle coordinates). */
+    public static final int[] SAF_ARENA_MIN = {2, -24, 2};
+    public static final int[] SAF_ARENA_MAX = {34, -4, 43};
+
+    private static void writeSafCastle(Path root, Path resources) throws IOException {
+        CompoundTag castle = buildSafCastle();
+        NbtIo.writeCompressed(castle, resources.resolve(SAF_CASTLE_STRUCTURE));
+        Files.writeString(root.resolve("gameteststructures/saf_castle.snbt"), NbtUtils.structureToSnbt(castle));
+        CompoundTag basement = buildSafBasement();
+        NbtIo.writeCompressed(basement, resources.resolve(SAF_BASEMENT_STRUCTURE));
+        Files.writeString(root.resolve("gameteststructures/saf_castle_basement.snbt"), NbtUtils.structureToSnbt(basement));
+    }
+
+    /**
+     * The user's castle with the red concrete left out (the ground stays there), the hay bales made server racks and the
+     * stonecutters monitors (dark until Saf wakes). Added: the automatic glass door at the entrance, Saf on the wall
+     * facing it, and the chest with the Magic Book in the library. The hole in the corner (under the stairs up) leads
+     * down to the basement, a separate template placed under the castle when it generates.
+     */
+    public static CompoundTag buildSafCastle() throws IOException {
+        CompoundTag source;
+        try (var in = AssetGenerator.class.getResourceAsStream(SAF_SOURCE)) {
+            if (in == null) {
+                throw new IOException("Missing " + SAF_SOURCE);
+            }
+            source = NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        }
+        ListTag size = source.getList("size", Tag.TAG_INT);
+        List<String> palette = new ArrayList<>();
+        for (Tag t : source.getList("palette", Tag.TAG_COMPOUND)) {
+            CompoundTag state = (CompoundTag) t;
+            String name = state.getString("Name");
+            CompoundTag props = state.getCompound("Properties");
+            if (name.equals("minecraft:hay_block")) {
+                name = "otherside:server";
+            } else if (name.equals("minecraft:stonecutter")) {
+                // the stonecutter faces whoever placed it: so does the monitor's screen
+                name = "otherside:monitor[facing=" + props.getString("facing") + ",screen=off]";
+            } else if (!props.isEmpty()) {
+                name += "[" + String.join(",", new java.util.TreeSet<>(props.getAllKeys()).stream()
+                        .map(k -> k + "=" + props.getString(k)).toList()) + "]";
+            }
+            palette.add(name);
+        }
+        StructureBuilder s = new StructureBuilder(size.getInt(0), size.getInt(1), size.getInt(2));
+        for (Tag t : source.getList("blocks", Tag.TAG_COMPOUND)) {
+            CompoundTag block = (CompoundTag) t;
+            String state = palette.get(block.getInt("state"));
+            if (state.equals("minecraft:red_concrete")) {
+                continue; // not part of the castle
+            }
+            ListTag pos = block.getList("pos", Tag.TAG_INT);
+            s.set(pos.getInt(0), pos.getInt(1), pos.getInt(2), state);
+        }
+        // the entrance: two leaves sliding apart (into the walls north and south)
+        for (int part = 0; part < 3; part++) {
+            s.set(SAF_DOOR[0], SAF_DOOR[1] + part, SAF_DOOR[2], "otherside:glass_door[facing=west,hinge=left,open=false,part=" + part + "]");
+            s.set(SAF_DOOR[0], SAF_DOOR[1] + part, SAF_DOOR[2] + 1, "otherside:glass_door[facing=west,hinge=right,open=false,part=" + part + "]");
+        }
+        s.setWithLoot(SAF_CHEST[0], SAF_CHEST[1], SAF_CHEST[2], "minecraft:chest[facing=south,type=single,waterlogged=false]", "minecraft:chest", HOUSE_LOOT);
+        CompoundTag saf = new CompoundTag();
+        saf.putString("id", "otherside:saf");
+        ListTag rotation = new ListTag();
+        rotation.add(FloatTag.valueOf(90.0F)); // facing west, at the door
+        rotation.add(FloatTag.valueOf(0.0F));
+        saf.put("Rotation", rotation);
+        s.addEntity(SAF_SPOT[0], SAF_SPOT[1], SAF_SPOT[2], saf);
+        return s.build();
+    }
+
+    /**
+     * The basement under the castle (its top layer is the castle's floor; y 0 here is the castle's y -25): a giant arena
+     * 33 x 42 and 21 high, walled in stone and quartz with lit pilasters, a lit ceiling and a ring in the floor, reached by
+     * stairs that start in the hole in the castle's corner and run down along the east wall. Its walls, floor and
+     * ceiling are solid all round, so no water or lava gets in.
+     */
+    public static CompoundTag buildSafBasement() {
+        int depth = SAF_BASEMENT_DEPTH;
+        StructureBuilder s = new StructureBuilder(37, depth + 1, 46);
+        java.util.function.BiConsumer<int[], String> put = (p, state) -> s.set(p[0], p[1] + depth, p[2], state);
+        int x0 = SAF_ARENA_MIN[0], x1 = SAF_ARENA_MAX[0], z0 = SAF_ARENA_MIN[2], z1 = SAF_ARENA_MAX[2];
+        int floor = SAF_ARENA_MIN[1] - 1, top = SAF_ARENA_MAX[1];
+        int cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+        for (int x = x0 - 1; x <= x1 + 1; x++) {
+            for (int z = z0 - 1; z <= z1 + 1; z++) {
+                boolean wall = x < x0 || x > x1 || z < z0 || z > z1;
+                // the floor: polished andesite in tuff-brick squares, a ring round the middle
+                double r = Math.sqrt((x - cx) * (x - cx) + (z - cz - 0.5D) * (z - cz - 0.5D));
+                String ground = Math.abs(r - 11.0D) < 0.6D ? "minecraft:chiseled_tuff_bricks"
+                        : Math.abs(r - 3.0D) < 0.6D ? "minecraft:tuff_bricks"
+                        : r < 1.2D ? "minecraft:sea_lantern"
+                        : ((x - cx) % 6 == 0 || (z - cz) % 6 == 0) ? "minecraft:tuff_bricks" : "minecraft:polished_andesite";
+                put.accept(new int[]{x, floor, z}, wall ? "minecraft:stone_bricks" : ground);
+                // the ceiling, lit like the castle's
+                boolean lamp = !wall && (x - cx) % 4 == 0 && (z - cz) % 4 == 0;
+                put.accept(new int[]{x, top + 1, z}, lamp ? "minecraft:sea_lantern" : "minecraft:andesite");
+                put.accept(new int[]{x, top + 2, z}, "minecraft:stone_bricks");
+                for (int y = floor + 1; y <= top; y++) {
+                    String state;
+                    if (!wall) {
+                        state = AIR;
+                    } else {
+                        boolean pilaster = (x < x0 || x > x1) ? (z - cz) % 6 == 0 : (x - cx) % 6 == 0;
+                        int h = y - floor;
+                        if (pilaster) {
+                            state = h % 5 == 3 ? "minecraft:sea_lantern" : "minecraft:tuff_bricks";
+                        } else {
+                            state = h <= 2 ? "minecraft:stone_bricks" : y >= top - 1 ? "minecraft:chiseled_stone_bricks" : "minecraft:smooth_quartz";
+                        }
+                    }
+                    put.accept(new int[]{x, y, z}, state);
+                }
+            }
+        }
+        // invisible lights through the arena (as in the castle): no dark floor for monsters to spawn on
+        for (int x = x0 + 3; x <= x1 - 3; x += 6) {
+            for (int z = z0 + 3; z <= z1 - 3; z += 6) {
+                put.accept(new int[]{x, floor + 4, z}, "minecraft:light[level=15,waterlogged=false]");
+                put.accept(new int[]{x, floor + 13, z}, "minecraft:light[level=15,waterlogged=false]");
+            }
+        }
+        // server racks in three corners
+        int[][] corners = {{x0, z0}, {x1, z0}, {x0, z1}};
+        for (int[] c : corners) {
+            for (int dx = 0; dx < 2; dx++) {
+                for (int y = floor + 1; y <= floor + 3; y++) {
+                    put.accept(new int[]{c[0] == x0 ? c[0] + dx : c[0] - dx, y, c[1]}, "otherside:server");
+                }
+            }
+        }
+        // the stairs: from the hole in the castle's floor down along the east wall
+        int sx = SAF_STAIRS_TOP[0], sy = SAF_STAIRS_TOP[1], sz = SAF_STAIRS_TOP[2];
+        // the stairwell through the ground between the castle and the arena: stone round it, dug out over the steps
+        for (int z = sz - 6; z <= sz + 1; z++) {
+            for (int y = top + 1; y <= sy - 1; y++) {
+                for (int x = sx - 1; x <= sx + 2; x++) {
+                    put.accept(new int[]{x, y, z}, "minecraft:stone_bricks");
+                }
+            }
+        }
+        for (int k = 0; k < SAF_STAIRS; k++) {
+            int y = sy - k, z = sz - k;
+            for (int x = sx; x <= sx + 1; x++) {
+                put.accept(new int[]{x, y, z}, "minecraft:polished_andesite_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]");
+                // head room over the step, up to the castle's floor
+                for (int a = y + 1; a <= Math.min(sy - 1, y + 4); a++) {
+                    put.accept(new int[]{x, a, z}, AIR);
+                }
+                if (y - 1 <= top && y - 1 > floor) {
+                    put.accept(new int[]{x, y - 1, z}, "minecraft:polished_andesite_stairs[facing=north,half=top,shape=straight,waterlogged=false]");
+                }
+            }
+            if (y + 1 <= top) {
+                // a railing on the open side, lamps in the wall
+                put.accept(new int[]{sx - 1, y + 1, z}, "minecraft:tuff_brick_wall[east=none,north=low,south=low,up=true,waterlogged=false,west=none]");
+                if (k % 4 == 2) {
+                    put.accept(new int[]{sx + 2, y + 2, z}, "minecraft:sea_lantern");
+                }
+            }
+        }
+        // the castle's own floor stays: only the top step, in the hole, is in the top layer
+        for (int x = 0; x < 37; x++) {
+            for (int z = 0; z < 46; z++) {
+                if (!(z == sz && (x == sx || x == sx + 1))) {
+                    s.remove(x, depth, z);
+                }
+            }
+        }
+        return s.build();
+    }
+
+    // ------------------------------------------------------------------
     // Abandoned house (taiga): a ruined spruce cottage holding the Magic Book
     // ------------------------------------------------------------------
 
@@ -3113,6 +3307,11 @@ public final class AssetGenerator {
             long k = key(x, y, z);
             this.states.put(k, state);
             this.blockNbt.remove(k);
+        }
+
+        void remove(int x, int y, int z) {
+            this.states.remove(key(x, y, z));
+            this.blockNbt.remove(key(x, y, z));
         }
 
         String get(int x, int y, int z) {

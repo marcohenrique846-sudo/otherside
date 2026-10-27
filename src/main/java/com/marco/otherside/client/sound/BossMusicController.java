@@ -62,6 +62,11 @@ public final class BossMusicController {
         }
     }
 
+    /** Whether a boss theme is playing (or fading out). */
+    public static boolean isPlaying() {
+        return music != null && !music.isStopped();
+    }
+
     public static void onSelectMusic(SelectMusicEvent event) {
         if ((music != null && !music.isStopped()) || quietTicks > 0) {
             event.setMusic(null);

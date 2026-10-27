@@ -5,14 +5,82 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.34.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.34.0.jar` (gerado 2026-10-22)
+- **Versão:** 1.35.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.35.0.jar` (gerado 2026-10-27)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 147/147 GameTests e testes unitários passando; cliente abre sem erros
+- **Build:** OK — 153/153 GameTests e testes unitários passando; cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-27 ("1.34.0", numerado 1.35.0: estrutura nova "Saf_Castle" a partir do `.nbt` do usuário, sem o concreto vermelho; feno vira servidores, cortadores de pedra viram monitores; Saf, uma IA com um monitor grande na entrada, que liga quando o jogador entra e conversa por um HUD; escada no buraco do canto levando a uma arena gigante no porão; porta de vidro automática de 3 blocos na entrada; o castelo substitui a casa abandonada; depois: "uma música quando o player entra", com o `Cozy Lounge Jazz.mp3`) **concluído**:
+- **Estrutura (`AssetGenerator.buildSafCastle`):**
+  - Lê `src/test/resources/structures/saf_castle.nbt` (cópia do save "Contrução", 37×15×46).
+  - Tira o `red_concrete` (o terreno fica como está ali), troca `hay_block` por `otherside:server` e `stonecutter[facing=F]` por `otherside:monitor[facing=F,screen=off]`.
+  - Põe a porta de vidro em (0, 1..3, 22/23), a Saf em `SAF_SPOT` (21,25; 2; 23) virada para oeste (yaw 90) e o baú com `chests/abandoned_house` (o Livro de Magia) em (5,1,14).
+  - O `./gradlew generateAssets --args="<pasta> saf"` gera só o castelo; sem o `saf`, gera tudo, como antes.
+- **Porão (`buildSafBasement`, template `saf_castle_basement`):** 37×26×46; a camada de cima é o chão do castelo (y 0 do castelo = y 25 do template).
+  - Arena interna de x 2–34, z 2–43, y −24 a −4: paredes de pedra e quartzo com pilastras de tufo e lanternas, teto de andesito com lanternas, anel no chão e servidores em 3 cantos.
+  - Luzes invisíveis (`light` 15) a cada 6 blocos, em duas alturas, para não nascer monstro.
+  - A escada (25 degraus) começa em (33..34, 0, 40), no buraco embaixo da escada que sobe, e desce para o norte, colada na parede leste, com degraus invertidos por baixo e corrimão em x 32. O poço da escada é fechado com pedra.
+- **Worldgen:**
+  - `worldgen/structure/saf_castle.json` usa o `levelled_jigsaw` (raio 26, `max_rise` 10, `max_drop` 8, `beard_box`).
+  - Spacing 28 / separation 10, mesma tag de bioma (`#minecraft:is_taiga`), renomeada para `has_structure/saf_castle`.
+  - A casa abandonada saiu do worldgen. O template `abandoned_house`, o gerador dela e o GameTest dela ficaram (a `MagicDemo` usa).
+- **`LevelledJigsawStructure`:** campos opcionais `basement` (template) e `basement_depth`.
+  - No `afterPlace`, depois de encher os buracos, `placeBasement` põe o template `depth` blocos abaixo de cada `PoolElementStructurePiece`, com a mesma rotação e pivô 0 (fica alinhado), cortado no `chunkBox`.
+  - O porão fica fora da adaptação de terreno: se fizesse parte do template, o `beard_box` cavaria uma cratera de 25 blocos em volta.
+- **Blocos:**
+  - `server`: cubo, luz 4, textura animada de 4 quadros.
+  - `block/MonitorBlock`: `facing` + `screen` (off/desktop/saf), luz 7 quando ligado; o clique direito troca a tela. Modelos a partir de `blockbench/saf_monitor.bbmodel` (UV em 64 px ÷ 4).
+  - `block/GlassDoorBlock` + `GlassDoorBlockEntity`:
+    - propriedades `part` 0–2, `open`, `hinge` (LEFT desliza para `facing.getClockWise()`);
+    - o block entity fica só no `part` 0 e, a cada 4 ticks, abre a porta se houver jogador a até 2,5 blocos;
+    - quebrar uma parte some com as outras (`updateShape`), com um só drop;
+    - modelos `glass_door_N[_open_left|_right]` com `render_type` translúcido.
+- **Saf (`entity/SafEntity`, `MobCategory.MISC`, 2,6×3,0):**
+  - Estados sincronizados `STATE` (OFF/BOOTING/ON), `TALKING` (ticks) e `AREA_MIN/MAX`.
+  - A área é a caixa da peça do castelo (`getStructureWithPieceAt` com `HolderSet.direct`); fora de um castelo, ±20 blocos em volta dela. É salva no NBT; `setArea` serve aos testes.
+  - A cada 5 ticks procura jogadores na área:
+    - o primeiro liga a Saf (`BOOT_TICKS` 40);
+    - quem chega depois ganha um cumprimento (`TALKING` 100).
+    - Sem ninguém por `SLEEP_AFTER` 200 ticks, ela dorme.
+  - Ao ligar, troca os monitores da área que não estão em `desktop` para `saf`; ao dormir (ou ser removida), volta esses para `off`.
+  - Não leva dano; o golpe de um jogador no criativo a remove.
+  - O clique direito chama `SafEntity.openChat` (definido pelo cliente).
+- **Cliente:**
+  - `SafModel` (5 cubos do `blockbench/saf.bbmodel`, 128×128) e `SafRenderer` (escala 1,5):
+    - uma textura por rosto em `textures/entity/saf/` (idle, happy, talk1/2, glitch1/2, scary1/2, off);
+    - uma camada `eyes` com `_glow` só nos pixels coloridos da tela.
+  - `SafChat`:
+    - máquina de escrever (2 letras por tick, bipe `note_block.bit`);
+    - cumprimento como HUD (camada `saf_greeting`, acima do chat) quando o jogador entra na área: `greeting` na primeira vez da sessão, `welcome_back` depois.
+  - `SafChatScreen`: painel com o rosto, a fala e as respostas (clique ou números; espaço pula a digitação); não pausa nem escurece o jogo.
+  - Árvore de falas em `entity/SafDialogue`, com chaves `saf.otherside.*`.
+  - Música: `client/sound/SafMusic` toca `music.saf_castle` em loop no canal de música enquanto o jogador está numa área de Saf, com fade, segurando a música do jogo. Cede ao tema de chefe (`BossMusicController.isPlaying()`).
+- **Assets:**
+  - `src/test/java/.../tools/SafAssets.java` (só JDK; rodar com o `java` 21, porque o do PATH é o 8) extrai os rostos e as telas dos `.bbmodel` e pinta a tela brilhante, o servidor e a porta.
+  - A música é `sounds/music/saf_castle.ogg` (convertida do mp3 do usuário com o ffmpeg do `imageio-ffmpeg`, q3, 3:37, 2,9 MB).
+- **Registros:**
+  - `OtherSide`:
+    - `SERVER`, `MONITOR`, `GLASS_DOOR` (com itens);
+    - `BLOCK_ENTITIES` (novo `DeferredRegister`) com `GLASS_DOOR_ENTITY`;
+    - `SAF` e `SAF_CASTLE_MUSIC`.
+  - Também: `Additions` (1.35.0), `tools/bestiary_texts.py` (3 itens e a 1.35.0 do Livro de Magia, rodado), lang e a tag `mineable/pickaxe`.
+- **Verificação no cliente:**
+  - `-PcutsceneDemo=saf` (`SafDemo`) tira `saf_outside`, `saf_door_open`, `saf_booting`, `saf_greeting`, `saf_chat`, `saf_chat_scary`, `saf_servers`, `saf_monitors`, `saf_hole`, `saf_arena` e `saf_arena_floor`.
+  - `-PcutsceneDemo=saf_world` acha um castelo gerado de verdade e confere:
+    - a Saf presente;
+    - o degrau e o centro do chão da arena nos lugares certos;
+    - uma rodada com rotação NONE.
+- **Testes (153/153, três rodadas):**
+  - `testSafCastleIsBuilt`;
+  - `testSafCastleBasementStairsReachTheArena`;
+  - `testSafCastleReplacesTheAbandonedHouse`;
+  - `testSafWakesForVisitors`;
+  - `testGlassDoorOpensForPlayers`;
+  - `testSafDialogueIsComplete`.
 
 Pedido de 2026-10-22 ("1.33.2", numerado 1.34.0: chefe novo "Little Angel" com o Gabriel de ULTRAKILL como referência; segunda fase no céu com habilidades novas; ele rouba a Espada Ancestral equipada; 900 de vida; depois: "refaça o modelo, maior e mais ameaçador, batalha épica") **concluído**:
 - **Entidade (`entity/LittleAngelEntity`):**
@@ -1008,6 +1076,7 @@ Pendente / ideias:
 
 Ferramentas de verificação no cliente (abrem o mundo "New World"):
 - `./gradlew runClient -PcutsceneDemo=blade` / `agent` -> screenshots da cutscene.
+- `./gradlew runClient -PcutsceneDemo=saf` -> castelo da Saf posto ao lado: porta, Saf acordando, HUD, conversa, servidores, escada e arena. `saf_world` -> acha um castelo gerado e confere a Saf e o porão.
 - `./gradlew runClient -PcutsceneDemo=angel` -> Little Angel posado (frente, lado, costas, com a espada roubada), depois a luta: subida ao céu, arena de nuvens, morte e volta ao chão. `angel_intro` -> a cutscene.
 - `./gradlew runClient -PcutsceneDemo=showcase` -> screenshots de borboletas, seiva, caldeirão e fada + voo (restaura os blocos depois).
 - `./gradlew runClient -PcutsceneDemo=sentinel` -> coloca o templo do Sentinela ao lado do jogador, fotos das poses do boss e do escudo, e restaura os blocos.
@@ -1070,6 +1139,7 @@ Para recriar os OGGs do tema (precisa de `pip install numpy imageio-ffmpeg`):
 | Flesh Fish (cresce 3x, duplica/muta na 4ª presa) | `entity/FleshFishEntity.java`, `blockbench/flesh_fish.bbmodel` |
 | Flesh Rat (mutação) | `entity/FleshRatEntity.java`, `blockbench/flesh_rat.bbmodel` |
 | Laboratório de Carne + cartão de acesso | `block/CageGlassBlock.java`, `block/KeycardReaderBlock.java`, `AssetGenerator.buildLab()` (src/test) |
+| Castelo da Saf (estrutura, porão com arena) + Saf (IA, conversa, música) + Servidor, Monitor e Porta de Vidro | `entity/SafEntity.java`, `entity/SafDialogue.java`, `client/SafChat.java`, `client/SafChatScreen.java`, `client/sound/SafMusic.java`, `client/renderer/SafRenderer.java`, `block/MonitorBlock.java`, `block/GlassDoorBlock.java`, `worldgen/LevelledJigsawStructure.java`, `AssetGenerator.buildSafCastle/buildSafBasement`, `tools/SafAssets.java` (testes) |
 | Little Angel (boss) + Pena Celestial + arena de nuvens no céu | `entity/LittleAngelEntity.java`, `client/model/LittleAngelModel.java`, `client/renderer/LittleAngelRenderer.java`, `block/HeavenlyCloudBlock.java`, `item/CelestialFeatherItem.java`, `tools/LittleAngelAssets.java` (testes) |
 | Lâmina Ancestral (boss) + Templo de Pedra (arena: `src/test/resources/structures/ancestral_prison.nbt`) + luzes da arena + tema musical | `entity/AncientBladeEntity.java`, `client/model/AncientBladeModel.java`, `client/BladeArena.java`, `client/sound/*`, `AssetGenerator.buildTemple()` |
 | Cutscenes de entrada dos bosses | `client/cutscene/*`, `entity/BossIntro.java`, `META-INF/accesstransformer.cfg` |
@@ -1160,3 +1230,4 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-21 | 1.33.1 | Lâmina Ancestral (chefe) com recarga maior entre ataques (3,5 s; 2 s na fúria) e entre chuvas de lâminas (20 s; 14 s na fúria) |
 | 2026-10-21 | 1.33.2 | Terreno se adapta à arena da Lâmina Ancestral (piso na altura mediana do chão, `beard_box`, buracos preenchidos, lugares íngremes recusados); estrutura renomeada para `ancestral_sword` |
 | 2026-10-22 | 1.34.0 | Novo chefe Little Angel (Gabriel de ULTRAKILL): 900 de vida, rouba a Espada Ancestral, segunda fase numa arena de nuvens no céu; Pena Celestial para chamá-lo |
+| 2026-10-27 | 1.35.0 | Castelo da Saf no lugar da Casa Abandonada: Saf (IA que acorda, conversa por HUD e acende os monitores), música ao entrar, porta de vidro automática, servidores e monitores, arena gigante no porão |

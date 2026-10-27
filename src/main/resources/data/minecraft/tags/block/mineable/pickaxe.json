@@ -5,6 +5,9 @@
     "otherside:solar_panel",
     "otherside:electric_furnace",
     "otherside:furnace_cooler",
-    "otherside:item_cable"
+    "otherside:item_cable",
+    "otherside:server",
+    "otherside:monitor",
+    "otherside:glass_door"
   ]
 }

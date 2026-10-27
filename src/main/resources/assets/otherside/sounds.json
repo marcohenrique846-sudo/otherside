@@ -14,5 +14,13 @@
         "stream": true
       }
     ]
+  },
+  "music.saf_castle": {
+    "sounds": [
+      {
+        "name": "otherside:music/saf_castle",
+        "stream": true
+      }
+    ]
   }
 }

@@ -25,6 +25,13 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilde
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.Arrays;
 import java.util.List;
@@ -36,7 +43,8 @@ import java.util.OptionalInt;
  * of the ground at its middle but at the median height of the ground under the whole of it, so the hills are cut and
  * the dips filled as little as can be (the {@code beard_box} terrain adaptation then shapes the ground to it); a site
  * whose ground rises or drops too far from that height, or that is mostly water, is skipped. Once placed, any column of
- * the floor still left over a hole is filled down to the ground, as woodland mansions do.
+ * the floor still left over a hole is filled down to the ground, as woodland mansions do. An optional {@code basement}
+ * template is placed under it (Saf's castle and its arena), out of the terrain adaptation's reach.
  */
 public class LevelledJigsawStructure extends Structure {
 
@@ -45,7 +53,9 @@ public class LevelledJigsawStructure extends Structure {
             StructureTemplatePool.CODEC.fieldOf("start_pool").forGetter(s -> s.startPool),
             Codec.intRange(1, 64).fieldOf("radius").forGetter(s -> s.radius),
             Codec.intRange(0, 64).fieldOf("max_rise").forGetter(s -> s.maxRise),
-            Codec.intRange(0, 64).fieldOf("max_drop").forGetter(s -> s.maxDrop)
+            Codec.intRange(0, 64).fieldOf("max_drop").forGetter(s -> s.maxDrop),
+            ResourceLocation.CODEC.optionalFieldOf("basement").forGetter(s -> s.basement),
+            Codec.intRange(1, 64).optionalFieldOf("basement_depth", 1).forGetter(s -> s.basementDepth)
     ).apply(i, LevelledJigsawStructure::new));
 
     /** Points checked on each ring. */
@@ -59,10 +69,20 @@ public class LevelledJigsawStructure extends Structure {
     private final int radius;
     private final int maxRise;
     private final int maxDrop;
+    /** A template placed under each piece (same turn), {@code basementDepth} blocks lower: Saf's castle's basement. */
+    private final Optional<ResourceLocation> basement;
+    private final int basementDepth;
     private final JigsawStructure jigsaw;
 
     public LevelledJigsawStructure(StructureSettings settings, Holder<StructureTemplatePool> startPool, int radius, int maxRise, int maxDrop) {
+        this(settings, startPool, radius, maxRise, maxDrop, Optional.empty(), 1);
+    }
+
+    public LevelledJigsawStructure(StructureSettings settings, Holder<StructureTemplatePool> startPool, int radius, int maxRise, int maxDrop,
+                                   Optional<ResourceLocation> basement, int basementDepth) {
         super(settings);
+        this.basement = basement;
+        this.basementDepth = basementDepth;
         this.startPool = startPool;
         this.radius = radius;
         this.maxRise = maxRise;
@@ -143,7 +163,15 @@ public class LevelledJigsawStructure extends Structure {
         return new int[]{min, 0};
     }
 
-    /** Fills any hole left under the floor down to the ground. */
+    public Optional<ResourceLocation> getBasement() {
+        return this.basement;
+    }
+
+    public int getBasementDepth() {
+        return this.basementDepth;
+    }
+
+    /** Fills any hole left under the floor down to the ground, then places the basement (if any) under the pieces. */
     @Override
     public void afterPlace(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator, RandomSource random,
                            BoundingBox chunkBox, ChunkPos chunkPos, PiecesContainer pieces) {
@@ -167,6 +195,26 @@ public class LevelledJigsawStructure extends Structure {
                 }
             }
         }
+        if (this.basement.isPresent()) {
+            Optional<StructureTemplate> template = level.getLevel().getStructureManager().get(this.basement.get());
+            for (StructurePiece piece : pieces.pieces()) {
+                if (template.isPresent() && piece instanceof PoolElementStructurePiece pool) {
+                    placeBasement(level, template.get(), pool.getPosition(), pool.getRotation(), this.basementDepth, chunkBox, random);
+                }
+            }
+        }
+    }
+
+    /**
+     * Places {@code basement} {@code depth} blocks under a piece standing at {@code piecePos} turned by {@code rotation}
+     * (turned the same way round the same corner, so it lines up), only inside {@code box}.
+     */
+    public static void placeBasement(ServerLevelAccessor level, StructureTemplate basement, BlockPos piecePos, Rotation rotation, int depth,
+                                     BoundingBox box, RandomSource random) {
+        BlockPos at = piecePos.below(depth);
+        StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation).setBoundingBox(box)
+                .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
+        basement.placeInWorld(level, at, at, settings, random, 2);
     }
 
     @Override

@@ -97,6 +97,7 @@ public class OtherSide {
     public static final DeferredRegister<StructureType<?>> STRUCTURE_TYPES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
+    public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     public static final DeferredRegister.DataComponents DATA_COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
 
     /** Level and experience of an accessory, carried by its stack (see {@link AccessoryLevel}). */
@@ -715,6 +716,63 @@ public class OtherSide {
                     .isValidSpawn((state, level, pos, type) -> false)
     );
 
+    // Saf's castle: server racks, monitors, the automatic glass door, Saf (the castle's AI) and the castle's music
+    public static final DeferredBlock<Block> SERVER = BLOCKS.registerSimpleBlock(
+            "server",
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(3.0F, 6.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .lightLevel(state -> 4)
+    );
+    public static final DeferredItem<BlockItem> SERVER_ITEM = ITEMS.registerSimpleBlockItem("server", SERVER);
+
+    public static final DeferredBlock<com.marco.otherside.block.MonitorBlock> MONITOR = BLOCKS.registerBlock(
+            "monitor",
+            com.marco.otherside.block.MonitorBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY)
+                    .strength(1.5F, 6.0F)
+                    .sound(SoundType.METAL)
+                    .lightLevel(state -> state.getValue(com.marco.otherside.block.MonitorBlock.SCREEN) == com.marco.otherside.block.MonitorBlock.Screen.OFF ? 0 : 7)
+    );
+    public static final DeferredItem<BlockItem> MONITOR_ITEM = ITEMS.registerSimpleBlockItem("monitor", MONITOR);
+
+    public static final DeferredBlock<com.marco.otherside.block.GlassDoorBlock> GLASS_DOOR = BLOCKS.registerBlock(
+            "glass_door",
+            com.marco.otherside.block.GlassDoorBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NONE)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.GLASS)
+                    .noOcclusion()
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false)
+    );
+    public static final DeferredItem<BlockItem> GLASS_DOOR_ITEM = ITEMS.registerSimpleBlockItem("glass_door", GLASS_DOOR);
+    public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<com.marco.otherside.block.GlassDoorBlockEntity>> GLASS_DOOR_ENTITY = BLOCK_ENTITIES.register(
+            "glass_door",
+            () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(com.marco.otherside.block.GlassDoorBlockEntity::new, GLASS_DOOR.get()).build(null)
+    );
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.SafEntity>> SAF = ENTITY_TYPES.register(
+            "saf",
+            () -> EntityType.Builder.<com.marco.otherside.entity.SafEntity>of(com.marco.otherside.entity.SafEntity::new, MobCategory.MISC)
+                    .sized(2.6F, 3.0F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(20)
+                    .build("saf")
+    );
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> SAF_CASTLE_MUSIC = SOUND_EVENTS.register(
+            "music.saf_castle",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.saf_castle"))
+    );
+
     // Creative Mode Tab
     // The mod's creative tab, grouped: accessories, boss rewards, materials, blocks, bosses, creatures
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> OTHERSIDE_TAB = CREATIVE_MODE_TABS.register("otherside", () -> CreativeModeTab.builder()
@@ -754,6 +812,9 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(KEYCARD_READER_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(SAP_LOG_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(MYSTIC_CAULDRON_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SERVER_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(MONITOR_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(GLASS_DOOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(DUNE_GUARDIAN_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(AGENT_B75_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(ANCIENT_BLADE_SPAWN_EGG.get()),
@@ -791,6 +852,7 @@ public class OtherSide {
         ITEMS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
         SOUND_EVENTS.register(modEventBus);
+        BLOCK_ENTITIES.register(modEventBus);
         FEATURES.register(modEventBus);
         STRUCTURE_TYPES.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);

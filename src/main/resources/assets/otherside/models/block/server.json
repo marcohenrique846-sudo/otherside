@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "otherside:block/server",
+    "end": "otherside:block/server_top"
+  }
+}

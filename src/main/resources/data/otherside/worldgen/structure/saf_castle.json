@@ -1,0 +1,13 @@
+{
+  "type": "otherside:levelled_jigsaw",
+  "biomes": "#otherside:has_structure/saf_castle",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_box",
+  "start_pool": "otherside:saf_castle",
+  "radius": 26,
+  "max_rise": 10,
+  "max_drop": 8,
+  "basement": "otherside:saf_castle_basement",
+  "basement_depth": 25
+}

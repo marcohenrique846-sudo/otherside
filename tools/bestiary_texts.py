@@ -98,6 +98,19 @@ DATA = {
   'A golden feather that calls the Little Angel. Use it under the open sky and he comes down in front of you.',
   [('1.34.0', 'Chegou.', 'Came.')]),
 
+ (I, 'server'): (
+  'Um rack de servidor com luzinhas piscando. Os do castelo da Saf guardam pedaços da memória dela.',
+  'A server rack with blinking lights. The ones in Saf\'s castle keep pieces of her memory.',
+  [('1.35.0', 'Chegou com o castelo da Saf.', 'Came with Saf\'s castle.')]),
+ (I, 'monitor'): (
+  'Um monitor de computador. Clique com o botão direito para trocar a tela: desligada, área de trabalho ou o rosto da Saf. No castelo, a Saf liga os monitores apagados quando acorda.',
+  'A computer monitor. Right-click to switch its screen: off, desktop or Saf\'s face. In her castle, Saf turns the dark monitors on when she wakes.',
+  [('1.35.0', 'Chegou com o castelo da Saf.', 'Came with Saf\'s castle.')]),
+ (I, 'glass_door'): (
+  'Uma porta automática de vidro, com 3 blocos de altura. Abre sozinha quando um jogador chega perto e fecha quando ele se afasta. Duas lado a lado abrem para os lados.',
+  'An automatic glass door, 3 blocks tall. It opens by itself when a player comes near and closes once they leave. Two side by side slide apart.',
+  [('1.35.0', 'Chegou com o castelo da Saf.', 'Came with Saf\'s castle.')]),
+
  (I, 'dune_altar'): (
   'O altar do Santuário das Dunas. Ponha um Núcleo das Dunas nele para despertar o Guardião das Areias.',
   'The Dune Sanctuary\'s altar. Place a Dune Core on it to wake the Dune Guardian.',
@@ -191,7 +204,7 @@ DATA = {
   [('1.23.0', 'Chegaram com os animais invisíveis da Espiritual.', 'Came with the Spirit Dimension\'s invisible animals.'),
    ('1.30.2', 'Receita: 2 vidros, 1 ouro e 1 Alma.', 'Recipe: 2 glass, 1 gold and 1 Soul.')]),
  (I, 'magic_book'): (
-  'Achado numa casa abandonada da taiga. Lido, libera a magia e a guia Magia do F6.', 'Found in an abandoned taiga house. Once read, it unlocks magic and the F6 Magic tab.',
+  'Achado num baú do castelo da Saf, na taiga. Lido, libera a magia e a guia Magia do F6.', 'Found in a chest in Saf\'s castle, in the taiga. Once read, it unlocks magic and the F6 Magic tab.',
   [('1.24.0', 'Chegou com o sistema de magia e a Casa Abandonada.', 'Came with the magic system and the Abandoned House.'),
    ('1.31.0', 'O F6 abre sem ele; só a guia Magia precisa do livro.', 'F6 opens without it; only the Magic tab needs the book.')]),
  (I, 'portal_key'): (
@@ -328,6 +341,10 @@ DATA[(C, 'ancient_blade')][2].append(('1.33.2',
     'O terreno se adapta à arena: o chão fica na altura média do terreno em volta, morros são cortados e buracos preenchidos, sem degraus nem piso flutuando. A estrutura passou a se chamar ancestral_sword.',
     'The ground adapts to the arena: its floor sits at the average height of the land around it, hills are cut and holes filled, with no steps and no floating floor. The structure is now called ancestral_sword.'))
 
+# 1.35.0: Saf's castle took the Abandoned House's place
+DATA[(I, 'magic_book')][2].append(('1.35.0', 'Agora fica no castelo da Saf, que tomou o lugar da Casa Abandonada.',
+                                   "Now kept in Saf's castle, which took the Abandoned House's place."))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -341,7 +358,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27',
 }
 
 

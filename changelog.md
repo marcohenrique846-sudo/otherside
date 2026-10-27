@@ -6,6 +6,25 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.35.0] - 2026-10-27
+
+Pedida como 1.34.0; numerada 1.35.0 (a 1.34.0 já existia).
+
+### Nova estrutura: o castelo da Saf
+- **O castelo da Saf toma o lugar da Casa Abandonada** na taiga. É um prédio de pedra e quartzo com dois andares, salas de servidores, mesas com monitores e uma biblioteca. O **Livro de Magia** agora fica num baú perto das estantes, à esquerda da entrada.
+- **Porta de Vidro automática** na entrada: tem 3 blocos de altura, abre sozinha quando você chega perto e fecha quando você se afasta. As duas folhas deslizam para dentro das paredes.
+- **Saf, a inteligência artificial do castelo:** um monitor grande na parede de frente para a entrada.
+  - Fica desligada até alguém entrar. Aí liga com uns quadros de falha, cumprimenta você numa caixa de texto na parte de baixo da tela e acende com o rosto dela os monitores apagados do castelo.
+  - **Conversa:** clique com o botão direito no monitor dela. A fala aparece letra por letra, com o rosto dela ao lado, e você escolhe as respostas clicando ou apertando o número. Ela fala de si, dos criadores (com uma falha na memória), dos servidores, do baú e do porão (aí o rosto dela vira uma caveira).
+  - Volta a dormir quando todos saem. Não leva dano.
+- **Música:** um jazz tranquilo toca enquanto você está dentro do castelo e some quando você sai.
+- **Porão:** o buraco no canto do castelo, embaixo da escada que sobe, ganhou uma escada que desce até uma **arena gigante** (33 × 42 blocos e 21 de altura), com colunas iluminadas, teto de luzes e um anel no chão.
+
+### Blocos novos
+- **Servidor:** rack com luzes piscando (no castelo, no lugar dos fardos de feno).
+- **Monitor:** clique com o botão direito para trocar a tela: desligada, área de trabalho ou o rosto da Saf (no castelo, no lugar dos cortadores de pedra).
+- **Porta de Vidro:** a porta automática de 3 blocos de altura. Pondo duas lado a lado, elas abrem cada uma para um lado.
+
 ## [1.34.0] - 2026-10-22
 
 Pedida como 1.33.2; numerada 1.34.0 (a 1.33.2 já existia).

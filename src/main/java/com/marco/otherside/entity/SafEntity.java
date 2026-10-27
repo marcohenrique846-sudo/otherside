@@ -1,0 +1,313 @@
+package com.marco.otherside.entity;
+
+import com.marco.otherside.OtherSide;
+import com.marco.otherside.block.MonitorBlock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.phys.AABB;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * Saf, the artificial intelligence of Saf's castle: a big monitor on the wall facing the entrance. She sleeps (screen
+ * off) until a player steps into the castle, then boots up (a few glitchy frames), greets them and turns the castle's
+ * dark monitors to her face. Right-click her to talk (the conversation is drawn by the client, see
+ * {@link SafDialogue}). Once nobody has been inside for a while she goes back to sleep. She cannot be hurt; a player
+ * in creative mode removes her with a hit.
+ */
+public class SafEntity extends Entity {
+
+    public static final int STATE_OFF = 0;
+    public static final int STATE_BOOTING = 1;
+    public static final int STATE_ON = 2;
+    /** How long she takes to boot. */
+    public static final int BOOT_TICKS = 40;
+    /** How long she talks when she greets someone coming in. */
+    public static final int GREETING_TICKS = 100;
+    /** She goes back to sleep after nobody has been inside this long. */
+    public static final int SLEEP_AFTER = 200;
+    private static final int CHECK_INTERVAL = 5;
+    /** The castle's structure, whose box is "inside". */
+    public static final ResourceKey<Structure> CASTLE = ResourceKey.create(Registries.STRUCTURE,
+            ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "saf_castle"));
+    /** Outside the castle (spawned by hand, tests): the box around her that counts as inside. */
+    public static final int FALLBACK_REACH = 20;
+
+    private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(SafEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Integer> TALKING = SynchedEntityData.defineId(SafEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Vector3f> AREA_MIN = SynchedEntityData.defineId(SafEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3f> AREA_MAX = SynchedEntityData.defineId(SafEntity.class, EntityDataSerializers.VECTOR3);
+
+    /** Set by the client: opens the conversation with this Saf. */
+    public static Consumer<SafEntity> openChat = saf -> {
+    };
+
+    private boolean areaKnown;
+    private int timer;
+    private int emptyTicks;
+    private final Set<UUID> inside = new HashSet<>();
+    private final List<BlockPos> monitors = new ArrayList<>();
+
+    public SafEntity(EntityType<? extends SafEntity> type, Level level) {
+        super(type, level);
+        this.noPhysics = true;
+        this.setNoGravity(true);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(STATE, (byte) STATE_OFF);
+        builder.define(TALKING, 0);
+        builder.define(AREA_MIN, new Vector3f());
+        builder.define(AREA_MAX, new Vector3f());
+    }
+
+    public int getState() {
+        return this.entityData.get(STATE);
+    }
+
+    public boolean isTalking() {
+        return this.entityData.get(TALKING) > 0;
+    }
+
+    /** The box that counts as inside the castle (synced, so the client knows when to play the castle's music). */
+    public AABB getArea() {
+        Vector3f min = this.entityData.get(AREA_MIN);
+        Vector3f max = this.entityData.get(AREA_MAX);
+        if (min.equals(max)) {
+            return fallbackArea();
+        }
+        return new AABB(min.x, min.y, min.z, max.x, max.y, max.z);
+    }
+
+    public boolean isInside(Entity entity) {
+        return this.getArea().contains(entity.position());
+    }
+
+    private AABB fallbackArea() {
+        return new AABB(this.blockPosition()).inflate(FALLBACK_REACH, 0.0D, FALLBACK_REACH).expandTowards(0.0D, 12.0D, 0.0D).expandTowards(0.0D, -2.0D, 0.0D);
+    }
+
+    /** The positions of the monitors she turned on (empty while asleep). */
+    public List<BlockPos> getMonitors() {
+        return this.monitors;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!(this.level() instanceof ServerLevel level)) {
+            return;
+        }
+        if (!this.areaKnown) {
+            this.areaKnown = true;
+            setArea(findArea(level));
+        }
+        int talking = this.entityData.get(TALKING);
+        if (talking > 0) {
+            this.entityData.set(TALKING, talking - 1);
+        }
+        if (this.getState() == STATE_BOOTING && --this.timer <= 0) {
+            this.entityData.set(STATE, (byte) STATE_ON);
+            this.entityData.set(TALKING, GREETING_TICKS);
+            this.monitorsOn(level);
+            level.playSound(null, this.getX(), this.getY() + 1.5D, this.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 0.8F, 1.6F);
+        }
+        if (this.tickCount % CHECK_INTERVAL != 0) {
+            return;
+        }
+        Set<UUID> now = new HashSet<>();
+        boolean newcomer = false;
+        for (Player player : level.getEntitiesOfClass(Player.class, this.getArea(), p -> !p.isSpectator() && p.isAlive())) {
+            now.add(player.getUUID());
+            newcomer |= !this.inside.contains(player.getUUID());
+        }
+        this.inside.clear();
+        this.inside.addAll(now);
+        if (!now.isEmpty()) {
+            this.emptyTicks = 0;
+            if (this.getState() == STATE_OFF) {
+                this.wake(level);
+            } else if (newcomer && this.getState() == STATE_ON) {
+                this.entityData.set(TALKING, GREETING_TICKS);
+            }
+        } else if (this.getState() != STATE_OFF && (this.emptyTicks += CHECK_INTERVAL) >= SLEEP_AFTER) {
+            this.sleep(level);
+        }
+    }
+
+    /** Sets the box that counts as inside (found by herself on her first tick otherwise). */
+    public void setArea(AABB area) {
+        this.areaKnown = true;
+        this.entityData.set(AREA_MIN, new Vector3f((float) area.minX, (float) area.minY, (float) area.minZ));
+        this.entityData.set(AREA_MAX, new Vector3f((float) area.maxX, (float) area.maxY, (float) area.maxZ));
+    }
+
+    /** The castle around her (its pieces' box), or a box around her when she is not in one. */
+    private AABB findArea(ServerLevel level) {
+        var castle = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(CASTLE);
+        StructureStart start = castle.isEmpty() ? StructureStart.INVALID_START
+                : level.structureManager().getStructureWithPieceAt(this.blockPosition(), net.minecraft.core.HolderSet.direct(castle.get()));
+        if (start.isValid()) {
+            BoundingBox box = null;
+            for (StructurePiece piece : start.getPieces()) {
+                box = box == null ? piece.getBoundingBox() : BoundingBox.encapsulatingBoxes(List.of(box, piece.getBoundingBox())).orElse(box);
+            }
+            if (box != null) {
+                return AABB.of(box);
+            }
+        }
+        return fallbackArea();
+    }
+
+    public void wake(ServerLevel level) {
+        this.entityData.set(STATE, (byte) STATE_BOOTING);
+        this.timer = BOOT_TICKS;
+        level.playSound(null, this.getX(), this.getY() + 1.5D, this.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.NEUTRAL, 1.0F, 1.4F);
+    }
+
+    public void sleep(ServerLevel level) {
+        this.entityData.set(STATE, (byte) STATE_OFF);
+        this.entityData.set(TALKING, 0);
+        this.monitorsOff(level);
+        level.playSound(null, this.getX(), this.getY() + 1.5D, this.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.NEUTRAL, 1.0F, 1.4F);
+    }
+
+    /** Turns the dark monitors of the castle to her face (and takes back the ones already showing it). */
+    private void monitorsOn(ServerLevel level) {
+        AABB area = this.getArea();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = (int) Math.floor(area.minX); x < area.maxX; x++) {
+            for (int y = (int) Math.floor(area.minY); y < area.maxY; y++) {
+                for (int z = (int) Math.floor(area.minZ); z < area.maxZ; z++) {
+                    p.set(x, y, z);
+                    if (!level.isLoaded(p)) {
+                        continue;
+                    }
+                    BlockState state = level.getBlockState(p);
+                    if (state.getBlock() instanceof MonitorBlock && state.getValue(MonitorBlock.SCREEN) != MonitorBlock.Screen.DESKTOP) {
+                        // her face already on it too: left on when she was unloaded awake
+                        level.setBlock(p, state.setValue(MonitorBlock.SCREEN, MonitorBlock.Screen.SAF), 2);
+                        this.monitors.add(p.immutable());
+                    }
+                }
+            }
+        }
+    }
+
+    private void monitorsOff(ServerLevel level) {
+        for (BlockPos pos : this.monitors) {
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof MonitorBlock && state.getValue(MonitorBlock.SCREEN) == MonitorBlock.Screen.SAF) {
+                level.setBlock(pos, state.setValue(MonitorBlock.SCREEN, MonitorBlock.Screen.OFF), 2);
+            }
+        }
+        this.monitors.clear();
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && this.level() instanceof ServerLevel level) {
+            this.monitorsOff(level);
+        }
+        super.remove(reason);
+    }
+
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResult.PASS;
+        }
+        if (this.getState() != STATE_ON) {
+            if (!this.level().isClientSide && this.getState() == STATE_OFF) {
+                this.wake((ServerLevel) this.level());
+            }
+            return InteractionResult.sidedSuccess(this.level().isClientSide);
+        }
+        if (this.level().isClientSide) {
+            openChat.accept(this);
+        } else {
+            this.entityData.set(TALKING, 40);
+        }
+        return InteractionResult.sidedSuccess(this.level().isClientSide);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!this.level().isClientSide && source.getEntity() instanceof Player player && player.getAbilities().instabuild) {
+            this.discard();
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return true;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeCollidedWith() {
+        return false;
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        return distance < 96.0D * 96.0D;
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        this.entityData.set(STATE, (byte) STATE_OFF);
+        if (tag.contains("AreaMin")) {
+            int[] min = tag.getIntArray("AreaMin");
+            int[] max = tag.getIntArray("AreaMax");
+            if (min.length == 3 && max.length == 3) {
+                this.areaKnown = true;
+                setArea(new AABB(min[0], min[1], min[2], max[0], max[1], max[2]));
+            }
+        }
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        // she always comes back asleep; the monitors left on her face are hers again when she wakes
+        if (this.areaKnown) {
+            AABB area = this.getArea();
+            tag.putIntArray("AreaMin", new int[]{(int) Math.floor(area.minX), (int) Math.floor(area.minY), (int) Math.floor(area.minZ)});
+            tag.putIntArray("AreaMax", new int[]{(int) Math.ceil(area.maxX), (int) Math.ceil(area.maxY), (int) Math.ceil(area.maxZ)});
+        }
+    }
+}

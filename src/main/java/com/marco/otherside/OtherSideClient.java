@@ -197,6 +197,10 @@ public class OtherSideClient {
 
         NeoForge.EVENT_BUS.addListener(BossMusicController::onClientTick);
         NeoForge.EVENT_BUS.addListener(BossMusicController::onSelectMusic);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.sound.SafMusic::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.sound.SafMusic::onSelectMusic);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SafChat::onClientTick);
+        com.marco.otherside.entity.SafEntity.openChat = com.marco.otherside.client.SafChat::open;
 
         NeoForge.EVENT_BUS.addListener(BossCutscene::onClientTick);
         NeoForge.EVENT_BUS.addListener(BossCutscene::onCameraAngles);
@@ -287,6 +291,9 @@ public class OtherSideClient {
         if (PitProbe.enabled()) {
             NeoForge.EVENT_BUS.addListener(PitProbe::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.SafDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SafDemo::onClientTick);
+        }
         if (com.marco.otherside.client.cutscene.AngelDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDemo::onClientTick);
         }
@@ -328,6 +335,7 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.RED_BAT.get(), RedBatRenderer::create);
         event.registerEntityRenderer(OtherSide.BONE_NIGHTMARE.get(), BoneNightmareRenderer::new);
         event.registerEntityRenderer(OtherSide.LITTLE_ANGEL.get(), com.marco.otherside.client.renderer.LittleAngelRenderer::new);
+        event.registerEntityRenderer(OtherSide.SAF.get(), com.marco.otherside.client.renderer.SafRenderer::new);
         event.registerEntityRenderer(OtherSide.CONJURED_BLOCK.get(), ConjuredBlockRenderer::new);
         event.registerEntityRenderer(OtherSide.TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.client.renderer.TrainingDummyRenderer::new);
     }
@@ -342,6 +350,8 @@ public class OtherSideClient {
 
     private void registerGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT, com.marco.otherside.client.SafChat.LAYER,
+                com.marco.otherside.client.SafChat::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "accessory_timers"), AccessoryHud::render);
         event.registerBelowAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "xray_flash"), XRayClient::renderFlash);
@@ -355,6 +365,7 @@ public class OtherSideClient {
 
     private void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(DuneGuardianModel.LAYER_LOCATION, DuneGuardianModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.SafModel.LAYER_LOCATION, com.marco.otherside.client.model.SafModel::createBodyLayer);
         event.registerLayerDefinition(FleshFishModel.LAYER_LOCATION, FleshFishModel::createBodyLayer);
         event.registerLayerDefinition(FleshRatModel.LAYER_LOCATION, FleshRatModel::createBodyLayer);
         event.registerLayerDefinition(AgentB75Model.LAYER_LOCATION, AgentB75Model::createBodyLayer);

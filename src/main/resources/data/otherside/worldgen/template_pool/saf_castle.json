@@ -1,12 +1,12 @@
 {
-  "name": "otherside:abandoned_house",
+  "name": "otherside:saf_castle",
   "fallback": "minecraft:empty",
   "elements": [
     {
       "weight": 1,
       "element": {
         "element_type": "minecraft:single_pool_element",
-        "location": "otherside:abandoned_house",
+        "location": "otherside:saf_castle",
         "projection": "rigid",
         "processors": "minecraft:empty"
       }

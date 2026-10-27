@@ -1,0 +1,215 @@
+package com.marco.otherside.client.cutscene;
+
+import com.marco.otherside.OtherSide;
+import com.marco.otherside.client.SafChat;
+import com.marco.otherside.entity.SafEntity;
+import com.marco.otherside.worldgen.LevelledJigsawStructure;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import java.util.UUID;
+
+/**
+ * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=saf}): places Saf's castle (and its basement) ahead
+ * of the player and screenshots it: the front with the glass door shut and open, Saf waking and greeting, the
+ * conversation (a calm line and a scary one), the server rooms, the stairs down and the arena
+ * ({@code run/screenshots/saf_*.png}). Then quits.
+ */
+public final class SafDemo {
+
+    private static int ticks;
+    private static BlockPos origin;
+
+    private SafDemo() {
+    }
+
+    public static boolean enabled() {
+        return "saf".equals(System.getProperty("otherside.cutsceneDemo", "")) || world();
+    }
+
+    /** {@code -PcutsceneDemo=saf_world}: finds a castle the world generated instead, checks it and screenshots it. */
+    private static boolean world() {
+        return "saf_world".equals(System.getProperty("otherside.cutsceneDemo", ""));
+    }
+
+    private static BlockPos found;
+
+    private static void worldTick(Minecraft mc, MinecraftServer server, UUID uuid) {
+        switch (ticks) {
+            case 30 -> server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                ServerLevel level = player.serverLevel();
+                var castle = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(SafEntity.CASTLE);
+                var pair = level.getChunkSource().getGenerator().findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(castle),
+                        player.blockPosition(), 100, false);
+                if (pair == null) {
+                    OtherSide.LOGGER.info("[saf demo] no castle found");
+                    return;
+                }
+                found = pair.getFirst();
+                OtherSide.LOGGER.info("[saf demo] castle near {}", found);
+                level.setDayTime(6000L);
+                player.setGameMode(GameType.SPECTATOR);
+                player.teleportTo(level, found.getX() + 0.5D, 200.0D, found.getZ() + 0.5D, 0.0F, 90.0F);
+            });
+            case 300 -> server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                ServerLevel level = player.serverLevel();
+                if (found == null) {
+                    return;
+                }
+                var castle = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(SafEntity.CASTLE);
+                var start = level.structureManager().getStartForStructure(net.minecraft.core.SectionPos.of(found), castle.value(), level.getChunk(found));
+                if (start == null || !start.isValid()) {
+                    OtherSide.LOGGER.info("[saf demo] no start at {}", found);
+                    return;
+                }
+                var piece = (net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece) start.getPieces().get(0);
+                BoundingBox box = piece.getBoundingBox();
+                origin = piece.getPosition();
+                var safs = level.getEntitiesOfClass(SafEntity.class, net.minecraft.world.phys.AABB.of(box).inflate(2.0D));
+                OtherSide.LOGGER.info("[saf demo] piece {} rotation {} box {}; saf {}", origin, piece.getRotation(), box, safs.size());
+                // the basement: count air and stairs in the arena's middle column and where the stairs reach the floor
+                BlockPos mid = origin.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(new BlockPos(18, -14, 22), net.minecraft.world.level.block.Mirror.NONE, piece.getRotation(), BlockPos.ZERO));
+                BlockPos step = origin.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(new BlockPos(33, -10, 30), net.minecraft.world.level.block.Mirror.NONE, piece.getRotation(), BlockPos.ZERO));
+                BlockPos floor = origin.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(new BlockPos(18, -25, 22), net.minecraft.world.level.block.Mirror.NONE, piece.getRotation(), BlockPos.ZERO));
+                OtherSide.LOGGER.info("[saf demo] arena middle {} = {}, step {} = {}, floor {} = {}", mid, level.getBlockState(mid), step, level.getBlockState(step), floor, level.getBlockState(floor));
+                player.setGameMode(GameType.SPECTATOR);
+                Vec3 c = Vec3.atCenterOf(mid);
+                player.teleportTo(level, c.x, c.y, c.z, player.getYRot(), 20.0F);
+            });
+            case 340 -> shot(mc, "saf_world_arena");
+            case 345 -> server.execute(() -> {
+                if (origin == null) {
+                    return;
+                }
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                Vec3 top = Vec3.atCenterOf(found).add(0.0D, 45.0D, 0.0D);
+                player.teleportTo(player.serverLevel(), top.x - 30.0D, top.y, top.z - 30.0D, -45.0F, 40.0F);
+            });
+            case 420 -> shot(mc, "saf_world_above");
+            case 430 -> {
+                OtherSide.LOGGER.info("[saf demo] done");
+                mc.stop();
+            }
+            default -> {
+            }
+        }
+    }
+
+    public static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) {
+            return;
+        }
+        mc.options.pauseOnLostFocus = false;
+        MinecraftServer server = mc.getSingleplayerServer();
+        UUID uuid = mc.player.getUUID();
+        ticks++;
+        if (world()) {
+            worldTick(mc, server, uuid);
+            return;
+        }
+        switch (ticks) {
+            case 20 -> mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+            case 30 -> server.execute(() -> place(server.getPlayerList().getPlayer(uuid)));
+            // outside, facing the door from 9 blocks
+            case 40 -> server.execute(() -> look(server, uuid, at(-9.0D, 1.0D, 23.0D), at(0.0D, 3.0D, 23.0D)));
+            case 70 -> shot(mc, "saf_outside");
+            case 75 -> server.execute(() -> look(server, uuid, at(-2.2D, 1.0D, 23.0D), at(4.0D, 2.6D, 23.0D)));
+            case 90 -> shot(mc, "saf_door_open");
+            // inside, facing Saf: she wakes and greets
+            case 95 -> server.execute(() -> look(server, uuid, at(9.0D, 1.0D, 23.0D), at(21.0D, 3.0D, 23.0D)));
+            case 112 -> shot(mc, "saf_booting");
+            case 190 -> shot(mc, "saf_greeting");
+            case 200 -> mc.level.getEntitiesOfClass(SafEntity.class, mc.player.getBoundingBox().inflate(40.0D)).stream().findFirst().ifPresent(SafChat::open);
+            case 240 -> shot(mc, "saf_chat");
+            case 245 -> {
+                mc.setScreen(null);
+                mc.level.getEntitiesOfClass(SafEntity.class, mc.player.getBoundingBox().inflate(40.0D)).stream().findFirst().ifPresent(saf -> {
+                    SafChat.open(saf);
+                    com.marco.otherside.client.SafChatScreen.demoGo("basement");
+                });
+            }
+            case 300 -> shot(mc, "saf_chat_scary");
+            case 305 -> {
+                mc.setScreen(null);
+                mc.options.hideGui = true;
+                server.execute(() -> look(server, uuid, at(23.0D, 1.0D, 10.5D), at(33.0D, 2.5D, 6.0D)));
+            }
+            case 330 -> shot(mc, "saf_servers");
+            case 335 -> server.execute(() -> look(server, uuid, at(17.0D, 1.0D, 20.0D), at(14.0D, 2.0D, 26.0D)));
+            case 355 -> shot(mc, "saf_monitors");
+            case 360 -> server.execute(() -> look(server, uuid, at(34.0D, 1.0D, 43.5D), at(34.0D, -3.0D, 37.0D)));
+            case 385 -> shot(mc, "saf_hole");
+            case 390 -> server.execute(() -> look(server, uuid, at(34.0D, -9.0D, 31.0D), at(18.0D, -20.0D, 18.0D)));
+            case 415 -> shot(mc, "saf_arena");
+            case 420 -> server.execute(() -> look(server, uuid, at(6.0D, -24.0D, 6.0D), at(30.0D, -14.0D, 38.0D)));
+            case 445 -> shot(mc, "saf_arena_floor");
+            case 460 -> {
+                OtherSide.LOGGER.info("[saf demo] done");
+                mc.stop();
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** The castle, its basement under it, on the ground ahead of the player (castle's x toward the player's left). */
+    private static void place(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        level.setDayTime(6000L);
+        level.setWeatherParameters(6000, 0, false, false);
+        player.setGameMode(GameType.CREATIVE);
+        player.getAbilities().flying = true;
+        player.onUpdateAbilities();
+        Vec3 ahead = player.position().add(20.0D, 0.0D, 0.0D);
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(ahead.x), Mth.floor(ahead.z));
+        origin = BlockPos.containing(ahead.x, y - 1, ahead.z - 23.0D);
+        var castle = level.getStructureManager().get(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "saf_castle"));
+        var basement = level.getStructureManager().get(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "saf_castle_basement"));
+        level.getEntities(OtherSide.SAF.get(), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+        castle.ifPresent(t -> t.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.random, 2));
+        basement.ifPresent(t -> LevelledJigsawStructure.placeBasement(level, t, origin, Rotation.NONE, 25,
+                BoundingBox.infinite(), level.random));
+        // clear what grows over the roof and in front of the door
+        BlockPos.betweenClosed(origin.offset(-12, 1, 15), origin.offset(-1, 8, 31)).forEach(p -> level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2));
+    }
+
+    private static Vec3 at(double x, double y, double z) {
+        return Vec3.atLowerCornerOf(origin).add(x, y, z);
+    }
+
+    /** Puts the player at {@code eye - 1.62} looking at {@code target}. */
+    private static void look(MinecraftServer server, UUID uuid, Vec3 feet, Vec3 target) {
+        ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+        if (player == null) {
+            return;
+        }
+        Vec3 to = target.subtract(feet.add(0.0D, player.getEyeHeight(), 0.0D));
+        float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F;
+        float pitch = (float) -(Mth.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z)) * Mth.RAD_TO_DEG);
+        player.teleportTo(player.serverLevel(), feet.x, feet.y, feet.z, yaw, pitch);
+    }
+
+    private static void shot(Minecraft mc, String name) {
+        Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(),
+                msg -> OtherSide.LOGGER.info("[saf demo] {}", msg.getString()));
+    }
+}

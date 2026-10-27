@@ -3819,8 +3819,194 @@ public class OtherSideGameTests {
         return souls;
     }
 
+    /**
+     * Saf's castle: the user's build with servers for the hay, monitors (dark) for the stonecutters and no red concrete;
+     * the glass door at the entrance, Saf on the wall facing it, and the chest with the Magic Book.
+     */
+    @GameTest(template = "saf_castle")
+    public static void testSafCastleIsBuilt(GameTestHelper helper) {
+        int servers = 0;
+        int monitors = 0;
+        // test structures sit one block above their origin
+        for (int x = 0; x < 37; x++) {
+            for (int y = 1; y <= 15; y++) {
+                for (int z = 0; z < 46; z++) {
+                    BlockState state = helper.getBlockState(new BlockPos(x, y, z));
+                    helper.assertFalse(state.is(Blocks.HAY_BLOCK) || state.is(Blocks.STONECUTTER) || state.is(Blocks.RED_CONCRETE),
+                            "No hay, stonecutters or red concrete left, found " + state + " at " + x + " " + y + " " + z);
+                    servers += state.is(OtherSide.SERVER.get()) ? 1 : 0;
+                    if (state.is(OtherSide.MONITOR.get())) {
+                        monitors++;
+                        helper.assertTrue(state.getValue(com.marco.otherside.block.MonitorBlock.SCREEN) == com.marco.otherside.block.MonitorBlock.Screen.OFF,
+                                "The monitors are dark until Saf wakes");
+                    }
+                }
+            }
+        }
+        helper.assertTrue(servers == 272, "A server for each hay bale, found " + servers);
+        helper.assertTrue(monitors == 22, "A monitor for each stonecutter, found " + monitors);
+        int[] door = AssetGeneratorSpots.SAF_DOOR;
+        for (int part = 0; part < com.marco.otherside.block.GlassDoorBlock.HEIGHT; part++) {
+            for (int leaf = 0; leaf < 2; leaf++) {
+                BlockState state = helper.getBlockState(new BlockPos(door[0], door[1] + 1 + part, door[2] + leaf));
+                helper.assertTrue(state.is(OtherSide.GLASS_DOOR.get()) && state.getValue(com.marco.otherside.block.GlassDoorBlock.PART) == part,
+                        "The glass door at the entrance, 3 tall, got " + state);
+            }
+        }
+        var saf = helper.getLevel().getEntitiesOfClass(com.marco.otherside.entity.SafEntity.class, helper.getBounds());
+        helper.assertTrue(saf.size() == 1, "Saf is on her wall, found " + saf.size());
+        Vec3 spot = helper.absoluteVec(new Vec3(AssetGeneratorSpots.SAF_SPOT[0], AssetGeneratorSpots.SAF_SPOT[1] + 1, AssetGeneratorSpots.SAF_SPOT[2]));
+        helper.assertTrue(saf.get(0).position().distanceTo(spot) < 0.01D, "Saf facing the entrance, at " + saf.get(0).position() + ", not " + spot);
+        BlockPos at = new BlockPos(AssetGeneratorSpots.SAF_CHEST[0], AssetGeneratorSpots.SAF_CHEST[1] + 1, AssetGeneratorSpots.SAF_CHEST[2]);
+        helper.assertBlockPresent(Blocks.CHEST, at);
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(at);
+        chest.unpackLootTable(mockPlayerAt(helper, new BlockPos(5, 2, 16)));
+        boolean book = false;
+        for (int i = 0; i < chest.getContainerSize(); i++) {
+            book |= chest.getItem(i).is(OtherSide.MAGIC_BOOK.get());
+        }
+        helper.assertTrue(book, "The chest holds the Magic Book");
+        helper.succeed();
+    }
+
+    /** The stairs from the hole in the castle's corner reach the floor of the basement arena, with head room all the way. */
+    @GameTest(template = "saf_castle_basement")
+    public static void testSafCastleBasementStairsReachTheArena(GameTestHelper helper) {
+        int depth = 25;
+        int[] top = AssetGeneratorSpots.SAF_STAIRS_TOP;
+        for (int k = 0; k < 25; k++) {
+            // castle y -> template y (+ depth), one up in the test
+            int y = top[1] - k + depth + 1;
+            int z = top[2] - k;
+            for (int x = top[0]; x <= top[0] + 1; x++) {
+                helper.assertTrue(helper.getBlockState(new BlockPos(x, y, z)).getBlock() instanceof net.minecraft.world.level.block.StairBlock,
+                        "Step " + k + " at " + x + " " + y + " " + z);
+                for (int a = 1; a <= 2 && k >= 2; a++) {
+                    helper.assertTrue(helper.getBlockState(new BlockPos(x, y + a, z)).isAir(), "Head room over step " + k);
+                }
+            }
+        }
+        // the last step stands on the arena's floor; the arena is wide open
+        helper.assertTrue(helper.getBlockState(new BlockPos(top[0], 1, top[2] - 24)).isSolid(), "The floor under the last step");
+        for (int x = 3; x < 32; x += 4) {
+            for (int z = 3; z < 43; z += 4) {
+                helper.assertTrue(helper.getBlockState(new BlockPos(x, 2, z)).isAir() && helper.getBlockState(new BlockPos(x, 20, z)).isAir(),
+                        "The arena is open at " + x + " " + z);
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Saf's castle generates in the Abandoned House's place, with its basement under it. */
+    @GameTest(template = "flat17")
+    public static void testSafCastleReplacesTheAbandonedHouse(GameTestHelper helper) {
+        var structures = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        helper.assertTrue(structures.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "abandoned_house")) == null,
+                "No more abandoned houses");
+        var castle = structures.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "saf_castle"));
+        helper.assertTrue(castle instanceof LevelledJigsawStructure, "The castle sits flat on the ground");
+        LevelledJigsawStructure levelled = (LevelledJigsawStructure) castle;
+        helper.assertTrue(levelled.getBasement().map(id -> id.getPath().equals("saf_castle_basement")).orElse(false)
+                && levelled.getBasementDepth() == 25, "Its basement 25 blocks under it");
+        helper.assertTrue(helper.getLevel().getStructureManager().get(levelled.getBasement().get()).isPresent(), "The basement template is there");
+        helper.succeed();
+    }
+
+    /** Saf sleeps until someone comes in; then she boots, greets them and turns the dark monitors to her face, and sleeps again once they are gone. */
+    @GameTest(template = "flat17", timeoutTicks = 400)
+    public static void testSafWakesForVisitors(GameTestHelper helper) {
+        BlockPos monitor = new BlockPos(4, 2, 4);
+        helper.setBlock(monitor, OtherSide.MONITOR.get().defaultBlockState());
+        BlockPos desktop = new BlockPos(5, 2, 4);
+        helper.setBlock(desktop, OtherSide.MONITOR.get().defaultBlockState().setValue(com.marco.otherside.block.MonitorBlock.SCREEN, com.marco.otherside.block.MonitorBlock.Screen.DESKTOP));
+        var saf = helper.spawn(OtherSide.SAF.get(), new BlockPos(8, 2, 14));
+        saf.setArea(helper.getBounds());
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 30));
+        var screen = com.marco.otherside.block.MonitorBlock.SCREEN;
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(saf.getState() == com.marco.otherside.entity.SafEntity.STATE_OFF, "Asleep while nobody is inside");
+            BlockPos in = helper.absolutePos(new BlockPos(8, 2, 8));
+            player.teleportTo(helper.getLevel(), in.getX() + 0.5D, in.getY(), in.getZ() + 0.5D, 0.0F, 0.0F);
+        });
+        helper.runAfterDelay(30, () -> helper.assertTrue(saf.getState() == com.marco.otherside.entity.SafEntity.STATE_BOOTING, "Booting once someone is inside"));
+        helper.runAfterDelay(30 + com.marco.otherside.entity.SafEntity.BOOT_TICKS + 5, () -> {
+            helper.assertTrue(saf.getState() == com.marco.otherside.entity.SafEntity.STATE_ON && saf.isTalking(), "On, and greeting");
+            helper.assertTrue(helper.getBlockState(monitor).getValue(screen) == com.marco.otherside.block.MonitorBlock.Screen.SAF, "Her face on the dark monitor");
+            helper.assertTrue(helper.getBlockState(desktop).getValue(screen) == com.marco.otherside.block.MonitorBlock.Screen.DESKTOP, "The one in use left alone");
+            player.teleportTo(helper.getLevel(), player.getX(), player.getY(), player.getZ() + 40.0D, 0.0F, 0.0F);
+        });
+        helper.runAfterDelay(30 + com.marco.otherside.entity.SafEntity.BOOT_TICKS + com.marco.otherside.entity.SafEntity.SLEEP_AFTER + 20, () -> {
+            helper.assertTrue(saf.getState() == com.marco.otherside.entity.SafEntity.STATE_OFF, "Asleep again once everybody left");
+            helper.assertTrue(helper.getBlockState(monitor).getValue(screen) == com.marco.otherside.block.MonitorBlock.Screen.OFF, "The monitor dark again");
+            helper.assertFalse(saf.hurt(helper.getLevel().damageSources().playerAttack(player), 100.0F), "She cannot be hurt");
+            helper.succeed();
+        });
+    }
+
+    /** The glass door opens when a player comes near (the whole door, 3 tall) and closes when they leave; breaking a part breaks it all. */
+    @GameTest(template = "flat17")
+    public static void testGlassDoorOpensForPlayers(GameTestHelper helper) {
+        BlockPos bottom = new BlockPos(8, 2, 8);
+        BlockState door = OtherSide.GLASS_DOOR.get().defaultBlockState();
+        for (int part = 0; part < 3; part++) {
+            helper.setBlock(bottom.above(part), door.setValue(com.marco.otherside.block.GlassDoorBlock.PART, part));
+        }
+        var open = com.marco.otherside.block.GlassDoorBlock.OPEN;
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 1));
+        helper.runAfterDelay(10, () -> {
+            helper.assertFalse(helper.getBlockState(bottom).getValue(open), "Closed with nobody near");
+            helper.assertFalse(helper.getBlockState(bottom).getCollisionShape(helper.getLevel(), helper.absolutePos(bottom)).isEmpty(), "Closed: solid");
+            BlockPos near = helper.absolutePos(new BlockPos(8, 2, 6));
+            player.teleportTo(helper.getLevel(), near.getX() + 0.5D, near.getY(), near.getZ() + 0.5D, 0.0F, 0.0F);
+        });
+        helper.runAfterDelay(20, () -> {
+            for (int part = 0; part < 3; part++) {
+                helper.assertTrue(helper.getBlockState(bottom.above(part)).getValue(open), "The whole door opens, part " + part);
+            }
+            helper.assertTrue(helper.getBlockState(bottom).getCollisionShape(helper.getLevel(), helper.absolutePos(bottom)).isEmpty(), "Open: walk through");
+            player.teleportTo(helper.getLevel(), player.getX(), player.getY(), player.getZ() - 6.0D, 0.0F, 0.0F);
+        });
+        helper.runAfterDelay(30, () -> {
+            helper.assertFalse(helper.getBlockState(bottom.above(2)).getValue(open), "Closed again");
+            helper.destroyBlock(bottom.above(2));
+        });
+        helper.runAfterDelay(32, () -> {
+            helper.assertTrue(helper.getBlockState(bottom).isAir() && helper.getBlockState(bottom.above()).isAir(), "Breaking the top breaks the whole door");
+            helper.succeed();
+        });
+    }
+
+    /** Every answer leads to a line of Saf's, and all her lines and answers are written in both languages. */
+    @GameTest(template = "flat17")
+    public static void testSafDialogueIsComplete(GameTestHelper helper) {
+        for (String lang : new String[]{"pt_br", "en_us"}) {
+            com.google.gson.JsonObject json;
+            try (var in = OtherSide.class.getResourceAsStream("/assets/otherside/lang/" + lang + ".json")) {
+                json = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            helper.assertTrue(json.has("saf.otherside.hint") && json.has("entity.otherside.saf"), "Saf's hint and name in " + lang);
+            for (var node : com.marco.otherside.entity.SafDialogue.NODES.values()) {
+                helper.assertTrue(json.has(com.marco.otherside.entity.SafDialogue.textKey(node.id())), "Line " + node.id() + " in " + lang);
+                for (var option : node.options()) {
+                    helper.assertTrue(json.has(com.marco.otherside.entity.SafDialogue.optionKey(option.id())), "Answer " + option.id() + " in " + lang);
+                    helper.assertTrue(option.next() == null || com.marco.otherside.entity.SafDialogue.NODES.containsKey(option.next()),
+                            "Answer " + option.id() + " leads somewhere");
+                }
+            }
+        }
+        helper.assertTrue(com.marco.otherside.entity.SafDialogue.NODES.containsKey(com.marco.otherside.entity.SafDialogue.START)
+                && com.marco.otherside.entity.SafDialogue.NODES.containsKey(com.marco.otherside.entity.SafDialogue.GREETING), "Hello and the greeting");
+        helper.succeed();
+    }
+
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */
     private static final class AssetGeneratorSpots {
         static final int[] HOUSE_CHEST = {8, 1, 6};
+        static final double[] SAF_SPOT = {21.25D, 2.0D, 23.0D};
+        static final int[] SAF_CHEST = {5, 1, 14};
+        static final int[] SAF_DOOR = {0, 1, 22};
+        static final int[] SAF_STAIRS_TOP = {33, 0, 40};
     }
 }
