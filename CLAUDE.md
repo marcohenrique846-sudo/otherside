@@ -77,3 +77,5 @@ entre as contas do Claude.
   `DATES`) no `DATA` e rode `python tools/bestiary_texts.py` na raiz (escreve os lang e o `HISTORY` do `Additions`). Chefe novo: `Bestiary.BOSSES` e, se for missão,
   `Missions.ALL`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
+- Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
+  ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

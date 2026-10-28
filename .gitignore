@@ -44,3 +44,6 @@ logs/
 __pycache__/
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
+
+### Claude progress bar (local hooks) ###
+.claude/settings.local.json

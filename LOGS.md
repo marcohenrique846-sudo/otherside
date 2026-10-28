@@ -1159,6 +1159,7 @@ Para recriar os OGGs do tema (precisa de `pip install numpy imageio-ffmpeg`):
 - Regerar estruturas/texturas placeholder: `./gradlew generateAssets`
 - Modelo Blockbench → Java: `python tools/bbmodel_to_java.py blockbench/<arquivo>.bbmodel <Prefixo> <textura>`
 - Animações do Agente B-75: `python tools/author_agent_animations.py <original.bbmodel> blockbench/agent_b75.bbmodel`
+- Barra de progresso do Claude no Windows (`tools/progress_bar/`): hooks em `.claude/settings.local.json` (local, fora do Git) chamam `progress_hook.py` a cada evento da sessão; ele grava o estado em `%LOCALAPPDATA%\OtherSideProgress\sessions\` e abre `progress_overlay.pyw` (tkinter, canto inferior direito, sempre por cima; — vira pílula, ♪ tira o som, × esconde até o próximo pedido). A porcentagem vem das etapas do `update_plan` (+ uma fração da etapa atual que cresce a cada ferramenta); o texto pequeno vem do comando (Gradle, Git…) ou da `description` dele — **escreva as etapas do plano e as descrições de comandos em pt-BR**, elas aparecem na barra. Prévia sem sessão: `python tools/progress_bar/simulate.py`. Erros do hook: `%LOCALAPPDATA%\OtherSideProgress\hook_errors.log`.
 
 Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection", rodar com
 `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=F:\Mod\.gradle-tmp`.
