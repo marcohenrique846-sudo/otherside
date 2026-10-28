@@ -79,9 +79,9 @@ public class SafCoreEntity extends SafEntity {
     /** How high over the arena's floor she hangs while fighting. */
     public static final int HOVER = 10;
     /** The platform, the arena round her (platform and lava), and how far in a player must come to start the fight. */
-    public static final double PLATFORM_RADIUS = 10.0D;
-    public static final double ARENA_RADIUS = 13.5D;
-    public static final double START_RADIUS = 9.5D;
+    public static final double PLATFORM_RADIUS = 20.0D;
+    public static final double ARENA_RADIUS = 27.0D;
+    public static final double START_RADIUS = 19.0D;
     /** How high over her the lasers come from (the ceiling). */
     public static final double CEILING = 7.5D;
     public static final int STUN_TICKS = 110;

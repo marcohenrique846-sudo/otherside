@@ -12,7 +12,7 @@ import javax.annotation.Nullable;
 
 /**
  * The GPS of Saf's system: a player follows one point at a time (kept with the player), shown on their screen as an
- * arrow and the distance ({@code GpsHud} on the client) while they are within {@link ComputerBlockEntity#GPS_RANGE} of
+ * arrow and the distance ({@code GpsHud} on the client) while they are within its reach ({@link ComputerBlockEntity#gpsRange}) of
  * the Map Tracker that set it. Coming within {@link #ARRIVED} blocks of it, they have arrived and it is done.
  */
 public final class Gps {
@@ -23,14 +23,14 @@ public final class Gps {
     private Gps() {
     }
 
-    /** What {@code player} follows: {Name, X, Y, Z, Dimension, Tracker}, or null. */
+    /** What {@code player} follows: {Name, X, Y, Z, Dimension, Tracker, Range}, or null. */
     @Nullable
     public static CompoundTag target(Player player) {
         CompoundTag data = player.getPersistentData();
         return data.contains(KEY) ? data.getCompound(KEY) : null;
     }
 
-    public static void set(ServerPlayer player, String name, int x, int y, int z, BlockPos tracker) {
+    public static void set(ServerPlayer player, String name, int x, int y, int z, BlockPos tracker, int range) {
         CompoundTag tag = new CompoundTag();
         tag.putString("Name", name);
         tag.putInt("X", x);
@@ -38,6 +38,7 @@ public final class Gps {
         tag.putInt("Z", z);
         tag.putString("Dimension", player.level().dimension().location().toString());
         tag.putLong("Tracker", tracker.asLong());
+        tag.putInt("Range", range);
         player.getPersistentData().put(KEY, tag);
         Computers.sendGps(player);
     }

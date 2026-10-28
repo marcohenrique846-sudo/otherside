@@ -155,7 +155,7 @@ public class SolarPanelBlockEntity extends BlockEntity implements MenuProvider {
             boolean flowing = panel.rate > 0 && takers.stream().anyMatch(t -> t.energySpace() > 0) || panel.hasCreativeChip() && !takers.isEmpty();
             for (BlockPos at : cables) {
                 BlockState cable = level.getBlockState(at);
-                if (cable.getBlock() instanceof CableBlock && cable.getValue(CableBlock.POWERED) != flowing) {
+                if (cable.hasProperty(CableBlock.POWERED) && cable.getValue(CableBlock.POWERED) != flowing) {
                     level.setBlock(at, cable.setValue(CableBlock.POWERED, flowing), 2);
                 }
             }

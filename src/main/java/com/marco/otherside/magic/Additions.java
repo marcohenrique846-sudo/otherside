@@ -82,7 +82,8 @@ public final class Additions {
             Map.entry("computer", "1.38.0"),
             Map.entry("basic_processor", "1.38.0"),
             Map.entry("wifi_router", "1.38.0"),
-            Map.entry("map_tracker", "1.38.0"));
+            Map.entry("map_tracker", "1.38.0"),
+            Map.entry("wire_connector", "1.39.0"));
 
     // generated from the bestiary texts: the updates that changed each entry (the first is when it came)
     private static final Map<String, List<String>> HISTORY = Map.ofEntries(
@@ -100,15 +101,16 @@ public final class Additions {
             Map.entry("creature:bone_nightmare", List.of("1.18.0", "1.18.1", "1.23.1", "1.28.5", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
             Map.entry("creature:little_angel", List.of("1.34.0")),
             Map.entry("item:celestial_feather", List.of("1.34.0")),
-            Map.entry("item:server", List.of("1.35.0", "1.36.0", "1.37.0", "1.38.0")),
+            Map.entry("item:server", List.of("1.35.0", "1.36.0", "1.37.0", "1.38.0", "1.39.0")),
             Map.entry("item:monitor", List.of("1.35.0")),
             Map.entry("item:glass_door", List.of("1.35.0", "1.36.0")),
             Map.entry("item:saf_processor", List.of("1.36.0", "1.38.0")),
-            Map.entry("item:low_voltage_wire", List.of("1.38.0")),
+            Map.entry("item:low_voltage_wire", List.of("1.38.0", "1.39.0")),
+            Map.entry("item:wire_connector", List.of("1.39.0")),
             Map.entry("item:computer", List.of("1.38.0")),
             Map.entry("item:basic_processor", List.of("1.38.0")),
             Map.entry("item:wifi_router", List.of("1.38.0")),
-            Map.entry("item:map_tracker", List.of("1.38.0")),
+            Map.entry("item:map_tracker", List.of("1.38.0", "1.39.0")),
             Map.entry("item:dune_altar", List.of("1.1.0", "1.2.0")),
             Map.entry("item:dune_core", List.of("1.1.0", "1.2.0")),
             Map.entry("item:sand_seal", List.of("1.2.0")),
@@ -136,7 +138,7 @@ public final class Additions {
             Map.entry("item:grimoire", List.of("1.25.0", "1.28.1", "1.28.5", "1.28.6", "1.31.0", "1.32.2", "1.32.4", "1.32.5")),
             Map.entry("item:solar_panel", List.of("1.26.0", "1.28.0", "1.28.2")),
             Map.entry("item:battery_pack", List.of("1.26.0", "1.26.1")),
-            Map.entry("item:efficiency_chip", List.of("1.26.0")),
+            Map.entry("item:efficiency_chip", List.of("1.26.0", "1.39.0")),
             Map.entry("item:creative_chip", List.of("1.26.0")),
             Map.entry("item:cable", List.of("1.28.0", "1.28.1")),
             Map.entry("item:electric_furnace", List.of("1.28.0", "1.28.1", "1.28.2", "1.28.3", "1.28.4")),
@@ -211,7 +213,8 @@ public final class Additions {
             Map.entry("1.35.0", "2026-10-27"),
             Map.entry("1.36.0", "2026-10-27"),
             Map.entry("1.37.0", "2026-10-28"),
-            Map.entry("1.38.0", "2026-10-28"));
+            Map.entry("1.38.0", "2026-10-28"),
+            Map.entry("1.39.0", "2026-10-28"));
 
     private Additions() {
     }

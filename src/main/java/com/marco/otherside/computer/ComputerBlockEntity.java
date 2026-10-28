@@ -52,6 +52,8 @@ public class ComputerBlockEntity extends BlockEntity implements MenuProvider, En
     public static final int MAX_NAME = 24;
     /** How far from the Map Tracker the GPS works. */
     public static final int GPS_RANGE = 10000;
+    /** ... with a chip in the tracker ({@link MapTrackerBlock#CHIP}). */
+    public static final int GPS_CHIP_RANGE = 50000;
     public static final int DEVICE_REACH = 64;
     /** Synced to the case's screen: the energy. */
     public static final int DATA_ENERGY = 0;
@@ -267,8 +269,7 @@ public class ComputerBlockEntity extends BlockEntity implements MenuProvider, En
         int lines = 0;
         while (!queue.isEmpty() && (this.router == null || this.tracker == null)) {
             BlockPos at = queue.poll();
-            for (Direction direction : Direction.values()) {
-                BlockPos next = at.relative(direction);
+            for (BlockPos next : EnergyNetwork.neighbours(this.level, at)) {
                 if (!seen.add(next) || !this.level.isLoaded(next)) {
                     continue;
                 }
@@ -280,7 +281,7 @@ public class ComputerBlockEntity extends BlockEntity implements MenuProvider, En
                 } else if (state.getBlock() instanceof MapTrackerBlock) {
                     this.tracker = this.tracker == null ? next : this.tracker;
                     queue.add(next);
-                } else if (state.getBlock() instanceof CableBlock && lines++ < DEVICE_REACH) {
+                } else if (EnergyNetwork.isLine(state) && lines++ < DEVICE_REACH) {
                     queue.add(next);
                 }
             }
@@ -350,14 +351,19 @@ public class ComputerBlockEntity extends BlockEntity implements MenuProvider, En
         }
     }
 
-    /** Whether the GPS reaches ({@code x}, {@code z}): a tracker joined to it, at most {@link #GPS_RANGE} away from it. */
-    public boolean reaches(int x, int z) {
-        return this.tracker != null && inRange(this.tracker, x, z);
+    /** How far the GPS reaches from its tracker ({@link MapTrackerBlock#range}; 0: no tracker). */
+    public int gpsRange() {
+        return this.tracker == null || this.level == null ? 0 : MapTrackerBlock.range(this.level.getBlockState(this.tracker));
     }
 
-    public static boolean inRange(BlockPos tracker, double x, double z) {
+    /** Whether the GPS reaches ({@code x}, {@code z}): a tracker joined to it, at most {@link #gpsRange} away from it. */
+    public boolean reaches(int x, int z) {
+        return this.tracker != null && inRange(this.tracker, this.gpsRange(), x, z);
+    }
+
+    public static boolean inRange(BlockPos tracker, int range, double x, double z) {
         double dx = x - (tracker.getX() + 0.5D), dz = z - (tracker.getZ() + 0.5D);
-        return dx * dx + dz * dz <= (double) GPS_RANGE * GPS_RANGE;
+        return dx * dx + dz * dz <= (double) range * range;
     }
 
     // ------------------------------------------------------------------
@@ -386,6 +392,7 @@ public class ComputerBlockEntity extends BlockEntity implements MenuProvider, En
         tag.putBoolean("Tracker", this.tracker != null);
         if (this.tracker != null) {
             tag.putLong("TrackerPos", this.tracker.asLong());
+            tag.putInt("Range", this.gpsRange());
         }
         tag.put("Notes", this.saveNotes());
         tag.put("Points", this.savePoints());

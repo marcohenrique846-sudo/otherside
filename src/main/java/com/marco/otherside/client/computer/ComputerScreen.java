@@ -109,6 +109,12 @@ public class ComputerScreen extends Screen {
         this.pos = pos;
         this.data = data;
         this.system = ComputerSystem.byId(data.getString("System"));
+        if (data.getBoolean("WasOn")) {
+            // it was on already: straight to the desktop, Saf there already (she only greets someone new)
+            this.age = BOOT_TICKS;
+            this.safShown = 15;
+            this.greeted = data.getBoolean("Met");
+        }
     }
 
     /** A computer's state came from the server: opens its system, or updates the one open. */
@@ -502,6 +508,11 @@ public class ComputerScreen extends Screen {
         this.say("saved");
     }
 
+    /** How far the GPS reaches (from the tracker found). */
+    private int range() {
+        return this.data.contains("Range") ? this.data.getInt("Range") : ComputerBlockEntity.GPS_RANGE;
+    }
+
     private void follow() {
         ListTag points = this.data.getList("Points", Tag.TAG_COMPOUND);
         if (this.pointIndex < 0 || this.pointIndex >= points.size()) {
@@ -509,7 +520,7 @@ public class ComputerScreen extends Screen {
         }
         CompoundTag point = points.getCompound(this.pointIndex);
         BlockPos tracker = BlockPos.of(this.data.getLong("TrackerPos"));
-        if (!ComputerBlockEntity.inRange(tracker, point.getInt("X"), point.getInt("Z"))) {
+        if (!ComputerBlockEntity.inRange(tracker, this.range(), point.getInt("X"), point.getInt("Z"))) {
             this.say("too_far");
             return;
         }
@@ -1066,7 +1077,7 @@ public class ComputerScreen extends Screen {
         g.enableScissor(x, y, x + size, y + size);
         // the tracker's reach, when it fits
         BlockPos tracker = BlockPos.of(this.data.getLong("TrackerPos"));
-        float radius = ComputerBlockEntity.GPS_RANGE / scale;
+        float radius = this.range() / scale;
         if (radius < size * 3) {
             float tx = cx + (tracker.getX() - this.mapX) / scale, tz = cy + (tracker.getZ() - this.mapZ) / scale;
             for (int i = 0; i < 180; i++) {
@@ -1099,7 +1110,7 @@ public class ComputerScreen extends Screen {
         g.drawString(this.font, scaleText, x, y + size + 3, INK_DIM, false);
         // the points
         int px = x + size + 6, pw = w - size - 6;
-        g.drawString(this.font, tr("gps.range", ComputerBlockEntity.GPS_RANGE), px, y, 0xFF3E8A24, false);
+        g.drawString(this.font, tr("gps.range", this.range()), px, y, 0xFF3E8A24, false);
         int listTop = y + 11, listBottom = bottom - 14 - 17 - 17 - 3;
         g.fill(px, listTop, px + pw, listBottom, 0xFFFFFFFF);
         g.renderOutline(px, listTop, pw, listBottom - listTop, 0xFFB0B0B0);

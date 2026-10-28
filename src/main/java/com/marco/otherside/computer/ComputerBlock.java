@@ -137,13 +137,14 @@ public class ComputerBlock extends BaseEntityBlock {
             player.openMenu(computer, buf -> buf.writeBlockPos(pos));
             return;
         }
+        boolean wasOn = computer.isOn();
         String problem = computer.turnOn();
         if (problem != null) {
             player.displayClientMessage(Component.translatable("computer.otherside." + problem), true);
             player.level().playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 0.6F, 0.5F);
             return;
         }
-        Computers.open(player, computer);
+        Computers.open(player, computer, wasOn);
     }
 
     @Override

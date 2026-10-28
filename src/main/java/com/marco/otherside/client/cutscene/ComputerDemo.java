@@ -27,7 +27,8 @@ import java.util.UUID;
  * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=computer}): sets up a Computer with Saf's processor
  * ahead of the player, on a Solar Panel through a Low-Voltage Wire, with a Wi-Fi Router and a Map Tracker (and a second
  * computer on the Wi-Fi that says hello), and screenshots it: the blocks, the boot, Saf greeting, her talk, each app,
- * the case, the GPS on the screen and the basic system ({@code run/screenshots/computer_*.png}). Then quits.
+ * the case, the GPS on the screen, the basic system (reopened while on: no boot) and hanging wires between Wire
+ * Connectors on fence posts ({@code run/screenshots/computer_*.png}). Then quits.
  */
 public final class ComputerDemo {
 
@@ -88,7 +89,7 @@ public final class ComputerDemo {
                 mc.setScreen(null);
                 server.execute(() -> {
                     ServerPlayer player = server.getPlayerList().getPlayer(uuid);
-                    Gps.set(player, "Vila do vale", computer.getX() + 600, 70, computer.getZ() - 900, computer.east(2));
+                    Gps.set(player, "Vila do vale", computer.getX() + 600, 70, computer.getZ() - 900, computer.east(2), ComputerBlockEntity.GPS_RANGE);
                     player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), -150.0F, 0.0F);
                 });
             }
@@ -103,9 +104,23 @@ public final class ComputerDemo {
                     ComputerBlock.use(player, computer);
                 }
             });
+            case 489 -> shot(mc, "computer_reopen");
             case 545 -> ComputerScreen.demo("notes");
             case 560 -> shot(mc, "computer_basic");
-            case 570 -> {
+            case 562 -> {
+                mc.setScreen(null);
+                server.execute(() -> {
+                    ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                    look(player, Vec3.atBottomCenterOf(computer).add(2.0D, 0.0D, 6.0D), Vec3.atBottomCenterOf(computer).add(2.0D, 2.5D, -4.0D));
+                });
+            }
+            case 580 -> shot(mc, "computer_wires");
+            case 582 -> server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                look(player, Vec3.atBottomCenterOf(computer).add(3.5D, 0.0D, 1.6D), Vec3.atBottomCenterOf(computer).add(2.0D, 0.3D, 0.0D));
+            });
+            case 595 -> shot(mc, "computer_tracker_chip");
+            case 600 -> {
                 OtherSide.LOGGER.info("[computer demo] done");
                 mc.stop();
             }
@@ -119,14 +134,17 @@ public final class ComputerDemo {
         ServerLevel level = player.serverLevel();
         level.setDayTime(6000L);
         player.setGameMode(GameType.CREATIVE);
-        BlockPos feet = player.blockPosition();
+        // on the surface (an earlier demo may have left the player underground)
+        BlockPos feet = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, player.blockPosition());
+        player.teleportTo(level, feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D, player.getYRot(), player.getXRot());
         computer = feet.north(3);
-        for (int x = -4; x <= 8; x++) {
-            for (int z = -3; z <= 4; z++) {
-                for (int y = 0; y < 4; y++) {
-                    level.setBlock(feet.offset(x, y, z - 3), Blocks.AIR.defaultBlockState(), 3);
+        // room for the hanging wires behind it and a camera in front of it
+        for (int x = -8; x <= 11; x++) {
+            for (int z = -8; z <= 8; z++) {
+                for (int y = 0; y < 9; y++) {
+                    level.setBlock(computer.offset(x, y, z), Blocks.AIR.defaultBlockState(), 3);
                 }
-                level.setBlock(feet.offset(x, -1, z - 3), Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+                level.setBlock(computer.offset(x, -1, z), Blocks.SMOOTH_STONE.defaultBlockState(), 3);
             }
         }
         level.setBlock(computer.below(), Blocks.OAK_PLANKS.defaultBlockState(), 3);
@@ -145,7 +163,24 @@ public final class ComputerDemo {
         for (BlockPos wire : new BlockPos[]{panel.east(), panel.east(2), computer.west()}) {
             level.setBlock(wire, OtherSide.LOW_VOLTAGE_WIRE.get().stateFor(level, wire), 3);
         }
-        level.setBlock(computer.east(2), OtherSide.MAP_TRACKER.get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.SOUTH), 3);
+        level.setBlock(computer.east(2), OtherSide.MAP_TRACKER.get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.SOUTH)
+                .setValue(com.marco.otherside.computer.MapTrackerBlock.CHIP, true), 3);
+        // hanging wires behind it: fence posts with connectors on top, strung one to the next, and down to a connector on
+        // the side of the panel
+        BlockPos[] posts = {computer.offset(-4, -1, -3), computer.offset(2, -1, -3), computer.offset(8, -1, -3)};
+        for (BlockPos post : posts) {
+            for (int y = 0; y < 4; y++) {
+                level.setBlock(post.above(y), Blocks.OAK_FENCE.defaultBlockState(), 3);
+            }
+            level.setBlock(post.above(4), OtherSide.WIRE_CONNECTOR.get().defaultBlockState(), 3);
+        }
+        BlockPos side = panel.north();
+        level.setBlock(side.below(), Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+        level.setBlock(side, OtherSide.WIRE_CONNECTOR.get().defaultBlockState()
+                .setValue(com.marco.otherside.energy.WireConnectorBlock.FACING, Direction.NORTH), 3);
+        com.marco.otherside.energy.WireConnectorBlockEntity.link(level, side, posts[0].above(4));
+        com.marco.otherside.energy.WireConnectorBlockEntity.link(level, posts[0].above(4), posts[1].above(4));
+        com.marco.otherside.energy.WireConnectorBlockEntity.link(level, posts[1].above(4), posts[2].above(4));
         level.setBlock(computer.east(2).west(), OtherSide.WIFI_ROUTER.get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.SOUTH), 3);
         if (level.getBlockEntity(computer) instanceof ComputerBlockEntity pc) {
             pc.items().setStackInSlot(0, new ItemStack(OtherSide.SAF_PROCESSOR.get()));

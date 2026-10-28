@@ -5,14 +5,100 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.38.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.38.0.jar` (gerado 2026-10-28)
+- **Versão:** 1.39.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.39.0.jar` (gerado 2026-10-28)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 165/165 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — 168/168 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-28 ("1.34.4", numerado 1.39.0) **concluído**. O que foi pedido:
+- os blocos "bugando por causa do clima" (prints do Rastreador de Mapa e do Computador);
+- tirar a tela de carregamento do sistema quando o computador já está ligado;
+- chip no GPS: alcance de 50 mil blocos;
+- os fios pela referência (postes com fios pendurados), com a mecânica do Create: Power Grid;
+- a arena da Saf 2 vezes maior.
+
+O que foi feito:
+- **Blocos tremendo com o vento:**
+  - A causa: o shader do balanço das plantas (`PlantSway`: o pacote `plant_sway` no vanilla, o patch do Sodium) move um canto que está numa altura inteira, dentro do bloco, numa diagonal e perto de um canto. É assim que ele reconhece o topo de uma planta em X.
+  - Os elementos quadrados e centralizados encostando em y 0 ou 16 tinham cantos assim (no Sodium, o shader é o mesmo para blocos sólidos):
+    - `computer_base`: base [1,0,4]-[15,3,15];
+    - `map_tracker`: base [2,0,2]-[14,6,14];
+    - os pés da `electric_furnace_base`;
+    - a base do `furnace_cooler_base`.
+  - Eles foram mudados para não cair na regra: o z até 15,75; o rastreador com base 3,5–12,5; as bordas em 0,25/15,75.
+  - Teste unitário novo: `ModUnitTest.testNoBlockModelSwaysLikeAPlant` varre todos os modelos de bloco com a mesma regra.
+- **Sem boot com o PC ligado:**
+  - `ComputerBlock.use` guarda `wasOn` antes do `turnOn` e passa para `Computers.open(player, computer, wasOn)`, que põe `WasOn` no snapshot.
+  - No construtor, `ComputerScreen` com `WasOn` começa em `age = BOOT_TICKS`, com `safShown` 15 e `greeted` = `Met`.
+- **Chip no GPS:**
+  - `MapTrackerBlock` ganhou a propriedade `CHIP`:
+    - `useItemOn` com o Chip de Eficiência coloca o chip;
+    - `useWithoutItem` agachado tira (`takeChip`), e sem agachar mostra o alcance;
+    - `onRemove` derruba o chip.
+  - `range(state)` vale `GPS_RANGE` 10000 ou `GPS_CHIP_RANGE` 50000.
+  - `ComputerBlockEntity.gpsRange()` lê o alcance do rastreador. `inRange(tracker, range, x, z)` agora recebe o alcance.
+  - O snapshot leva `Range`. O alvo do `Gps` também leva `Range` (para o HUD funcionar longe do rastreador; alvos antigos usam 10000).
+  - Modelo `map_tracker_chip` (o chip na lateral); blockstate `chip × facing`.
+- **Fios pendurados (estilo Create: Power Grid):**
+  - **`energy/WireConnectorBlock`:**
+    - É um `DirectionalBlock` com `FACING` (a face clicada) e `POWERED`.
+    - Cai sem o bloco de trás.
+    - `tip(pos, state)` é onde o fio se prende.
+    - `onRemove` chama `dropLinks`.
+  - **`WireConnectorBlockEntity`:**
+    - Guarda `Links`, um long array com as duas pontas.
+    - Limites: `MAX_LINKS` 4, `MAX_LENGTH` 24, `BLOCKS_PER_WIRE` 4.
+    - Métodos: `cost`, `problem` ("same"/"gone"/"too_far"/"full"), `link`, `unlink` e `dropLinks` (devolve o fio).
+    - Sincroniza com o update packet.
+  - **`LowVoltageWireItem`** (o item `low_voltage_wire`, agora com textura de carretel) é um `BlockItem`:
+    - num conector, `clickConnector` (a primeira ponta fica em `CUSTOM_DATA`, `OthersideWireFrom`/`Dimension`; o item brilha);
+    - de novo no mesmo par, tira o fio;
+    - em qualquer outro lugar, coloca o fio de chão;
+    - agachado no ar, solta a primeira ponta.
+  - **`EnergyNetwork`:**
+    - `neighbours(level, at)` são os 6 vizinhos mais as pontas dos fios de um conector;
+    - `isLine` vale para cabo, fio e conector;
+    - `isLowVoltage` vale para fio e conector.
+    - `scan` e `ComputerBlockEntity.findDevices` usam esses métodos.
+  - **Outros ajustes:**
+    - `CableBlock.connects` aceita o conector.
+    - `SolarPanelBlockEntity` acende o `POWERED` de qualquer bloco que tenha a propriedade.
+  - **Cliente, `client/energy/WireRenderer`:**
+    - Cada fio é um tubo quadrado com a textura `low_voltage_cable`, em `entityCutoutNoCull`.
+    - Faz uma parábola com caimento `0,08 + 0,045·comprimento`, em 6 a 48 segmentos, com a luz de cada ponto.
+    - O fio é desenhado pela ponta de menor posição.
+    - `getRenderBoundingBox` cobre o fio todo; `shouldRenderOffScreen` é ligado.
+    - `onRenderStage` desenha o fio de prévia, da primeira ponta até onde o jogador olha (vermelho se passar de 24).
+  - **Assets:** `tools/computer_assets.py` gera:
+    - as texturas `low_voltage_cable`, `wire_connector_porcelain` e `item/low_voltage_wire` (as novas são salvas no fim, para não mexer no ruído das outras);
+    - o modelo e o blockstate do conector (6 direções);
+    - a loot table;
+    - a receita (terracota branca, terracota laranja e ferro em coluna, dá 4).
+- **Arena da Saf 2× maior:**
+  - **`AssetGenerator`:**
+    - Raios: plataforma 20, lava 27, parede 31.
+    - Centro em (1, 2), em coordenadas do prédio. O piso fica em −36 e o teto em −14.
+    - Profundidade `SAF_BASEMENT_DEPTH` 40 e 37 degraus. As comportas ficam em (31, −36, 1).
+    - Os racks ficam a ±10 do centro. Os anéis decorativos ficam em 12 e 5, e as luzes invisíveis num raio de 20.
+    - O template do porão tem 67×41×75 e começa em `SAF_BASEMENT_OFFSET` (30, 29) a oeste e ao norte do canto do prédio.
+  - **`LevelledJigsawStructure`:**
+    - Campos novos: `basement_offset` (onde o canto da peça fica no template) e `basement_reach`.
+    - `adjustBoundingBox` aumenta a caixa da estrutura pelo `basement_reach` e para baixo pela profundidade, para o `afterPlace` rodar nos chunks por onde o porão passa.
+    - `placeBasement(..., offset, ...)` desconta o offset girado.
+  - **`saf_castle.json`:** profundidade 40, offset [30, 0, 29], reach 34.
+  - **`SafCoreEntity`:** `PLATFORM_RADIUS` 20, `ARENA_RADIUS` 27, `START_RADIUS` 19.
+  - **`SafDemo`:** as câmeras da arena agora usam `arena(x, y, z)`, a partir do meio do piso.
+- **Testes:**
+  - novos: `testHangingWirePowersComputer`, `testWireConnectorNeedsSomethingBehind` e `testMapTrackerChipRaisesReach`;
+  - `testSafCastleBasementIsARoundArena` usa o offset e os raios novos;
+  - `testSafCoreDropsTheBridgeAndLocksBlocks` põe o meio dela no canto (0, 0) da área do teste, com a ponte no canto oposto (a uns 21 blocos, já fora da plataforma). Fora da área do teste ela nem acordava, porque o chunk não roda;
+  - `testSafCoreLasersAndReset` e o da ponte rodam em lotes próprios (`saf_reset`, `saf_bridge`) e começam com `clearArena`, que manda para longe os jogadores de teste que sobraram de outros lotes. A arena de 27 blocos alcançava esses jogadores, e ela não resetava;
+  - `testSafCastleAndTheAbandonedHouseGenerate` (profundidade 40).
+- **Demo** (`-PcutsceneDemo=computer`): tira também `computer_reopen`, `computer_wires` e `computer_tracker_chip`.
 
 Pedido de 2026-10-28 ("1.34.3", numerado 1.38.0) **concluído**. O que foi pedido:
 - o crash ao jogar (crash-2026-10-28_01.12.21-server);
@@ -1427,5 +1513,6 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-22 | 1.34.0 | Novo chefe Little Angel (Gabriel de ULTRAKILL): 900 de vida, rouba a Espada Ancestral, segunda fase numa arena de nuvens no céu; Pena Celestial para chamá-lo |
 | 2026-10-27 | 1.35.0 | Castelo da Saf no lugar da Casa Abandonada: Saf (IA que acorda, conversa por HUD e acende os monitores), música ao entrar, porta de vidro automática, servidores e monitores, arena gigante no porão |
 | 2026-10-28 | 1.38.0 | Crash ao vencer a Saf com o próprio laser corrigido; luta da Saf mais difícil; a Saf da entrada não vira mais; Computador (processadores, Fio de Baixa Tensão, sistema básico e sistema da Saf com ela em forma humana, Bloco de Notas, Chat Wi-Fi, GPS de 10 mil blocos), Roteador Wi-Fi e Rastreador de Mapa |
+| 2026-10-28 | 1.39.0 | Blocos não tremem mais com o vento; o PC já ligado abre sem carregar; chip no Rastreador de Mapa (GPS de 50 mil blocos); fios pendurados entre Conectores de Fio (estilo Create: Power Grid); arena da Saf 2× maior |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

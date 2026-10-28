@@ -1,18 +1,33 @@
 {
   "variants": {
-    "facing=north": {
+    "chip=false,facing=north": {
       "model": "otherside:block/map_tracker"
     },
-    "facing=east": {
+    "chip=true,facing=north": {
+      "model": "otherside:block/map_tracker_chip"
+    },
+    "chip=false,facing=east": {
       "model": "otherside:block/map_tracker",
       "y": 90
     },
-    "facing=south": {
+    "chip=true,facing=east": {
+      "model": "otherside:block/map_tracker_chip",
+      "y": 90
+    },
+    "chip=false,facing=south": {
       "model": "otherside:block/map_tracker",
       "y": 180
     },
-    "facing=west": {
+    "chip=true,facing=south": {
+      "model": "otherside:block/map_tracker_chip",
+      "y": 180
+    },
+    "chip=false,facing=west": {
       "model": "otherside:block/map_tracker",
+      "y": 270
+    },
+    "chip=true,facing=west": {
+      "model": "otherside:block/map_tracker_chip",
       "y": 270
     }
   }

@@ -3,6 +3,7 @@ package com.marco.otherside.energy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -12,8 +13,9 @@ import java.util.Set;
 
 /**
  * How a Solar Panel reaches the machines it powers: the machines right beside it, and any machine at the end of a line
- * of {@link CableBlock cables} touching it (up to {@link #MAX_CABLES} cables). A low-voltage machine (the Computer) is
- * only reached through a {@link LowVoltageWireBlock low-voltage wire} touching it. Looked up again every tick, so placing or
+ * of {@link CableBlock cables} touching it (up to {@link #MAX_CABLES} cables), and along the wires hung between
+ * {@link WireConnectorBlock Wire Connectors} on the way. A low-voltage machine (the Computer) is only reached through a
+ * {@link LowVoltageWireBlock low-voltage wire} or a Wire Connector touching it. Looked up again every tick, so placing or
  * breaking a cable takes effect at once.
  */
 public final class EnergyNetwork {
@@ -27,13 +29,35 @@ public final class EnergyNetwork {
 
         void receiveEnergy(int amount);
 
-        /** Takes its energy only from a {@link LowVoltageWireBlock low-voltage wire} touching it (the Computer). */
+        /** Takes its energy only from a {@link LowVoltageWireBlock low-voltage wire} or a connector touching it (the Computer). */
         default boolean lowVoltage() {
             return false;
         }
     }
 
     private EnergyNetwork() {
+    }
+
+    /** Whether energy passes along the block in {@code state}: a cable, a wire or a Wire Connector. */
+    public static boolean isLine(BlockState state) {
+        return state.getBlock() instanceof CableBlock || state.getBlock() instanceof WireConnectorBlock;
+    }
+
+    /** Whether the block in {@code state} is low-voltage line, the only kind a Computer takes its energy from. */
+    public static boolean isLowVoltage(BlockState state) {
+        return state.getBlock() instanceof LowVoltageWireBlock || state.getBlock() instanceof WireConnectorBlock;
+    }
+
+    /** What {@code at} passes energy to: the blocks touching it and, for a Wire Connector, the far ends of its wires. */
+    public static List<BlockPos> neighbours(Level level, BlockPos at) {
+        List<BlockPos> next = new ArrayList<>(6);
+        for (Direction direction : Direction.values()) {
+            next.add(at.relative(direction));
+        }
+        if (level.getBlockEntity(at) instanceof WireConnectorBlockEntity connector) {
+            next.addAll(connector.links());
+        }
+        return next;
     }
 
     /** The machines reached from {@code origin} (a panel): beside it or along the cables touching it. */
@@ -51,16 +75,15 @@ public final class EnergyNetwork {
         int cables = 0;
         while (!queue.isEmpty()) {
             BlockPos at = queue.poll();
-            for (Direction direction : Direction.values()) {
-                BlockPos next = at.relative(direction);
+            for (BlockPos next : neighbours(level, at)) {
                 if (!seen.add(next) || !level.isLoaded(next)) {
                     continue;
                 }
                 if (level.getBlockEntity(next) instanceof Consumer consumer) {
-                    if (!consumer.lowVoltage() || level.getBlockState(at).getBlock() instanceof LowVoltageWireBlock) {
+                    if (!consumer.lowVoltage() || isLowVoltage(level.getBlockState(at))) {
                         found.add(consumer);
                     }
-                } else if (level.getBlockState(next).getBlock() instanceof CableBlock && cables++ < MAX_CABLES) {
+                } else if (isLine(level.getBlockState(next)) && cables++ < MAX_CABLES) {
                     queue.add(next);
                     if (cablesOut != null) {
                         cablesOut.add(next);

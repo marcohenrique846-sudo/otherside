@@ -76,6 +76,53 @@ def insulator():
     return img
 
 
+def cable():
+    # the hanging cord: dark rubber; u runs along it (a block a turn), v round it (a quarter a face)
+    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    for x in range(16):
+        for y in range(16):
+            face = y // 4
+            c = (52, 50, 54) if face == 0 else (40, 38, 42) if face in (1, 3) else (30, 29, 32)
+            if (x + y * 2) % 8 == 0:
+                c = tuple(v + 10 for v in c)
+            img.putpixel((x, y), c + (255,))
+    return img
+
+
+def porcelain():
+    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            k = rnd.randint(-5, 5)
+            c = (236, 232, 222) if y % 3 else (214, 208, 196)
+            img.putpixel((x, y), tuple(max(0, min(255, v + k)) for v in c) + (255,))
+    return img
+
+
+def spool():
+    # a wooden spool of the dark cord, its loose end curling out, an orange tag
+    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    wood_hi, wood, wood_lo = (196, 150, 96), (160, 116, 70), (112, 78, 44)
+    for y in range(2, 14):
+        for x in (2, 3, 12, 13):
+            c = wood_hi if x in (2, 12) else wood
+            if y in (2, 13):
+                c = wood_lo
+            img.putpixel((x, y), c + (255,))
+    for y in range(4, 12):
+        for x in range(4, 12):
+            band = (y - 4) % 2
+            c = (60, 58, 62) if band == 0 else (36, 35, 38)
+            if (x + y) % 5 == 0:
+                c = (82, 80, 86)
+            img.putpixel((x, y), c + (255,))
+    for x, y in ((12, 11), (13, 12), (14, 13), (14, 14), (13, 15)):
+        img.putpixel((x, y), (44, 42, 46, 255))
+    for x, y in ((6, 4), (7, 4), (6, 5), (7, 5)):
+        img.putpixel((x, y), (232, 120, 40, 255))
+    return img
+
+
 # ---------------------------------------------------------------------------
 # The Computer (32x32: the faces' auto UVs at twice the pixels)
 # ---------------------------------------------------------------------------
@@ -232,7 +279,7 @@ def models():
         'parent': 'minecraft:block/block',
         'textures': {'particle': '#case'},
         'elements': [
-            box([1, 0, 4], [15, 3, 15], '#case'),
+            box([1, 0, 4], [15, 3, 15.75], '#case'),
             box([2, 3, 5], [14, 14, 14], '#case', special={'north': '#screen'}),
             box([4, 5, 14], [12, 12, 15.5], '#case'),
             box([3, 0, 0.5], [13, 1, 4], '#keys'),
@@ -271,21 +318,30 @@ def models():
         'facing=%s' % f: ({'model': 'otherside:block/wifi_router', 'y': y} if y else {'model': 'otherside:block/wifi_router'})
         for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
 
-    write(MOD + 'block/map_tracker.json', {
-        'parent': 'minecraft:block/block',
-        'textures': {'t': 'otherside:block/map_tracker', 'd': 'otherside:block/map_tracker_dish', 'particle': 'otherside:block/map_tracker'},
-        'elements': [
-            box([2, 0, 2], [14, 6, 14], '#t'),
+    tracker_elements = [
+            box([3.5, 0, 3.5], [12.5, 6, 12.5], '#t'),
             box([7, 6, 7], [9, 9, 9], '#t'),
             box([3, 9, 3], [13, 10, 13], '#d', rotation={'angle': 22.5, 'axis': 'x', 'origin': [8, 9.5, 8]}),
             box([7.5, 10, 7.5], [8.5, 13, 8.5], '#t', rotation={'angle': 22.5, 'axis': 'x', 'origin': [8, 9.5, 8]}),
             box([7, 13, 7], [9, 14, 9], '#t', rotation={'angle': 22.5, 'axis': 'x', 'origin': [8, 9.5, 8]}),
-        ],
+    ]
+    tracker_textures = {'t': 'otherside:block/map_tracker', 'd': 'otherside:block/map_tracker_dish', 'particle': 'otherside:block/map_tracker'}
+    write(MOD + 'block/map_tracker.json', {'parent': 'minecraft:block/block', 'textures': tracker_textures, 'elements': tracker_elements})
+    # with a chip: the Efficiency Chip slotted into its east side, sticking out a little
+    write(MOD + 'block/map_tracker_chip.json', {
+        'parent': 'minecraft:block/block',
+        'textures': dict(tracker_textures, c='otherside:item/efficiency_chip'),
+        'elements': tracker_elements + [box([12.5, 1, 5], [13.25, 5, 11], '#c')],
     })
     write(MOD + 'item/map_tracker.json', {'parent': 'otherside:block/map_tracker'})
-    write(STATES + 'map_tracker.json', {'variants': {
-        'facing=%s' % f: ({'model': 'otherside:block/map_tracker', 'y': y} if y else {'model': 'otherside:block/map_tracker'})
-        for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+    tracker_states = {}
+    for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270)):
+        for chip in ('false', 'true'):
+            v = {'model': 'otherside:block/map_tracker' + ('_chip' if chip == 'true' else '')}
+            if y:
+                v['y'] = y
+            tracker_states['chip=%s,facing=%s' % (chip, f)] = v
+    write(STATES + 'map_tracker.json', {'variants': tracker_states})
 
     # the wire: insulator in the middle, a thin line out to each side it joins
     write(MOD + 'block/low_voltage_wire_core.json', {
@@ -299,13 +355,31 @@ def models():
             'textures': {'w': tex, 'particle': tex},
             'elements': [box([7.25, 7.25, 0], [8.75, 8.75, 6.5], '#w', faces=('north', 'east', 'west', 'up', 'down'))],
         })
-    write(MOD + 'item/low_voltage_wire.json', {
+    write(MOD + 'item/low_voltage_wire.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'otherside:item/low_voltage_wire'}})
+    # the connector, standing up (turned for the other faces): a metal foot, an orange insulator with a white ring
+    write(MOD + 'block/wire_connector.json', {
         'parent': 'minecraft:block/block',
-        'textures': {'w': 'otherside:block/low_voltage_wire', 'i': 'otherside:block/low_voltage_insulator',
-                     'particle': 'otherside:block/low_voltage_wire'},
-        'elements': [box([7.25, 7.25, 0], [8.75, 8.75, 16], '#w'), box([6.5, 6.5, 6.5], [9.5, 9.5, 9.5], '#i')],
-        'display': {'gui': {'rotation': [30, 45, 0], 'scale': [1.2, 1.2, 1.2]}, 'fixed': {'rotation': [0, 90, 0]}},
+        'textures': {'m': 'minecraft:block/iron_block', 'i': 'otherside:block/low_voltage_insulator',
+                     'w': 'otherside:block/wire_connector_porcelain', 'particle': 'otherside:block/low_voltage_insulator'},
+        'elements': [
+            box([5, 0, 5], [11, 1.5, 11], '#m'),
+            box([7, 1.5, 7], [9, 3, 9], '#m'),
+            box([5.5, 3, 5.5], [10.5, 4.5, 10.5], '#i'),
+            box([6, 4.5, 6], [10, 5.5, 10], '#w'),
+            box([5.5, 5.5, 5.5], [10.5, 7, 10.5], '#i'),
+            box([6.5, 7, 6.5], [9.5, 9, 9.5], '#w'),
+        ],
+        'display': {'gui': {'rotation': [30, 225, 0], 'translation': [0, 2, 0], 'scale': [1.0, 1.0, 1.0]},
+                    'ground': {'translation': [0, 3, 0], 'scale': [0.5, 0.5, 0.5]}},
     })
+    write(MOD + 'item/wire_connector.json', {'parent': 'otherside:block/wire_connector'})
+    turns = {'up': {}, 'down': {'x': 180}, 'north': {'x': 90}, 'south': {'x': 90, 'y': 180}, 'west': {'x': 90, 'y': 270},
+             'east': {'x': 90, 'y': 90}}
+    connector_states = {}
+    for facing, turn in turns.items():
+        for powered in ('false', 'true'):
+            connector_states['facing=%s,powered=%s' % (facing, powered)] = dict({'model': 'otherside:block/wire_connector'}, **turn)
+    write(STATES + 'wire_connector.json', {'variants': connector_states})
     parts = [{'apply': {'model': 'otherside:block/low_voltage_wire_core'}}]
     rot = {'north': {}, 'east': {'y': 90}, 'south': {'y': 180}, 'west': {'y': 270}, 'up': {'x': 270}, 'down': {'x': 90}}
     for side, r in rot.items():
@@ -323,7 +397,7 @@ def models():
 # ---------------------------------------------------------------------------
 
 def data():
-    for block in ('computer', 'wifi_router', 'map_tracker', 'low_voltage_wire'):
+    for block in ('computer', 'wifi_router', 'map_tracker', 'low_voltage_wire', 'wire_connector'):
         write(DATA + 'loot_table/blocks/%s.json' % block, {
             'type': 'minecraft:block',
             'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'otherside:' + block}],
@@ -331,6 +405,8 @@ def data():
         })
     recipes = {
         'low_voltage_wire': (['TCT'], {'T': 'minecraft:terracotta', 'C': 'minecraft:copper_ingot'}, 6),
+        'wire_connector': (['W', 'O', 'I'], {'W': 'minecraft:white_terracotta', 'O': 'minecraft:orange_terracotta',
+                                            'I': 'minecraft:iron_ingot'}, 4),
         'computer': (['IGI', 'RPR', 'QCQ'], {'I': 'minecraft:iron_ingot', 'G': 'minecraft:glass_pane', 'R': 'minecraft:redstone',
                                              'P': 'minecraft:quartz', 'Q': 'minecraft:smooth_sandstone', 'C': 'minecraft:copper_ingot'}, 1),
         'basic_processor': (['GRG', 'RQR', 'GRG'], {'G': 'minecraft:gold_nugget', 'R': 'minecraft:redstone', 'Q': 'minecraft:quartz'}, 1),
@@ -367,4 +443,8 @@ save(dish(), TEX + 'block/map_tracker_dish.png')
 save(basic_processor(), TEX + 'item/basic_processor.png')
 models()
 data()
+# new in 1.39.0 (last, so the textures before keep their random noise)
+save(cable(), TEX + 'block/low_voltage_cable.png')
+save(porcelain(), TEX + 'block/wire_connector_porcelain.png')
+save(spool(), TEX + 'item/low_voltage_wire.png')
 print('ok')

@@ -169,6 +169,7 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.ElectricClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.ElectricClient::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.ElectricClient::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.energy.WireRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.ElectricClient::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.ElectricClient::onRenderHand);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.CreativeSections::onRender);
@@ -327,6 +328,7 @@ public class OtherSideClient {
 
     private void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(com.marco.otherside.energy.Energy.ITEM_CABLE.get(), com.marco.otherside.client.energy.ItemCableRenderer::new);
+        event.registerBlockEntityRenderer(com.marco.otherside.energy.Energy.WIRE_CONNECTOR.get(), com.marco.otherside.client.energy.WireRenderer::new);
         event.registerEntityRenderer(OtherSide.DUNE_GUARDIAN.get(), DuneGuardianRenderer::new);
         event.registerEntityRenderer(OtherSide.SPIRIT_RIFT.get(), com.marco.otherside.client.renderer.SpiritRiftRenderer::new);
         event.registerEntityRenderer(OtherSide.SAND_BOULDER.get(), SandBoulderRenderer::new);

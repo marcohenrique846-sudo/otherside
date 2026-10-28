@@ -41,7 +41,7 @@ public final class GpsHud {
         int cx = g.guiWidth() / 2;
         String name = target.getString("Name");
         boolean here = target.getString("Dimension").equals(mc.level.dimension().location().toString());
-        boolean reach = here && ComputerBlockEntity.inRange(BlockPos.of(target.getLong("Tracker")), mc.player.getX(), mc.player.getZ());
+        boolean reach = here && ComputerBlockEntity.inRange(BlockPos.of(target.getLong("Tracker")), range(target), mc.player.getX(), mc.player.getZ());
         int w = Math.max(120, mc.font.width(name) + 40);
         g.fill(cx - w / 2 - 1, y - 1, cx + w / 2 + 1, y + 27, 0xC0101810);
         g.fill(cx - w / 2, y, cx + w / 2, y + 26, 0xA0081008);
@@ -68,5 +68,10 @@ public final class GpsHud {
         g.fill(-4, -1, 4, 0, 0xFFFF4040);
         g.pose().popPose();
         g.drawString(mc.font, text, cx - mc.font.width(text) / 2 + 4, y + 15, 0xFFFFFFFF);
+    }
+
+    /** The reach of the tracker that set {@code target} (a target from before chips: the plain one). */
+    static int range(net.minecraft.nbt.CompoundTag target) {
+        return target.contains("Range") ? target.getInt("Range") : ComputerBlockEntity.GPS_RANGE;
     }
 }

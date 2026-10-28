@@ -2995,29 +2995,36 @@ public final class AssetGenerator {
     public static final String SAF_BASEMENT_STRUCTURE = "data/otherside/structure/saf_castle_basement.nbt";
     public static final String SAF_SOURCE = "/structures/saf_castle.nbt";
     /** How far below the castle's floor the basement template starts (its top layer is the castle's floor). */
-    public static final int SAF_BASEMENT_DEPTH = 25;
+    public static final int SAF_BASEMENT_DEPTH = 40;
+    /**
+     * Where the castle's corner is in the basement template (x, z): the arena reaches well past the castle's walls, so
+     * the template starts that far west and north of it (the structure's {@code basement_offset}).
+     */
+    public static final int[] SAF_BASEMENT_OFFSET = {30, 29};
+    /** The basement template's size (x, z). */
+    public static final int[] SAF_BASEMENT_SIZE = {67, 75};
     /** Saf's monitor: on the wall facing the entrance, looking west at it, over the desk monitors in front of it. */
     public static final double[] SAF_SPOT = {21.25D, 2.0D, 23.0D};
     /** The entrance (west wall): two glass door leaves, at z and z + 1, three blocks tall from y. */
     public static final int[] SAF_DOOR = {0, 1, 22};
     /** The top step of the stairs down to the basement (in the hole in the corner); each step is one lower, one north. */
     public static final int[] SAF_STAIRS_TOP = {33, 0, 40};
-    public static final int SAF_STAIRS = 23;
+    public static final int SAF_STAIRS = 37;
     /** The round arena (castle coordinates): its middle, the standing level of its floor, and its rings. */
-    public static final int SAF_ARENA_X = 17;
-    public static final int SAF_ARENA_Z = 16;
-    public static final int SAF_ARENA_FLOOR = -22;
-    public static final double SAF_PLATFORM_RADIUS = 10.0D;
-    public static final double SAF_LAVA_RADIUS = 13.5D;
-    public static final double SAF_WALL_RADIUS = 15.5D;
+    public static final int SAF_ARENA_X = 1;
+    public static final int SAF_ARENA_Z = 2;
+    public static final int SAF_ARENA_FLOOR = -36;
+    public static final double SAF_PLATFORM_RADIUS = 20.0D;
+    public static final double SAF_LAVA_RADIUS = 27.0D;
+    public static final double SAF_WALL_RADIUS = 31.0D;
     /** The ceiling's underside (castle y). */
-    public static final int SAF_ARENA_CEILING = -5;
+    public static final int SAF_ARENA_CEILING = -14;
     /** Saf's core hangs this high over the floor (SafCoreEntity.HOVER). */
     public static final int SAF_CORE_HOVER = 10;
     /** The doorway from the stairs into the arena, facing its middle: shutters at x, on z to z + 2, three tall from the floor. */
-    public static final int[] SAF_SHUTTER = {31, SAF_ARENA_FLOOR, 15};
+    public static final int[] SAF_SHUTTER = {31, SAF_ARENA_FLOOR, 1};
     /** The server racks on the platform (x, z offsets from the middle), three tall: Saf's lasers overload them. */
-    public static final int[][] SAF_RACKS = {{5, 5}, {-5, 5}, {5, -5}, {-5, -5}};
+    public static final int[][] SAF_RACKS = {{10, 10}, {-10, 10}, {10, -10}, {-10, -10}};
 
     private static void writeSafCastle(Path root, Path resources) throws IOException {
         CompoundTag castle = buildSafCastle();
@@ -3094,16 +3101,17 @@ public final class AssetGenerator {
      */
     public static CompoundTag buildSafBasement() {
         int depth = SAF_BASEMENT_DEPTH;
-        StructureBuilder s = new StructureBuilder(37, depth + 1, 46);
+        int ox = SAF_BASEMENT_OFFSET[0], oz = SAF_BASEMENT_OFFSET[1];
+        StructureBuilder s = new StructureBuilder(SAF_BASEMENT_SIZE[0], depth + 1, SAF_BASEMENT_SIZE[1]);
         // castle coordinates in, template coordinates out
-        java.util.function.BiConsumer<int[], String> put = (p, state) -> s.set(p[0], p[1] + depth, p[2], state);
+        java.util.function.BiConsumer<int[], String> put = (p, state) -> s.set(p[0] + ox, p[1] + depth, p[2] + oz, state);
         int cx = SAF_ARENA_X, cz = SAF_ARENA_Z, floor = SAF_ARENA_FLOOR, ceiling = SAF_ARENA_CEILING;
         int bottom = -depth;
         int reach = (int) Math.ceil(SAF_WALL_RADIUS);
         for (int x = cx - reach; x <= cx + reach; x++) {
             for (int z = cz - reach; z <= cz + reach; z++) {
                 double r = Math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz));
-                if (r > SAF_WALL_RADIUS || x < 0 || x > 36 || z < 0 || z > 45) {
+                if (r > SAF_WALL_RADIUS) {
                     continue;
                 }
                 double angle = Math.atan2(z - cz, x - cx);
@@ -3126,8 +3134,8 @@ public final class AssetGenerator {
                     } else if (y == floor - 1) {
                         // the platform's top: rings of polished blackstone and a gilded one
                         state = r > SAF_PLATFORM_RADIUS - 0.8D ? "minecraft:chiseled_polished_blackstone"
-                                : Math.abs(r - 6.0D) < 0.5D ? "minecraft:gilded_blackstone"
-                                : Math.abs(r - 2.5D) < 0.5D ? "minecraft:polished_blackstone_bricks"
+                                : Math.abs(r - 12.0D) < 0.5D ? "minecraft:gilded_blackstone"
+                                : Math.abs(r - 5.0D) < 0.5D ? "minecraft:polished_blackstone_bricks"
                                 : r < 1.0D ? "minecraft:sea_lantern" : "minecraft:polished_blackstone";
                     } else {
                         state = AIR;
@@ -3140,9 +3148,11 @@ public final class AssetGenerator {
             }
         }
         // invisible lights over the platform: no dark floor for monsters to spawn on
-        for (int x = cx - 8; x <= cx + 8; x += 4) {
-            for (int z = cz - 8; z <= cz + 8; z += 4) {
-                put.accept(new int[]{x, floor + 3, z}, "minecraft:light[level=15,waterlogged=false]");
+        for (int x = cx - 16; x <= cx + 16; x += 4) {
+            for (int z = cz - 16; z <= cz + 16; z += 4) {
+                if ((x - cx) * (x - cx) + (z - cz) * (z - cz) < SAF_PLATFORM_RADIUS * SAF_PLATFORM_RADIUS) {
+                    put.accept(new int[]{x, floor + 3, z}, "minecraft:light[level=15,waterlogged=false]");
+                }
             }
         }
         // Saf's racks
@@ -3203,9 +3213,9 @@ public final class AssetGenerator {
             }
         }
         // the castle's own floor stays: only the top step, in the hole, is in the top layer
-        for (int x = 0; x < 37; x++) {
-            for (int z = 0; z < 46; z++) {
-                if (!(z == sz && (x == sx || x == sx + 1))) {
+        for (int x = 0; x < SAF_BASEMENT_SIZE[0]; x++) {
+            for (int z = 0; z < SAF_BASEMENT_SIZE[1]; z++) {
+                if (!(z == sz + oz && (x == sx + ox || x == sx + 1 + ox))) {
                     s.remove(x, depth, z);
                 }
             }
@@ -3217,7 +3227,7 @@ public final class AssetGenerator {
         rotation.add(FloatTag.valueOf(-90.0F));
         rotation.add(FloatTag.valueOf(0.0F));
         core.put("Rotation", rotation);
-        s.addEntity(cx + 0.5D, floor + SAF_CORE_HOVER + depth, cz + 0.5D, core);
+        s.addEntity(cx + ox + 0.5D, floor + SAF_CORE_HOVER + depth, cz + oz + 0.5D, core);
         return s.build();
     }
 

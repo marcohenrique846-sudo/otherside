@@ -3395,6 +3395,116 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /**
+     * Hanging wires: a spool clicked on one Wire Connector and then on another strings a wire between them (using a
+     * wire for every 4 blocks), and the energy of a panel by the first reaches a computer by the second, which takes
+     * nothing from a plain cable. The same two connectors again take it down and give the wire back; breaking a
+     * connector brings its wires down, dropping them.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testHangingWirePowersComputer(GameTestHelper helper) {
+        BlockPos panel = new BlockPos(2, 2, 2);
+        BlockPos first = new BlockPos(3, 2, 2);
+        BlockPos second = new BlockPos(14, 2, 14);
+        BlockPos computerAt = new BlockPos(15, 2, 14);
+        helper.setBlock(panel, OtherSide.SOLAR_PANEL.get());
+        ((com.marco.otherside.energy.SolarPanelBlockEntity) helper.getBlockEntity(panel)).items().setStackInSlot(1, new ItemStack(OtherSide.CREATIVE_CHIP.get()));
+        helper.setBlock(first, OtherSide.WIRE_CONNECTOR.get());
+        helper.setBlock(second, OtherSide.WIRE_CONNECTOR.get());
+        helper.setBlock(computerAt, OtherSide.COMPUTER.get());
+        var computer = (com.marco.otherside.computer.ComputerBlockEntity) helper.getBlockEntity(computerAt);
+        var level = helper.getLevel();
+        BlockPos a = helper.absolutePos(first), b = helper.absolutePos(second);
+        helper.assertTrue(com.marco.otherside.energy.EnergyNetwork.consumers(level, helper.absolutePos(panel)).isEmpty(), "No wire yet: nothing reached");
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        var spool = (com.marco.otherside.energy.LowVoltageWireItem) OtherSide.LOW_VOLTAGE_WIRE_ITEM.get();
+        ItemStack stack = new ItemStack(spool, 10);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+        int cost = com.marco.otherside.energy.WireConnectorBlockEntity.cost(a, b);
+        helper.assertTrue(cost == 5, "About 16 blocks: 5 wires, got " + cost);
+        spool.clickConnector(stack, level, a, player);
+        helper.assertTrue(a.equals(com.marco.otherside.energy.LowVoltageWireItem.start(stack, level)), "The first end is kept on the spool");
+        spool.clickConnector(stack, level, b, player);
+        helper.assertTrue(com.marco.otherside.energy.WireConnectorBlockEntity.linked(level, a, b)
+                && com.marco.otherside.energy.WireConnectorBlockEntity.linked(level, b, a), "Strung, kept by both ends");
+        helper.assertTrue(stack.getCount() == 10 - cost, "Wire used up, " + stack.getCount() + " left");
+        helper.assertTrue(com.marco.otherside.energy.LowVoltageWireItem.start(stack, level) == null, "The spool lets go of the first end");
+        helper.assertTrue(com.marco.otherside.energy.EnergyNetwork.consumers(level, helper.absolutePos(panel)).size() == 1,
+                "Along the hanging wire the computer is reached");
+        helper.assertTrue("same".equals(com.marco.otherside.energy.WireConnectorBlockEntity.problem(level, a, a)), "Not to itself");
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(computer.energy() == com.marco.otherside.computer.ComputerBlockEntity.CAPACITY, "Charged through the hanging wire");
+            helper.assertTrue(helper.getBlockState(first).getValue(com.marco.otherside.energy.WireConnectorBlock.POWERED), "The connector shows the energy flowing");
+            // the same two again: taken down, the wire given back
+            spool.clickConnector(stack, level, a, player);
+            spool.clickConnector(stack, level, b, player);
+            helper.assertFalse(com.marco.otherside.energy.WireConnectorBlockEntity.linked(level, a, b), "Taken down");
+            helper.assertTrue(player.getInventory().countItem(spool) == 10, "All the wire back, " + player.getInventory().countItem(spool));
+            // strung again, then a connector broken: down it comes, dropping its wire
+            spool.clickConnector(player.getMainHandItem(), level, a, player);
+            spool.clickConnector(player.getMainHandItem(), level, b, player);
+            helper.assertTrue(com.marco.otherside.energy.WireConnectorBlockEntity.linked(level, a, b), "Strung again");
+            helper.destroyBlock(second);
+            helper.assertTrue(((com.marco.otherside.energy.WireConnectorBlockEntity) helper.getBlockEntity(first)).links().isEmpty(), "The other end lets go");
+            int dropped = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(b).inflate(2.0D),
+                    item -> item.getItem().is(spool)).stream().mapToInt(item -> item.getItem().getCount()).sum();
+            helper.assertTrue(dropped == cost, "Its wire dropped, " + dropped);
+            helper.succeed();
+        });
+    }
+
+    /** A wire connector holds on to the block behind it: with that gone it drops off. */
+    @GameTest(template = "flat17")
+    public static void testWireConnectorNeedsSomethingBehind(GameTestHelper helper) {
+        BlockPos post = new BlockPos(8, 2, 8);
+        helper.setBlock(post, Blocks.OAK_FENCE);
+        helper.setBlock(post.above(), OtherSide.WIRE_CONNECTOR.get());
+        helper.setBlock(post.north(), OtherSide.WIRE_CONNECTOR.get().defaultBlockState()
+                .setValue(com.marco.otherside.energy.WireConnectorBlock.FACING, net.minecraft.core.Direction.NORTH));
+        helper.assertTrue(helper.getBlockState(post.above()).canSurvive(helper.getLevel(), helper.absolutePos(post.above())), "On a fence post");
+        helper.setBlock(post, Blocks.AIR);
+        helper.succeedWhen(() -> {
+            helper.assertBlockNotPresent(OtherSide.WIRE_CONNECTOR.get(), post.above());
+            helper.assertBlockNotPresent(OtherSide.WIRE_CONNECTOR.get(), post.north());
+        });
+    }
+
+    /**
+     * An Efficiency Chip in the Map Tracker raises the GPS's reach from 10,000 to 50,000 blocks; sneaking with an
+     * empty hand takes it back, and breaking the tracker drops it.
+     */
+    @GameTest(template = "flat17")
+    public static void testMapTrackerChipRaisesReach(GameTestHelper helper) {
+        BlockPos at = new BlockPos(8, 2, 8);
+        BlockPos trackerAt = new BlockPos(9, 2, 8);
+        helper.setBlock(at, OtherSide.COMPUTER.get());
+        helper.setBlock(trackerAt, OtherSide.MAP_TRACKER.get());
+        var computer = (com.marco.otherside.computer.ComputerBlockEntity) helper.getBlockEntity(at);
+        computer.findDevices();
+        BlockPos tracker = helper.absolutePos(trackerAt);
+        int plain = com.marco.otherside.computer.ComputerBlockEntity.GPS_RANGE, chip = com.marco.otherside.computer.ComputerBlockEntity.GPS_CHIP_RANGE;
+        helper.assertTrue(computer.gpsRange() == plain && chip == 50000, "10,000 blocks without a chip");
+        helper.assertFalse(computer.reaches(tracker.getX() + 30000, tracker.getZ()), "30,000 blocks away: out of reach");
+        var player = mockPlayerAt(helper, new BlockPos(9, 2, 6));
+        ItemStack chips = new ItemStack(OtherSide.EFFICIENCY_CHIP.get(), 2);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, chips);
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(tracker), net.minecraft.core.Direction.NORTH, tracker, false);
+        helper.getBlockState(trackerAt).useItemOn(chips, helper.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(helper.getBlockState(trackerAt).getValue(com.marco.otherside.computer.MapTrackerBlock.CHIP) && chips.getCount() == 1, "The chip went in");
+        helper.getBlockState(trackerAt).useItemOn(chips, helper.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(chips.getCount() == 1, "Only one chip fits");
+        helper.assertTrue(computer.gpsRange() == chip, "50,000 blocks with it");
+        helper.assertTrue(computer.reaches(tracker.getX() + 30000, tracker.getZ()) && !computer.reaches(tracker.getX() + 50010, tracker.getZ()),
+                "30,000 blocks away reached, past 50,000 not");
+        com.marco.otherside.computer.MapTrackerBlock.takeChip(helper.getLevel(), tracker, player);
+        helper.assertTrue(computer.gpsRange() == plain && player.getInventory().countItem(OtherSide.EFFICIENCY_CHIP.get()) == 2, "Taken back out");
+        helper.setBlock(trackerAt, helper.getBlockState(trackerAt).setValue(com.marco.otherside.computer.MapTrackerBlock.CHIP, true));
+        helper.destroyBlock(trackerAt);
+        helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(tracker).inflate(2.0D),
+                item -> item.getItem().is(OtherSide.EFFICIENCY_CHIP.get())).isEmpty(), "Broken, it drops its chip");
+        helper.succeed();
+    }
+
     /** The Electric Furnace smelts on energy (twice as fast as a furnace), and not without it. */
     @GameTest(template = "flat17", timeoutTicks = 300)
     public static void testElectricFurnaceSmelts(GameTestHelper helper) {
@@ -4029,9 +4139,10 @@ public class OtherSideGameTests {
      */
     @GameTest(template = "saf_castle_basement")
     public static void testSafCastleBasementIsARoundArena(GameTestHelper helper) {
-        // castle y -> template y (+ 25), one up in the test
-        int up = 26;
-        int[] top = AssetGeneratorSpots.SAF_STAIRS_TOP;
+        // castle coordinates -> template ones (the template reaches past the castle west and north), one up in the test
+        int up = AssetGeneratorSpots.SAF_BASEMENT_DEPTH + 1;
+        int ox = AssetGeneratorSpots.SAF_BASEMENT_OFFSET[0], oz = AssetGeneratorSpots.SAF_BASEMENT_OFFSET[1];
+        int[] top = {AssetGeneratorSpots.SAF_STAIRS_TOP[0] + ox, AssetGeneratorSpots.SAF_STAIRS_TOP[1], AssetGeneratorSpots.SAF_STAIRS_TOP[2] + oz};
         for (int k = 0; k < AssetGeneratorSpots.SAF_STAIRS; k++) {
             int y = top[1] - k + up;
             int z = top[2] - k;
@@ -4044,10 +4155,10 @@ public class OtherSideGameTests {
             }
         }
         int floor = AssetGeneratorSpots.SAF_ARENA_FLOOR + up;
-        int cx = AssetGeneratorSpots.SAF_ARENA_X, cz = AssetGeneratorSpots.SAF_ARENA_Z;
+        int cx = AssetGeneratorSpots.SAF_ARENA_X + ox, cz = AssetGeneratorSpots.SAF_ARENA_Z + oz;
         // the last step is on the floor's level; the corridor and its shutters lead into the arena
         helper.assertTrue(top[1] - (AssetGeneratorSpots.SAF_STAIRS - 1) + up == floor, "The stairs end on the arena's level");
-        int[] shutter = AssetGeneratorSpots.SAF_SHUTTER;
+        int[] shutter = {AssetGeneratorSpots.SAF_SHUTTER[0] + ox, AssetGeneratorSpots.SAF_SHUTTER[1], AssetGeneratorSpots.SAF_SHUTTER[2] + oz};
         helper.assertTrue(shutter[2] + 1 == cz, "The doorway faces the middle of the arena");
         for (int y = 0; y < 3; y++) {
             for (int z = 0; z < 3; z++) {
@@ -4062,7 +4173,7 @@ public class OtherSideGameTests {
         }
         // the bridge: straight from the doorway to the platform, over the lava
         int bridge = 0;
-        for (int x = shutter[0] - 1; x > cx + 10; x--) {
+        for (int x = shutter[0] - 1; x > cx + 20; x--) {
             helper.assertTrue(helper.getBlockState(new BlockPos(x, floor - 1, cz)).isSolid() && helper.getBlockState(new BlockPos(x, floor, cz)).isAir(),
                     "The bridge at x " + x);
             bridge += helper.getBlockState(new BlockPos(x, floor - 2, cz)).is(Blocks.LAVA) ? 1 : 0;
@@ -4072,15 +4183,15 @@ public class OtherSideGameTests {
         int lava = 0;
         for (int angle = 0; angle < 360; angle += 15) {
             double a = Math.toRadians(angle);
-            BlockPos platform = new BlockPos(cx + (int) Math.round(Math.cos(a) * 8.0D), floor - 1, cz + (int) Math.round(Math.sin(a) * 8.0D));
+            BlockPos platform = new BlockPos(cx + (int) Math.round(Math.cos(a) * 16.0D), floor - 1, cz + (int) Math.round(Math.sin(a) * 16.0D));
             helper.assertTrue(helper.getBlockState(platform).isSolid() && helper.getBlockState(platform.above()).isAir()
                     || helper.getBlockState(platform.above()).is(OtherSide.SERVER.get()), "The platform at " + platform);
-            BlockPos moat = new BlockPos(cx + (int) Math.round(Math.cos(a) * 12.0D), floor - 2, cz + (int) Math.round(Math.sin(a) * 12.0D));
+            BlockPos moat = new BlockPos(cx + (int) Math.round(Math.cos(a) * 24.0D), floor - 2, cz + (int) Math.round(Math.sin(a) * 24.0D));
             if (helper.getBlockState(moat).is(Blocks.LAVA)) {
                 lava++;
                 helper.assertTrue(helper.getBlockState(moat.above()).isAir() || helper.getBlockState(moat.above()).isSolid(), "Over the lava at " + moat);
             }
-            BlockPos wall = new BlockPos(cx + (int) Math.round(Math.cos(a) * 14.6D), floor + 2, cz + (int) Math.round(Math.sin(a) * 14.6D));
+            BlockPos wall = new BlockPos(cx + (int) Math.round(Math.cos(a) * 29.0D), floor + 2, cz + (int) Math.round(Math.sin(a) * 29.0D));
             helper.assertTrue(helper.getBlockState(wall).isSolid() || helper.getBlockState(wall).is(OtherSide.SAF_SHUTTER.get())
                     || helper.getBlockState(wall).isAir(), "The wall at " + wall);
         }
@@ -4111,7 +4222,7 @@ public class OtherSideGameTests {
         helper.assertTrue(castle instanceof LevelledJigsawStructure, "The castle sits flat on the ground");
         LevelledJigsawStructure levelled = (LevelledJigsawStructure) castle;
         helper.assertTrue(levelled.getBasement().map(id -> id.getPath().equals("saf_castle_basement")).orElse(false)
-                && levelled.getBasementDepth() == 25, "Its basement 25 blocks under it");
+                && levelled.getBasementDepth() == 40, "Its basement 40 blocks under it");
         helper.assertTrue(helper.getLevel().getStructureManager().get(levelled.getBasement().get()).isPresent(), "The basement template is there");
         helper.succeed();
     }
@@ -4266,6 +4377,13 @@ public class OtherSideGameTests {
         return core;
     }
 
+    /** Sends off the mock players earlier tests left in {@code core}'s arena (it reaches past this test's own room). */
+    private static void clearArena(GameTestHelper helper, com.marco.otherside.entity.SafCoreEntity core, net.minecraft.server.level.ServerPlayer keep) {
+        for (var other : helper.getLevel().getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, core.getArea().inflate(4.0D), p -> p != keep)) {
+            other.teleportTo(helper.getLevel(), other.getX(), other.getY() + 300.0D, other.getZ(), 0.0F, 0.0F);
+        }
+    }
+
     private static boolean shutterClosed(GameTestHelper helper) {
         return helper.getBlockState(new BlockPos(1, 3, 8)).getValue(com.marco.otherside.block.SafShutterBlock.CLOSED);
     }
@@ -4380,10 +4498,11 @@ public class OtherSideGameTests {
     }
 
     /** Her lasers are marked on the floor first and burn whoever is still under them; once everybody has left the arena, the fight resets. */
-    @GameTest(template = "flat17", timeoutTicks = 400)
+    @GameTest(template = "flat17", timeoutTicks = 400, batch = "saf_reset") // alone: her arena (27 blocks) reaches the players of the tests beside it
     public static void testSafCoreLasersAndReset(GameTestHelper helper) {
         var core = safArena(helper);
         var player = mockPlayerAt(helper, new BlockPos(6, 2, 12));
+        clearArena(helper, core, player);
         var husk = helper.spawn(EntityType.HUSK, new BlockPos(4, 2, 4));
         husk.setNoAi(true);
         helper.runAfterDelay(com.marco.otherside.entity.SafEntity.BOOT_TICKS + 10, () -> {
@@ -4411,23 +4530,25 @@ public class OtherSideGameTests {
      * In her fight nobody builds in the arena, and the bridge over the lava (blocks with lava under them, beyond the
      * platform) falls in; once the fight is over it is back.
      */
-    @GameTest(template = "flat17", timeoutTicks = 400)
+    @GameTest(template = "flat17", timeoutTicks = 400, batch = "saf_bridge") // alone: her arena (27 blocks) reaches the players of the tests beside it
     public static void testSafCoreDropsTheBridgeAndLocksBlocks(GameTestHelper helper) {
         int floor = 4;
         var core = helper.spawn(OtherSide.SAF_CORE.get(), new BlockPos(6, floor + com.marco.otherside.entity.SafCoreEntity.HOVER, 6));
-        core.setHome(helper.absoluteVec(new Vec3(6.5D, floor + com.marco.otherside.entity.SafCoreEntity.HOVER, 6.5D)));
-        // a bit of moat in a corner: lava walled in, a bridge of three blocks over it
+        // her middle in one corner, a bit of moat in the other (21 blocks off: past her platform)
+        core.setHome(helper.absoluteVec(new Vec3(0.0D, floor + com.marco.otherside.entity.SafCoreEntity.HOVER, 0.0D)));
+        // lava walled in, a bridge of three blocks over it
         for (int x = 12; x <= 16; x++) {
-            for (int z = 13; z <= 15; z++) {
+            for (int z = 14; z <= 16; z++) {
                 helper.setBlock(new BlockPos(x, floor - 2, z), Blocks.STONE);
             }
         }
-        BlockPos[] bridge = {new BlockPos(13, floor - 1, 14), new BlockPos(14, floor - 1, 14), new BlockPos(15, floor - 1, 14)};
+        BlockPos[] bridge = {new BlockPos(13, floor - 1, 15), new BlockPos(14, floor - 1, 15), new BlockPos(15, floor - 1, 15)};
         for (BlockPos part : bridge) {
             helper.setBlock(part.below(), Blocks.LAVA);
             helper.setBlock(part, Blocks.POLISHED_BLACKSTONE_BRICKS);
         }
         var player = mockPlayerAt(helper, new BlockPos(6, 2, 6));
+        clearArena(helper, core, player);
         BlockPos somewhere = helper.absolutePos(new BlockPos(4, 2, 4));
         helper.runAfterDelay(5, () -> helper.assertFalse(com.marco.otherside.entity.SafFight.locked(helper.getLevel(), player, helper.absolutePos(new BlockPos(1, 2, 16)))
                 && core.getState() == com.marco.otherside.entity.SafEntity.STATE_OFF, "Building is fine before she wakes"));
@@ -4491,11 +4612,13 @@ public class OtherSideGameTests {
         static final double[] SAF_SPOT = {21.25D, 2.0D, 23.0D};
         static final int[] SAF_DOOR = {0, 1, 22};
         static final int[] SAF_STAIRS_TOP = {33, 0, 40};
-        static final int SAF_STAIRS = 23;
-        static final int SAF_ARENA_X = 17;
-        static final int SAF_ARENA_Z = 16;
-        static final int SAF_ARENA_FLOOR = -22;
-        static final int[] SAF_SHUTTER = {31, -22, 15};
-        static final int[][] SAF_RACKS = {{5, 5}, {-5, 5}, {5, -5}, {-5, -5}};
+        static final int SAF_STAIRS = 37;
+        static final int SAF_BASEMENT_DEPTH = 40;
+        static final int[] SAF_BASEMENT_OFFSET = {30, 29};
+        static final int SAF_ARENA_X = 1;
+        static final int SAF_ARENA_Z = 2;
+        static final int SAF_ARENA_FLOOR = -36;
+        static final int[] SAF_SHUTTER = {31, -36, 1};
+        static final int[][] SAF_RACKS = {{10, 10}, {-10, 10}, {10, -10}, {-10, -10}};
     }
 }

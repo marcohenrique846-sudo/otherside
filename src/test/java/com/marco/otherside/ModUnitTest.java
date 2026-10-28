@@ -262,4 +262,42 @@ public class ModUnitTest {
             assertTrue(Files.exists(RESOURCES.resolve("assets/otherside/textures/" + tex + ".png")), "Missing texture " + tex);
         }
     }
+
+    /**
+     * The wind bends the tops of plants in the terrain shader (PlantSway): a corner at a whole block height, inside the
+     * block, on one of its diagonals and near a corner. No block model of ours may have such a corner, or it sways too.
+     */
+    @Test
+    void testNoBlockModelSwaysLikeAPlant() throws IOException {
+        try (var models = Files.list(RESOURCES.resolve("assets/otherside/models/block"))) {
+            for (Path path : models.filter(p -> p.toString().endsWith(".json")).toList()) {
+                var json = com.google.gson.JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+                if (!json.has("elements")) {
+                    continue;
+                }
+                for (var element : json.getAsJsonArray("elements")) {
+                    var e = element.getAsJsonObject();
+                    if (e.has("rotation")) {
+                        continue;
+                    }
+                    var from = e.getAsJsonArray("from");
+                    var to = e.getAsJsonArray("to");
+                    for (var y : new double[]{from.get(1).getAsDouble(), to.get(1).getAsDouble()}) {
+                        double fy = y / 16.0D % 1.0D;
+                        if (fy >= 0.02D && fy <= 0.98D) {
+                            continue;
+                        }
+                        for (var x : new double[]{from.get(0).getAsDouble() / 16.0D, to.get(0).getAsDouble() / 16.0D}) {
+                            for (var z : new double[]{from.get(2).getAsDouble() / 16.0D, to.get(2).getAsDouble() / 16.0D}) {
+                                boolean inside = x > 0.02D && x < 0.98D && z > 0.02D && z < 0.98D;
+                                double dx = Math.abs(x - 0.5D), dz = Math.abs(z - 0.5D);
+                                assertFalse(inside && dx > 0.3D && Math.abs(dx - dz) < 0.06D,
+                                        path.getFileName() + " has a corner the wind takes for a plant's top: " + x * 16 + ", " + y + ", " + z * 16);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

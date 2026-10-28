@@ -7,8 +7,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * A Low-Voltage Wire: a thin orange line on little terracotta insulators, like the ones strung between poles. It carries
- * a panel's energy like a {@link CableBlock cable} (and joins up with cables), and it is the only line that can power a
- * Computer ({@link EnergyNetwork.Consumer#lowVoltage()}).
+ * a panel's energy like a {@link CableBlock cable} (and joins up with cables), and it is the only line, with the Wire
+ * Connectors its spool strings wires between ({@link LowVoltageWireItem}), that can power a Computer
+ * ({@link EnergyNetwork.Consumer#lowVoltage()}).
  */
 public class LowVoltageWireBlock extends CableBlock {
 

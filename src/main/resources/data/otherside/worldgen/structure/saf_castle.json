@@ -9,5 +9,7 @@
   "max_rise": 10,
   "max_drop": 8,
   "basement": "otherside:saf_castle_basement",
-  "basement_depth": 25
+  "basement_depth": 40,
+  "basement_offset": [30, 0, 29],
+  "basement_reach": 34
 }

@@ -134,11 +134,13 @@ public final class Computers {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> VIEWERS.remove(event.getEntity().getUUID()));
     }
 
-    /** Opens {@code computer}'s system for {@code player} (it is on). */
-    public static void open(ServerPlayer player, ComputerBlockEntity computer) {
+    /** Opens {@code computer}'s system for {@code player} (it is on; {@code wasOn}: it was already, so it does not boot again). */
+    public static void open(ServerPlayer player, ComputerBlockEntity computer, boolean wasOn) {
         computer.findDevices();
         VIEWERS.put(player.getUUID(), computer.getBlockPos());
-        sendTo(player, new State(computer.getBlockPos(), computer.snapshot(player), true));
+        CompoundTag data = computer.snapshot(player);
+        data.putBoolean("WasOn", wasOn);
+        sendTo(player, new State(computer.getBlockPos(), data, true));
     }
 
     private static void send(ServerPlayer player, ComputerBlockEntity computer) {
@@ -231,9 +233,9 @@ public final class Computers {
         if (computer.tracker() == null) {
             player.displayClientMessage(Component.translatable("computer.otherside.gps.no_tracker"), true);
         } else if (!computer.reaches(point.x(), point.z())) {
-            player.displayClientMessage(Component.translatable("computer.otherside.gps.too_far", ComputerBlockEntity.GPS_RANGE), true);
+            player.displayClientMessage(Component.translatable("computer.otherside.gps.too_far", computer.gpsRange()), true);
         } else {
-            Gps.set(player, point.name(), point.x(), point.y(), point.z(), computer.tracker());
+            Gps.set(player, point.name(), point.x(), point.y(), point.z(), computer.tracker(), computer.gpsRange());
             player.level().playSound(null, computer.getBlockPos(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.4F, 1.4F);
         }
     }

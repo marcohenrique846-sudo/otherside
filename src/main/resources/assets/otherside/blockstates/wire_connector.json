@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "facing=up,powered=false": {
+      "model": "otherside:block/wire_connector"
+    },
+    "facing=up,powered=true": {
+      "model": "otherside:block/wire_connector"
+    },
+    "facing=down,powered=false": {
+      "model": "otherside:block/wire_connector",
+      "x": 180
+    },
+    "facing=down,powered=true": {
+      "model": "otherside:block/wire_connector",
+      "x": 180
+    },
+    "facing=north,powered=false": {
+      "model": "otherside:block/wire_connector",
+      "x": 90
+    },
+    "facing=north,powered=true": {
+      "model": "otherside:block/wire_connector",
+      "x": 90
+    },
+    "facing=south,powered=false": {
+      "model": "otherside:block/wire_connector",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,powered=true": {
+      "model": "otherside:block/wire_connector",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,powered=false": {
+      "model": "otherside:block/wire_connector",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,powered=true": {
+      "model": "otherside:block/wire_connector",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,powered=false": {
+      "model": "otherside:block/wire_connector",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,powered=true": {
+      "model": "otherside:block/wire_connector",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

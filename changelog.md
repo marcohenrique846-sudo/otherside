@@ -6,6 +6,31 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.39.0] - 2026-10-28
+
+Pedida como 1.34.4; numerada 1.39.0 (a 1.38.0 já existia, e chegou um bloco novo).
+
+### Correções
+- **Blocos tremendo com o vento:** o Rastreador de Mapa, o Computador, a Fornalha Elétrica e o Resfriador balançavam (e pareciam quebrados) quando ventava, porque o efeito das plantas balançando confundia alguns cantos deles com o topo de uma planta. Agora ficam parados.
+
+### Computador
+- **Sem tela de carregamento quando já está ligado:** se o computador já estava ligado, o clique abre direto na área de trabalho (e a Saf já está lá, sem cumprimentar de novo).
+- **Chip no Rastreador de Mapa:** clique no rastreador com um **Chip de Eficiência** para colocá-lo. O GPS passa a alcançar **50 mil blocos** (eram 10 mil). Agachado e de mão vazia, você tira o chip; quebrando o rastreador, o chip cai. O chip aparece encaixado na lateral do rastreador.
+
+### Fios pendurados (como no Create: Power Grid)
+- **Conector de Fio (novo):** um isolador laranja e branco num pezinho de metal. Gruda em cima, embaixo ou do lado de qualquer bloco (um poste de cerca fica ótimo). Receita: terracota branca, terracota laranja e ferro, em coluna (4 conectores).
+- **Fio de Baixa Tensão** virou um carretel:
+  - Clique num conector e depois em outro: um fio fica **pendurado entre os dois**, fazendo a curva dos fios de poste. Enquanto você escolhe a segunda ponta, o fio aparece saindo do primeiro conector até onde você olha (vermelho se ficar comprido demais).
+  - Cada fio vai até **24 blocos** e gasta **1 fio a cada 4 blocos**. Cada conector aguenta até 4 fios.
+  - Os mesmos dois conectores de novo tiram o fio e devolvem o que foi gasto. Quebrar um conector derruba os fios dele.
+  - Agachado e clicando no ar, você solta a primeira ponta.
+  - Em qualquer outro lugar, o carretel ainda coloca o fio fino no chão, como antes.
+- A energia passa pelos fios pendurados e chega aos cabos, painéis e máquinas encostados em cada conector. **O conector também liga o Computador**, como o fio de baixa tensão. Com energia passando, o isolador solta faíscas.
+
+### A arena da Saf
+- **Duas vezes maior:** o piso redondo agora tem 40 blocos de largura (eram 20), com o fosso de lava e a parede em volta também maiores, e o teto mais alto do que antes em relação ao prédio (ela fica mais funda: a escada desce 37 degraus). Os servidores estão mais afastados do meio.
+- A arena passa por baixo do terreno em volta do prédio, não só embaixo dele. Ela só aparece em prédios gerados depois desta versão.
+
 ## [1.38.0] - 2026-10-28
 
 Pedida como 1.34.3; numerada 1.38.0 (a 1.37.0 já existia, e chegaram blocos novos).

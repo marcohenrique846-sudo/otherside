@@ -85,9 +85,9 @@ public final class SafDemo {
                 var safs = level.getEntitiesOfClass(SafEntity.class, net.minecraft.world.phys.AABB.of(box).inflate(2.0D));
                 OtherSide.LOGGER.info("[saf demo] piece {} rotation {} box {}; saf {}", origin, piece.getRotation(), box, safs.size());
                 // the basement: count air and stairs in the arena's middle column and where the stairs reach the floor
-                BlockPos mid = origin.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(new BlockPos(18, -14, 22), net.minecraft.world.level.block.Mirror.NONE, piece.getRotation(), BlockPos.ZERO));
+                BlockPos mid = origin.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(new BlockPos(1, -20, 2), net.minecraft.world.level.block.Mirror.NONE, piece.getRotation(), BlockPos.ZERO));
                 BlockPos step = origin.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(new BlockPos(33, -10, 30), net.minecraft.world.level.block.Mirror.NONE, piece.getRotation(), BlockPos.ZERO));
-                BlockPos floor = origin.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(new BlockPos(18, -25, 22), net.minecraft.world.level.block.Mirror.NONE, piece.getRotation(), BlockPos.ZERO));
+                BlockPos floor = origin.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(new BlockPos(1, -37, 2), net.minecraft.world.level.block.Mirror.NONE, piece.getRotation(), BlockPos.ZERO));
                 OtherSide.LOGGER.info("[saf demo] arena middle {} = {}, step {} = {}, floor {} = {}", mid, level.getBlockState(mid), step, level.getBlockState(step), floor, level.getBlockState(floor));
                 player.setGameMode(GameType.SPECTATOR);
                 Vec3 c = Vec3.atCenterOf(mid);
@@ -158,9 +158,9 @@ public final class SafDemo {
             case 360 -> server.execute(() -> look(server, uuid, at(34.0D, 1.0D, 43.5D), at(34.0D, -3.0D, 37.0D)));
             case 385 -> shot(mc, "saf_hole");
             // the arena from the doorway (the bridge straight to the middle), then from over the lava
-            case 390 -> server.execute(() -> look(server, uuid, at(33.5D, -22.0D, 16.5D), at(17.5D, -18.0D, 16.5D)));
+            case 390 -> server.execute(() -> look(server, uuid, arena(32.0D, 0.0D, 0.0D), arena(0.0D, 4.0D, 0.0D)));
             case 415 -> shot(mc, "saf_arena");
-            case 420 -> server.execute(() -> look(server, uuid, at(17.5D, -15.0D, 29.0D), at(17.5D, -22.0D, 14.0D)));
+            case 420 -> server.execute(() -> look(server, uuid, arena(0.0D, 7.0D, 18.0D), arena(0.0D, 0.0D, -8.0D)));
             case 445 -> shot(mc, "saf_arena_floor");
             // the fight: onto the platform (unhurtable, but not in creative, so she fights)
             case 449 -> mc.options.hideGui = false;
@@ -170,34 +170,34 @@ public final class SafDemo {
                 player.getAbilities().invulnerable = true;
                 player.onUpdateAbilities();
                 core(server).ifPresent(core -> core.setQuiet(true));
-                look(server, uuid, at(24.5D, -22.0D, 16.5D), at(17.5D, -10.0D, 16.5D));
+                look(server, uuid, arena(14.0D, 0.0D, 0.0D), arena(0.0D, 12.0D, 0.0D));
             });
             case 530 -> shot(mc, "saf_boss_start");
             // the bridge falls in
-            case 536 -> server.execute(() -> look(server, uuid, at(23.5D, -22.0D, 16.5D), at(29.0D, -23.0D, 16.5D)));
+            case 536 -> server.execute(() -> look(server, uuid, arena(18.0D, 0.0D, 0.0D), arena(24.0D, -1.0D, 0.0D)));
             case 552 -> shot(mc, "saf_boss_bridge");
             // the beam sweeping the floor
             case 560 -> server.execute(() -> core(server).ifPresent(core -> {
                 core.startSweep((ServerLevel) core.level());
-                look(server, uuid, at(25.0D, -21.0D, 23.0D), at(17.5D, -21.5D, 16.5D));
+                look(server, uuid, arena(15.0D, 1.0D, 13.0D), arena(0.0D, 0.5D, 0.0D));
             }));
             case 605 -> shot(mc, "saf_boss_sweep");
             // the ring of fire
             case 680 -> server.execute(() -> core(server).ifPresent(core -> {
                 core.startPulse((ServerLevel) core.level());
-                look(server, uuid, at(17.5D, -22.0D, 8.5D), at(17.5D, -21.5D, 16.5D));
+                look(server, uuid, arena(0.0D, 0.0D, -16.0D), arena(0.0D, 0.5D, 0.0D));
             }));
             case 712 -> shot(mc, "saf_boss_pulse");
             // her lasers drop the shields: one marked next to a rack
             case 730 -> server.execute(() -> core(server).ifPresent(core -> {
-                core.fireAt((ServerLevel) core.level(), at(21.5D, -22.0D, 20.5D));
-                look(server, uuid, at(26.5D, -22.0D, 12.5D), at(21.0D, -20.0D, 20.0D));
+                core.fireAt((ServerLevel) core.level(), arena(9.0D, 0.0D, 9.0D));
+                look(server, uuid, arena(17.0D, 0.0D, -6.0D), arena(9.0D, 2.0D, 9.0D));
             }));
             case 748 -> shot(mc, "saf_boss_shields_down");
             case 790 -> shot(mc, "saf_boss_stunned");
             // a blow timed on the bar
             case 795 -> server.execute(() -> core(server).ifPresent(core -> {
-                look(server, uuid, at(21.0D, -22.0D, 16.5D), at(17.5D, -20.0D, 16.5D));
+                look(server, uuid, arena(3.5D, 0.0D, 0.0D), arena(0.0D, 2.0D, 0.0D));
                 mc.execute(() -> SafFightClient.demoOpen(core));
             }));
             case 805 -> shot(mc, "saf_boss_bar");
@@ -234,8 +234,8 @@ public final class SafDemo {
         level.getEntities(OtherSide.SAF.get(), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
         level.getEntities(OtherSide.SAF_CORE.get(), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
         castle.ifPresent(t -> t.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.random, 2));
-        basement.ifPresent(t -> LevelledJigsawStructure.placeBasement(level, t, origin, Rotation.NONE, 25,
-                BoundingBox.infinite(), level.random));
+        basement.ifPresent(t -> LevelledJigsawStructure.placeBasement(level, t, origin, Rotation.NONE, 40,
+                new BlockPos(30, 0, 29), BoundingBox.infinite(), level.random));
         // clear what grows over the roof and in front of the door
         BlockPos.betweenClosed(origin.offset(-12, 1, 15), origin.offset(-1, 8, 31)).forEach(p -> level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2));
     }
@@ -247,6 +247,11 @@ public final class SafDemo {
 
     private static Vec3 at(double x, double y, double z) {
         return Vec3.atLowerCornerOf(origin).add(x, y, z);
+    }
+
+    /** A spot in the arena: from the middle of its floor (castle 1, -36, 2). */
+    private static Vec3 arena(double x, double y, double z) {
+        return at(1.5D + x, -36.0D + y, 2.5D + z);
     }
 
     /** Puts the player at {@code eye - 1.62} looking at {@code target}. */

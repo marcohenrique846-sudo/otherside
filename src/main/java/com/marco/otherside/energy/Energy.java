@@ -34,6 +34,9 @@ public final class Energy {
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<ItemCableBlockEntity>> ITEM_CABLE = BLOCK_ENTITIES.register("item_cable",
             () -> BlockEntityType.Builder.of(ItemCableBlockEntity::new, OtherSide.ITEM_CABLE.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<WireConnectorBlockEntity>> WIRE_CONNECTOR = BLOCK_ENTITIES.register("wire_connector",
+            () -> BlockEntityType.Builder.of(WireConnectorBlockEntity::new, OtherSide.WIRE_CONNECTOR.get()).build(null));
 
     private Energy() {
     }

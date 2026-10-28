@@ -115,9 +115,14 @@ DATA = {
   "Saf's processor, dropped when she is beaten in the arena under the Synapse building. Still warm.",
   [('1.36.0', 'Chegou com a luta contra a Saf.', 'Came with the fight against Saf.')]),
  (I, 'low_voltage_wire'): (
-  'Um fio laranja fino, preso em isoladores de terracota, como os que ficam pendurados entre os postes. Leva a energia dos Painéis Solares como um Cabo e é o único que liga um Computador.',
-  "A thin orange wire on terracotta insulators, like the ones strung between poles. It carries the Solar Panels' energy like a Cable, and it is the only one that powers a Computer.",
-  [('1.38.0', 'Chegou junto com o Computador.', 'Came with the Computer.')]),
+  'Um carretel de fio de baixa tensão. Clique num Conector de Fio e depois em outro para esticar um fio pendurado entre eles, como nos postes, até 24 blocos (um fio a cada 4 blocos). Os mesmos dois conectores de novo tiram o fio e devolvem o carretel. Em qualquer outro lugar, vira um fio fino no chão. Leva a energia dos Painéis Solares e é a única linha que liga um Computador.',
+  "A spool of low-voltage wire. Click a Wire Connector and then another to string a wire hanging between them, like on poles, up to 24 blocks (one wire for every 4 blocks). The same two connectors again take it down and give the wire back. Anywhere else it is laid as a thin wire on the blocks. It carries the Solar Panels' energy, and it is the only line that powers a Computer.",
+  [('1.38.0', 'Chegou junto com o Computador.', 'Came with the Computer.'),
+   ('1.39.0', 'Virou um carretel: estica fios pendurados entre Conectores de Fio.', 'Became a spool: it strings wires hanging between Wire Connectors.')]),
+ (I, 'wire_connector'): (
+  'Um isolador laranja e branco num pezinho de metal. Gruda em cima, embaixo ou do lado de qualquer bloco (um poste de cerca fica ótimo). Com o Fio de Baixa Tensão, ligue um conector a outro: a energia passa pelo fio pendurado e chega aos cabos, painéis e máquinas encostados em cada um.',
+  'An orange-and-white insulator on a little metal foot. It sticks to the top, bottom or side of any block (a fence post makes a fine pole). With the Low-Voltage Wire, link one connector to another: the energy runs along the hanging wire to the cables, panels and machines touching each of them.',
+  [('1.39.0', 'Chegou com os fios pendurados.', 'Came with the hanging wires.')]),
  (I, 'computer'): (
   'Um computador antigo, com monitor e teclado. Funciona com energia de um Fio de Baixa Tensão e com um processador. Agachado e com o botão direito, você abre a caixa para colocar os processadores. Só com o botão direito, você liga o computador e abre o sistema. Com o Processador da Saf, quem aparece é a própria Saf, com Bloco de Notas, Chat Wi-Fi e GPS.',
   "An old computer with a monitor and keyboard. It runs on energy from a Low-Voltage Wire and on a processor. Sneak and right-click to open its case and fit processors; right-click to switch it on and open its system. With Saf's Processor, Saf herself shows up, with a Notepad, a Wi-Fi Chat and a GPS.",
@@ -131,9 +136,10 @@ DATA = {
   "A router with two antennas. Touching a Computer, or joined to it by wires, it puts the computer on the Wi-Fi: in Saf's system you chat with every computer on it and send them coordinates.",
   [('1.38.0', 'Chegou com o sistema da Saf.', "Came with Saf's system.")]),
  (I, 'map_tracker'): (
-  'Uma antena parabólica com uma telinha de mapa. Encostada no Computador, ou ligada a ele por fios, liga o GPS do sistema da Saf: salve pontos e siga uma seta na tela até eles, a até 10 mil blocos do rastreador.',
-  "A satellite dish with a little map screen. Touching a Computer, or joined to it by wires, it runs the GPS in Saf's system: save points and follow an arrow on screen to them, up to 10,000 blocks from the tracker.",
-  [('1.38.0', 'Chegou com o sistema da Saf.', "Came with Saf's system.")]),
+  'Uma antena parabólica com uma telinha de mapa. Encostada no Computador, ou ligada a ele por fios, liga o GPS do sistema da Saf: salve pontos e siga uma seta na tela até eles, a até 10 mil blocos do rastreador. Com um Chip de Eficiência dentro (clique nele com o chip; agachado e de mão vazia, você tira), alcança 50 mil blocos.',
+  "A satellite dish with a little map screen. Touching a Computer, or joined to it by wires, it runs the GPS in Saf's system: save points and follow an arrow on screen to them, up to 10,000 blocks from the tracker. With an Efficiency Chip in it (click it with the chip; sneak with an empty hand to take it out) it reaches 50,000 blocks.",
+  [('1.38.0', 'Chegou com o sistema da Saf.', "Came with Saf's system."),
+   ('1.39.0', 'Aceita um Chip de Eficiência, que aumenta o alcance para 50 mil blocos.', 'Takes an Efficiency Chip, raising its reach to 50,000 blocks.')]),
 
  (I, 'dune_altar'): (
   'O altar do Santuário das Dunas. Ponha um Núcleo das Dunas nele para despertar o Guardião das Areias.',
@@ -389,6 +395,12 @@ DATA[(I, 'saf_processor')][2].append(('1.38.0', 'No Computador, roda o sistema d
 DATA[(I, 'server')][2].append(('1.38.0', 'A luta da Saf ficou mais difícil: mais vida, mais lasers e golpes mais rápidos.',
                                "Saf's fight is harder: more health, more lasers and faster attacks."))
 
+# 1.39.0: the GPS chip, the hanging wires, Saf's arena twice as big
+DATA[(I, 'efficiency_chip')][2].append(('1.39.0', 'Também serve no Rastreador de Mapa: o GPS alcança 50 mil blocos.',
+                                        'It also fits the Map Tracker: the GPS reaches 50,000 blocks.'))
+DATA[(I, 'server')][2].append(('1.39.0', 'A arena da Saf ficou duas vezes maior, mais funda embaixo do prédio.',
+                               "Saf's arena is twice as big, deeper under the building."))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -402,7 +414,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28',
 }
 
 

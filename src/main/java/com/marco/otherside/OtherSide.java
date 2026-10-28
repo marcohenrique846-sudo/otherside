@@ -145,7 +145,19 @@ public class OtherSide {
                     .sound(SoundType.WOOL)
                     .noOcclusion()
     );
-    public static final DeferredItem<BlockItem> LOW_VOLTAGE_WIRE_ITEM = ITEMS.registerSimpleBlockItem("low_voltage_wire", LOW_VOLTAGE_WIRE);
+    public static final DeferredItem<BlockItem> LOW_VOLTAGE_WIRE_ITEM = ITEMS.register("low_voltage_wire",
+            () -> new com.marco.otherside.energy.LowVoltageWireItem(LOW_VOLTAGE_WIRE.get(), new Item.Properties()));
+    public static final DeferredBlock<com.marco.otherside.energy.WireConnectorBlock> WIRE_CONNECTOR = BLOCKS.registerBlock(
+            "wire_connector",
+            com.marco.otherside.energy.WireConnectorBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(0.8F)
+                    .sound(SoundType.DECORATED_POT)
+                    .noOcclusion()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
+    );
+    public static final DeferredItem<BlockItem> WIRE_CONNECTOR_ITEM = ITEMS.registerSimpleBlockItem("wire_connector", WIRE_CONNECTOR);
     // The Computer and its devices (see com.marco.otherside.computer.Computers)
     public static final DeferredBlock<com.marco.otherside.computer.ComputerBlock> COMPUTER = BLOCKS.registerBlock(
             "computer",
@@ -916,6 +928,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(SOLAR_PANEL_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(CABLE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(LOW_VOLTAGE_WIRE_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(WIRE_CONNECTOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(COMPUTER_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(BASIC_PROCESSOR.get()),
                             () -> new net.minecraft.world.item.ItemStack(WIFI_ROUTER_ITEM.get()),
