@@ -25,8 +25,9 @@ import java.util.UUID;
 /**
  * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=saf}): places Saf's castle (and its basement) ahead
  * of the player and screenshots it: the front with the glass door shut and open, Saf waking and greeting, the
- * conversation (a calm line and a scary one), the server rooms, the stairs down and the arena
- * ({@code run/screenshots/saf_*.png}). Then quits.
+ * conversation (a calm line and her evil grin about the basement), the server rooms, the stairs down, the round
+ * arena, then the fight: her taunt with the shutters shut, a laser, an overloaded rack and her dazed, and her shut
+ * down with the processor on the floor ({@code run/screenshots/saf_*.png}). Then quits.
  */
 public final class SafDemo {
 
@@ -155,11 +156,36 @@ public final class SafDemo {
             case 355 -> shot(mc, "saf_monitors");
             case 360 -> server.execute(() -> look(server, uuid, at(34.0D, 1.0D, 43.5D), at(34.0D, -3.0D, 37.0D)));
             case 385 -> shot(mc, "saf_hole");
-            case 390 -> server.execute(() -> look(server, uuid, at(34.0D, -9.0D, 31.0D), at(18.0D, -20.0D, 18.0D)));
+            // the arena from the doorway, then from above the lava
+            case 390 -> server.execute(() -> look(server, uuid, at(31.5D, -22.0D, 17.0D), at(17.5D, -17.0D, 22.5D)));
             case 415 -> shot(mc, "saf_arena");
-            case 420 -> server.execute(() -> look(server, uuid, at(6.0D, -24.0D, 6.0D), at(30.0D, -14.0D, 38.0D)));
+            case 420 -> server.execute(() -> look(server, uuid, at(5.0D, -14.0D, 33.0D), at(18.0D, -22.0D, 20.0D)));
             case 445 -> shot(mc, "saf_arena_floor");
-            case 460 -> {
+            // the fight: onto the platform (unhurtable, but not in creative, so she fights)
+            case 449 -> mc.options.hideGui = false;
+            case 450 -> server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                player.setGameMode(GameType.SURVIVAL);
+                player.getAbilities().invulnerable = true;
+                player.onUpdateAbilities();
+                look(server, uuid, at(24.5D, -22.0D, 22.5D), at(17.5D, -10.0D, 22.5D));
+            });
+            case 530 -> shot(mc, "saf_boss_start");
+            case 535 -> server.execute(() -> core(server).ifPresent(core -> {
+                core.fireAt((ServerLevel) core.level(), at(22.5D, -22.0D, 22.5D));
+                look(server, uuid, at(27.5D, -22.0D, 25.5D), at(20.0D, -16.0D, 21.0D));
+            }));
+            case 555 -> shot(mc, "saf_boss_laser_marked");
+            case 568 -> shot(mc, "saf_boss_laser");
+            case 575 -> server.execute(() -> core(server).ifPresent(core -> {
+                core.strike((ServerLevel) core.level(), at(21.5D, -22.0D, 26.5D));
+                look(server, uuid, at(25.5D, -22.0D, 18.5D), at(18.5D, -19.0D, 23.5D));
+            }));
+            case 615 -> shot(mc, "saf_boss_stunned");
+            case 620 -> server.execute(() -> core(server).ifPresent(core ->
+                    core.hurt(server.overworld().damageSources().playerAttack(server.getPlayerList().getPlayer(uuid)), 1000.0F)));
+            case 700 -> shot(mc, "saf_boss_dead");
+            case 710 -> {
                 OtherSide.LOGGER.info("[saf demo] done");
                 mc.stop();
             }
@@ -185,11 +211,17 @@ public final class SafDemo {
         var castle = level.getStructureManager().get(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "saf_castle"));
         var basement = level.getStructureManager().get(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "saf_castle_basement"));
         level.getEntities(OtherSide.SAF.get(), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+        level.getEntities(OtherSide.SAF_CORE.get(), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
         castle.ifPresent(t -> t.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.random, 2));
         basement.ifPresent(t -> LevelledJigsawStructure.placeBasement(level, t, origin, Rotation.NONE, 25,
                 BoundingBox.infinite(), level.random));
         // clear what grows over the roof and in front of the door
         BlockPos.betweenClosed(origin.offset(-12, 1, 15), origin.offset(-1, 8, 31)).forEach(p -> level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2));
+    }
+
+    private static java.util.Optional<com.marco.otherside.entity.SafCoreEntity> core(MinecraftServer server) {
+        return server.overworld().getEntitiesOfClass(com.marco.otherside.entity.SafCoreEntity.class,
+                new net.minecraft.world.phys.AABB(origin).inflate(64.0D)).stream().findFirst();
     }
 
     private static Vec3 at(double x, double y, double z) {

@@ -342,6 +342,8 @@ class Overlay:
                 self.sid = sid
             elif self.state and state.get("started") != self.state.get("started"):
                 self.shown_pct = 0.0  # a new request in the same session
+                if self.collapsed and state.get("status") != "done":
+                    self.toggle()  # every new request shows the whole card again
             self.state = state
         current = 1 if self.state and self.state.get("status") in ("working", "waiting") else 0
         self.others = max(0, others - current)

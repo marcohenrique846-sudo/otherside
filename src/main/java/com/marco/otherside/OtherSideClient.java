@@ -336,6 +336,7 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.BONE_NIGHTMARE.get(), BoneNightmareRenderer::new);
         event.registerEntityRenderer(OtherSide.LITTLE_ANGEL.get(), com.marco.otherside.client.renderer.LittleAngelRenderer::new);
         event.registerEntityRenderer(OtherSide.SAF.get(), com.marco.otherside.client.renderer.SafRenderer::new);
+        event.registerEntityRenderer(OtherSide.SAF_CORE.get(), com.marco.otherside.client.renderer.SafRenderer::new);
         event.registerEntityRenderer(OtherSide.CONJURED_BLOCK.get(), ConjuredBlockRenderer::new);
         event.registerEntityRenderer(OtherSide.TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.client.renderer.TrainingDummyRenderer::new);
     }

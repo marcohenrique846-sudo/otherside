@@ -22,7 +22,8 @@ import java.util.regex.Pattern;
 public final class SafAssets {
 
     /** Saf's faces, in the order of the textures in the Blockbench model. */
-    private static final String[] FACES = {"idle", "happy", "talk1", "talk2", "glitch1", "glitch2", "off", "scary1", "scary2"};
+    private static final String[] FACES = {"idle", "happy", "talk1", "talk2", "glitch1", "glitch2", "off", "scary1", "scary2", "evil", "evil_talk1",
+            "evil_talk2"};
     /** The monitor's screens, in the order of the textures in the Blockbench model. */
     private static final String[] SCREENS = {"monitor_desktop", "monitor_saf", "monitor_off"};
     /** The front of Saf's body (box at 0,0 sized 44x27x11): where her screen is in the texture. */
@@ -50,6 +51,9 @@ public final class SafAssets {
         }
         write(server(), textures.resolve("block/server.png"));
         write(serverTop(), textures.resolve("block/server_top.png"));
+        write(serverBurnt(), textures.resolve("block/server_burnt.png"));
+        write(shutter(), textures.resolve("block/saf_shutter.png"));
+        write(processor(), textures.resolve("item/saf_processor.png"));
         for (int part = 0; part < 3; part++) {
             write(doorPane(part), textures.resolve("block/glass_door_" + part + ".png"));
         }
@@ -152,6 +156,90 @@ public final class SafAssets {
                 img.setRGB(x, y, RACK_DARK);
             }
         }
+        return img;
+    }
+
+    /** A rack fried by one of Saf's lasers: dark, scorched, one red light left. */
+    private static BufferedImage serverBurnt() {
+        BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage lit = server();
+        Random random = new Random(9);
+        for (int x = 0; x < 16; x++) {
+            for (int y = 0; y < 16; y++) {
+                int rgb = lit.getRGB(x, y) & 0xFFFFFF;
+                int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+                int grey = (r + g + b) / 3;
+                // soot: darker towards the middle, in patches
+                double soot = 0.35D + 0.35D * random.nextDouble() * (1.0D - Math.abs(x - 7.5D) / 8.0D);
+                int v = (int) (Math.min(grey, 70) * (1.0D - soot));
+                img.setRGB(x, y, 0xFF000000 | (v + 6) << 16 | v << 8 | v);
+            }
+        }
+        img.setRGB(11, 2, 0xFFFF2A1A);
+        img.setRGB(13, 10, 0xFF5A1410);
+        return img;
+    }
+
+    // ------------------------------------------------------------------
+    // Security shutter: steel slats with a hazard stripe at the bottom
+    // ------------------------------------------------------------------
+
+    private static BufferedImage shutter() {
+        BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                int slat = y % 4;
+                int rgb = slat == 0 ? 0x8C939C : slat == 3 ? 0x3E434A : 0x6A717A;
+                if (x == 0 || x == 15) {
+                    rgb = 0x2E3238;
+                }
+                img.setRGB(x, y, 0xFF000000 | rgb);
+            }
+        }
+        // a hazard stripe across the middle slat
+        for (int x = 1; x < 15; x++) {
+            for (int y = 9; y < 11; y++) {
+                img.setRGB(x, y, ((x + y) / 2) % 2 == 0 ? 0xFFF2C21B : 0xFF1C1C1C);
+            }
+        }
+        return img;
+    }
+
+    // ------------------------------------------------------------------
+    // Saf's processor: a green chip with gold pins and her face's glow
+    // ------------------------------------------------------------------
+
+    private static BufferedImage processor() {
+        BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        int gold = 0xFFE3B341, goldDark = 0xFF9C7322;
+        for (int i = 3; i < 13; i += 2) {
+            for (int k = 0; k < 2; k++) {
+                img.setRGB(i, 1 + k, k == 0 ? goldDark : gold);
+                img.setRGB(i, 13 + k, k == 1 ? goldDark : gold);
+                img.setRGB(1 + k, i, k == 0 ? goldDark : gold);
+                img.setRGB(13 + k, i, k == 1 ? goldDark : gold);
+            }
+        }
+        for (int x = 3; x < 13; x++) {
+            for (int y = 3; y < 13; y++) {
+                boolean edge = x == 3 || y == 3 || x == 12 || y == 12;
+                img.setRGB(x, y, edge ? (x == 12 || y == 12 ? 0xFF1A2416 : 0xFF4C5E45) : 0xFF26331F);
+            }
+        }
+        // the die: Saf's green, with two eyes and a grin
+        for (int x = 5; x < 11; x++) {
+            for (int y = 5; y < 11; y++) {
+                img.setRGB(x, y, 0xFF5FD13A);
+            }
+        }
+        int dark = 0xFF1C4A12;
+        img.setRGB(6, 6, dark);
+        img.setRGB(9, 6, dark);
+        img.setRGB(6, 8, dark);
+        img.setRGB(7, 9, dark);
+        img.setRGB(8, 9, dark);
+        img.setRGB(9, 8, dark);
+        img.setRGB(5, 5, 0xFFB9FF8C);
         return img;
     }
 

@@ -717,14 +717,15 @@ public class OtherSide {
     );
 
     // Saf's castle: server racks, monitors, the automatic glass door, Saf (the castle's AI) and the castle's music
-    public static final DeferredBlock<Block> SERVER = BLOCKS.registerSimpleBlock(
+    public static final DeferredBlock<com.marco.otherside.block.ServerBlock> SERVER = BLOCKS.registerBlock(
             "server",
+            com.marco.otherside.block.ServerBlock::new,
             BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_BLACK)
                     .strength(3.0F, 6.0F)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.METAL)
-                    .lightLevel(state -> 4)
+                    .lightLevel(state -> state.getValue(com.marco.otherside.block.ServerBlock.BURNT) ? 0 : 4)
     );
     public static final DeferredItem<BlockItem> SERVER_ITEM = ITEMS.registerSimpleBlockItem("server", SERVER);
 
@@ -768,6 +769,36 @@ public class OtherSide {
                     .build("saf")
     );
 
+    // Saf's arena: her core (the boss), the shutter that locks the arena, and the processor she drops
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.SafCoreEntity>> SAF_CORE = ENTITY_TYPES.register(
+            "saf_core",
+            () -> EntityType.Builder.<com.marco.otherside.entity.SafCoreEntity>of(com.marco.otherside.entity.SafCoreEntity::new, MobCategory.MISC)
+                    .sized(2.6F, 3.0F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("saf_core")
+    );
+
+    public static final DeferredBlock<com.marco.otherside.block.SafShutterBlock> SAF_SHUTTER = BLOCKS.registerBlock(
+            "saf_shutter",
+            com.marco.otherside.block.SafShutterBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.NETHERITE_BLOCK)
+                    .noLootTable()
+                    .noOcclusion()
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> state.getValue(com.marco.otherside.block.SafShutterBlock.CLOSED))
+    );
+
+    public static final DeferredItem<com.marco.otherside.item.SafProcessorItem> SAF_PROCESSOR = ITEMS.register(
+            "saf_processor",
+            () -> new com.marco.otherside.item.SafProcessorItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant())
+    );
+
     public static final DeferredHolder<SoundEvent, SoundEvent> SAF_CASTLE_MUSIC = SOUND_EVENTS.register(
             "music.saf_castle",
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.saf_castle"))
@@ -801,6 +832,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(TRAINING_DUMMY.get()),
                             () -> new net.minecraft.world.item.ItemStack(DUNE_CORE.get()),
                             () -> new net.minecraft.world.item.ItemStack(CELESTIAL_FEATHER.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SAF_PROCESSOR.get()),
                             () -> new net.minecraft.world.item.ItemStack(LAB_KEYCARD.get()),
                             () -> new net.minecraft.world.item.ItemStack(FAIRY_CRYSTAL.get()),
                             () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_BODY.get()),

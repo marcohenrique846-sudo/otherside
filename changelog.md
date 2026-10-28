@@ -6,6 +6,34 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.36.0] - 2026-10-27
+
+Pedida como 1.34.1; numerada 1.36.0 (a 1.35.0 já existia, e a luta nova é conteúdo grande).
+
+### Novo chefe: a Saf
+- **O porão virou uma arena redonda:** uma plataforma de pedra negra no meio, cercada por um **fosso de lava**, dentro de uma parede redonda com colunas iluminadas. A escada desce até um corredor, e uma ponte atravessa a lava até a plataforma.
+- **O núcleo da Saf** fica pendurado no meio da arena, um monitor gigante, esperando no escuro.
+- **A luta:** pise na plataforma e ela acorda, caçoando de você. As **comportas de segurança** da porta se fecham e não quebram: só abrem quando a luta acaba.
+- **Lasers do céu:** a Saf marca o chão embaixo de você com um círculo vermelho e uma linha fina por 1,5 s, e então o laser desce do teto (3 corações de dano). Dá tempo de sair do lugar. Com metade da vida, ela dispara **três lasers de uma vez**.
+- **Como machucar a Saf:** golpes não chegam nela, porque ela fica lá no alto. Mas a plataforma tem **4 servidores dela**: faça o laser cair do lado de um servidor e ele queima.
+  - A sobrecarga tira vida dela e a deixa **tonta por 5 s**.
+  - Tonta, ela desce até o chão e aí apanha de espada, machado, flecha...
+  - Os servidores queimados voltam depois de 20 s.
+- **300 de vida**, barra de chefe e a música eletrônica do Agente B-75 durante a luta.
+- **Ela fala durante a luta:** provoca você, reclama quando um servidor queima, avisa quando liga todos os lasers e agradece pelos itens se você morrer.
+- **Quando é vencida, ela não some:** pisca com defeito, desliga e a tela fica escura para sempre. A Saf lá de cima também desliga. Ela deixa cair o **Processador da Saf** e bastante experiência, e as comportas abrem.
+- Se todo mundo sair ou morrer, a luta recomeça do zero na próxima vez.
+- **Item novo, o Processador da Saf:** um troféu da luta.
+
+### A Saf mudou
+- **O castelo agora é o prédio da Synapse**, uma empresa de tecnologia, e a Saf é a recepcionista virtual de lá. Ela parou de falar dos servidores.
+- **Ela quer que você desça ao porão:** fala de um "presente", jura que não é armadilha e deixa escapar que quer os seus itens.
+- **Rosto maléfico:** um sorriso verde novo (com duas versões falando) aparece quando ela insiste no porão e durante a luta.
+
+### Mudanças
+- **A Casa Abandonada voltou** a aparecer na taiga, separada do prédio da Saf, com o **Livro de Magia** no baú. O baú com o livro saiu do prédio da Saf.
+- **Corrigido:** a porta de vidro do prédio da Saf vinha virada para o lado errado quando a estrutura nascia girada. Agora ela gira junto.
+
 ## [1.35.0] - 2026-10-27
 
 Pedida como 1.34.0; numerada 1.35.0 (a 1.34.0 já existia).

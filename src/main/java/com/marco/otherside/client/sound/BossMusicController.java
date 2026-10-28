@@ -93,6 +93,15 @@ public final class BossMusicController {
                 theme = BossTheme.AGENT_B75;
             }
         }
+        for (com.marco.otherside.entity.SafCoreEntity saf : mc.level.getEntitiesOfClass(com.marco.otherside.entity.SafCoreEntity.class, area,
+                com.marco.otherside.entity.SafCoreEntity::isFighting)) {
+            // Saf's fight borrows the B-75's electronic theme
+            double d = saf.distanceToSqr(mc.player);
+            if (d < best && saf.isInside(mc.player)) {
+                best = d;
+                theme = BossTheme.AGENT_B75;
+            }
+        }
         return theme;
     }
 

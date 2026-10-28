@@ -10,9 +10,9 @@ import java.util.Map;
  */
 public final class SafDialogue {
 
-    /** Saf's faces on the big monitor. */
+    /** Saf's faces on the big monitor (EVIL: her smug grin, when the mask slips). */
     public enum Mood {
-        NORMAL, HAPPY, GLITCH, SCARY
+        NORMAL, HAPPY, GLITCH, SCARY, EVIL
     }
 
     /** An answer: its label and the node it leads to (null: the conversation ends). */
@@ -29,19 +29,33 @@ public final class SafDialogue {
 
     private static final Option BACK = new Option("back", START);
 
+    /**
+     * Upstairs she plays the friendly receptionist of the Synapse building and keeps steering visitors to the
+     * basement (where her core waits to take their things). The {@code boss_*} lines are said by her core in the arena.
+     */
     public static final Map<String, Node> NODES = Map.ofEntries(
             node(GREETING, Mood.HAPPY),
-            node(WELCOME_BACK, Mood.HAPPY),
-            node(START, Mood.NORMAL, new Option("who", "who"), new Option("place", "place"), new Option("servers", "servers"),
+            node(WELCOME_BACK, Mood.EVIL),
+            node(START, Mood.NORMAL, new Option("who", "who"), new Option("place", "place"),
                     new Option("basement", "basement"), new Option("bye", "bye")),
             node("who", Mood.HAPPY, new Option("creators", "creators"), BACK),
             node("creators", Mood.GLITCH, BACK),
-            node("place", Mood.NORMAL, new Option("book", "book"), BACK),
-            node("book", Mood.HAPPY, BACK),
-            node("servers", Mood.HAPPY, BACK),
-            node("basement", Mood.SCARY, new Option("tests", "tests"), BACK),
-            node("tests", Mood.SCARY, BACK),
-            node("bye", Mood.HAPPY, new Option("leave", null)));
+            node("place", Mood.NORMAL, new Option("company", "company"), BACK),
+            node("company", Mood.HAPPY, new Option("basement", "basement"), BACK),
+            node("basement", Mood.EVIL, new Option("why", "why"), BACK),
+            node("why", Mood.EVIL, BACK),
+            node("bye", Mood.EVIL, new Option("leave", null)),
+            node("boss_start", Mood.EVIL),
+            node("boss_taunt1", Mood.EVIL),
+            node("boss_taunt2", Mood.EVIL),
+            node("boss_taunt3", Mood.EVIL),
+            node("boss_taunt4", Mood.EVIL),
+            node("boss_immune", Mood.EVIL),
+            node("boss_overload", Mood.GLITCH),
+            node("boss_recover", Mood.SCARY),
+            node("boss_halfway", Mood.SCARY),
+            node("boss_player_died", Mood.EVIL),
+            node("boss_shutdown", Mood.GLITCH));
 
     private SafDialogue() {
     }

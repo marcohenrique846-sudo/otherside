@@ -156,6 +156,8 @@ def handle(state, data):
         prompt = str(data.get("prompt") or "")
         if prompt.lstrip().startswith("/") or prompt.lstrip().startswith("<"):
             return False  # slash commands and app events are not requests
+        if state.get("status") in ("working", "waiting") and now - state.get("updated", 0) < 300:
+            return False  # a message sent mid-work joins the request under way: keep its plan and percentage
         state.clear()
         state.update(new_state())
         state["title"] = title_of(prompt)
@@ -213,8 +215,9 @@ def launch_overlay(event):
         return
     cfg = pc.load_config()
     if event == "UserPromptSubmit":
-        if cfg.get("dismissed"):
+        if cfg.get("dismissed") or cfg.get("collapsed"):
             cfg["dismissed"] = False
+            cfg["collapsed"] = False  # every new request opens the whole card
             pc.save_config(cfg)
     elif cfg.get("dismissed") or event in ("Stop", "PostToolUse"):
         return

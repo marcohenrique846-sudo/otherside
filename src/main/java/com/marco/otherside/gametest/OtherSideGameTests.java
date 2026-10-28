@@ -3821,7 +3821,7 @@ public class OtherSideGameTests {
 
     /**
      * Saf's castle: the user's build with servers for the hay, monitors (dark) for the stonecutters and no red concrete;
-     * the glass door at the entrance, Saf on the wall facing it, and the chest with the Magic Book.
+     * the glass door at the entrance and Saf on the wall facing it. No chest: the Magic Book is back in the abandoned house.
      */
     @GameTest(template = "saf_castle")
     public static void testSafCastleIsBuilt(GameTestHelper helper) {
@@ -3835,6 +3835,7 @@ public class OtherSideGameTests {
                     helper.assertFalse(state.is(Blocks.HAY_BLOCK) || state.is(Blocks.STONECUTTER) || state.is(Blocks.RED_CONCRETE),
                             "No hay, stonecutters or red concrete left, found " + state + " at " + x + " " + y + " " + z);
                     servers += state.is(OtherSide.SERVER.get()) ? 1 : 0;
+                    helper.assertFalse(state.is(Blocks.CHEST), "No chest left in the building, found one at " + x + " " + y + " " + z);
                     if (state.is(OtherSide.MONITOR.get())) {
                         monitors++;
                         helper.assertTrue(state.getValue(com.marco.otherside.block.MonitorBlock.SCREEN) == com.marco.otherside.block.MonitorBlock.Screen.OFF,
@@ -3857,26 +3858,21 @@ public class OtherSideGameTests {
         helper.assertTrue(saf.size() == 1, "Saf is on her wall, found " + saf.size());
         Vec3 spot = helper.absoluteVec(new Vec3(AssetGeneratorSpots.SAF_SPOT[0], AssetGeneratorSpots.SAF_SPOT[1] + 1, AssetGeneratorSpots.SAF_SPOT[2]));
         helper.assertTrue(saf.get(0).position().distanceTo(spot) < 0.01D, "Saf facing the entrance, at " + saf.get(0).position() + ", not " + spot);
-        BlockPos at = new BlockPos(AssetGeneratorSpots.SAF_CHEST[0], AssetGeneratorSpots.SAF_CHEST[1] + 1, AssetGeneratorSpots.SAF_CHEST[2]);
-        helper.assertBlockPresent(Blocks.CHEST, at);
-        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(at);
-        chest.unpackLootTable(mockPlayerAt(helper, new BlockPos(5, 2, 16)));
-        boolean book = false;
-        for (int i = 0; i < chest.getContainerSize(); i++) {
-            book |= chest.getItem(i).is(OtherSide.MAGIC_BOOK.get());
-        }
-        helper.assertTrue(book, "The chest holds the Magic Book");
         helper.succeed();
     }
 
-    /** The stairs from the hole in the castle's corner reach the floor of the basement arena, with head room all the way. */
+    /**
+     * The basement: the stairs from the hole in the castle's corner reach the landing, with head room all the way; the
+     * doorway has its (open) shutters; the round arena is a platform ringed by lava, with Saf's four racks on it and her
+     * core hanging over the middle.
+     */
     @GameTest(template = "saf_castle_basement")
-    public static void testSafCastleBasementStairsReachTheArena(GameTestHelper helper) {
-        int depth = 25;
+    public static void testSafCastleBasementIsARoundArena(GameTestHelper helper) {
+        // castle y -> template y (+ 25), one up in the test
+        int up = 26;
         int[] top = AssetGeneratorSpots.SAF_STAIRS_TOP;
-        for (int k = 0; k < 25; k++) {
-            // castle y -> template y (+ depth), one up in the test
-            int y = top[1] - k + depth + 1;
+        for (int k = 0; k < AssetGeneratorSpots.SAF_STAIRS; k++) {
+            int y = top[1] - k + up;
             int z = top[2] - k;
             for (int x = top[0]; x <= top[0] + 1; x++) {
                 helper.assertTrue(helper.getBlockState(new BlockPos(x, y, z)).getBlock() instanceof net.minecraft.world.level.block.StairBlock,
@@ -3886,29 +3882,88 @@ public class OtherSideGameTests {
                 }
             }
         }
-        // the last step stands on the arena's floor; the arena is wide open
-        helper.assertTrue(helper.getBlockState(new BlockPos(top[0], 1, top[2] - 24)).isSolid(), "The floor under the last step");
-        for (int x = 3; x < 32; x += 4) {
-            for (int z = 3; z < 43; z += 4) {
-                helper.assertTrue(helper.getBlockState(new BlockPos(x, 2, z)).isAir() && helper.getBlockState(new BlockPos(x, 20, z)).isAir(),
-                        "The arena is open at " + x + " " + z);
+        int floor = AssetGeneratorSpots.SAF_ARENA_FLOOR + up;
+        int cx = AssetGeneratorSpots.SAF_ARENA_X, cz = AssetGeneratorSpots.SAF_ARENA_Z;
+        // the last step is on the floor's level; the corridor and its shutters lead into the arena
+        helper.assertTrue(top[1] - (AssetGeneratorSpots.SAF_STAIRS - 1) + up == floor, "The stairs end on the arena's level");
+        int[] shutter = AssetGeneratorSpots.SAF_SHUTTER;
+        for (int y = 0; y < 3; y++) {
+            for (int z = 0; z < 2; z++) {
+                BlockState state = helper.getBlockState(new BlockPos(shutter[0], floor + y, shutter[2] + z));
+                helper.assertTrue(state.is(OtherSide.SAF_SHUTTER.get()) && !state.getValue(com.marco.otherside.block.SafShutterBlock.CLOSED),
+                        "An open shutter in the doorway, got " + state);
             }
         }
+        for (int x = shutter[0] + 1; x <= top[0] + 1; x++) {
+            helper.assertTrue(helper.getBlockState(new BlockPos(x, floor, shutter[2])).isAir()
+                    && helper.getBlockState(new BlockPos(x, floor - 1, shutter[2])).isSolid(), "The corridor at x " + x);
+        }
+        // round: platform in the middle, lava round it, wall beyond
+        int lava = 0;
+        for (int angle = 0; angle < 360; angle += 15) {
+            double a = Math.toRadians(angle);
+            BlockPos platform = new BlockPos(cx + (int) Math.round(Math.cos(a) * 8.0D), floor - 1, cz + (int) Math.round(Math.sin(a) * 8.0D));
+            helper.assertTrue(helper.getBlockState(platform).isSolid() && helper.getBlockState(platform.above()).isAir()
+                    || helper.getBlockState(platform.above()).is(OtherSide.SERVER.get()), "The platform at " + platform);
+            BlockPos moat = new BlockPos(cx + (int) Math.round(Math.cos(a) * 12.0D), floor - 2, cz + (int) Math.round(Math.sin(a) * 12.0D));
+            if (helper.getBlockState(moat).is(Blocks.LAVA)) {
+                lava++;
+                helper.assertTrue(helper.getBlockState(moat.above()).isAir() || helper.getBlockState(moat.above()).isSolid(), "Over the lava at " + moat);
+            }
+            BlockPos wall = new BlockPos(cx + (int) Math.round(Math.cos(a) * 14.6D), floor + 2, cz + (int) Math.round(Math.sin(a) * 14.6D));
+            helper.assertTrue(helper.getBlockState(wall).isSolid() || helper.getBlockState(wall).is(OtherSide.SAF_SHUTTER.get())
+                    || helper.getBlockState(wall).isAir(), "The wall at " + wall);
+        }
+        helper.assertTrue(lava >= 20, "Lava all round the platform (but under the bridge), found " + lava + " of 24");
+        for (int[] rack : AssetGeneratorSpots.SAF_RACKS) {
+            for (int y = 0; y < 3; y++) {
+                helper.assertBlockPresent(OtherSide.SERVER.get(), new BlockPos(cx + rack[0], floor + y, cz + rack[1]));
+            }
+        }
+        var cores = helper.getLevel().getEntitiesOfClass(com.marco.otherside.entity.SafCoreEntity.class, helper.getBounds());
+        helper.assertTrue(cores.size() == 1, "Saf's core over the arena, found " + cores.size());
+        Vec3 spot = helper.absoluteVec(new Vec3(cx + 0.5D, floor + com.marco.otherside.entity.SafCoreEntity.HOVER, cz + 0.5D));
+        helper.assertTrue(cores.get(0).position().distanceTo(spot) < 0.01D, "Her core hangs over the middle, at " + cores.get(0).position() + ", not " + spot);
         helper.succeed();
     }
 
-    /** Saf's castle generates in the Abandoned House's place, with its basement under it. */
+    /** Saf's building generates in the taiga with its basement under it, and the abandoned house generates there again too, apart from it. */
     @GameTest(template = "flat17")
-    public static void testSafCastleReplacesTheAbandonedHouse(GameTestHelper helper) {
+    public static void testSafCastleAndTheAbandonedHouseGenerate(GameTestHelper helper) {
         var structures = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
-        helper.assertTrue(structures.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "abandoned_house")) == null,
-                "No more abandoned houses");
+        helper.assertTrue(structures.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "abandoned_house")) != null,
+                "The abandoned house is back");
+        var sets = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+        var houseSet = sets.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "abandoned_house"));
+        helper.assertTrue(houseSet != null && houseSet.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement,
+                "The abandoned house spreads on its own");
         var castle = structures.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "saf_castle"));
         helper.assertTrue(castle instanceof LevelledJigsawStructure, "The castle sits flat on the ground");
         LevelledJigsawStructure levelled = (LevelledJigsawStructure) castle;
         helper.assertTrue(levelled.getBasement().map(id -> id.getPath().equals("saf_castle_basement")).orElse(false)
                 && levelled.getBasementDepth() == 25, "Its basement 25 blocks under it");
         helper.assertTrue(helper.getLevel().getStructureManager().get(levelled.getBasement().get()).isPresent(), "The basement template is there");
+        helper.succeed();
+    }
+
+    /** The glass door turns (and mirrors) with the structure it is in, so the building's entrance is right in every rotation. */
+    @GameTest(template = "flat17")
+    public static void testGlassDoorTurnsWithTheStructure(GameTestHelper helper) {
+        var facing = com.marco.otherside.block.GlassDoorBlock.FACING;
+        var hinge = com.marco.otherside.block.GlassDoorBlock.HINGE;
+        BlockState west = OtherSide.GLASS_DOOR.get().defaultBlockState().setValue(facing, net.minecraft.core.Direction.WEST);
+        helper.assertTrue(west.rotate(net.minecraft.world.level.block.Rotation.CLOCKWISE_90).getValue(facing) == net.minecraft.core.Direction.NORTH,
+                "West turned a quarter clockwise faces north");
+        helper.assertTrue(west.rotate(net.minecraft.world.level.block.Rotation.CLOCKWISE_180).getValue(facing) == net.minecraft.core.Direction.EAST,
+                "Half a turn faces east");
+        BlockState mirrored = west.mirror(net.minecraft.world.level.block.Mirror.FRONT_BACK);
+        helper.assertTrue(mirrored.getValue(facing) == net.minecraft.core.Direction.EAST
+                && mirrored.getValue(hinge) != west.getValue(hinge), "Mirrored, it faces the other way and slides the other way");
+        // placed by a rotated template, the leaves still close the doorway across it
+        BlockPos at = new BlockPos(8, 2, 8);
+        helper.setBlock(at, west.rotate(net.minecraft.world.level.block.Rotation.CLOCKWISE_90));
+        var shape = helper.getBlockState(at).getShape(helper.getLevel(), helper.absolutePos(at));
+        helper.assertTrue(shape.bounds().getXsize() > 0.9D && shape.bounds().getZsize() < 0.2D, "Facing north, the pane runs east-west");
         helper.succeed();
     }
 
@@ -4001,12 +4056,112 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /** Saf's core in a test arena: home over (8, 2, 8), a rack at x 11, shutters at x 1, a castle Saf near. */
+    private static com.marco.otherside.entity.SafCoreEntity safArena(GameTestHelper helper) {
+        var core = helper.spawn(OtherSide.SAF_CORE.get(), new BlockPos(8, 2 + com.marco.otherside.entity.SafCoreEntity.HOVER, 8));
+        core.setHome(helper.absoluteVec(new Vec3(8.5D, 2 + com.marco.otherside.entity.SafCoreEntity.HOVER, 8.5D)));
+        for (int y = 2; y < 5; y++) {
+            helper.setBlock(new BlockPos(11, y, 8), OtherSide.SERVER.get().defaultBlockState());
+            helper.setBlock(new BlockPos(1, y, 8), OtherSide.SAF_SHUTTER.get().defaultBlockState());
+        }
+        return core;
+    }
+
+    private static boolean shutterClosed(GameTestHelper helper) {
+        return helper.getBlockState(new BlockPos(1, 3, 8)).getValue(com.marco.otherside.block.SafShutterBlock.CLOSED);
+    }
+
+    /**
+     * Saf's fight: a player on the platform wakes her core; she locks the shutters and cannot be hurt. A laser next to
+     * her rack burns it out and dazes her, low enough to be hit; beaten, she shuts down for good: the processor
+     * drops, the shutters open and the Saf upstairs goes dark too.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 400)
+    public static void testSafCoreFight(GameTestHelper helper) {
+        var core = safArena(helper);
+        var upstairs = helper.spawn(OtherSide.SAF.get(), new BlockPos(14, 2, 14));
+        var player = mockPlayerAt(helper, new BlockPos(6, 2, 12));
+        var server = OtherSide.SERVER.get();
+        var burnt = com.marco.otherside.block.ServerBlock.BURNT;
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_BOOTING, "A player on the platform wakes her");
+            helper.assertFalse(shutterClosed(helper), "The shutters still open while she boots");
+        });
+        helper.runAfterDelay(com.marco.otherside.entity.SafEntity.BOOT_TICKS + 10, () -> {
+            helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_FIGHT, "Fighting");
+            helper.assertTrue(shutterClosed(helper), "The shutters lock the arena");
+            helper.assertTrue("boss_start".equals(core.getSpeech()), "She mocks the player");
+            helper.assertFalse(core.hurt(helper.getLevel().damageSources().playerAttack(player), 50.0F), "Out of reach: hits glance off");
+            helper.assertTrue(core.getHealth() == com.marco.otherside.entity.SafCoreEntity.MAX_HEALTH, "Unhurt");
+            // her laser lands next to her own rack
+            core.strike(helper.getLevel(), helper.absoluteVec(new Vec3(10.5D, 2.0D, 8.5D)));
+            helper.assertTrue(helper.getBlockState(new BlockPos(11, 3, 8)).is(server) && helper.getBlockState(new BlockPos(11, 3, 8)).getValue(burnt),
+                    "The rack burns out");
+            helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_STUNNED, "Overloaded: dazed");
+            helper.assertTrue(core.getHealth() == com.marco.otherside.entity.SafCoreEntity.MAX_HEALTH - com.marco.otherside.entity.SafCoreEntity.OVERLOAD_DAMAGE,
+                    "The overload hurts her");
+        });
+        helper.runAfterDelay(com.marco.otherside.entity.SafEntity.BOOT_TICKS + 45, () -> {
+            helper.assertTrue(core.getY() < helper.absoluteVec(new Vec3(0, 6, 0)).y, "Dazed, she drops within reach, at " + core.getY());
+            float before = core.getHealth();
+            helper.assertTrue(core.hurt(helper.getLevel().damageSources().playerAttack(player), 20.0F) && core.getHealth() == before - 20.0F,
+                    "Dazed, she can be hit");
+            core.hurt(helper.getLevel().damageSources().playerAttack(player), 1000.0F);
+            helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_DYING, "Beaten: shutting down");
+        });
+        helper.runAfterDelay(com.marco.otherside.entity.SafEntity.BOOT_TICKS + 50 + com.marco.otherside.entity.SafCoreEntity.DYING_TICKS, () -> {
+            helper.assertTrue(core.isAlive() && core.getState() == com.marco.otherside.entity.SafEntity.STATE_DEAD, "She does not vanish: her screen goes dark");
+            helper.assertFalse(shutterClosed(helper), "The shutters open again");
+            helper.assertTrue(upstairs.getState() == com.marco.otherside.entity.SafEntity.STATE_DEAD, "The Saf upstairs goes dark too");
+            boolean processor = !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, core.getBoundingBox().inflate(4.0D),
+                    item -> item.getItem().is(OtherSide.SAF_PROCESSOR.get())).isEmpty();
+            helper.assertTrue(processor, "She drops her processor");
+            helper.assertTrue(core.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.PASS
+                    && upstairs.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.PASS,
+                    "Dead, she does not answer");
+            helper.succeed();
+        });
+    }
+
+    /** Her lasers are marked on the floor first and burn whoever is still under them; once everybody has left the arena, the fight resets. */
+    @GameTest(template = "flat17", timeoutTicks = 400)
+    public static void testSafCoreLasersAndReset(GameTestHelper helper) {
+        var core = safArena(helper);
+        var player = mockPlayerAt(helper, new BlockPos(6, 2, 12));
+        var husk = helper.spawn(EntityType.HUSK, new BlockPos(4, 2, 4));
+        husk.setNoAi(true);
+        helper.runAfterDelay(com.marco.otherside.entity.SafEntity.BOOT_TICKS + 10, () -> {
+            helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_FIGHT, "Fighting");
+            core.fireAt(helper.getLevel(), new Vec3(husk.getX(), husk.getY(), husk.getZ()));
+            helper.assertTrue(core.lasers().size() >= 1, "The laser is marked");
+            helper.assertTrue(husk.getHealth() == husk.getMaxHealth(), "Marked, not yet burning");
+        });
+        helper.runAfterDelay(com.marco.otherside.entity.SafEntity.BOOT_TICKS + 12 + com.marco.otherside.entity.SafCoreEntity.LASER_WARNING, () -> {
+            helper.assertTrue(husk.getHealth() <= husk.getMaxHealth() - com.marco.otherside.entity.SafCoreEntity.LASER_DAMAGE + 0.01F,
+                    "The laser burns what stands under it, health " + husk.getHealth());
+            // everybody leaves
+            player.teleportTo(helper.getLevel(), player.getX() + 60.0D, player.getY(), player.getZ(), 0.0F, 0.0F);
+        });
+        helper.runAfterDelay(com.marco.otherside.entity.SafEntity.BOOT_TICKS + 30 + com.marco.otherside.entity.SafCoreEntity.LASER_WARNING
+                + com.marco.otherside.entity.SafCoreEntity.RESET_AFTER, () -> {
+            helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_OFF, "Nobody left: she waits again");
+            helper.assertFalse(shutterClosed(helper), "The shutters open");
+            helper.assertTrue(core.getHealth() == com.marco.otherside.entity.SafCoreEntity.MAX_HEALTH, "Whole again");
+            helper.succeed();
+        });
+    }
+
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */
     private static final class AssetGeneratorSpots {
         static final int[] HOUSE_CHEST = {8, 1, 6};
         static final double[] SAF_SPOT = {21.25D, 2.0D, 23.0D};
-        static final int[] SAF_CHEST = {5, 1, 14};
         static final int[] SAF_DOOR = {0, 1, 22};
         static final int[] SAF_STAIRS_TOP = {33, 0, 40};
+        static final int SAF_STAIRS = 23;
+        static final int SAF_ARENA_X = 17;
+        static final int SAF_ARENA_Z = 22;
+        static final int SAF_ARENA_FLOOR = -22;
+        static final int[] SAF_SHUTTER = {30, -22, 16};
+        static final int[][] SAF_RACKS = {{5, 5}, {-5, 5}, {5, -5}, {-5, -5}};
     }
 }

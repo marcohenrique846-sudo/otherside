@@ -58,6 +58,8 @@ public final class SafChat {
     private static int greetingLeft;
 
     private static final Map<UUID, Boolean> WAS_INSIDE = new HashMap<>();
+    /** The last line (by its number) each Saf around was seen saying. */
+    private static final Map<UUID, Integer> HEARD = new HashMap<>();
     private static final Set<UUID> GREETED = new HashSet<>();
     /** A Saf whose castle the player just walked into: greets once she is on. */
     @Nullable
@@ -110,6 +112,7 @@ public final class SafChat {
             greeter = null;
             pendingGreeting = null;
             WAS_INSIDE.clear();
+            HEARD.clear();
             return;
         }
         if (talkingTo != null) {
@@ -124,6 +127,18 @@ public final class SafChat {
         }
         // walking into a castle: she greets you once she is on
         for (SafEntity saf : mc.level.getEntitiesOfClass(SafEntity.class, mc.player.getBoundingBox().inflate(64.0D))) {
+            // a line the server made her say (her core in the arena): shown to whoever is in there
+            Integer heard = HEARD.put(saf.getUUID(), saf.getSpeechCount());
+            if (heard != null && heard != saf.getSpeechCount() && talkingTo == null && saf.isInside(mc.player)
+                    && SafDialogue.NODES.containsKey(saf.getSpeech())) {
+                greeter = saf;
+                greetingNode = saf.getSpeech();
+                greetingTyped = 0;
+                greetingLeft = GREETING_LINGER;
+            }
+            if (saf.isCore() || saf.getState() == SafEntity.STATE_DEAD) {
+                continue;
+            }
             boolean inside = saf.isInside(mc.player);
             Boolean was = WAS_INSIDE.put(saf.getUUID(), inside);
             if (inside && (was == null || !was)) {
@@ -179,7 +194,7 @@ public final class SafChat {
         int x = (graphics.guiWidth() - width) / 2;
         int y = graphics.guiHeight() - 60 - height;
         drawPanel(graphics, mc.font, x, y, width, height, greeter, line, greetingTyped, alpha);
-        if (greetingTyped >= line.length()) {
+        if (greetingTyped >= line.length() && !greeter.isCore()) {
             graphics.drawString(mc.font, hint, x + PORTRAIT_W + 14, y + height - 13, withAlpha(GREEN_DARK | 0xFF000000, alpha), false);
         }
     }
@@ -233,7 +248,7 @@ public final class SafChat {
     @Nullable
     public static AABB castleAround(Minecraft mc) {
         for (SafEntity saf : mc.level.getEntitiesOfClass(SafEntity.class, mc.player.getBoundingBox().inflate(64.0D))) {
-            if (saf.isInside(mc.player)) {
+            if (!saf.isCore() && saf.getState() != SafEntity.STATE_DEAD && saf.isInside(mc.player)) {
                 return saf.getArea();
             }
         }

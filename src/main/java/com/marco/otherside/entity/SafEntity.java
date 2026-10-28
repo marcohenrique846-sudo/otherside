@@ -47,6 +47,13 @@ public class SafEntity extends Entity {
     public static final int STATE_OFF = 0;
     public static final int STATE_BOOTING = 1;
     public static final int STATE_ON = 2;
+    /** Shut down for good (her core was beaten): a dark screen that never wakes again. */
+    public static final int STATE_DEAD = 3;
+    /** Her core only: fighting in the arena, and dazed after an overload. */
+    public static final int STATE_FIGHT = 4;
+    public static final int STATE_STUNNED = 5;
+    /** Her core, beaten: glitching for a moment before she shuts down. */
+    public static final int STATE_DYING = 6;
     /** How long she takes to boot. */
     public static final int BOOT_TICKS = 40;
     /** How long she talks when she greets someone coming in. */
@@ -64,6 +71,9 @@ public class SafEntity extends Entity {
     private static final EntityDataAccessor<Integer> TALKING = SynchedEntityData.defineId(SafEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3f> AREA_MIN = SynchedEntityData.defineId(SafEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Vector3f> AREA_MAX = SynchedEntityData.defineId(SafEntity.class, EntityDataSerializers.VECTOR3);
+    /** A line the server makes her say (a {@link SafDialogue} node), shown to the players around; the count changes with each line. */
+    private static final EntityDataAccessor<String> SPEECH = SynchedEntityData.defineId(SafEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> SPEECH_COUNT = SynchedEntityData.defineId(SafEntity.class, EntityDataSerializers.INT);
 
     /** Set by the client: opens the conversation with this Saf. */
     public static Consumer<SafEntity> openChat = saf -> {
@@ -87,6 +97,8 @@ public class SafEntity extends Entity {
         builder.define(TALKING, 0);
         builder.define(AREA_MIN, new Vector3f());
         builder.define(AREA_MAX, new Vector3f());
+        builder.define(SPEECH, "");
+        builder.define(SPEECH_COUNT, 0);
     }
 
     public int getState() {
@@ -95,6 +107,42 @@ public class SafEntity extends Entity {
 
     public boolean isTalking() {
         return this.entityData.get(TALKING) > 0;
+    }
+
+    protected void setState(int state) {
+        this.entityData.set(STATE, (byte) state);
+    }
+
+    /** The last line the server made her say, and its number (0: none yet). */
+    public String getSpeech() {
+        return this.entityData.get(SPEECH);
+    }
+
+    public int getSpeechCount() {
+        return this.entityData.get(SPEECH_COUNT);
+    }
+
+    /** Says {@code node} (a {@link SafDialogue} line) to the players around, as a passing message. */
+    public void say(String node) {
+        this.entityData.set(SPEECH, node);
+        this.entityData.set(SPEECH_COUNT, this.getSpeechCount() + 1);
+        this.entityData.set(TALKING, GREETING_TICKS);
+    }
+
+    /** Her core: the boss in the arena under the building. */
+    public boolean isCore() {
+        return false;
+    }
+
+    /** Shuts her down for good: her screen and her monitors go dark and she never wakes again. */
+    public void shutDown(ServerLevel level) {
+        if (this.getState() == STATE_DEAD) {
+            return;
+        }
+        this.setState(STATE_DEAD);
+        this.entityData.set(TALKING, 0);
+        this.monitorsOff(level);
+        level.playSound(null, this.getX(), this.getY() + 1.5D, this.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.NEUTRAL, 1.2F, 0.6F);
     }
 
     /** The box that counts as inside the castle (synced, so the client knows when to play the castle's music). */
@@ -130,10 +178,18 @@ public class SafEntity extends Entity {
             this.areaKnown = true;
             setArea(findArea(level));
         }
+        if (this.getState() == STATE_DEAD) {
+            return;
+        }
         int talking = this.entityData.get(TALKING);
         if (talking > 0) {
             this.entityData.set(TALKING, talking - 1);
         }
+        this.serverTick(level);
+    }
+
+    /** Her own work each tick (asleep, booting or awake): wakes for visitors, greets newcomers, sleeps once alone. */
+    protected void serverTick(ServerLevel level) {
         if (this.getState() == STATE_BOOTING && --this.timer <= 0) {
             this.entityData.set(STATE, (byte) STATE_ON);
             this.entityData.set(TALKING, GREETING_TICKS);
@@ -171,7 +227,7 @@ public class SafEntity extends Entity {
     }
 
     /** The castle around her (its pieces' box), or a box around her when she is not in one. */
-    private AABB findArea(ServerLevel level) {
+    protected AABB findArea(ServerLevel level) {
         var castle = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(CASTLE);
         StructureStart start = castle.isEmpty() ? StructureStart.INVALID_START
                 : level.structureManager().getStructureWithPieceAt(this.blockPosition(), net.minecraft.core.HolderSet.direct(castle.get()));
@@ -201,7 +257,7 @@ public class SafEntity extends Entity {
     }
 
     /** Turns the dark monitors of the castle to her face (and takes back the ones already showing it). */
-    private void monitorsOn(ServerLevel level) {
+    protected void monitorsOn(ServerLevel level) {
         AABB area = this.getArea();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = (int) Math.floor(area.minX); x < area.maxX; x++) {
@@ -222,7 +278,7 @@ public class SafEntity extends Entity {
         }
     }
 
-    private void monitorsOff(ServerLevel level) {
+    protected void monitorsOff(ServerLevel level) {
         for (BlockPos pos : this.monitors) {
             BlockState state = level.getBlockState(pos);
             if (state.getBlock() instanceof MonitorBlock && state.getValue(MonitorBlock.SCREEN) == MonitorBlock.Screen.SAF) {
@@ -242,7 +298,7 @@ public class SafEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (hand != InteractionHand.MAIN_HAND) {
+        if (hand != InteractionHand.MAIN_HAND || this.getState() == STATE_DEAD) {
             return InteractionResult.PASS;
         }
         if (this.getState() != STATE_ON) {
@@ -290,7 +346,7 @@ public class SafEntity extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        this.entityData.set(STATE, (byte) STATE_OFF);
+        this.entityData.set(STATE, (byte) (tag.getBoolean("Dead") ? STATE_DEAD : STATE_OFF));
         if (tag.contains("AreaMin")) {
             int[] min = tag.getIntArray("AreaMin");
             int[] max = tag.getIntArray("AreaMax");
@@ -303,7 +359,8 @@ public class SafEntity extends Entity {
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
-        // she always comes back asleep; the monitors left on her face are hers again when she wakes
+        // she always comes back asleep (or dead); the monitors left on her face are hers again when she wakes
+        tag.putBoolean("Dead", this.getState() == STATE_DEAD);
         if (this.areaKnown) {
             AABB area = this.getArea();
             tag.putIntArray("AreaMin", new int[]{(int) Math.floor(area.minX), (int) Math.floor(area.minY), (int) Math.floor(area.minZ)});

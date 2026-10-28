@@ -5,14 +5,48 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.35.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.35.0.jar` (gerado 2026-10-27)
+- **Versão:** 1.36.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.36.0.jar` (gerado 2026-10-27)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 153/153 GameTests e testes unitários passando; cliente abre sem erros
+- **Build:** OK — 156/156 GameTests e testes unitários passando (o `testAgentTentaclesPullTarget` falhou uma vez e passou nas outras rodadas: instável); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-27 ("1.34.1", numerado 1.36.0: falas da Saf sem o papo de servidores e chamando o castelo de prédio de empresa; porta de vidro virada errado; arena redonda com lava no porão; a Saf instiga o jogador a descer para matá-lo e pegar os itens (só história); tirar o baú com magia e a casa abandonada voltar a nascer separada; luta de chefe no porão com a porta trancando; mecânica criativa de dano; laser do céu não muito forte; ao morrer ela só desliga e dropa um processador; usar as expressões novas do modelo; ela caçoa do jogador no começo da luta) **concluído**:
+- **Expressões novas:** o usuário não salvou o `SafEntity.bbmodel` no Blockbench; as 3 texturas novas (`Safmalefica`, `SafmaleficaTalking1/2`) vieram do backup automático mais recente (`%APPDATA%\Blockbench\backups\backup_27.10.26_22.21_SafEntity.bbmodel`, comprimido com LZUTF8 "StorageBinaryString"; descompactado com um script próprio) e foram copiadas para `blockbench/saf.bbmodel`. `SafAssets` (lista `FACES`) gera `evil`, `evil_talk1`, `evil_talk2` (+ `_glow`).
+- **Porta de vidro:** `GlassDoorBlock` não tinha `rotate`/`mirror`, então ficava com `facing=west` em qualquer rotação do prédio. Agora gira (e o espelho troca o `hinge`). `MonitorBlock` já herdava de `HorizontalDirectionalBlock`.
+- **Falas (`entity/SafDialogue`, lang):** o prédio é a sede da "Synapse"; ela é a recepcionista virtual. Nós `who`, `creators`, `place`, `company`, `basement`, `why`, `bye`; saíram `servers`, `book`, `tests`. Mood novo `EVIL` (rosto maléfico; falando alterna `evil_talk1/2`). Falas da luta: `boss_start`, `boss_taunt1..4`, `boss_immune`, `boss_overload`, `boss_recover`, `boss_halfway`, `boss_player_died`, `boss_shutdown`.
+- **`SafEntity`:**
+  - Estados novos `STATE_DEAD` (salvo no NBT como `Dead`), `STATE_FIGHT`, `STATE_STUNNED`, `STATE_DYING`.
+  - `say(node)`: dados sincronizados `SPEECH`/`SPEECH_COUNT`; o cliente (`SafChat`) mostra a fala no HUD para quem está na área quando o número muda.
+  - `shutDown`: tela e monitores apagados para sempre; não acorda nem conversa.
+  - A lógica de visitante foi para `serverTick` (o núcleo sobrescreve).
+- **Chefe (`entity/SafCoreEntity`, tipo `saf_core`, MISC):**
+  - Fica em `home` (o lugar dela no template), `HOVER` 10 acima do chão. Arena = círculo de raio 13,5 em volta; a luta começa com um jogador (sem `instabuild`) a até 11 blocos.
+  - BOOTING (40) → FIGHT: fala `boss_start`, fecha as `saf_shutter` da área (busca por blocos na caixa da arena + 3), barra de chefe verde, tema do B-75 (`BossMusicController`; a música de jazz não toca em área de núcleo).
+  - Laser (`fireAt`/`strike`): marca o chão por `LASER_WARNING` 30 ticks (anel de partículas + linha fina), cai por 10 ticks; 6 de dano em raio 1,5. Um a cada 55 ticks; com metade da vida, três (os outros dois a 3–6 blocos do alvo) a cada 65. Desenhado em `SafRenderer.renderLasers` com `BeaconRenderer.renderBeaconBeam` (lista sincronizada `LASERS` com a posição e o tempo de jogo de cada um).
+  - **Mecânica de dano:** golpes em FIGHT não pegam (som de escudo). Um `strike` a até 2 blocos de um `server` o deixa `burnt` (`block/ServerBlock`, nova propriedade; volta em 400 ticks) → `OVERLOAD_DAMAGE` 30 e STUNNED 100 ticks: ela desce até 1 bloco do chão, e aí qualquer dano de entidade conta.
+  - 300 de vida. Na morte: DYING 60 ticks (falha), depois `shutDown`, dropa `saf_processor` + 300 de XP, abre as comportas e desliga as Safs comuns a até 96 blocos. Não some.
+  - Sem jogadores na arena por 100 ticks: reseta (vida cheia, comportas abertas, servidores religados). Ao carregar o chunk, abre as comportas.
+- **Blocos/itens:** `block/SafShutterBlock` (`closed`; aberta é invisível e sem colisão; inquebrável; sem item), `item/SafProcessorItem` (troféu, brilho). Texturas em `SafAssets` (`server_burnt`, `saf_shutter`, `saf_processor`).
+- **Arena (`AssetGenerator.buildSafBasement`):**
+  - Círculo com centro (17, 22) do castelo, chão em y −22 (ficar em pé); plataforma de blackstone raio 10, fosso de lava (y −24) até 13,5, parede de tufo até 15,5 com pilastras iluminadas a cada 30°, teto em y −4.
+  - 4 racks de 3 de altura em (±5, ±5); o núcleo em y −12.
+  - Escada de 23 degraus num poço fechado (x 32–35), patamar em z 16–17, corredor para oeste com as comportas em x 30 e ponte sobre a lava.
+- **Casa abandonada:** voltou ao worldgen (`structure`, `template_pool`, tag de bioma iguais aos de antes da 1.35.0). O `structure_set` tem salt próprio e `exclusion_zone` do `saf_castle` (4 chunks). O baú saiu do castelo.
+- **Registros:** `OtherSide` (`SAF_CORE`, `SAF_SHUTTER`, `SAF_PROCESSOR` na aba, `SERVER` agora `ServerBlock`), renderer do núcleo, `Additions` (1.36.0), `tools/bestiary_texts.py` (processador; 1.36.0 de servidor, porta e livro; rodado).
+- **Verificação no cliente:** `-PcutsceneDemo=saf` agora tira também `saf_boss_start` (fala + barra de chefe + rosto maléfico), `saf_boss_laser_marked`, `saf_boss_laser`, `saf_boss_stunned` (rack queimado, ela no chão, fala da sobrecarga) e `saf_boss_dead` (tela apagada, XP e processador). `saf_arena`/`saf_arena_floor` mostram a arena redonda.
+- **Testes (156/156):**
+  - `testSafCastleIsBuilt` (agora sem baú);
+  - `testSafCastleBasementIsARoundArena`;
+  - `testSafCastleAndTheAbandonedHouseGenerate`;
+  - `testGlassDoorTurnsWithTheStructure`;
+  - `testSafCoreFight`;
+  - `testSafCoreLasersAndReset`.
+- **Barra de progresso:** uma mensagem no meio do trabalho não zera mais a barra (`progress_hook.py`), e cada pedido novo abre a barra inteira mesmo se ela estava em pílula (`progress_overlay.pyw`).
+- **Não testado:** a luta jogada de verdade (sobreviver aos lasers, equilíbrio da dificuldade); a arena num mundo gerado com rotação diferente de NONE.
 
 Pedido de 2026-10-27 ("1.34.0", numerado 1.35.0: estrutura nova "Saf_Castle" a partir do `.nbt` do usuário, sem o concreto vermelho; feno vira servidores, cortadores de pedra viram monitores; Saf, uma IA com um monitor grande na entrada, que liga quando o jogador entra e conversa por um HUD; escada no buraco do canto levando a uma arena gigante no porão; porta de vidro automática de 3 blocos na entrada; o castelo substitui a casa abandonada; depois: "uma música quando o player entra", com o `Cozy Lounge Jazz.mp3`) **concluído**:
 - **Estrutura (`AssetGenerator.buildSafCastle`):**
@@ -1232,3 +1266,4 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-21 | 1.33.2 | Terreno se adapta à arena da Lâmina Ancestral (piso na altura mediana do chão, `beard_box`, buracos preenchidos, lugares íngremes recusados); estrutura renomeada para `ancestral_sword` |
 | 2026-10-22 | 1.34.0 | Novo chefe Little Angel (Gabriel de ULTRAKILL): 900 de vida, rouba a Espada Ancestral, segunda fase numa arena de nuvens no céu; Pena Celestial para chamá-lo |
 | 2026-10-27 | 1.35.0 | Castelo da Saf no lugar da Casa Abandonada: Saf (IA que acorda, conversa por HUD e acende os monitores), música ao entrar, porta de vidro automática, servidores e monitores, arena gigante no porão |
+| 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "burnt=false": {
       "model": "otherside:block/server"
+    },
+    "burnt=true": {
+      "model": "otherside:block/server_burnt"
     }
   }
 }

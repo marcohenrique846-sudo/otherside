@@ -110,6 +110,10 @@ DATA = {
   'Uma porta automática de vidro, com 3 blocos de altura. Abre sozinha quando um jogador chega perto e fecha quando ele se afasta. Duas lado a lado abrem para os lados.',
   'An automatic glass door, 3 blocks tall. It opens by itself when a player comes near and closes once they leave. Two side by side slide apart.',
   [('1.35.0', 'Chegou com o castelo da Saf.', 'Came with Saf\'s castle.')]),
+ (I, 'saf_processor'): (
+  'O processador da Saf, que ela deixa cair quando é vencida na arena embaixo do prédio da Synapse. Ainda está quente.',
+  "Saf's processor, dropped when she is beaten in the arena under the Synapse building. Still warm.",
+  [('1.36.0', 'Chegou com a luta contra a Saf.', 'Came with the fight against Saf.')]),
 
  (I, 'dune_altar'): (
   'O altar do Santuário das Dunas. Ponha um Núcleo das Dunas nele para despertar o Guardião das Areias.',
@@ -345,6 +349,14 @@ DATA[(C, 'ancient_blade')][2].append(('1.33.2',
 DATA[(I, 'magic_book')][2].append(('1.35.0', 'Agora fica no castelo da Saf, que tomou o lugar da Casa Abandonada.',
                                    "Now kept in Saf's castle, which took the Abandoned House's place."))
 
+# 1.36.0: Saf's boss fight; the abandoned house is back; the glass door turns with the building
+DATA[(I, 'magic_book')][2].append(('1.36.0', 'Voltou para a Casa Abandonada, que aparece de novo na taiga, longe do prédio da Saf.',
+                                   "Back in the Abandoned House, which appears in the taiga again, away from Saf's building."))
+DATA[(I, 'server')][2].append(('1.36.0', 'Os lasers da Saf queimam os servidores que estão perto de onde caem; eles voltam depois de 20 s.',
+                               "Saf's lasers burn out the servers near where they land; they come back after 20 s."))
+DATA[(I, 'glass_door')][2].append(('1.36.0', 'Agora gira junto com a estrutura: a porta do prédio da Saf não vem mais virada para o lado errado.',
+                                   "Now turns with the structure: the door of Saf's building no longer comes facing the wrong way."))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -358,7 +370,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27',
 }
 
 

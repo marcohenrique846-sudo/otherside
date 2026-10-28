@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "closed=false": {
+      "model": "otherside:block/saf_shutter"
+    },
+    "closed=true": {
+      "model": "otherside:block/saf_shutter"
+    }
+  }
+}
