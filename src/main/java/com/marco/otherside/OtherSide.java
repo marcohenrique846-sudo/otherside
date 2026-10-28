@@ -799,6 +799,11 @@ public class OtherSide {
             () -> new com.marco.otherside.item.SafProcessorItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant())
     );
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> SAF_BOSS_MUSIC = SOUND_EVENTS.register(
+            "music.saf_boss",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.saf_boss"))
+    );
+
     public static final DeferredHolder<SoundEvent, SoundEvent> SAF_CASTLE_MUSIC = SOUND_EVENTS.register(
             "music.saf_castle",
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.saf_castle"))
@@ -894,6 +899,7 @@ public class OtherSide {
         com.marco.otherside.magic.Magic.register(modEventBus);
         com.marco.otherside.magic.Bestiary.register(modEventBus);
         com.marco.otherside.entity.TrainingDummyEntity.register(modEventBus);
+        com.marco.otherside.entity.SafFight.register(modEventBus);
         com.marco.otherside.magic.Morph.register(modEventBus);
         com.marco.otherside.magic.Missions.register(modEventBus);
         com.marco.otherside.world.WaterParticles.register(modEventBus);

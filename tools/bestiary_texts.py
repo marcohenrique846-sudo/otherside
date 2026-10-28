@@ -357,6 +357,12 @@ DATA[(I, 'server')][2].append(('1.36.0', 'Os lasers da Saf queimam os servidores
 DATA[(I, 'glass_door')][2].append(('1.36.0', 'Agora gira junto com a estrutura: a porta do prédio da Saf não vem mais virada para o lado errado.',
                                    "Now turns with the structure: the door of Saf's building no longer comes facing the wrong way."))
 
+# 1.37.0: Saf's fight remade; the abandoned house rebuilt
+DATA[(I, 'server')][2].append(('1.37.0', 'Na luta, os servidores da Saf ficam protegidos por escudos, que só caem enquanto os lasers dela disparam.',
+                               "In the fight, Saf's servers are shielded; the shields only drop while her lasers fire."))
+DATA[(I, 'magic_book')][2].append(('1.37.0', 'A Casa Abandonada, onde ele fica, ganhou um modelo novo.',
+                                   'The Abandoned House, where it waits, was rebuilt.'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -370,7 +376,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28',
 }
 
 

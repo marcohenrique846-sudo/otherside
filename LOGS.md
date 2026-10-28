@@ -5,14 +5,82 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.36.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.36.0.jar` (gerado 2026-10-27)
+- **Versão:** 1.37.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.37.0.jar` (gerado 2026-10-28)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 156/156 GameTests e testes unitários passando (o `testAgentTentaclesPullTarget` falhou uma vez e passou nas outras rodadas: instável); cliente abre sem erros
+- **Build:** OK — 158/158 GameTests e testes unitários passando (o `testAgentTentaclesPullTarget` é instável: já falhou uma vez e passou nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-28 ("1.34.2", numerado 1.37.0) **concluído**. O que foi pedido:
+- falar em português;
+- lasers da Saf iguais aos da segunda fase desde o começo, e a segunda fase mais forte;
+- servidores protegidos até ela usar os lasers;
+- ela olhar para o jogador (só girava);
+- mais golpes com a barra de acerto do Undertale;
+- a música `System Malfunction.mp3`;
+- arena pelo desenho do usuário (piso redondo, lava em volta, parede, ponte reta da entrada até o meio, 4 servidores em quadrado);
+- na luta, sem colocar nem quebrar blocos, e a ponte cai;
+- efeitos, partículas e animações na luta e no HUD da fala;
+- o modelo novo da `abandoned_house` (o `.nbt` do save "Contrução").
+
+O que foi feito:
+- **Casa Abandonada:**
+  - O `.nbt` do usuário foi copiado para `src/test/resources/structures/abandoned_house.nbt`.
+  - `AssetGenerator.buildAbandonedHouse` lê esse arquivo. O concreto vermelho (o chão) e o ar sobre ele ficam de fora.
+  - O baú em `HOUSE_CHEST` {3, 1, 8} ganha a loot table do livro.
+  - Saíram as constantes `HOUSE_X`/`Y`/`Z`, porque o tamanho agora vem do arquivo (13×11×14).
+- **Arena (`AssetGenerator.buildSafBasement`):**
+  - O centro mudou para (17, 16), para a entrada ficar de frente para o meio.
+  - O patamar no pé da escada tem z 15–17.
+  - A porta tem 3 de largura, com as comportas em x 31 (`SAF_SHUTTER` {31, −22, 15}).
+  - A ponte reta vai de x 27 a 30 em z 15–17, com lava embaixo.
+- **Núcleo (`entity/SafCoreEntity`):**
+  - **Ataques em turnos.** `fight` segue `attackStep % 4`: rajada de lasers, feixe, rajada, anel.
+    - **Rajada:** `VOLLEY` 3 lasers a cada `VOLLEY_GAP` 10 ticks, mirando um pouco à frente do jogador. Na metade da vida, 5 a cada 7 ticks.
+    - **Feixe (`startSweep`):** 25 ticks de aviso, depois uma volta em 90 ticks (70 na metade, com 2 braços). Queima 5 quem está a menos de `JUMP_CLEAR` 0,55 do chão quando o feixe passa (`sweptOver`).
+    - **Anel (`startPulse`):** 20 ticks de carga, depois o anel cresce 0,25 bloco por tick. Na metade, 2 anéis 18 ticks um depois do outro.
+    - O que está em andamento vai num dado sincronizado `ATTACK` {k, t, a, n, s, d}. `sweepAngle`/`pulseRadius` são usados pelo servidor e pelo cliente.
+  - **Escudos:** `SHIELDS` fica sincronizado. `fireAt` desliga os escudos por `SHIELD_DOWN` (laser + 30 ticks). Com escudo ligado, um `strike` perto do rack não queima nada (dá som de escudo). `RACKS` guarda as posições dos racks, achadas no `start`/load, para o cliente desenhar.
+  - **Barra de acerto:** `barStrike(player, accuracy)` vale só com ela tonta, a até 7 blocos, uma vez a cada 10 ticks por jogador. O dano é `strikeBase` (o atributo de ataque) × `strikeMultiplier`: 0,4 + 2,1·a², 3× com a ≥ 0,92 (crítico), 0 se errar. `STUN_TICKS` foi para 140.
+  - **Olhar:** `face` gira até 10° por tick e inclina a tela (`xRot`, de −30 a 60) para os olhos do jogador mais perto. Já faz isso esperando, mais devagar. Morrendo, a tela tomba.
+  - **Ponte:** `BRIDGE_DELAY` 50 ticks depois do começo da luta (depois da fala `boss_start`), `collapseBridge` pega os blocos na altura do piso, fora da plataforma, com lava embaixo. Eles caem 3 de cada vez como `FallingBlockEntity` (sem drop) e são apagados ao afundar na lava. `restoreBridge` os põe de volta no reset, no fim, no remove (destroy) e ao carregar. A lista vai salva no NBT (`Bridge`).
+  - O conjunto estático `ACTIVE` guarda as lutas em andamento. `locks(level, player, pos)` vale quando o bloco está na área da luta ou o jogador está na arena (fora do criativo).
+  - Detalhes: a barra de chefe fica vermelha na metade. `setQuiet` faz ela não atacar sozinha (usado na demo). Falas novas: `boss_bridge`, `boss_sweep`, `boss_pulse`, `boss_crit`.
+- **`entity/SafFight`:**
+  - Registra o pacote `Strike(entity, accuracy)` (cliente → servidor) e os eventos que cancelam `BreakEvent`, `EntityPlaceEvent` e balde (`RightClickBlock`/`RightClickItem`), com a mensagem `saf.otherside.locked`.
+  - Registrado em `OtherSide`.
+- **`SafEntity` (a de cima):** `watch()` vira até `WATCH_TURN` 50° do `restYaw` (salvo como `RestYaw`) e inclina para o visitante mais perto (até 24 blocos) enquanto ela está acordada. `SCREEN_HEIGHT` é o pivô da inclinação.
+- **Cliente:**
+  - **`client/SafFightClient`:**
+    - Atacar a Saf tonta abre a barra (cancela o ataque normal); clicar de novo para o cursor. A barra cruza em 20 ticks e manda o `Strike`.
+    - O HUD mostra o olho verde→amarelo→vermelho, o cursor, o dano (vermelho, dourado no crítico, "ERROU") e o corte, além da linha "Escudos dos servidores" embaixo da barra de chefe.
+    - A tela treme com os lasers perto e com os golpes fortes (`ComputeCameraAngles`).
+    - Partículas: fagulhas da tela, escudos (ciano) ou racks expostos (faíscas), feixe e anel.
+    - A fala da Saf some enquanto a barra está aberta.
+  - **`SafRenderer`:**
+    - Rotação interpolada e inclinação (`xRot`) em volta de `SCREEN_HEIGHT`; flutua e balança lutando, treme e entorta tonta ou morrendo.
+    - Os escudos (caixas ciano com uma faixa subindo), o feixe (desenhado com quads `RenderType.lightning`, com rastro; o `BeaconRenderer` deitado não aparecia) e os anéis são todos `RenderType.lightning`.
+  - **`SafChat.drawPanel`:**
+    - Painel vermelho quando ela está maligna, com letras tremendo.
+    - O rosto se rasga em faixas quando ela falha ou sorri, com linhas de varredura e uma linha de luz descendo.
+    - Medidor de sinal, cursor piscando, moldura pulsando enquanto digita e cantoneiras.
+    - A saudação sobe deslizando (`greetingAge`).
+- **Música:** `tools/make_boss_theme.py` ganhou o tema `saf_boss`, modo `ending`: a faixa toca até o fim e volta no "drop" em 26,73 s, uma batida (2,43 s) depois do último golpe em 264,94 s. Os arquivos são `sounds/music/saf_boss_intro.ogg` e `saf_boss_loop.ogg`, mais `music.saf_boss`, `OtherSide.SAF_BOSS_MUSIC` e `BossTheme.SAF_BOSS`.
+- **Demo (`-PcutsceneDemo=saf`):**
+  - Prints novas: `saf_boss_bridge`, `saf_boss_sweep`, `saf_boss_pulse`, `saf_boss_shields_down`, `saf_boss_bar` e `saf_boss_bar_hit`.
+  - A arena aparece de frente pela porta.
+  - Todas foram conferidas.
+- **Testes (158/158):**
+  - Atualizados:
+    - `testSafCoreFight` (escudo segura; o laser derruba o escudo; barra: crítico 3×, uma por vez, multiplicador);
+    - `testSafCastleBasementIsARoundArena` (porta de frente para o meio, ponte reta com lava embaixo).
+  - Novos:
+    - `testSafCoreDropsTheBridgeAndLocksBlocks`;
+    - `testSafCoreAttacksTakeTurns`.
+- **Não testado:** jogar a luta de verdade (dificuldade, pular o feixe e o anel, clicar na barra com o mouse); a casa nova num mundo gerado (só no molde de teste e na demo de magia).
 
 Pedido de 2026-10-27 ("1.34.1", numerado 1.36.0: falas da Saf sem o papo de servidores e chamando o castelo de prédio de empresa; porta de vidro virada errado; arena redonda com lava no porão; a Saf instiga o jogador a descer para matá-lo e pegar os itens (só história); tirar o baú com magia e a casa abandonada voltar a nascer separada; luta de chefe no porão com a porta trancando; mecânica criativa de dano; laser do céu não muito forte; ao morrer ela só desliga e dropa um processador; usar as expressões novas do modelo; ela caçoa do jogador no começo da luta) **concluído**:
 - **Expressões novas:** o usuário não salvou o `SafEntity.bbmodel` no Blockbench; as 3 texturas novas (`Safmalefica`, `SafmaleficaTalking1/2`) vieram do backup automático mais recente (`%APPDATA%\Blockbench\backups\backup_27.10.26_22.21_SafEntity.bbmodel`, comprimido com LZUTF8 "StorageBinaryString"; descompactado com um script próprio) e foram copiadas para `blockbench/saf.bbmodel`. `SafAssets` (lista `FACES`) gera `evil`, `evil_talk1`, `evil_talk2` (+ `_glow`).
@@ -1266,4 +1334,5 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-21 | 1.33.2 | Terreno se adapta à arena da Lâmina Ancestral (piso na altura mediana do chão, `beard_box`, buracos preenchidos, lugares íngremes recusados); estrutura renomeada para `ancestral_sword` |
 | 2026-10-22 | 1.34.0 | Novo chefe Little Angel (Gabriel de ULTRAKILL): 900 de vida, rouba a Espada Ancestral, segunda fase numa arena de nuvens no céu; Pena Celestial para chamá-lo |
 | 2026-10-27 | 1.35.0 | Castelo da Saf no lugar da Casa Abandonada: Saf (IA que acorda, conversa por HUD e acende os monitores), música ao entrar, porta de vidro automática, servidores e monitores, arena gigante no porão |
+| 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

@@ -3887,8 +3887,9 @@ public class OtherSideGameTests {
         // the last step is on the floor's level; the corridor and its shutters lead into the arena
         helper.assertTrue(top[1] - (AssetGeneratorSpots.SAF_STAIRS - 1) + up == floor, "The stairs end on the arena's level");
         int[] shutter = AssetGeneratorSpots.SAF_SHUTTER;
+        helper.assertTrue(shutter[2] + 1 == cz, "The doorway faces the middle of the arena");
         for (int y = 0; y < 3; y++) {
-            for (int z = 0; z < 2; z++) {
+            for (int z = 0; z < 3; z++) {
                 BlockState state = helper.getBlockState(new BlockPos(shutter[0], floor + y, shutter[2] + z));
                 helper.assertTrue(state.is(OtherSide.SAF_SHUTTER.get()) && !state.getValue(com.marco.otherside.block.SafShutterBlock.CLOSED),
                         "An open shutter in the doorway, got " + state);
@@ -3898,6 +3899,14 @@ public class OtherSideGameTests {
             helper.assertTrue(helper.getBlockState(new BlockPos(x, floor, shutter[2])).isAir()
                     && helper.getBlockState(new BlockPos(x, floor - 1, shutter[2])).isSolid(), "The corridor at x " + x);
         }
+        // the bridge: straight from the doorway to the platform, over the lava
+        int bridge = 0;
+        for (int x = shutter[0] - 1; x > cx + 10; x--) {
+            helper.assertTrue(helper.getBlockState(new BlockPos(x, floor - 1, cz)).isSolid() && helper.getBlockState(new BlockPos(x, floor, cz)).isAir(),
+                    "The bridge at x " + x);
+            bridge += helper.getBlockState(new BlockPos(x, floor - 2, cz)).is(Blocks.LAVA) ? 1 : 0;
+        }
+        helper.assertTrue(bridge >= 3, "Lava under the bridge, " + bridge);
         // round: platform in the middle, lava round it, wall beyond
         int lava = 0;
         for (int angle = 0; angle < 360; angle += 15) {
@@ -4072,9 +4081,10 @@ public class OtherSideGameTests {
     }
 
     /**
-     * Saf's fight: a player on the platform wakes her core; she locks the shutters and cannot be hurt. A laser next to
-     * her rack burns it out and dazes her, low enough to be hit; beaten, she shuts down for good: the processor
-     * drops, the shutters open and the Saf upstairs goes dark too.
+     * Saf's fight: a player on the platform wakes her core; she locks the shutters and cannot be hurt. Her rack is
+     * shielded until her lasers fire: then a laser next to it burns it out and dazes her, low enough to be hit, and a
+     * blow timed on the bar hits harder the closer to its middle (once in a while); beaten, she shuts down for good:
+     * the processor drops, the shutters open and the Saf upstairs goes dark too.
      */
     @GameTest(template = "flat17", timeoutTicks = 400)
     public static void testSafCoreFight(GameTestHelper helper) {
@@ -4093,7 +4103,14 @@ public class OtherSideGameTests {
             helper.assertTrue("boss_start".equals(core.getSpeech()), "She mocks the player");
             helper.assertFalse(core.hurt(helper.getLevel().damageSources().playerAttack(player), 50.0F), "Out of reach: hits glance off");
             helper.assertTrue(core.getHealth() == com.marco.otherside.entity.SafCoreEntity.MAX_HEALTH, "Unhurt");
-            // her laser lands next to her own rack
+            // shielded: a strike next to her rack does nothing to it
+            helper.assertTrue(core.shieldsUp(), "Her racks start shielded");
+            core.strike(helper.getLevel(), helper.absoluteVec(new Vec3(10.5D, 2.0D, 8.5D)));
+            helper.assertFalse(helper.getBlockState(new BlockPos(11, 3, 8)).getValue(burnt), "The shield holds");
+            helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_FIGHT, "Still fighting");
+            // her lasers take the shields down: one lands next to her own rack
+            core.fireAt(helper.getLevel(), helper.absoluteVec(new Vec3(2.5D, 2.0D, 2.5D)));
+            helper.assertFalse(core.shieldsUp(), "Firing, the shields are down");
             core.strike(helper.getLevel(), helper.absoluteVec(new Vec3(10.5D, 2.0D, 8.5D)));
             helper.assertTrue(helper.getBlockState(new BlockPos(11, 3, 8)).is(server) && helper.getBlockState(new BlockPos(11, 3, 8)).getValue(burnt),
                     "The rack burns out");
@@ -4106,6 +4123,14 @@ public class OtherSideGameTests {
             float before = core.getHealth();
             helper.assertTrue(core.hurt(helper.getLevel().damageSources().playerAttack(player), 20.0F) && core.getHealth() == before - 20.0F,
                     "Dazed, she can be hit");
+            // the bar: the middle is a critical blow, the ends a weak one, off the end a miss
+            float base = com.marco.otherside.entity.SafCoreEntity.strikeBase(player);
+            float dealt = core.barStrike(player, 1.0F);
+            helper.assertTrue(Math.abs(dealt - base * 3.0F) < 0.01F && core.getHealth() == before - 20.0F - dealt, "Right in the middle: three times, " + dealt);
+            helper.assertTrue(core.barStrike(player, 1.0F) == 0.0F, "One blow at a time");
+            helper.assertTrue(com.marco.otherside.entity.SafCoreEntity.strikeMultiplier(0.0F) < 0.5F
+                    && com.marco.otherside.entity.SafCoreEntity.strikeMultiplier(0.5F) < com.marco.otherside.entity.SafCoreEntity.strikeMultiplier(0.9F)
+                    && com.marco.otherside.entity.SafCoreEntity.strikeMultiplier(-1.0F) == 0.0F, "The closer to the middle, the harder");
             core.hurt(helper.getLevel().damageSources().playerAttack(player), 1000.0F);
             helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_DYING, "Beaten: shutting down");
         });
@@ -4151,17 +4176,95 @@ public class OtherSideGameTests {
         });
     }
 
+    /**
+     * In her fight nobody builds in the arena, and the bridge over the lava (blocks with lava under them, beyond the
+     * platform) falls in; once the fight is over it is back.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 400)
+    public static void testSafCoreDropsTheBridgeAndLocksBlocks(GameTestHelper helper) {
+        int floor = 4;
+        var core = helper.spawn(OtherSide.SAF_CORE.get(), new BlockPos(6, floor + com.marco.otherside.entity.SafCoreEntity.HOVER, 6));
+        core.setHome(helper.absoluteVec(new Vec3(6.5D, floor + com.marco.otherside.entity.SafCoreEntity.HOVER, 6.5D)));
+        // a bit of moat in a corner: lava walled in, a bridge of three blocks over it
+        for (int x = 12; x <= 16; x++) {
+            for (int z = 13; z <= 15; z++) {
+                helper.setBlock(new BlockPos(x, floor - 2, z), Blocks.STONE);
+            }
+        }
+        BlockPos[] bridge = {new BlockPos(13, floor - 1, 14), new BlockPos(14, floor - 1, 14), new BlockPos(15, floor - 1, 14)};
+        for (BlockPos part : bridge) {
+            helper.setBlock(part.below(), Blocks.LAVA);
+            helper.setBlock(part, Blocks.POLISHED_BLACKSTONE_BRICKS);
+        }
+        var player = mockPlayerAt(helper, new BlockPos(6, 2, 6));
+        BlockPos somewhere = helper.absolutePos(new BlockPos(4, 2, 4));
+        helper.runAfterDelay(5, () -> helper.assertFalse(com.marco.otherside.entity.SafFight.locked(helper.getLevel(), player, helper.absolutePos(new BlockPos(1, 2, 16)))
+                && core.getState() == com.marco.otherside.entity.SafEntity.STATE_OFF, "Building is fine before she wakes"));
+        int fallen = com.marco.otherside.entity.SafEntity.BOOT_TICKS + com.marco.otherside.entity.SafCoreEntity.BRIDGE_DELAY;
+        helper.runAfterDelay(com.marco.otherside.entity.SafEntity.BOOT_TICKS + 8, () -> {
+            helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_FIGHT, "Fighting");
+            helper.assertTrue(core.bridgeSize() == 0 && !helper.getBlockState(bridge[0]).isAir(), "The bridge holds while she taunts");
+            helper.assertTrue(com.marco.otherside.entity.SafFight.locked(helper.getLevel(), player, somewhere), "No building in her fight");
+        });
+        helper.runAfterDelay(fallen + 4, () -> {
+            helper.assertTrue(core.bridgeSize() == 3, "The bridge is taken away, " + core.bridgeSize());
+            helper.assertTrue("boss_bridge".equals(core.getSpeech()), "She gloats over it");
+            helper.assertTrue(com.marco.otherside.entity.SafFight.locked(helper.getLevel(), player, somewhere), "No building in her fight");
+        });
+        helper.runAfterDelay(fallen + 30, () -> {
+            for (BlockPos part : bridge) {
+                helper.assertTrue(helper.getBlockState(part).isAir(), "The bridge fell into the lava at " + part);
+                helper.assertTrue(helper.getBlockState(part.below()).is(Blocks.LAVA), "Swallowed by the lava, not stacked in it, at " + part.below());
+            }
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, core.getArea()).isEmpty(),
+                    "Nothing left falling");
+            player.teleportTo(helper.getLevel(), player.getX() + 60.0D, player.getY(), player.getZ(), 0.0F, 0.0F);
+        });
+        helper.runAfterDelay(fallen + 40 + com.marco.otherside.entity.SafCoreEntity.RESET_AFTER, () -> {
+            helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_OFF, "Nobody left: over");
+            for (BlockPos part : bridge) {
+                helper.assertBlockPresent(Blocks.POLISHED_BLACKSTONE_BRICKS, part);
+            }
+            helper.assertFalse(com.marco.otherside.entity.SafFight.locked(helper.getLevel(), player, somewhere), "Building is fine again");
+            helper.succeed();
+        });
+    }
+
+    /** Her attacks take turns: lasers, the sweeping beam, lasers, the ring of fire; the beam and the ring burn who does not jump them. */
+    @GameTest(template = "flat17", timeoutTicks = 600)
+    public static void testSafCoreAttacksTakeTurns(GameTestHelper helper) {
+        var core = safArena(helper);
+        var player = mockPlayerAt(helper, new BlockPos(5, 2, 12));
+        player.getAbilities().invulnerable = false;
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        java.util.concurrent.atomic.AtomicBoolean volley = new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.concurrent.atomic.AtomicBoolean shieldsDropped = new java.util.concurrent.atomic.AtomicBoolean();
+        helper.onEachTick(() -> {
+            player.setHealth(player.getMaxHealth());
+            seen.add(core.attack().getInt("k"));
+            volley.compareAndSet(false, core.lasers().size() >= 2);
+            shieldsDropped.compareAndSet(false, !core.shieldsUp());
+        });
+        helper.runAfterDelay(590, () -> {
+            helper.assertTrue(volley.get(), "A volley of lasers");
+            helper.assertTrue(shieldsDropped.get(), "The shields drop while they fire");
+            helper.assertTrue(seen.contains(com.marco.otherside.entity.SafCoreEntity.ATTACK_SWEEP), "The sweeping beam");
+            helper.assertTrue(seen.contains(com.marco.otherside.entity.SafCoreEntity.ATTACK_PULSE), "The ring of fire");
+            helper.succeed();
+        });
+    }
+
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */
     private static final class AssetGeneratorSpots {
-        static final int[] HOUSE_CHEST = {8, 1, 6};
+        static final int[] HOUSE_CHEST = {3, 1, 8};
         static final double[] SAF_SPOT = {21.25D, 2.0D, 23.0D};
         static final int[] SAF_DOOR = {0, 1, 22};
         static final int[] SAF_STAIRS_TOP = {33, 0, 40};
         static final int SAF_STAIRS = 23;
         static final int SAF_ARENA_X = 17;
-        static final int SAF_ARENA_Z = 22;
+        static final int SAF_ARENA_Z = 16;
         static final int SAF_ARENA_FLOOR = -22;
-        static final int[] SAF_SHUTTER = {30, -22, 16};
+        static final int[] SAF_SHUTTER = {31, -22, 15};
         static final int[][] SAF_RACKS = {{5, 5}, {-5, 5}, {5, -5}, {-5, -5}};
     }
 }

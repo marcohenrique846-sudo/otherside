@@ -6,6 +6,44 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.37.0] - 2026-10-28
+
+Pedida como 1.34.2; numerada 1.37.0 (a 1.36.0 já existia, e a luta ganhou golpes e mecânicas novas).
+
+### A luta contra a Saf ficou mais difícil
+- **A arena segue o desenho:** a entrada fica de frente para o meio, e uma ponte reta atravessa a lava até a plataforma redonda com os 4 servidores em quadrado.
+- **A ponte cai:** logo depois de caçoar de você, a Saf derruba a ponte na lava. Não tem como fugir.
+- **Sem construir:** durante a luta ninguém consegue colocar nem quebrar blocos na arena, nem usar balde. Quando a luta acaba, a ponte volta.
+- **Lasers fortes desde o começo:** ela já dispara uma rajada de **3 lasers seguidos**, mirando um pouco à frente de onde você está indo. Com metade da vida são **5 lasers**, e todos os golpes ficam mais rápidos.
+- **Golpes novos** (ela se reveza entre eles):
+  - **Feixe giratório:** um laser rente ao chão dá uma volta inteira na plataforma. **Pule** quando ele passar. Com metade da vida são dois feixes.
+  - **Anel de fogo:** ela carrega por um instante e um anel de fogo se espalha a partir do meio. **Pule** por cima. Com metade da vida são dois anéis seguidos.
+- **Servidores protegidos:** os servidores ficam dentro de **escudos azuis**. Os escudos só caem enquanto os lasers dela estão disparando. Embaixo da barra de chefe aparece se os escudos estão ativos ou desligados.
+- **Barra de acerto (igual à do Undertale):** com a Saf tonta, clique nela e uma barra aparece. Um cursor atravessa a barra, e você clica de novo para golpear. Quanto mais perto do meio, mais forte o golpe: o meio exato é um **crítico de 3x**, as pontas dão menos da metade, e se o cursor passar do fim você erra. O dano aparece em cima da barra com um corte vermelho na tela.
+- A Saf fica tonta por **7 s** (antes eram 5), para dar tempo de usar a barra.
+- **Ela olha para você:** a tela dela vira e inclina na sua direção durante a luta. A Saf lá de cima também vira a tela (um pouco, porque está presa na parede) para quem está perto.
+- **Música nova na luta:** *System Malfunction*, no lugar do tema do Agente B-75.
+- **Efeitos:**
+  - a Saf flutua e balança no ar, treme e fica torta quando está tonta;
+  - fagulhas saem da tela dela;
+  - os lasers soltam brasas pelo chão;
+  - o feixe deixa um rastro;
+  - os escudos têm uma faixa de luz subindo;
+  - a tela treme com os lasers e com os golpes fortes;
+  - a barra de chefe fica vermelha na segunda metade da luta.
+- **Falas novas:** quando a ponte cai, antes do feixe e do anel, e quando você acerta um crítico.
+
+### A fala da Saf ficou animada
+- O painel **sobe deslizando** quando ela fala e desce ao sumir.
+- Quando ela está maligna, o painel fica **vermelho** e as letras tremem.
+- O rosto tem **linhas de varredura** e uma linha de luz descendo, e **se rasga em faixas** quando ela falha ou sorri.
+- A moldura pulsa enquanto ela digita, há um **cursor piscando** no fim do texto e um medidor de sinal ao lado do nome dela.
+
+### Mudanças
+- **A Casa Abandonada tem um modelo novo:** uma cabana de pedra e madeira com telhado de pedregulho, fogueira, cama, caldeirão e bigorna. O **Livro de Magia** continua no baú.
+
+---
+
 ## [1.36.0] - 2026-10-27
 
 Pedida como 1.34.1; numerada 1.36.0 (a 1.35.0 já existia, e a luta nova é conteúdo grande).

@@ -3005,7 +3005,7 @@ public final class AssetGenerator {
     public static final int SAF_STAIRS = 23;
     /** The round arena (castle coordinates): its middle, the standing level of its floor, and its rings. */
     public static final int SAF_ARENA_X = 17;
-    public static final int SAF_ARENA_Z = 22;
+    public static final int SAF_ARENA_Z = 16;
     public static final int SAF_ARENA_FLOOR = -22;
     public static final double SAF_PLATFORM_RADIUS = 10.0D;
     public static final double SAF_LAVA_RADIUS = 13.5D;
@@ -3014,8 +3014,8 @@ public final class AssetGenerator {
     public static final int SAF_ARENA_CEILING = -5;
     /** Saf's core hangs this high over the floor (SafCoreEntity.HOVER). */
     public static final int SAF_CORE_HOVER = 10;
-    /** The doorway from the stairs into the arena: shutters at x, on z and z + 1, three tall from the floor. */
-    public static final int[] SAF_SHUTTER = {30, SAF_ARENA_FLOOR, 16};
+    /** The doorway from the stairs into the arena, facing its middle: shutters at x, on z to z + 2, three tall from the floor. */
+    public static final int[] SAF_SHUTTER = {31, SAF_ARENA_FLOOR, 15};
     /** The server racks on the platform (x, z offsets from the middle), three tall: Saf's lasers overload them. */
     public static final int[][] SAF_RACKS = {{5, 5}, {-5, 5}, {5, -5}, {-5, -5}};
 
@@ -3086,11 +3086,11 @@ public final class AssetGenerator {
 
     /**
      * The basement under the castle (its top layer is the castle's floor; y 0 here is the castle's y -25): Saf's round
-     * arena, a platform of blackstone with her four server racks, ringed by a moat of lava inside a round wall of tuff
-     * with lit pilasters, under a lit ceiling. Her core hangs over the middle. The stairs from the hole in the castle's
-     * corner run down a walled stairwell along the east side to a landing, then a short corridor through the doorway
-     * (with its open security shutters) and a bridge over the lava reach the platform. Solid all round, so no water or
-     * lava from outside gets in.
+     * arena, after the user's drawing: a round platform of blackstone with her four server racks in a square, ringed by
+     * a moat of lava inside a round wall of tuff with lit pilasters, under a lit ceiling. Her core hangs over the middle.
+     * The stairs from the hole in the castle's corner run down a walled stairwell along the east side to a landing; from
+     * there the doorway (with its open security shutters) faces the middle, and a straight bridge crosses the lava to the
+     * platform (it falls in when the fight starts). Solid all round, so no water or lava from outside gets in.
      */
     public static CompoundTag buildSafBasement() {
         int depth = SAF_BASEMENT_DEPTH;
@@ -3177,17 +3177,17 @@ public final class AssetGenerator {
                 put.accept(new int[]{sx + 2, y + 2, z}, "minecraft:sea_lantern");
             }
         }
-        // the landing at the bottom of the stairs
-        for (int z = landing; z < last; z++) {
+        // the landing at the bottom of the stairs, as wide as the doorway
+        for (int z = landing; z < Math.max(last, landing + 3); z++) {
             for (int x = sx; x <= sx + 1; x++) {
                 for (int y = floor; y < floor + 4; y++) {
                     put.accept(new int[]{x, y, z}, AIR);
                 }
             }
         }
-        // the corridor west through the doorway (its shutters open), then the bridge over the lava
+        // the doorway west through the wall (its shutters open), then the bridge straight over the lava to the middle
         for (int x = sx - 1; x >= cx; x--) {
-            for (int z = landing; z <= landing + 1; z++) {
+            for (int z = landing; z <= landing + 2; z++) {
                 double r = Math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz));
                 if (r <= SAF_PLATFORM_RADIUS) {
                     continue;
@@ -3227,107 +3227,59 @@ public final class AssetGenerator {
 
     public static final String HOUSE_STRUCTURE = "data/otherside/structure/abandoned_house.nbt";
     public static final String HOUSE_LOOT = "otherside:chests/abandoned_house";
-    public static final int HOUSE_X = 11;
-    public static final int HOUSE_Y = 9;
-    public static final int HOUSE_Z = 9;
-    public static final int[] HOUSE_CHEST = {8, 1, 6};
+    public static final String HOUSE_SOURCE = "/structures/abandoned_house.nbt";
+    public static final int[] HOUSE_CHEST = {3, 1, 8};
 
     /**
-     * A small spruce cottage long left alone: a cobblestone footing gone mossy, log corners, plank walls with gaps,
-     * broken windows, a gabled roof with holes in it, cobwebs in the corners. Inside: a bed, a bookshelf, a lectern
-     * with nothing on it, a crafting table, a barrel, and the chest with the Magic Book. The door hangs open.
+     * The user's cottage (src/test/resources/structures/abandoned_house.nbt): stone footing, spruce and mangrove walls,
+     * a cobblestone roof, cobwebs, a cold campfire and a bed. The red concrete round it marks the ground and is left out
+     * (with the air over it, so the trees and the slope next to the house stay); its chest holds the Magic Book.
      */
-    public static CompoundTag buildAbandonedHouse() {
-        StructureBuilder s = new StructureBuilder(HOUSE_X, HOUSE_Y, HOUSE_Z);
-        java.util.Random rnd = new java.util.Random(4417L);
-        String planks = "minecraft:spruce_planks";
-        // Clear the whole volume first (the terrain inside the walls and under the roof)
-        for (int x = 0; x < HOUSE_X; x++) {
-            for (int z = 0; z < HOUSE_Z; z++) {
-                for (int y = 1; y < HOUSE_Y; y++) {
-                    s.set(x, y, z, AIR);
-                }
+    public static CompoundTag buildAbandonedHouse() throws IOException {
+        CompoundTag source;
+        try (var in = AssetGenerator.class.getResourceAsStream(HOUSE_SOURCE)) {
+            if (in == null) {
+                throw new IOException("Missing " + HOUSE_SOURCE);
+            }
+            source = NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        }
+        ListTag size = source.getList("size", Tag.TAG_INT);
+        List<String> palette = new ArrayList<>();
+        for (Tag t : source.getList("palette", Tag.TAG_COMPOUND)) {
+            CompoundTag state = (CompoundTag) t;
+            CompoundTag props = state.getCompound("Properties");
+            String name = state.getString("Name");
+            if (!props.isEmpty()) {
+                name += "[" + String.join(",", new java.util.TreeSet<>(props.getAllKeys()).stream()
+                        .map(k -> k + "=" + props.getString(k)).toList()) + "]";
+            }
+            palette.add(name);
+        }
+        java.util.Set<Long> ground = new java.util.HashSet<>();
+        for (Tag t : source.getList("blocks", Tag.TAG_COMPOUND)) {
+            CompoundTag block = (CompoundTag) t;
+            ListTag pos = block.getList("pos", Tag.TAG_INT);
+            if (palette.get(block.getInt("state")).equals("minecraft:red_concrete")) {
+                ground.add(((long) pos.getInt(0) << 16) | pos.getInt(2));
             }
         }
-        // Footing and floor
-        for (int x = 0; x < HOUSE_X; x++) {
-            for (int z = 0; z < HOUSE_Z; z++) {
-                boolean edge = x == 0 || z == 0 || x == HOUSE_X - 1 || z == HOUSE_Z - 1;
-                if (edge) {
-                    s.set(x, 0, z, rnd.nextInt(3) == 0 ? "minecraft:mossy_cobblestone" : "minecraft:cobblestone");
-                } else {
-                    int r = rnd.nextInt(10);
-                    s.set(x, 0, z, r == 0 ? "minecraft:coarse_dirt" : r == 1 ? "minecraft:rooted_dirt" : planks);
-                }
+        StructureBuilder s = new StructureBuilder(size.getInt(0), size.getInt(1), size.getInt(2));
+        for (Tag t : source.getList("blocks", Tag.TAG_COMPOUND)) {
+            CompoundTag block = (CompoundTag) t;
+            ListTag pos = block.getList("pos", Tag.TAG_INT);
+            int x = pos.getInt(0), y = pos.getInt(1), z = pos.getInt(2);
+            String state = palette.get(block.getInt("state"));
+            if (ground.contains(((long) x << 16) | z) && (state.equals("minecraft:red_concrete") || state.equals(AIR))) {
+                continue;
             }
-        }
-        // Walls: log corners, planks between, some boards gone or rotten
-        for (int y = 1; y <= 3; y++) {
-            for (int x = 0; x < HOUSE_X; x++) {
-                for (int z = 0; z < HOUSE_Z; z++) {
-                    boolean wallX = x == 0 || x == HOUSE_X - 1;
-                    boolean wallZ = z == 0 || z == HOUSE_Z - 1;
-                    if (!wallX && !wallZ) {
-                        continue;
-                    }
-                    if (wallX && wallZ) {
-                        s.set(x, y, z, "minecraft:spruce_log[axis=y]");
-                        continue;
-                    }
-                    int r = rnd.nextInt(14);
-                    s.set(x, y, z, r == 0 && y == 3 ? AIR : r == 1 ? "minecraft:stripped_spruce_log[axis=y]" : r == 2 ? "minecraft:mossy_cobblestone" : planks);
-                }
+            if (x == HOUSE_CHEST[0] && y == HOUSE_CHEST[1] && z == HOUSE_CHEST[2]) {
+                s.setWithLoot(x, y, z, state, "minecraft:chest", HOUSE_LOOT);
+            } else if (block.contains("nbt")) {
+                CompoundTag nbt = block.getCompound("nbt").copy();
+                s.setWithNbt(x, y, z, state, nbt);
+            } else {
+                s.set(x, y, z, state);
             }
-        }
-        // Windows, half of them broken
-        int[][] windows = {{0, 2, 3}, {0, 2, 5}, {HOUSE_X - 1, 2, 3}, {HOUSE_X - 1, 2, 5}, {3, 2, HOUSE_Z - 1}, {7, 2, HOUSE_Z - 1}, {2, 2, 0}, {8, 2, 0}};
-        for (int i = 0; i < windows.length; i++) {
-            int[] w = windows[i];
-            boolean alongZ = w[0] == 0 || w[0] == HOUSE_X - 1;
-            String pane = alongZ ? "minecraft:glass_pane[east=false,north=true,south=true,waterlogged=false,west=false]"
-                    : "minecraft:glass_pane[east=true,north=false,south=false,waterlogged=false,west=true]";
-            s.set(w[0], w[1], w[2], i % 2 == 0 ? pane : i == 3 ? "minecraft:cobweb" : AIR);
-        }
-        // The door, hanging open
-        s.set(5, 1, 0, "minecraft:spruce_door[facing=north,half=lower,hinge=left,open=true,powered=false]");
-        s.set(5, 2, 0, "minecraft:spruce_door[facing=north,half=upper,hinge=left,open=true,powered=false]");
-        s.set(5, 3, 0, "minecraft:spruce_log[axis=x]");
-        // Gabled roof along x, with holes; the gable ends filled with planks
-        for (int step = 0; step <= 3; step++) {
-            int y = 4 + step;
-            for (int x = 0; x < HOUSE_X; x++) {
-                boolean hole = x > 0 && x < HOUSE_X - 1 && rnd.nextInt(7) == 0;
-                s.set(x, y, step, hole ? AIR : "minecraft:spruce_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]");
-                hole = x > 0 && x < HOUSE_X - 1 && rnd.nextInt(7) == 0;
-                s.set(x, y, HOUSE_Z - 1 - step, hole ? AIR : "minecraft:spruce_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]");
-            }
-            for (int z = step + 1; z < HOUSE_Z - 1 - step; z++) {
-                s.set(0, y, z, planks);
-                s.set(HOUSE_X - 1, y, z, planks);
-            }
-        }
-        for (int x = 0; x < HOUSE_X; x++) {
-            s.set(x, 8, 4, x == 6 ? AIR : "minecraft:spruce_slab[type=bottom,waterlogged=false]");
-        }
-        // Inside
-        s.set(2, 1, 6, "minecraft:red_bed[facing=south,occupied=false,part=foot]");
-        s.set(2, 1, 7, "minecraft:red_bed[facing=south,occupied=false,part=head]");
-        s.set(1, 1, 1, "minecraft:bookshelf");
-        s.set(1, 2, 1, "minecraft:bookshelf");
-        s.set(2, 1, 1, "minecraft:chiseled_bookshelf[facing=south,slot_0_occupied=true,slot_1_occupied=false,slot_2_occupied=true,slot_3_occupied=false,slot_4_occupied=false,slot_5_occupied=true]");
-        s.set(5, 1, 6, "minecraft:lectern[facing=north,has_book=false,powered=false]");
-        s.set(8, 1, 2, "minecraft:crafting_table");
-        s.set(8, 2, 2, "minecraft:lantern[hanging=false,waterlogged=false]");
-        s.set(9, 1, 1, "minecraft:barrel[facing=up,open=false]");
-        s.set(3, 1, 1, "minecraft:potted_dead_bush");
-        s.setWithLoot(HOUSE_CHEST[0], HOUSE_CHEST[1], HOUSE_CHEST[2], "minecraft:chest[facing=west,type=single,waterlogged=false]", "minecraft:chest", HOUSE_LOOT);
-        s.set(7, 1, 4, "minecraft:moss_carpet");
-        s.set(3, 1, 4, "minecraft:moss_carpet");
-        s.set(4, 1, 3, "minecraft:moss_carpet");
-        // Cobwebs in the corners and under the roof
-        int[][] webs = {{1, 3, 1}, {9, 3, 7}, {1, 3, 7}, {9, 3, 1}, {5, 5, 2}, {4, 6, 5}, {7, 4, 6}, {2, 2, 7}};
-        for (int[] w : webs) {
-            s.set(w[0], w[1], w[2], "minecraft:cobweb");
         }
         return s.build();
     }

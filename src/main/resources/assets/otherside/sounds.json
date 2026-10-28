@@ -22,5 +22,13 @@
         "stream": true
       }
     ]
+  },
+  "music.saf_boss": {
+    "sounds": [
+      {
+        "name": "otherside:music/saf_boss_intro",
+        "stream": true
+      }
+    ]
   }
 }

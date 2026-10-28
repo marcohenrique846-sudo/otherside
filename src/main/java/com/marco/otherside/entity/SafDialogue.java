@@ -55,7 +55,11 @@ public final class SafDialogue {
             node("boss_recover", Mood.SCARY),
             node("boss_halfway", Mood.SCARY),
             node("boss_player_died", Mood.EVIL),
-            node("boss_shutdown", Mood.GLITCH));
+            node("boss_shutdown", Mood.GLITCH),
+            node("boss_bridge", Mood.EVIL),
+            node("boss_sweep", Mood.EVIL),
+            node("boss_pulse", Mood.EVIL),
+            node("boss_crit", Mood.GLITCH));
 
     private SafDialogue() {
     }

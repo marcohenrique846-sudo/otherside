@@ -3,6 +3,7 @@
 Usage (needs: pip install numpy imageio-ffmpeg):
     python tools/make_boss_theme.py ancient_blade
     python tools/make_boss_theme.py agent_b75
+    python tools/make_boss_theme.py saf_boss
 
 Each theme is cut into:
     <name>_intro.ogg = source[0, P)            played once
@@ -27,6 +28,9 @@ THEMES = {
     # 73.17 BPM, bars of 3.28 s; 135.47 s matches 17.29 s exactly 36 bars earlier
     'agent_b75': dict(src='F:/Mod/assets/Som/agent b75 theme.mp3', mode='crossfade',
                       L=17.2927, E=135.47, T=0.82),
+    # Saf's fight: hits 2.43 s apart at the end (last at 264.94 s); back into the drop at 26.73 s on the next one
+    'saf_boss': dict(src='F:/Mod/assets/Som/System Malfunction.mp3', mode='ending',
+                     L=26.726, E=267.37, T=2.0, PRE=0.03, TAIL=1.5),
 }
 OUT = 'src/main/resources/assets/otherside/sounds/music'
 

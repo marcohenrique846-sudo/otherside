@@ -200,6 +200,9 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.sound.SafMusic::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.sound.SafMusic::onSelectMusic);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SafChat::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SafFightClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SafFightClient::onInteractionKey);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SafFightClient::onCameraAngles);
         com.marco.otherside.entity.SafEntity.openChat = com.marco.otherside.client.SafChat::open;
 
         NeoForge.EVENT_BUS.addListener(BossCutscene::onClientTick);
@@ -353,6 +356,8 @@ public class OtherSideClient {
         event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT, com.marco.otherside.client.SafChat.LAYER,
                 com.marco.otherside.client.SafChat::renderHud);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT, com.marco.otherside.client.SafFightClient.LAYER,
+                com.marco.otherside.client.SafFightClient::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "accessory_timers"), AccessoryHud::render);
         event.registerBelowAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "xray_flash"), XRayClient::renderFlash);

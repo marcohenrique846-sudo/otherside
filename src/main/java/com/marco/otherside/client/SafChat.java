@@ -13,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -43,6 +42,10 @@ public final class SafChat {
     public static final int GREEN = 0xFF9CFF5E;
     private static final int GREEN_DARK = 0xFF3E7A26;
     private static final int BACKGROUND = 0xE00C1209;
+    /** And her red, when she is being evil. */
+    private static final int RED = 0xFFFF5A4A;
+    private static final int RED_DARK = 0xFF7A2620;
+    private static final int BACKGROUND_RED = 0xE0140808;
 
     /** The Saf being talked to in the screen, and the node and letters shown. */
     @Nullable
@@ -56,6 +59,8 @@ public final class SafChat {
     private static String greetingNode = SafDialogue.GREETING;
     private static int greetingTyped;
     private static int greetingLeft;
+    /** Ticks since the greeting panel came up (it slides in). */
+    private static int greetingAge;
 
     private static final Map<UUID, Boolean> WAS_INSIDE = new HashMap<>();
     /** The last line (by its number) each Saf around was seen saying. */
@@ -135,6 +140,7 @@ public final class SafChat {
                 greetingNode = saf.getSpeech();
                 greetingTyped = 0;
                 greetingLeft = GREETING_LINGER;
+                greetingAge = 0;
             }
             if (saf.isCore() || saf.getState() == SafEntity.STATE_DEAD) {
                 continue;
@@ -152,9 +158,11 @@ public final class SafChat {
             greetingNode = GREETED.add(greeter.getUUID()) ? SafDialogue.GREETING : SafDialogue.WELCOME_BACK;
             greetingTyped = 0;
             greetingLeft = GREETING_LINGER;
+            greetingAge = 0;
             pendingGreeting = null;
         }
         if (greeter != null) {
+            greetingAge++;
             String line = text(greetingNode);
             if (greeter.isRemoved() || talkingTo != null) {
                 greeter = null;
@@ -183,7 +191,7 @@ public final class SafChat {
     /** The greeting as a passing panel at the bottom of the screen (above the hotbar). */
     public static void renderHud(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (greeter == null || mc.options.hideGui || mc.screen instanceof SafChatScreen) {
+        if (greeter == null || mc.options.hideGui || mc.screen instanceof SafChatScreen || SafFightClient.isBarOpen()) {
             return;
         }
         String line = text(greetingNode);
@@ -193,6 +201,11 @@ public final class SafChat {
         int height = panelHeight(mc.font, width, line, 1);
         int x = (graphics.guiWidth() - width) / 2;
         int y = graphics.guiHeight() - 60 - height;
+        // it slides up as it comes, and back down as it fades
+        float in = Mth.clamp((greetingAge + delta.getGameTimeDeltaPartialTick(false)) / 8.0F, 0.0F, 1.0F);
+        float slide = (1.0F - in) * (1.0F - in) * (1.0F - in) * 40.0F + (1.0F - alpha) * 12.0F;
+        y += (int) slide;
+        alpha *= in;
         drawPanel(graphics, mc.font, x, y, width, height, greeter, line, greetingTyped, alpha);
         if (greetingTyped >= line.length() && !greeter.isCore()) {
             graphics.drawString(mc.font, hint, x + PORTRAIT_W + 14, y + height - 13, withAlpha(GREEN_DARK | 0xFF000000, alpha), false);
@@ -213,30 +226,110 @@ public final class SafChat {
         return Math.max(PORTRAIT_H + PAD * 2, PAD * 2 + 12 + lines * (font.lineHeight + 2));
     }
 
-    /** The panel: her face on the left, her name, and the first {@code shown} letters of {@code line}. */
+    /**
+     * The panel: her face on the left (with scan lines, and slipping out of place when she glitches or grins), her name
+     * with a signal meter, and the first {@code shown} letters of {@code line} with a blinking cursor. In red when she
+     * is being evil, the letters trembling.
+     */
     static void drawPanel(GuiGraphics g, Font font, int x, int y, int w, int h, SafEntity saf, String line, int shown, float alpha) {
-        int border = withAlpha(GREEN, alpha);
-        g.fill(x, y, x + w, y + h, withAlpha(BACKGROUND, alpha));
+        Minecraft mc = Minecraft.getInstance();
+        float time = (mc.level == null ? 0L : mc.level.getGameTime()) + mc.getTimer().getGameTimeDeltaPartialTick(false);
+        String face = SafRenderer.face(saf, saf.tickCount);
+        boolean evil = face.startsWith("evil") || face.startsWith("scary");
+        boolean glitch = face.startsWith("glitch");
+        boolean typing = shown < line.length();
+        int main = evil ? RED : GREEN;
+        int dark = evil ? RED_DARK : GREEN_DARK;
+        // the frame glows brighter while she is typing
+        float glow = typing ? 0.75F + 0.25F * Mth.sin(time * 0.5F) : 1.0F;
+        int border = withAlpha(lerp(dark, main, glow), alpha);
+        g.fill(x, y, x + w, y + h, withAlpha(evil ? BACKGROUND_RED : BACKGROUND, alpha));
         g.fill(x, y, x + w, y + 1, border);
         g.fill(x, y + h - 1, x + w, y + h, border);
         g.fill(x, y, x + 1, y + h, border);
         g.fill(x + w - 1, y, x + w, y + h, border);
+        // corner brackets
+        int c = withAlpha(main, alpha);
+        g.fill(x - 2, y - 2, x + 6, y, c);
+        g.fill(x - 2, y - 2, x, y + 6, c);
+        g.fill(x + w - 6, y + h, x + w + 2, y + h + 2, c);
+        g.fill(x + w, y + h - 6, x + w + 2, y + h + 2, c);
         // her face, cut from the screen of her texture
         int px = x + PAD;
         int py = y + PAD;
-        g.fill(px - 1, py - 1, px + PORTRAIT_W + 1, py + PORTRAIT_H + 1, withAlpha(GREEN_DARK, alpha));
+        g.fill(px - 1, py - 1, px + PORTRAIT_W + 1, py + PORTRAIT_H + 1, withAlpha(dark, alpha));
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         g.setColor(1.0F, 1.0F, 1.0F, alpha);
-        g.blit(SafRenderer.texture(SafRenderer.face(saf, saf.tickCount)), px, py, PORTRAIT_W, PORTRAIT_H, 11.0F, 11.0F, 44, 27, 128, 128);
+        ResourceLocation texture = SafRenderer.texture(face);
+        boolean slip = (glitch || evil) && ((int) time / 3) % (glitch ? 2 : 9) == 0;
+        if (slip) {
+            // torn into strips, each pushed aside
+            int strips = 5;
+            for (int i = 0; i < strips; i++) {
+                int sy = PORTRAIT_H * i / strips, ey = PORTRAIT_H * (i + 1) / strips;
+                int shift = (int) (Mth.sin(time * 3.1F + i * 2.3F) * (glitch ? 4.0F : 2.0F));
+                float v0 = 11.0F + 27.0F * sy / PORTRAIT_H;
+                int vh = Math.max(1, Math.round(27.0F * (ey - sy) / PORTRAIT_H));
+                g.enableScissor(px, py + sy, px + PORTRAIT_W, py + ey);
+                g.blit(texture, px + shift, py + sy, PORTRAIT_W, ey - sy, 11.0F, v0, 44, vh, 128, 128);
+                g.disableScissor();
+            }
+        } else {
+            g.blit(texture, px, py, PORTRAIT_W, PORTRAIT_H, 11.0F, 11.0F, 44, 27, 128, 128);
+        }
         g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        // scan lines, and a brighter line rolling down
+        for (int sy = 0; sy < PORTRAIT_H; sy += 2) {
+            g.fill(px, py + sy, px + PORTRAIT_W, py + sy + 1, withAlpha(0x30000000, alpha));
+        }
+        int roll = (int) ((time * 1.5F) % (PORTRAIT_H + 10)) - 5;
+        if (roll >= 0 && roll < PORTRAIT_H) {
+            g.fill(px, py + roll, px + PORTRAIT_W, py + roll + 2, withAlpha((main & 0xFFFFFF) | 0x40000000, alpha));
+        }
         int tx = px + PORTRAIT_W + PAD;
-        g.drawString(font, Component.literal("SAF"), tx, py, withAlpha(GREEN, alpha), false);
+        g.drawString(font, Component.literal("SAF"), tx, py, withAlpha(main, alpha), false);
+        // her signal: bars going up and down while she talks
+        int bars = typing || saf.isTalking() ? 1 + (int) ((Mth.sin(time * 0.7F) * 0.5F + 0.5F) * 3.99F) : 4;
+        int bx = tx + font.width("SAF") + 5;
+        for (int i = 0; i < 4; i++) {
+            int bh = 2 + i * 2;
+            g.fill(bx + i * 3, py + 8 - bh, bx + i * 3 + 2, py + 8, withAlpha(i < bars ? main : dark, alpha));
+        }
         int ty = py + 12;
-        List<FormattedCharSequence> lines = font.split(FormattedText.of(line.substring(0, Math.min(shown, line.length()))), textWidth(w));
-        for (FormattedCharSequence text : lines) {
-            g.drawString(font, text, tx, ty, withAlpha(0xFFE6FFE0, alpha), false);
+        int textColour = evil ? 0xFFFFD6D0 : 0xFFE6FFE0;
+        List<FormattedText> lines = font.getSplitter().splitLines(line.substring(0, Math.min(shown, line.length())), textWidth(w), net.minecraft.network.chat.Style.EMPTY);
+        int lastX = tx, lastY = ty;
+        int index = 0;
+        for (FormattedText text : lines) {
+            String row = text.getString();
+            if (!evil) {
+                g.drawString(font, row, tx, ty, withAlpha(textColour, alpha), false);
+                lastX = tx + font.width(row);
+            } else {
+                // trembling letters
+                int cx = tx;
+                for (int i = 0; i < row.length(); i++, index++) {
+                    String ch = String.valueOf(row.charAt(i));
+                    float wobble = Mth.sin(time * 0.45F + index * 0.6F) * 1.2F;
+                    int jitter = ((int) time + index * 7) % 23 == 0 ? 1 : 0;
+                    g.drawString(font, ch, cx + jitter, (int) (ty + wobble), withAlpha(textColour, alpha), false);
+                    cx += font.width(ch);
+                }
+                lastX = cx;
+            }
+            lastY = ty;
             ty += font.lineHeight + 2;
         }
+        if (typing || ((int) time / 8) % 2 == 0) {
+            g.fill(lastX + 1, lastY + font.lineHeight - 2, lastX + 6, lastY + font.lineHeight - 1, withAlpha(main, alpha));
+        }
+    }
+
+    private static int lerp(int from, int to, float t) {
+        int r = (int) Mth.lerp(t, from >> 16 & 255, to >> 16 & 255);
+        int gr = (int) Mth.lerp(t, from >> 8 & 255, to >> 8 & 255);
+        int b = (int) Mth.lerp(t, from & 255, to & 255);
+        return 0xFF000000 | r << 16 | gr << 8 | b;
     }
 
     static int withAlpha(int argb, float alpha) {
