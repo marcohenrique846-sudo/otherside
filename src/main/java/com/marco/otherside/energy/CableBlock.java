@@ -24,7 +24,11 @@ public class CableBlock extends PipeBlock {
             net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED;
 
     public CableBlock(Properties properties) {
-        super(0.125F, properties);
+        this(0.125F, properties);
+    }
+
+    protected CableBlock(float apothem, Properties properties) {
+        super(apothem, properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false)
                 .setValue(WEST, false).setValue(UP, false).setValue(DOWN, false).setValue(POWERED, false));
     }
@@ -40,10 +44,15 @@ public class CableBlock extends PipeBlock {
         return block instanceof CableBlock || block instanceof SolarPanelBlock || block instanceof ElectricFurnaceBlock;
     }
 
+    /** Whether this cable reaches out to the block in {@code state}. */
+    protected boolean joins(BlockState state) {
+        return connects(state);
+    }
+
     public BlockState stateFor(BlockGetter level, BlockPos pos) {
         BlockState state = this.defaultBlockState();
         for (Direction direction : Direction.values()) {
-            state = state.setValue(PROPERTY_BY_DIRECTION.get(direction), connects(level.getBlockState(pos.relative(direction))));
+            state = state.setValue(PROPERTY_BY_DIRECTION.get(direction), this.joins(level.getBlockState(pos.relative(direction))));
         }
         return state;
     }
@@ -55,7 +64,7 @@ public class CableBlock extends PipeBlock {
 
     @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        return state.setValue(PROPERTY_BY_DIRECTION.get(direction), connects(neighbor));
+        return state.setValue(PROPERTY_BY_DIRECTION.get(direction), this.joins(neighbor));
     }
 
     @Override

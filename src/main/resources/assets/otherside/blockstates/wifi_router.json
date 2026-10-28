@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "otherside:block/wifi_router"
+    },
+    "facing=east": {
+      "model": "otherside:block/wifi_router",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "otherside:block/wifi_router",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "otherside:block/wifi_router",
+      "y": 270
+    }
+  }
+}

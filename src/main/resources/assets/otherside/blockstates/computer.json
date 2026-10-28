@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,screen=off": {
+      "model": "otherside:block/computer_off"
+    },
+    "facing=north,screen=basic": {
+      "model": "otherside:block/computer_basic"
+    },
+    "facing=north,screen=saf": {
+      "model": "otherside:block/computer_saf"
+    },
+    "facing=east,screen=off": {
+      "model": "otherside:block/computer_off",
+      "y": 90
+    },
+    "facing=east,screen=basic": {
+      "model": "otherside:block/computer_basic",
+      "y": 90
+    },
+    "facing=east,screen=saf": {
+      "model": "otherside:block/computer_saf",
+      "y": 90
+    },
+    "facing=south,screen=off": {
+      "model": "otherside:block/computer_off",
+      "y": 180
+    },
+    "facing=south,screen=basic": {
+      "model": "otherside:block/computer_basic",
+      "y": 180
+    },
+    "facing=south,screen=saf": {
+      "model": "otherside:block/computer_saf",
+      "y": 180
+    },
+    "facing=west,screen=off": {
+      "model": "otherside:block/computer_off",
+      "y": 270
+    },
+    "facing=west,screen=basic": {
+      "model": "otherside:block/computer_basic",
+      "y": 270
+    },
+    "facing=west,screen=saf": {
+      "model": "otherside:block/computer_saf",
+      "y": 270
+    }
+  }
+}

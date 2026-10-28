@@ -1,0 +1,8 @@
+{
+  "parent": "otherside:block/computer_base",
+  "textures": {
+    "case": "otherside:block/computer_case",
+    "keys": "otherside:block/computer_keyboard",
+    "screen": "otherside:block/computer_screen_basic"
+  }
+}

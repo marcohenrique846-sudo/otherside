@@ -6,6 +6,43 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.38.0] - 2026-10-28
+
+Pedida como 1.34.3; numerada 1.38.0 (a 1.37.0 já existia, e chegaram blocos novos).
+
+### Correções
+- **O jogo travava ao vencer a Saf com o laser dela:** quando o último golpe vinha de um laser explodindo um servidor, o jogo fechava com um erro. Agora ela desliga normalmente.
+
+### A luta contra a Saf ficou mais difícil
+- Ela tem **450 de vida** (eram 300).
+- Os lasers avisam mais rápido (1,2 s em vez de 1,5 s) e machucam mais. Cada rajada tem **4 lasers**, ou **7** quando ela está com metade da vida.
+- O feixe giratório e o anel de fogo machucam mais e vêm mais rápido. Desde o começo são **2 anéis**; na metade da vida, **3 feixes** e **3 anéis**.
+- Na segunda metade da luta, ela **dispara lasers em você enquanto o feixe ou os anéis estão girando**.
+- Ela descansa menos entre um golpe e outro e fica tonta por menos tempo (5,5 s).
+- A Saf da entrada do prédio **não vira mais para o jogador**. Só a Saf da luta olha para você.
+
+### Computador
+- **Computador novo:** um computador antigo, com monitor e teclado.
+  - **Agachado + botão direito:** abre a caixa, com 2 espaços para processadores.
+  - **Botão direito:** liga o computador e abre o sistema. O sistema muda conforme o processador.
+  - Precisa de energia. Ele só carrega pelo **Fio de Baixa Tensão** (o Cabo comum é forte demais para ele). Se a energia acabar, ele desliga.
+- **Fio de Baixa Tensão:** um fio laranja fino, preso em isoladores de terracota, como os fios dos postes. Leva energia como o Cabo e é o único que liga o Computador. Receita: terracota + cobre + terracota (6 fios).
+- **Processador Básico:** um processador simples. O sistema dele tem o Bloco de Notas e as informações do computador.
+- **Sistema da Saf** (com o Processador da Saf):
+  - Uma área de trabalho com ícones, uma barra de tarefas com relógio, bateria e Wi-Fi, e janelas para os programas.
+  - **A Saf aparece em forma humana** no canto da tela. Ela tem 20 expressões, fala num balão e você escolhe as respostas.
+  - Na primeira vez, ela diz: *"Ah, olá, amigo! Quanto tempo, né?... Que tal a gente esquecer aquela vez em que eu tentei te matar?... Bem... agora eu posso te ajudar."*
+  - Ela explica os programas, conta como veio parar ali, conta piadas e comenta o que você faz. Também reclama quando você cutuca a tela.
+  - **Bloco de Notas:** crie, edite e apague arquivos de texto. Eles ficam guardados no computador.
+  - **Chat Wi-Fi:** converse com todos os computadores conectados ao Wi-Fi. O botão **Local** manda as suas coordenadas, e quem recebe pode salvá-las no GPS com um clique.
+  - **GPS:** um mapa do terreno em volta, com zoom. Salve pontos (ou use a sua posição) e clique em **Seguir**: uma seta no topo da tela mostra o caminho e a distância, até **10 mil blocos** do Rastreador de Mapa.
+  - **Sistema:** dê um nome ao computador (é o nome que aparece no Wi-Fi) e veja a energia e os aparelhos conectados.
+- **Roteador Wi-Fi:** encostado no computador, ou ligado a ele por fios, conecta o computador ao Wi-Fi.
+- **Rastreador de Mapa:** uma antena parabólica. Encostada no computador, ou ligada a ele por fios, liga o GPS.
+- Os aparelhos também se conectam encostados um no outro: por exemplo, um Rastreador em cima do Roteador que está encostado no computador.
+
+---
+
 ## [1.37.0] - 2026-10-28
 
 Pedida como 1.34.2; numerada 1.37.0 (a 1.36.0 já existia, e a luta ganhou golpes e mecânicas novas).

@@ -1,0 +1,37 @@
+{
+  "textures": {
+    "w": "otherside:block/low_voltage_wire_powered",
+    "particle": "otherside:block/low_voltage_wire_powered"
+  },
+  "elements": [
+    {
+      "from": [
+        7.25,
+        7.25,
+        0
+      ],
+      "to": [
+        8.75,
+        8.75,
+        6.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#w"
+        },
+        "east": {
+          "texture": "#w"
+        },
+        "west": {
+          "texture": "#w"
+        },
+        "up": {
+          "texture": "#w"
+        },
+        "down": {
+          "texture": "#w"
+        }
+      }
+    }
+  ]
+}

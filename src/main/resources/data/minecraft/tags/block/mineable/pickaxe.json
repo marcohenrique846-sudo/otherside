@@ -8,6 +8,9 @@
     "otherside:item_cable",
     "otherside:server",
     "otherside:monitor",
-    "otherside:glass_door"
+    "otherside:glass_door",
+    "otherside:computer",
+    "otherside:wifi_router",
+    "otherside:map_tracker"
   ]
 }

@@ -5,14 +5,106 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.37.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.37.0.jar` (gerado 2026-10-28)
+- **Versão:** 1.38.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.38.0.jar` (gerado 2026-10-28)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 158/158 GameTests e testes unitários passando (o `testAgentTentaclesPullTarget` é instável: já falhou uma vez e passou nas outras rodadas); cliente abre sem erros
+- **Build:** OK — 165/165 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-28 ("1.34.3", numerado 1.38.0) **concluído**. O que foi pedido:
+- o crash ao jogar (crash-2026-10-28_01.12.21-server);
+- a luta da Saf mais difícil;
+- a Saf da entrada não olhar para o jogador (só a da luta);
+- um Computador com processadores (onde o Processador da Saf entra), ligado na energia por um fio de baixa tensão novo (com a foto dos postes de referência);
+- agachado + botão direito: a caixa dos processadores; botão direito: liga e abre o sistema, que depende do processador;
+- o sistema da Saf: um "Windows" com a Saf em forma humana no canto (a folha de expressões que o usuário mandou), com expressões e diálogos, começando pelo diálogo dele (português corrigido);
+- um Roteador Wi-Fi (chat e coordenadas entre computadores);
+- um Rastreador de Mapa (GPS de 10 mil blocos, num programa do sistema da Saf);
+- um sistema de txt.
+
+O que foi feito:
+- **Crash:**
+  - A causa: `SafCoreEntity.tickLasers` percorria `lasers` com um iterador.
+  - Se o golpe de um laser (`strike` → `overload` → `damage`) a vencia, `die` limpava a lista no meio do laço. Isso dava `ConcurrentModificationException`.
+  - A correção: os golpes são guardados e aplicados depois do laço, e param se ela estiver morrendo.
+  - Teste: `testSafCoreBeatenByHerOwnLaser`.
+- **Luta mais difícil (`SafCoreEntity`):**
+  - Vida: `MAX_HEALTH` 450.
+  - Lasers:
+    - `LASER_WARNING` 24 ticks e `LASER_DAMAGE` 8;
+    - `VOLLEY` 4 a cada 8 ticks, e 7 a cada 5 na metade.
+  - Feixe: `SWEEP_TICKS` 75 (55 na metade), com 3 braços na metade, `SWEEP_DAMAGE` 7.
+  - Anel: `PULSE_SPEED` 0,3, `PULSE_GAP` 16, `PULSE_DAMAGE` 7, com 2 anéis no começo e 3 na metade.
+  - Descanso e tontura: `REST` 25 / `REST_HALF` 12 e `STUN_TICKS` 110.
+  - Fogo cruzado: na metade, um laser no jogador a cada `CROSSFIRE_EVERY` 30 ticks durante o feixe ou o anel.
+- **Saf da entrada:**
+  - `SafEntity.watch` virou `settle`: ela só volta para o `restYaw`, para mundos salvos com ela virada.
+  - `WATCH_RANGE` e `WATCH_TURN` saíram.
+  - Teste: `testSafUpstairsDoesNotTurn`.
+- **Energia:**
+  - `EnergyNetwork.Consumer.lowVoltage()` (padrão false). Um consumidor de baixa tensão só entra na rede se o bloco de onde a busca chega nele for um `LowVoltageWireBlock`.
+  - `CableBlock` ganhou o construtor com espessura e `joins(state)`, que pode ser sobrescrito.
+  - `LowVoltageWireBlock` estende `CableBlock` (apótema 0,0625) e também se liga ao `ComputerBlock`.
+- **Pacote `computer`:**
+  - **Processadores:**
+    - `Processor` (interface) dá o `ComputerSystem`: BASIC usa 1 de energia por tick, SAF usa 2.
+    - `BasicProcessorItem` é novo. `SafProcessorItem` agora implementa `Processor`.
+  - **`ComputerBlock`:**
+    - Propriedades `FACING` e `SCREEN` (off/basic/saf); a luz é 7 quando ligado.
+    - `use`: agachado abre o menu, senão chama `turnOn` e depois `Computers.open`.
+  - **`ComputerBlockEntity`:**
+    - 2 slots, `CAPACITY` 2000, `BOOT_ENERGY` 20.
+    - Guarda o nome, `met`, as notas (até 24, título com 32 caracteres, texto com 4000) e os pontos (até 32).
+    - `findDevices` faz uma busca a partir do computador por blocos encostados, por cabos e fios (até 64) e por aparelhos encostados um no outro, e acha o roteador e o rastreador.
+    - `reaches` / `inRange` limitam a 10 mil blocos do rastreador.
+    - `snapshot(viewer)` monta o NBT que o cliente recebe.
+  - **`ComputerMenu`:** os slots só aceitam processadores.
+  - **`WifiRouterBlock` e `MapTrackerBlock`:** blocos simples, virados para um lado, com partículas.
+  - **`WifiNetwork`:**
+    - É um SavedData no overworld: um chat global de 60 mensagens, com até 120 caracteres cada e coordenadas opcionais.
+    - `seen` / `online`: computadores ouvidos nos últimos 60 ticks (ligados com o sistema da Saf e um roteador).
+  - **`Gps`:** o alvo fica no `getPersistentData` do jogador ("OthersideGps"). Chegar a até 4 blocos limpa o alvo e mostra uma mensagem.
+  - **`Computers` (registros e pacotes):**
+    - Registra o BE e o menu.
+    - Pacotes:
+      - `State`: servidor → cliente, abre ou atualiza;
+      - `Action`: cliente → servidor;
+      - `GpsTarget`: servidor → cliente.
+    - Ações: refresh, close, off, met, rename, note_save/delete, chat/chat_coords, point_add/delete, follow/unfollow.
+    - Mantém o mapa `VIEWERS`, para mandar as mensagens novas do Wi-Fi a quem está olhando um computador.
+    - O evento `RightClickBlock` abre a caixa quando o jogador está agachado com um item na mão.
+    - `sendTo` só envia se `connection.hasChannel`. Sem isso, os jogadores de teste dos GameTests quebravam no login.
+- **Cliente (`client/computer`):**
+  - **`ComputerScreen`:** o monitor bege.
+    - Boot: o logo SafOS, ou a BIOS no sistema básico.
+    - A área de trabalho com ícones, a barra de tarefas (Iniciar, app aberto, Wi-Fi, bateria, relógio do jogo) e uma janela por vez.
+    - Notas: lista, título e `MultiLineEditBox`.
+    - Wi-Fi: conectados, mensagens com "[Salvar no GPS]", e os botões Enviar e Local.
+    - GPS: um `DynamicTexture` 128×128 feito a partir dos chunks carregados, com zoom 2^0 a 2^7, os pontos, o alcance do rastreador e a seta do jogador. Ao lado, a lista de pontos e os campos nome/X/Y/Z, Aqui, Salvar, Seguir e Apagar.
+    - Sistema: nome, energia e aparelhos.
+    - A Saf aparece deslizando no canto, balança e "pula" enquanto fala. O balão tem efeito de máquina de escrever, um som por letra e as respostas clicáveis.
+  - **`SafPc`:** as falas, cada uma com um dos 20 rostos (`Face`), e as respostas. Também as falas avulsas: cutucar, abrir os apps, mensagem nova, energia baixa, salvo, apagado, longe demais e desligando.
+  - **`ComputerCaseScreen`:** a caixa no visual `TechGui`.
+  - **`GpsHud`:** uma camada acima da `BOSS_OVERLAY`, com nome, seta e distância, ou o aviso de fora de alcance ou de outra dimensão.
+- **Assets:**
+  - **Rostos:** `tools/saf_pc_faces.py` recorta `tools/art/saf_expressions.png` (a folha do usuário, cópia de `F:\Mod\assets\Saf\Cartela de Emojis da Garota CRT Pixel Art.png`) em 20 texturas 160×128 em `textures/gui/computer/saf/`.
+  - **Blocos:** `tools/computer_assets.py` pinta as texturas e escreve os modelos, blockstates, loot tables, receitas e a tag de picareta. A referência dos postes está em `F:\Mod\assets\Saf\low_voltage_reference.webp`.
+- **Demo:** `-PcutsceneDemo=computer` (`ComputerDemo`) tira as prints `computer_blocks`, `_boot`, `_saf_hello`, `_saf_talk`, `_notes`, `_chat`, `_gps`, `_info`, `_saf_poke`, `_case`, `_gps_hud` e `_basic`.
+- **Testes (165/165):**
+  - `testComputerTakesOnlyLowVoltage`;
+  - `testComputerNeedsProcessorAndEnergy`;
+  - `testComputerDevicesAndWifi`;
+  - `testComputerNotesAndGps`;
+  - `testSafCoreBeatenByHerOwnLaser`;
+  - `testSafUpstairsDoesNotTurn`;
+  - `testSafComputerTalkIsComplete`.
+- **Não testado:**
+  - jogar a luta nova de verdade, para ver se a dificuldade está boa;
+  - o Wi-Fi entre dois jogadores reais no multiplayer;
+  - seguir o GPS por uma distância longa.
 
 Pedido de 2026-10-28 ("1.34.2", numerado 1.37.0) **concluído**. O que foi pedido:
 - falar em português;
@@ -1334,5 +1426,6 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-21 | 1.33.2 | Terreno se adapta à arena da Lâmina Ancestral (piso na altura mediana do chão, `beard_box`, buracos preenchidos, lugares íngremes recusados); estrutura renomeada para `ancestral_sword` |
 | 2026-10-22 | 1.34.0 | Novo chefe Little Angel (Gabriel de ULTRAKILL): 900 de vida, rouba a Espada Ancestral, segunda fase numa arena de nuvens no céu; Pena Celestial para chamá-lo |
 | 2026-10-27 | 1.35.0 | Castelo da Saf no lugar da Casa Abandonada: Saf (IA que acorda, conversa por HUD e acende os monitores), música ao entrar, porta de vidro automática, servidores e monitores, arena gigante no porão |
+| 2026-10-28 | 1.38.0 | Crash ao vencer a Saf com o próprio laser corrigido; luta da Saf mais difícil; a Saf da entrada não vira mais; Computador (processadores, Fio de Baixa Tensão, sistema básico e sistema da Saf com ela em forma humana, Bloco de Notas, Chat Wi-Fi, GPS de 10 mil blocos), Roteador Wi-Fi e Rastreador de Mapa |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

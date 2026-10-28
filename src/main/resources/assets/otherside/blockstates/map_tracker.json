@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "otherside:block/map_tracker"
+    },
+    "facing=east": {
+      "model": "otherside:block/map_tracker",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "otherside:block/map_tracker",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "otherside:block/map_tracker",
+      "y": 270
+    }
+  }
+}

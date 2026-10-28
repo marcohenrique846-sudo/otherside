@@ -3234,6 +3234,167 @@ public class OtherSideGameTests {
         });
     }
 
+    /**
+     * The Computer only takes a panel's energy through a Low-Voltage Wire (which joins it), not along ordinary cables
+     * (which do not even reach out to it).
+     */
+    @GameTest(template = "flat17", timeoutTicks = 60)
+    public static void testComputerTakesOnlyLowVoltage(GameTestHelper helper) {
+        BlockPos cablePanel = new BlockPos(4, 2, 6);
+        BlockPos wirePanel = new BlockPos(4, 2, 10);
+        BlockPos byCable = new BlockPos(8, 2, 6);
+        BlockPos byWire = new BlockPos(8, 2, 10);
+        for (BlockPos panel : new BlockPos[]{cablePanel, wirePanel}) {
+            helper.setBlock(panel, OtherSide.SOLAR_PANEL.get());
+            ((com.marco.otherside.energy.SolarPanelBlockEntity) helper.getBlockEntity(panel)).items().setStackInSlot(1, new ItemStack(OtherSide.CREATIVE_CHIP.get()));
+        }
+        helper.setBlock(byCable, OtherSide.COMPUTER.get());
+        helper.setBlock(byWire, OtherSide.COMPUTER.get());
+        for (int x = 5; x <= 7; x++) {
+            BlockPos cable = new BlockPos(x, 2, 6);
+            helper.setBlock(cable, OtherSide.CABLE.get().stateFor(helper.getLevel(), helper.absolutePos(cable)));
+            BlockPos wire = new BlockPos(x, 2, 10);
+            helper.setBlock(wire, OtherSide.LOW_VOLTAGE_WIRE.get().stateFor(helper.getLevel(), helper.absolutePos(wire)));
+        }
+        helper.assertTrue(helper.getBlockState(new BlockPos(7, 2, 10)).getValue(com.marco.otherside.energy.CableBlock.EAST), "The wire joins the computer");
+        helper.assertFalse(helper.getBlockState(new BlockPos(7, 2, 6)).getValue(com.marco.otherside.energy.CableBlock.EAST), "The cable does not");
+        helper.assertTrue(helper.getBlockState(new BlockPos(5, 2, 10)).getValue(com.marco.otherside.energy.CableBlock.WEST), "The wire joins the panel");
+        helper.assertTrue(com.marco.otherside.energy.EnergyNetwork.consumers(helper.getLevel(), helper.absolutePos(cablePanel)).isEmpty(),
+                "Along the cable the computer is not reached");
+        helper.assertTrue(com.marco.otherside.energy.EnergyNetwork.consumers(helper.getLevel(), helper.absolutePos(wirePanel)).size() == 1,
+                "Along the wire it is");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(((com.marco.otherside.computer.ComputerBlockEntity) helper.getBlockEntity(byWire)).energy()
+                    == com.marco.otherside.computer.ComputerBlockEntity.CAPACITY, "Charged through the wire");
+            helper.assertTrue(((com.marco.otherside.computer.ComputerBlockEntity) helper.getBlockEntity(byCable)).energy() == 0, "Nothing through the cable");
+        });
+    }
+
+    /**
+     * The Computer's slots take only processors; it switches on with one and enough energy, its monitor showing the
+     * system of the best one (Saf's over the basic one), and switches off by itself once the energy is used up.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 120)
+    public static void testComputerNeedsProcessorAndEnergy(GameTestHelper helper) {
+        BlockPos at = new BlockPos(8, 2, 8);
+        helper.setBlock(at, OtherSide.COMPUTER.get());
+        var computer = (com.marco.otherside.computer.ComputerBlockEntity) helper.getBlockEntity(at);
+        var screen = com.marco.otherside.computer.ComputerBlock.SCREEN;
+        helper.assertTrue("no_processor".equals(computer.turnOn()), "No processor: it will not start");
+        helper.assertFalse(computer.items().isItemValid(0, new ItemStack(net.minecraft.world.item.Items.STONE)), "Only processors fit");
+        helper.assertTrue(computer.items().isItemValid(0, new ItemStack(OtherSide.SAF_PROCESSOR.get()))
+                && computer.items().isItemValid(1, new ItemStack(OtherSide.BASIC_PROCESSOR.get())), "Both processors fit");
+        computer.items().setStackInSlot(0, new ItemStack(OtherSide.BASIC_PROCESSOR.get()));
+        helper.assertTrue(computer.system() == com.marco.otherside.computer.ComputerSystem.BASIC, "The basic system");
+        helper.assertTrue("no_energy".equals(computer.turnOn()), "No energy: it will not start");
+        computer.receiveEnergy(100);
+        helper.assertTrue(computer.turnOn() == null && computer.isOn(), "On");
+        helper.assertTrue(helper.getBlockState(at).getValue(screen) == com.marco.otherside.computer.ComputerBlock.Screen.BASIC, "The monitor shows the basic system");
+        computer.items().setStackInSlot(1, new ItemStack(OtherSide.SAF_PROCESSOR.get()));
+        helper.assertTrue(computer.system() == com.marco.otherside.computer.ComputerSystem.SAF, "Saf's processor wins");
+        helper.runAfterDelay(5, () -> helper.assertTrue(helper.getBlockState(at).getValue(screen) == com.marco.otherside.computer.ComputerBlock.Screen.SAF,
+                "The monitor shows Saf's system"));
+        helper.runAfterDelay(100 / com.marco.otherside.computer.ComputerSystem.SAF.use + 10, () -> {
+            helper.assertFalse(computer.isOn(), "The energy used up: off");
+            helper.assertTrue(helper.getBlockState(at).getValue(screen) == com.marco.otherside.computer.ComputerBlock.Screen.OFF, "The monitor dark");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A Computer finds the Wi-Fi Router and the Map Tracker touching it, along its wires or on each other; with Saf's system and a
+     * router it chats on the Wi-Fi (messages and coordinates reach every computer on it), without one it cannot.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 60)
+    public static void testComputerDevicesAndWifi(GameTestHelper helper) {
+        BlockPos a = new BlockPos(4, 2, 8);
+        BlockPos b = new BlockPos(12, 2, 8);
+        BlockPos lonely = new BlockPos(8, 2, 13);
+        helper.setBlock(a, OtherSide.COMPUTER.get());
+        helper.setBlock(b, OtherSide.COMPUTER.get());
+        helper.setBlock(lonely, OtherSide.COMPUTER.get());
+        helper.setBlock(new BlockPos(4, 2, 9), OtherSide.WIFI_ROUTER.get());
+        helper.setBlock(new BlockPos(12, 3, 8), OtherSide.WIFI_ROUTER.get());
+        helper.setBlock(new BlockPos(12, 4, 8), OtherSide.MAP_TRACKER.get());
+        for (int z = 6; z <= 7; z++) {
+            BlockPos wire = new BlockPos(4, 2, z);
+            helper.setBlock(wire, OtherSide.LOW_VOLTAGE_WIRE.get().stateFor(helper.getLevel(), helper.absolutePos(wire)));
+        }
+        helper.setBlock(new BlockPos(4, 2, 5), OtherSide.MAP_TRACKER.get());
+        var computers = new java.util.ArrayList<com.marco.otherside.computer.ComputerBlockEntity>();
+        for (BlockPos at : new BlockPos[]{a, b, lonely}) {
+            var computer = (com.marco.otherside.computer.ComputerBlockEntity) helper.getBlockEntity(at);
+            computer.items().setStackInSlot(0, new ItemStack(OtherSide.SAF_PROCESSOR.get()));
+            computer.receiveEnergy(com.marco.otherside.computer.ComputerBlockEntity.CAPACITY);
+            helper.assertTrue(computer.turnOn() == null, "On");
+            computer.findDevices();
+            computers.add(computer);
+        }
+        var first = computers.get(0);
+        helper.assertTrue(first.hasRouter() && first.tracker() != null && first.tracker().equals(helper.absolutePos(new BlockPos(4, 2, 5))),
+                "Router beside it, tracker along the wire");
+        helper.assertTrue(computers.get(1).hasRouter() && computers.get(1).tracker() != null, "Router on top, the tracker on the router");
+        helper.assertFalse(computers.get(2).hasRouter(), "No router");
+        helper.assertTrue(com.marco.otherside.computer.Computers.canChat(first) && !com.marco.otherside.computer.Computers.canChat(computers.get(2)),
+                "Only with a router it chats");
+        first.rename("  Base do Marco  ");
+        helper.assertTrue("Base do Marco".equals(first.name()), "Renamed: " + first.name());
+        var player = mockPlayerAt(helper, new BlockPos(5, 2, 8));
+        var wifi = com.marco.otherside.computer.WifiNetwork.get(helper.getLevel());
+        int before = wifi.messages().size();
+        com.marco.otherside.computer.Computers.chat(player, first, "Oi, pessoal!", false);
+        com.marco.otherside.computer.Computers.chat(player, first, "", true);
+        com.marco.otherside.computer.Computers.chat(player, first, "   ", false);
+        helper.assertTrue(wifi.messages().size() == Math.min(com.marco.otherside.computer.WifiNetwork.KEEP, before + 2), "Two messages (a blank one is not sent)");
+        var text = wifi.messages().get(wifi.messages().size() - 2);
+        var coords = wifi.messages().get(wifi.messages().size() - 1);
+        helper.assertTrue("Oi, pessoal!".equals(text.text()) && "Base do Marco".equals(text.computer()) && text.coords() == null, "The text, from the computer");
+        helper.assertTrue(coords.coords() != null && coords.coords()[0] == player.getBlockX() && coords.coords()[2] == player.getBlockZ(), "The player's coordinates");
+        // everyone switched on with a router shows up on the Wi-Fi
+        helper.runAfterDelay(25, () -> {
+            var online = wifi.online(helper.getLevel());
+            helper.assertTrue(online.contains(net.minecraft.nbt.StringTag.valueOf("Base do Marco")) && online.contains(net.minecraft.nbt.StringTag.valueOf(computers.get(1).name()))
+                    && !online.contains(net.minecraft.nbt.StringTag.valueOf(computers.get(2).name())), "Online: " + online);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The Notepad's files and the GPS's points are kept by the computer (through a save and a load); the GPS reaches up
+     * to 10,000 blocks from the Map Tracker and no further.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 40)
+    public static void testComputerNotesAndGps(GameTestHelper helper) {
+        BlockPos at = new BlockPos(8, 2, 8);
+        helper.setBlock(at, OtherSide.COMPUTER.get());
+        helper.setBlock(new BlockPos(9, 2, 8), OtherSide.MAP_TRACKER.get());
+        var computer = (com.marco.otherside.computer.ComputerBlockEntity) helper.getBlockEntity(at);
+        helper.assertTrue(computer.saveNote(-1, "Lista", "Comprar ferro\nAchar diamantes"), "A new file");
+        helper.assertTrue(computer.saveNote(-1, "Rascunho", "..."), "Another");
+        helper.assertTrue(computer.saveNote(0, "Lista de compras", "Comprar ferro"), "Saved again over the first");
+        computer.deleteNote(1);
+        helper.assertTrue(computer.notes().size() == 1 && "Lista de compras".equals(computer.notes().get(0).title()), "One file left, renamed");
+        for (int i = computer.notes().size(); i < com.marco.otherside.computer.ComputerBlockEntity.MAX_NOTES; i++) {
+            computer.saveNote(-1, "Arquivo " + i, "");
+        }
+        helper.assertFalse(computer.saveNote(-1, "Demais", ""), "No room past the limit");
+        helper.assertTrue(computer.addPoint("Casa", 100, 64, -200) && computer.addPoint("", 5, 70, 5), "Two points");
+        helper.assertTrue("5, 70, 5".equals(computer.points().get(1).name()), "A point with no name is named by its place");
+        helper.assertFalse(computer.reaches(100, -200), "No tracker found yet: no GPS");
+        computer.findDevices();
+        BlockPos tracker = helper.absolutePos(new BlockPos(9, 2, 8));
+        int range = com.marco.otherside.computer.ComputerBlockEntity.GPS_RANGE;
+        helper.assertTrue(computer.reaches(tracker.getX() + range - 10, tracker.getZ()), "Within 10,000 blocks: reached");
+        helper.assertFalse(computer.reaches(tracker.getX() + range + 10, tracker.getZ()), "Past 10,000 blocks: out of reach");
+        helper.assertFalse(computer.reaches(tracker.getX() + 7100, tracker.getZ() + 7100), "Diagonally too (about 10,041 blocks)");
+        var registries = helper.getLevel().registryAccess();
+        net.minecraft.nbt.CompoundTag saved = computer.saveWithoutMetadata(registries);
+        var copy = new com.marco.otherside.computer.ComputerBlockEntity(helper.absolutePos(at), helper.getBlockState(at));
+        copy.loadWithComponents(saved, registries);
+        helper.assertTrue(copy.notes().equals(computer.notes()) && copy.points().equals(computer.points()), "Kept through a save and a load");
+        helper.succeed();
+    }
+
     /** The Electric Furnace smelts on energy (twice as fast as a furnace), and not without it. */
     @GameTest(template = "flat17", timeoutTicks = 300)
     public static void testElectricFurnaceSmelts(GameTestHelper helper) {
@@ -4040,6 +4201,35 @@ public class OtherSideGameTests {
         });
     }
 
+    /** Saf's talk on the Computer: every answer leads to a line of hers, all written in both languages, each with its face's texture. */
+    @GameTest(template = "flat17")
+    public static void testSafComputerTalkIsComplete(GameTestHelper helper) {
+        for (String lang : new String[]{"pt_br", "en_us"}) {
+            com.google.gson.JsonObject json;
+            try (var in = OtherSide.class.getResourceAsStream("/assets/otherside/lang/" + lang + ".json")) {
+                json = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            var lines = com.marco.otherside.client.computer.SafPc.LINES;
+            for (var line : lines.values()) {
+                helper.assertTrue(json.has(com.marco.otherside.client.computer.SafPc.textKey(line.id())), "Line " + line.id() + " in " + lang);
+                for (var option : line.options()) {
+                    helper.assertTrue(json.has(com.marco.otherside.client.computer.SafPc.optionKey(option.id())), "Answer " + option.id() + " in " + lang);
+                    helper.assertTrue(option.next() == null || lines.containsKey(option.next()), "Answer " + option.id() + " leads somewhere");
+                }
+            }
+            for (int i = 1; i <= com.marco.otherside.client.computer.SafPc.POKES; i++) {
+                helper.assertTrue(lines.containsKey("poke" + i), "Poke remark " + i);
+            }
+        }
+        for (var face : com.marco.otherside.client.computer.SafPc.Face.values()) {
+            String path = "/assets/otherside/" + face.texture.getPath();
+            helper.assertTrue(OtherSide.class.getResource(path) != null, "Her face " + face + " at " + path);
+        }
+        helper.succeed();
+    }
+
     /** Every answer leads to a line of Saf's, and all her lines and answers are written in both languages. */
     @GameTest(template = "flat17")
     public static void testSafDialogueIsComplete(GameTestHelper helper) {
@@ -4144,6 +4334,47 @@ public class OtherSideGameTests {
             helper.assertTrue(core.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.PASS
                     && upstairs.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.PASS,
                     "Dead, she does not answer");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A laser that beats her (an overload taking her last health) does not crash the game: she shuts down, with more
+     * lasers still on the way. (The lasers' list was cleared while being gone through.)
+     */
+    @GameTest(template = "flat17", timeoutTicks = 300)
+    public static void testSafCoreBeatenByHerOwnLaser(GameTestHelper helper) {
+        var core = safArena(helper);
+        for (int y = 2; y < 5; y++) {
+            helper.setBlock(new BlockPos(5, y, 5), OtherSide.SERVER.get().defaultBlockState());
+        }
+        var player = mockPlayerAt(helper, new BlockPos(6, 2, 12));
+        helper.runAfterDelay(com.marco.otherside.entity.SafEntity.BOOT_TICKS + 10, () -> {
+            core.fireAt(helper.getLevel(), helper.absoluteVec(new Vec3(2.5D, 2.0D, 2.5D)));
+            core.strike(helper.getLevel(), helper.absoluteVec(new Vec3(10.5D, 2.0D, 8.5D)));
+            helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_STUNNED, "Dazed");
+            // down to less than an overload, then two lasers: the first next to the other rack
+            core.hurt(helper.getLevel().damageSources().playerAttack(player), core.getHealth() - 10.0F);
+            helper.assertTrue(core.getHealth() <= com.marco.otherside.entity.SafCoreEntity.OVERLOAD_DAMAGE, "Nearly beaten: " + core.getHealth());
+            core.fireAt(helper.getLevel(), helper.absoluteVec(new Vec3(5.5D, 2.0D, 5.5D)));
+            core.fireAt(helper.getLevel(), helper.absoluteVec(new Vec3(12.5D, 2.0D, 12.5D)));
+        });
+        helper.runAfterDelay(com.marco.otherside.entity.SafEntity.BOOT_TICKS + 15 + com.marco.otherside.entity.SafCoreEntity.LASER_WARNING, () -> {
+            helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_DYING, "Her own laser beat her");
+            helper.succeed();
+        });
+    }
+
+    /** The Saf upstairs keeps facing out of her wall when a visitor walks round her (only her core turns to watch). */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testSafUpstairsDoesNotTurn(GameTestHelper helper) {
+        var saf = helper.spawn(OtherSide.SAF.get(), new BlockPos(8, 2, 8));
+        saf.setYRot(90.0F);
+        saf.setArea(helper.getBounds());
+        mockPlayerAt(helper, new BlockPos(13, 2, 3));
+        helper.runAfterDelay(com.marco.otherside.entity.SafEntity.BOOT_TICKS + 30, () -> {
+            helper.assertTrue(saf.getState() == com.marco.otherside.entity.SafEntity.STATE_ON, "Awake");
+            helper.assertTrue(Math.abs(saf.getYRot() - 90.0F) < 0.01F && Math.abs(saf.getXRot()) < 0.01F, "Still facing out of her wall: " + saf.getYRot());
             helper.succeed();
         });
     }

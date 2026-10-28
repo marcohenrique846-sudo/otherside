@@ -114,6 +114,26 @@ DATA = {
   'O processador da Saf, que ela deixa cair quando é vencida na arena embaixo do prédio da Synapse. Ainda está quente.',
   "Saf's processor, dropped when she is beaten in the arena under the Synapse building. Still warm.",
   [('1.36.0', 'Chegou com a luta contra a Saf.', 'Came with the fight against Saf.')]),
+ (I, 'low_voltage_wire'): (
+  'Um fio laranja fino, preso em isoladores de terracota, como os que ficam pendurados entre os postes. Leva a energia dos Painéis Solares como um Cabo e é o único que liga um Computador.',
+  "A thin orange wire on terracotta insulators, like the ones strung between poles. It carries the Solar Panels' energy like a Cable, and it is the only one that powers a Computer.",
+  [('1.38.0', 'Chegou junto com o Computador.', 'Came with the Computer.')]),
+ (I, 'computer'): (
+  'Um computador antigo, com monitor e teclado. Funciona com energia de um Fio de Baixa Tensão e com um processador. Agachado e com o botão direito, você abre a caixa para colocar os processadores. Só com o botão direito, você liga o computador e abre o sistema. Com o Processador da Saf, quem aparece é a própria Saf, com Bloco de Notas, Chat Wi-Fi e GPS.',
+  "An old computer with a monitor and keyboard. It runs on energy from a Low-Voltage Wire and on a processor. Sneak and right-click to open its case and fit processors; right-click to switch it on and open its system. With Saf's Processor, Saf herself shows up, with a Notepad, a Wi-Fi Chat and a GPS.",
+  [('1.38.0', 'Chegou com o sistema da Saf.', "Came with Saf's system.")]),
+ (I, 'basic_processor'): (
+  'Um processador simples para o Computador. O sistema dele tem só o Bloco de Notas e as informações do computador.',
+  "A plain processor for the Computer. Its system only has the Notepad and the computer's details.",
+  [('1.38.0', 'Chegou junto com o Computador.', 'Came with the Computer.')]),
+ (I, 'wifi_router'): (
+  'Um roteador com duas antenas. Encostado no Computador, ou ligado a ele por fios, coloca o computador na rede Wi-Fi. No sistema da Saf, você conversa com todos os computadores conectados e manda coordenadas para eles.',
+  "A router with two antennas. Touching a Computer, or joined to it by wires, it puts the computer on the Wi-Fi: in Saf's system you chat with every computer on it and send them coordinates.",
+  [('1.38.0', 'Chegou com o sistema da Saf.', "Came with Saf's system.")]),
+ (I, 'map_tracker'): (
+  'Uma antena parabólica com uma telinha de mapa. Encostada no Computador, ou ligada a ele por fios, liga o GPS do sistema da Saf: salve pontos e siga uma seta na tela até eles, a até 10 mil blocos do rastreador.',
+  "A satellite dish with a little map screen. Touching a Computer, or joined to it by wires, it runs the GPS in Saf's system: save points and follow an arrow on screen to them, up to 10,000 blocks from the tracker.",
+  [('1.38.0', 'Chegou com o sistema da Saf.', "Came with Saf's system.")]),
 
  (I, 'dune_altar'): (
   'O altar do Santuário das Dunas. Ponha um Núcleo das Dunas nele para despertar o Guardião das Areias.',
@@ -363,6 +383,12 @@ DATA[(I, 'server')][2].append(('1.37.0', 'Na luta, os servidores da Saf ficam pr
 DATA[(I, 'magic_book')][2].append(('1.37.0', 'A Casa Abandonada, onde ele fica, ganhou um modelo novo.',
                                    'The Abandoned House, where it waits, was rebuilt.'))
 
+# 1.38.0: Saf's processor runs her system in the Computer; her fight is harder
+DATA[(I, 'saf_processor')][2].append(('1.38.0', 'No Computador, roda o sistema da Saf: ela aparece em forma humana, com Bloco de Notas, Chat Wi-Fi e GPS.',
+                                      "In the Computer it runs Saf's system: she shows up in human form, with a Notepad, a Wi-Fi Chat and a GPS."))
+DATA[(I, 'server')][2].append(('1.38.0', 'A luta da Saf ficou mais difícil: mais vida, mais lasers e golpes mais rápidos.',
+                               "Saf's fight is harder: more health, more lasers and faster attacks."))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -376,7 +402,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28',
 }
 
 

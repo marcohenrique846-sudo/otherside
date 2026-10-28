@@ -91,6 +91,7 @@ public class OtherSideClient {
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) -> {
             event.register(com.marco.otherside.energy.Energy.SOLAR_PANEL_MENU.get(), com.marco.otherside.client.energy.SolarPanelScreen::new);
             event.register(com.marco.otherside.energy.Energy.ELECTRIC_FURNACE_MENU.get(), com.marco.otherside.client.energy.ElectricFurnaceScreen::new);
+            event.register(com.marco.otherside.computer.Computers.COMPUTER_MENU.get(), com.marco.otherside.client.computer.ComputerCaseScreen::new);
         });
         // The Spirit Dimension's grey biomes
         modEventBus.addListener(com.marco.otherside.client.SpiritColors::register);
@@ -146,6 +147,7 @@ public class OtherSideClient {
         com.marco.otherside.client.magic.CataclysmRenderer.init();
         com.marco.otherside.client.magic.JudgmentRenderer.init();
         com.marco.otherside.client.DamageNumbers.init();
+        com.marco.otherside.client.computer.ComputerClient.init();
         com.marco.otherside.client.magic.TransferRenderer.init();
         com.marco.otherside.client.magic.MeteorRenderer.init();
         com.marco.otherside.client.magic.BuildRenderer.init();
@@ -294,6 +296,9 @@ public class OtherSideClient {
         if (PitProbe.enabled()) {
             NeoForge.EVENT_BUS.addListener(PitProbe::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.ComputerDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ComputerDemo::onClientTick);
+        }
         if (com.marco.otherside.client.cutscene.SafDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SafDemo::onClientTick);
         }
@@ -356,6 +361,8 @@ public class OtherSideClient {
         event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT, com.marco.otherside.client.SafChat.LAYER,
                 com.marco.otherside.client.SafChat::renderHud);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY, com.marco.otherside.client.computer.GpsHud.LAYER,
+                com.marco.otherside.client.computer.GpsHud::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT, com.marco.otherside.client.SafFightClient.LAYER,
                 com.marco.otherside.client.SafFightClient::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,

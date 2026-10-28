@@ -12,7 +12,8 @@ import java.util.Set;
 
 /**
  * How a Solar Panel reaches the machines it powers: the machines right beside it, and any machine at the end of a line
- * of {@link CableBlock cables} touching it (up to {@link #MAX_CABLES} cables). Looked up again every tick, so placing or
+ * of {@link CableBlock cables} touching it (up to {@link #MAX_CABLES} cables). A low-voltage machine (the Computer) is
+ * only reached through a {@link LowVoltageWireBlock low-voltage wire} touching it. Looked up again every tick, so placing or
  * breaking a cable takes effect at once.
  */
 public final class EnergyNetwork {
@@ -25,6 +26,11 @@ public final class EnergyNetwork {
         int energySpace();
 
         void receiveEnergy(int amount);
+
+        /** Takes its energy only from a {@link LowVoltageWireBlock low-voltage wire} touching it (the Computer). */
+        default boolean lowVoltage() {
+            return false;
+        }
     }
 
     private EnergyNetwork() {
@@ -51,7 +57,9 @@ public final class EnergyNetwork {
                     continue;
                 }
                 if (level.getBlockEntity(next) instanceof Consumer consumer) {
-                    found.add(consumer);
+                    if (!consumer.lowVoltage() || level.getBlockState(at).getBlock() instanceof LowVoltageWireBlock) {
+                        found.add(consumer);
+                    }
                 } else if (level.getBlockState(next).getBlock() instanceof CableBlock && cables++ < MAX_CABLES) {
                     queue.add(next);
                     if (cablesOut != null) {

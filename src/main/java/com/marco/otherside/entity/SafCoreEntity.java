@@ -59,11 +59,12 @@ import java.util.WeakHashMap;
  * shuts the arena's security shutters and drops the bridge into the lava, and from then on nobody can place or break a
  * block in there (see {@link SafFight}). She takes turns between her attacks:
  * <ul>
- *     <li>lasers from the ceiling, each marked on the floor for a moment before it strikes, three in a row (five
+ *     <li>lasers from the ceiling, each marked on the floor for a moment before it strikes, four in a row (seven
  *     once she is down to half);</li>
- *     <li>a sweeping beam along the floor round the platform, to be jumped (two arms from half her health);</li>
- *     <li>a ring of fire spreading out from the middle, to be jumped too (two rings from half).</li>
+ *     <li>a sweeping beam along the floor round the platform, to be jumped (three arms from half her health);</li>
+ *     <li>rings of fire spreading out from the middle, to be jumped too (two, three from half).</li>
  * </ul>
+ * From half her health she also fires lasers at you while the beam or the rings are under way.
  * She cannot be hurt directly. Her server racks are shielded, except while her lasers are firing: a laser striking
  * next to an unshielded rack overloads it, she takes the blow and drops down, dazed, within reach. Then each blow is
  * timed on a bar (as in Undertale, see the client's {@code SafFightClient}): the closer to the middle, the harder it
@@ -72,7 +73,7 @@ import java.util.WeakHashMap;
  */
 public class SafCoreEntity extends SafEntity {
 
-    public static final float MAX_HEALTH = 300.0F;
+    public static final float MAX_HEALTH = 450.0F;
     /** What an overloaded server rack costs her. */
     public static final float OVERLOAD_DAMAGE = 30.0F;
     /** How high over the arena's floor she hangs while fighting. */
@@ -83,17 +84,17 @@ public class SafCoreEntity extends SafEntity {
     public static final double START_RADIUS = 9.5D;
     /** How high over her the lasers come from (the ceiling). */
     public static final double CEILING = 7.5D;
-    public static final int STUN_TICKS = 140;
+    public static final int STUN_TICKS = 110;
     /** A laser is marked on the floor this long, then strikes for {@link #LASER_FIRE} ticks. */
-    public static final int LASER_WARNING = 30;
+    public static final int LASER_WARNING = 24;
     public static final int LASER_FIRE = 10;
-    public static final float LASER_DAMAGE = 6.0F;
+    public static final float LASER_DAMAGE = 8.0F;
     public static final double LASER_RADIUS = 1.5D;
     /** A volley: this many lasers this many ticks apart (and from half her health). */
-    public static final int VOLLEY = 3;
-    public static final int VOLLEY_GAP = 10;
-    public static final int VOLLEY_HALF = 5;
-    public static final int VOLLEY_GAP_HALF = 7;
+    public static final int VOLLEY = 4;
+    public static final int VOLLEY_GAP = 8;
+    public static final int VOLLEY_HALF = 7;
+    public static final int VOLLEY_GAP_HALF = 5;
     /** Her racks stay unshielded this long after a laser is marked. */
     public static final int SHIELD_DOWN = LASER_WARNING + LASER_FIRE + 30;
     /** A server rack this close (horizontally) to a strike burns out. */
@@ -102,16 +103,21 @@ public class SafCoreEntity extends SafEntity {
     public static final int REBOOT_TICKS = 400;
     /** The sweeping beam: shown this long, then one turn in this long (and from half her health). */
     public static final int SWEEP_WARNING = 25;
-    public static final int SWEEP_TICKS = 90;
-    public static final int SWEEP_TICKS_HALF = 70;
-    public static final float SWEEP_DAMAGE = 5.0F;
+    public static final int SWEEP_TICKS = 75;
+    public static final int SWEEP_TICKS_HALF = 55;
+    public static final float SWEEP_DAMAGE = 7.0F;
     /** The ring of fire: charged this long, then spreading this fast (blocks a tick); the second ring this much later. */
     public static final int PULSE_WARNING = 20;
-    public static final double PULSE_SPEED = 0.25D;
-    public static final int PULSE_GAP = 18;
-    public static final float PULSE_DAMAGE = 5.0F;
+    public static final double PULSE_SPEED = 0.3D;
+    public static final int PULSE_GAP = 16;
+    public static final float PULSE_DAMAGE = 7.0F;
     /** Above the floor by this much, the beam and the ring pass under you. */
     public static final double JUMP_CLEAR = 0.55D;
+    /** From half her health she also fires a laser at you this often during the beam and the ring. */
+    public static final int CROSSFIRE_EVERY = 30;
+    /** Her rest between attacks (and from half her health). */
+    public static final int REST = 25;
+    public static final int REST_HALF = 12;
     public static final int ATTACK_NONE = 0;
     public static final int ATTACK_SWEEP = 1;
     public static final int ATTACK_PULSE = 2;
@@ -422,9 +428,14 @@ public class SafCoreEntity extends SafEntity {
     private void fight(ServerLevel level, @Nullable ServerPlayer target, List<ServerPlayer> inside) {
         CompoundTag attack = this.attack();
         if (!attack.isEmpty()) {
+            long age = level.getGameTime() - attack.getLong("t");
+            if (this.halfway && target != null && age > 0 && age % CROSSFIRE_EVERY == 0) {
+                // crossfire: a laser at you while you are busy jumping
+                this.fireAt(level, this.clampToArena(new Vec3(target.getX(), this.floorY(), target.getZ())));
+            }
             if (!this.tickAttack(level, attack, inside)) {
                 this.entityData.set(ATTACK, new CompoundTag());
-                this.attackTimer = this.halfway ? 20 : 35;
+                this.attackTimer = this.halfway ? REST_HALF : REST;
             }
             return;
         }
@@ -436,7 +447,7 @@ public class SafCoreEntity extends SafEntity {
                 Vec3 lead = target.getDeltaMovement().multiply(6.0D, 0.0D, 6.0D);
                 this.fireAt(level, this.clampToArena(new Vec3(target.getX() + lead.x, this.floorY(), target.getZ() + lead.z)));
                 if (this.volleyLeft == 0) {
-                    this.attackTimer = (this.halfway ? 20 : 35) + LASER_WARNING;
+                    this.attackTimer = (this.halfway ? REST_HALF : REST) + LASER_WARNING;
                 }
             }
             return;
@@ -468,7 +479,7 @@ public class SafCoreEntity extends SafEntity {
         attack.putInt("k", ATTACK_SWEEP);
         attack.putLong("t", level.getGameTime());
         attack.putDouble("a", this.random.nextDouble() * Math.PI * 2.0D);
-        attack.putInt("n", this.halfway ? 2 : 1);
+        attack.putInt("n", this.halfway ? 3 : 1);
         attack.putInt("s", this.random.nextBoolean() ? 1 : -1);
         attack.putInt("d", this.halfway ? SWEEP_TICKS_HALF : SWEEP_TICKS);
         this.entityData.set(ATTACK, attack);
@@ -481,7 +492,7 @@ public class SafCoreEntity extends SafEntity {
         CompoundTag attack = new CompoundTag();
         attack.putInt("k", ATTACK_PULSE);
         attack.putLong("t", level.getGameTime());
-        attack.putInt("n", this.halfway ? 2 : 1);
+        attack.putInt("n", this.halfway ? 3 : 2);
         this.entityData.set(ATTACK, attack);
         this.say("boss_pulse");
         level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 1.2F, 1.4F);
@@ -643,6 +654,8 @@ public class SafCoreEntity extends SafEntity {
 
     private void tickLasers(ServerLevel level) {
         boolean changed = false;
+        // strikes wait until the loop is done: one can beat her, and dying clears the list
+        List<Vec3> strikes = new ArrayList<>();
         for (Iterator<Laser> it = this.lasers.iterator(); it.hasNext(); ) {
             Laser laser = it.next();
             laser.age++;
@@ -653,7 +666,7 @@ public class SafCoreEntity extends SafEntity {
                 }
             }
             if (laser.age == LASER_WARNING) {
-                this.strike(level, laser.at);
+                strikes.add(laser.at);
             }
             if (laser.age >= LASER_WARNING + LASER_FIRE) {
                 it.remove();
@@ -662,6 +675,12 @@ public class SafCoreEntity extends SafEntity {
         }
         if (changed) {
             this.syncLasers();
+        }
+        for (Vec3 at : strikes) {
+            if (this.getState() == STATE_DYING) {
+                break;
+            }
+            this.strike(level, at);
         }
     }
 

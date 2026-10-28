@@ -66,9 +66,6 @@ public class SafEntity extends Entity {
             ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "saf_castle"));
     /** Outside the castle (spawned by hand, tests): the box around her that counts as inside. */
     public static final int FALLBACK_REACH = 20;
-    /** She watches visitors this close, turning this far at most from the way she faces on the wall. */
-    public static final double WATCH_RANGE = 24.0D;
-    public static final float WATCH_TURN = 50.0F;
     /** The middle of her screen, over her position (the point she turns and tilts round). */
     public static final double SCREEN_HEIGHT = 1.6D;
 
@@ -89,10 +86,8 @@ public class SafEntity extends Entity {
     private int emptyTicks;
     private final Set<UUID> inside = new HashSet<>();
     private final List<BlockPos> monitors = new ArrayList<>();
-    /** Which way her screen faces at rest (on the wall), and the visitor she turns to watch while awake. */
+    /** Which way her screen faces on the wall (only the core turns to watch whoever she fights). */
     private float restYaw = Float.NaN;
-    @javax.annotation.Nullable
-    private Player watching;
 
     public SafEntity(EntityType<? extends SafEntity> type, Level level) {
         super(type, level);
@@ -205,22 +200,15 @@ public class SafEntity extends Entity {
             this.monitorsOn(level);
             level.playSound(null, this.getX(), this.getY() + 1.5D, this.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 0.8F, 1.6F);
         }
-        this.watch();
+        this.settle();
         if (this.tickCount % CHECK_INTERVAL != 0) {
             return;
         }
         Set<UUID> now = new HashSet<>();
         boolean newcomer = false;
-        this.watching = null;
-        double nearest = WATCH_RANGE * WATCH_RANGE;
         for (Player player : level.getEntitiesOfClass(Player.class, this.getArea(), p -> !p.isSpectator() && p.isAlive())) {
             now.add(player.getUUID());
             newcomer |= !this.inside.contains(player.getUUID());
-            double d = player.distanceToSqr(this);
-            if (d < nearest) {
-                nearest = d;
-                this.watching = player;
-            }
         }
         this.inside.clear();
         this.inside.addAll(now);
@@ -236,23 +224,13 @@ public class SafEntity extends Entity {
         }
     }
 
-    /** Awake, she turns her screen (a little, she hangs on the wall) toward the visitor nearest to her; asleep, back to rest. */
-    private void watch() {
+    /** She stays facing out of the wall (back from a turn, in a world saved while she watched visitors). */
+    private void settle() {
         if (Float.isNaN(this.restYaw)) {
             this.restYaw = this.getYRot();
         }
-        float yaw = this.restYaw;
-        float pitch = 0.0F;
-        int state = this.getState();
-        if (this.watching != null && this.watching.isAlive() && (state == STATE_ON || state == STATE_BOOTING)) {
-            double dx = this.watching.getX() - this.getX(), dz = this.watching.getZ() - this.getZ();
-            double dy = this.watching.getEyeY() - (this.getY() + SCREEN_HEIGHT);
-            float toward = (float) (net.minecraft.util.Mth.atan2(dz, dx) * net.minecraft.util.Mth.RAD_TO_DEG) - 90.0F;
-            yaw = this.restYaw + net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.degreesDifference(this.restYaw, toward), -WATCH_TURN, WATCH_TURN);
-            pitch = net.minecraft.util.Mth.clamp((float) -(net.minecraft.util.Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * net.minecraft.util.Mth.RAD_TO_DEG), -20.0F, 30.0F);
-        }
-        this.setYRot(net.minecraft.util.Mth.approachDegrees(this.getYRot(), yaw, 4.0F));
-        this.setXRot(net.minecraft.util.Mth.approach(this.getXRot(), pitch, 3.0F));
+        this.setYRot(net.minecraft.util.Mth.approachDegrees(this.getYRot(), this.restYaw, 4.0F));
+        this.setXRot(net.minecraft.util.Mth.approach(this.getXRot(), 0.0F, 3.0F));
     }
 
     /** Sets the box that counts as inside (found by herself on her first tick otherwise). */

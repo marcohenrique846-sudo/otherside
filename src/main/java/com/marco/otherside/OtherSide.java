@@ -136,6 +136,55 @@ public class OtherSide {
                     .noOcclusion()
     );
     public static final DeferredItem<BlockItem> CABLE_ITEM = ITEMS.registerSimpleBlockItem("cable", CABLE);
+    public static final DeferredBlock<com.marco.otherside.energy.LowVoltageWireBlock> LOW_VOLTAGE_WIRE = BLOCKS.registerBlock(
+            "low_voltage_wire",
+            com.marco.otherside.energy.LowVoltageWireBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(0.3F)
+                    .sound(SoundType.WOOL)
+                    .noOcclusion()
+    );
+    public static final DeferredItem<BlockItem> LOW_VOLTAGE_WIRE_ITEM = ITEMS.registerSimpleBlockItem("low_voltage_wire", LOW_VOLTAGE_WIRE);
+    // The Computer and its devices (see com.marco.otherside.computer.Computers)
+    public static final DeferredBlock<com.marco.otherside.computer.ComputerBlock> COMPUTER = BLOCKS.registerBlock(
+            "computer",
+            com.marco.otherside.computer.ComputerBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SAND)
+                    .strength(2.5F, 6.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .lightLevel(state -> state.getValue(com.marco.otherside.computer.ComputerBlock.SCREEN)
+                            == com.marco.otherside.computer.ComputerBlock.Screen.OFF ? 0 : 7)
+                    .noOcclusion()
+    );
+    public static final DeferredItem<BlockItem> COMPUTER_ITEM = ITEMS.registerSimpleBlockItem("computer", COMPUTER);
+    public static final DeferredBlock<com.marco.otherside.computer.WifiRouterBlock> WIFI_ROUTER = BLOCKS.registerBlock(
+            "wifi_router",
+            com.marco.otherside.computer.WifiRouterBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(1.5F, 6.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .lightLevel(state -> 3)
+                    .noOcclusion()
+    );
+    public static final DeferredItem<BlockItem> WIFI_ROUTER_ITEM = ITEMS.registerSimpleBlockItem("wifi_router", WIFI_ROUTER);
+    public static final DeferredBlock<com.marco.otherside.computer.MapTrackerBlock> MAP_TRACKER = BLOCKS.registerBlock(
+            "map_tracker",
+            com.marco.otherside.computer.MapTrackerBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(2.5F, 6.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+    );
+    public static final DeferredItem<BlockItem> MAP_TRACKER_ITEM = ITEMS.registerSimpleBlockItem("map_tracker", MAP_TRACKER);
+    public static final DeferredItem<com.marco.otherside.computer.BasicProcessorItem> BASIC_PROCESSOR = ITEMS.register("basic_processor",
+            () -> new com.marco.otherside.computer.BasicProcessorItem(new Item.Properties().stacksTo(1)));
     public static final DeferredBlock<com.marco.otherside.energy.ElectricFurnaceBlock> ELECTRIC_FURNACE = BLOCKS.registerBlock(
             "electric_furnace",
             com.marco.otherside.energy.ElectricFurnaceBlock::new,
@@ -866,6 +915,11 @@ public class OtherSide {
                     new com.marco.otherside.item.SectionMarkerItem.Section("tech", java.util.List.of(
                             () -> new net.minecraft.world.item.ItemStack(SOLAR_PANEL_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(CABLE_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(LOW_VOLTAGE_WIRE_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(COMPUTER_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(BASIC_PROCESSOR.get()),
+                            () -> new net.minecraft.world.item.ItemStack(WIFI_ROUTER_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(MAP_TRACKER_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(ITEM_CABLE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(ELECTRIC_FURNACE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(FURNACE_COOLER_ITEM.get()),
@@ -900,6 +954,7 @@ public class OtherSide {
         com.marco.otherside.magic.Bestiary.register(modEventBus);
         com.marco.otherside.entity.TrainingDummyEntity.register(modEventBus);
         com.marco.otherside.entity.SafFight.register(modEventBus);
+        com.marco.otherside.computer.Computers.register(modEventBus);
         com.marco.otherside.magic.Morph.register(modEventBus);
         com.marco.otherside.magic.Missions.register(modEventBus);
         com.marco.otherside.world.WaterParticles.register(modEventBus);
