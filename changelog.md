@@ -6,6 +6,37 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.39.2] - 2026-10-29
+
+### Cutscenes dos chefes
+- **Voltam a passar depois de 20 minutos.** Antes, a cutscene de cada chefe só aparecia uma vez. Agora, depois de vista (ou pulada), ela espera 20 minutos de jogo para aparecer de novo.
+- **Animações dos textos arrumadas:**
+  - o selo BOSS, o título e o subtítulo agora entram e saem **sumindo aos poucos** (antes apareciam e desapareciam de uma vez, sem transparência);
+  - o subtítulo sobe até o lugar, e a linha em cima dele se abre a partir do meio;
+  - na saída, os textos sobem um pouco enquanto somem.
+
+### Agente B-75
+- **Barra de vida com transparência:** a fumaça e as raízes de raio da moldura deixam o mundo aparecer por trás (antes saíam como um bloco cinza), e a parte vazia da barra também é transparente.
+- **O título perdeu as rachaduras e ganhou mais eletricidade:**
+  - quase o dobro de tentáculos, com mais galhos;
+  - raios longos que saem do título nas batidas fortes da música;
+  - arcos correndo por cima das letras o tempo todo;
+  - um brilho atrás do título que pulsa com a batida.
+
+### Ancestral Sword (Lâmina Ancestral)
+- **Título novo** (o seu).
+- **O título aparece com um corte:** uma lâmina de luz atravessa a tela com o **som de um golpe de espada**, e o título surge partido ao meio. As duas metades se encaixam de volta enquanto o corte brilha e soltam faíscas de metal.
+- **Barra de vida nova, em forma de espada** (a sua), com o título em cima:
+  - a vida brilha no sulco da lâmina, a partir do cabo; a ponta escurece primeiro;
+  - um rastro claro mostra a vida que ela acabou de perder;
+  - **faíscas de metal** saem de onde a vida termina, e cada golpe nela solta uma chuva de faíscas;
+  - uma **aura** em volta da lâmina, com chamas que sobem, balançam e andam devagar pela lâmina;
+  - ciano, e laranja quando ela entra na fúria;
+  - transparente: o mundo aparece por trás da espada e da parte vazia.
+
+### Energia
+- **O Cabo agora funciona igual ao Fio de Baixa Tensão:** liga o Computador e se conecta a ele. O computador só não pega energia direto de um painel encostado nele, precisa de uma linha.
+
 ## [1.39.1] - 2026-10-28
 
 ### Agente B-75

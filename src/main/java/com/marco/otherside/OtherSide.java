@@ -449,6 +449,10 @@ public class OtherSide {
     public static final DeferredHolder<SoundEvent, SoundEvent> COMPUTER_BOOT_SAF = computerSound("boot_saf");
     public static final DeferredHolder<SoundEvent, SoundEvent> COMPUTER_SHUTDOWN_SAF = computerSound("shutdown_saf");
 
+    // The slash across the Ancestral Sword's title in its intro (tools/ancestral_sword_hud.py)
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLADE_SLASH = SOUND_EVENTS.register("ui.blade_slash",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "ui.blade_slash")));
+
     private static DeferredHolder<SoundEvent, SoundEvent> computerSound(String name) {
         return SOUND_EVENTS.register("block.computer." + name,
                 () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "block.computer." + name)));

@@ -15,7 +15,8 @@ import java.util.Set;
  * How a Solar Panel reaches the machines it powers: the machines right beside it, and any machine at the end of a line
  * of {@link CableBlock cables} touching it (up to {@link #MAX_CABLES} cables), and along the wires hung between
  * {@link WireConnectorBlock Wire Connectors} on the way. A low-voltage machine (the Computer) is only reached through a
- * {@link LowVoltageWireBlock low-voltage wire} or a Wire Connector touching it. Looked up again every tick, so placing or
+ * line touching it (a cable, a {@link LowVoltageWireBlock low-voltage wire} or a Wire Connector), not straight from a
+ * panel beside it. Looked up again every tick, so placing or
  * breaking a cable takes effect at once.
  */
 public final class EnergyNetwork {
@@ -29,7 +30,7 @@ public final class EnergyNetwork {
 
         void receiveEnergy(int amount);
 
-        /** Takes its energy only from a {@link LowVoltageWireBlock low-voltage wire} or a connector touching it (the Computer). */
+        /** Takes its energy only from a line touching it, not from a panel beside it (the Computer). */
         default boolean lowVoltage() {
             return false;
         }
@@ -43,9 +44,12 @@ public final class EnergyNetwork {
         return state.getBlock() instanceof CableBlock || state.getBlock() instanceof WireConnectorBlock;
     }
 
-    /** Whether the block in {@code state} is low-voltage line, the only kind a Computer takes its energy from. */
+    /**
+     * Whether a Computer takes its energy from the block in {@code state}: any line (since 1.39.2 a cable powers it just
+     * like a low-voltage wire).
+     */
     public static boolean isLowVoltage(BlockState state) {
-        return state.getBlock() instanceof LowVoltageWireBlock || state.getBlock() instanceof WireConnectorBlock;
+        return isLine(state);
     }
 
     /** What {@code at} passes energy to: the blocks touching it and, for a Wire Connector, the far ends of its wires. */

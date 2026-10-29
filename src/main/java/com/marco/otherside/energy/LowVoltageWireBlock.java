@@ -1,15 +1,12 @@
 package com.marco.otherside.energy;
 
-import com.marco.otherside.computer.ComputerBlock;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.block.PipeBlock;
-import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * A Low-Voltage Wire: a thin orange line on little terracotta insulators, like the ones strung between poles. It carries
- * a panel's energy like a {@link CableBlock cable} (and joins up with cables), and it is the only line, with the Wire
- * Connectors its spool strings wires between ({@link LowVoltageWireItem}), that can power a Computer
- * ({@link EnergyNetwork.Consumer#lowVoltage()}).
+ * a panel's energy just like a {@link CableBlock cable} (and joins up with cables), Computers included; its spool strings
+ * wires between Wire Connectors ({@link LowVoltageWireItem}).
  */
 public class LowVoltageWireBlock extends CableBlock {
 
@@ -22,10 +19,5 @@ public class LowVoltageWireBlock extends CableBlock {
     @Override
     protected MapCodec<? extends PipeBlock> codec() {
         return CODEC;
-    }
-
-    @Override
-    protected boolean joins(BlockState state) {
-        return connects(state) || state.getBlock() instanceof ComputerBlock;
     }
 }

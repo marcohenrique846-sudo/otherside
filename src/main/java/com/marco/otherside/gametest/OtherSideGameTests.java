@@ -2955,12 +2955,19 @@ public class OtherSideGameTests {
         helper.assertTrue(bestiary.found(solid), "An item carried is found");
 
         helper.assertTrue(com.marco.otherside.magic.Bestiary.introFor(List.of(player), "agent_b75"), "Not watched: the boss waits");
-        bestiary.watch("agent_b75");
+        long now = player.level().getGameTime();
+        bestiary.watch("agent_b75", now);
         helper.assertFalse(com.marco.otherside.magic.Bestiary.introFor(List.of(player), "agent_b75"), "Watched: it does not wait");
+        // 20 minutes later it plays again
+        helper.assertTrue(bestiary.watched("agent_b75", now + com.marco.otherside.magic.Bestiary.CUTSCENE_COOLDOWN - 1), "Still waiting at 19:59");
+        helper.assertFalse(bestiary.watched("agent_b75", now + com.marco.otherside.magic.Bestiary.CUTSCENE_COOLDOWN), "Plays again after 20 minutes");
+        bestiary.watch("agent_b75", now - com.marco.otherside.magic.Bestiary.CUTSCENE_COOLDOWN);
+        helper.assertTrue(com.marco.otherside.magic.Bestiary.introFor(List.of(player), "agent_b75"), "Watched 20 minutes ago: the boss waits again");
+        bestiary.watch("agent_b75", now);
         helper.assertTrue(com.marco.otherside.magic.Bestiary.introFor(List.of(), "agent_b75"), "Nobody near: as before");
         var copy = new com.marco.otherside.magic.Bestiary.Data();
         copy.deserializeNBT(helper.getLevel().registryAccess(), bestiary.serializeNBT(helper.getLevel().registryAccess()));
-        helper.assertTrue(copy.watched("agent_b75") && copy.found(solid) && copy.kills(id) == 1, "All of it is saved");
+        helper.assertTrue(copy.watched("agent_b75", now) && copy.found(solid) && copy.kills(id) == 1, "All of it is saved");
         helper.succeed();
     }
 
@@ -3299,11 +3306,11 @@ public class OtherSideGameTests {
     }
 
     /**
-     * The Computer only takes a panel's energy through a Low-Voltage Wire (which joins it), not along ordinary cables
-     * (which do not even reach out to it).
+     * The Computer takes a panel's energy along a Low-Voltage Wire and, since 1.39.2, along an ordinary cable just the
+     * same (both join it), but not straight from a panel beside it.
      */
     @GameTest(template = "flat17", timeoutTicks = 60)
-    public static void testComputerTakesOnlyLowVoltage(GameTestHelper helper) {
+    public static void testComputerTakesCableAndWire(GameTestHelper helper) {
         BlockPos cablePanel = new BlockPos(4, 2, 6);
         BlockPos wirePanel = new BlockPos(4, 2, 10);
         BlockPos byCable = new BlockPos(8, 2, 6);
@@ -3321,16 +3328,22 @@ public class OtherSideGameTests {
             helper.setBlock(wire, OtherSide.LOW_VOLTAGE_WIRE.get().stateFor(helper.getLevel(), helper.absolutePos(wire)));
         }
         helper.assertTrue(helper.getBlockState(new BlockPos(7, 2, 10)).getValue(com.marco.otherside.energy.CableBlock.EAST), "The wire joins the computer");
-        helper.assertFalse(helper.getBlockState(new BlockPos(7, 2, 6)).getValue(com.marco.otherside.energy.CableBlock.EAST), "The cable does not");
+        helper.assertTrue(helper.getBlockState(new BlockPos(7, 2, 6)).getValue(com.marco.otherside.energy.CableBlock.EAST), "The cable too");
         helper.assertTrue(helper.getBlockState(new BlockPos(5, 2, 10)).getValue(com.marco.otherside.energy.CableBlock.WEST), "The wire joins the panel");
-        helper.assertTrue(com.marco.otherside.energy.EnergyNetwork.consumers(helper.getLevel(), helper.absolutePos(cablePanel)).isEmpty(),
-                "Along the cable the computer is not reached");
+        helper.assertTrue(com.marco.otherside.energy.EnergyNetwork.consumers(helper.getLevel(), helper.absolutePos(cablePanel)).size() == 1,
+                "Along the cable the computer is reached");
+        BlockPos beside = new BlockPos(4, 2, 14);
+        helper.setBlock(beside, OtherSide.SOLAR_PANEL.get());
+        helper.setBlock(beside.east(), OtherSide.COMPUTER.get());
+        helper.assertTrue(com.marco.otherside.energy.EnergyNetwork.consumers(helper.getLevel(), helper.absolutePos(beside)).isEmpty(),
+                "Not straight from a panel beside it");
         helper.assertTrue(com.marco.otherside.energy.EnergyNetwork.consumers(helper.getLevel(), helper.absolutePos(wirePanel)).size() == 1,
                 "Along the wire it is");
         helper.succeedWhen(() -> {
             helper.assertTrue(((com.marco.otherside.computer.ComputerBlockEntity) helper.getBlockEntity(byWire)).energy()
                     == com.marco.otherside.computer.ComputerBlockEntity.CAPACITY, "Charged through the wire");
-            helper.assertTrue(((com.marco.otherside.computer.ComputerBlockEntity) helper.getBlockEntity(byCable)).energy() == 0, "Nothing through the cable");
+            helper.assertTrue(((com.marco.otherside.computer.ComputerBlockEntity) helper.getBlockEntity(byCable)).energy()
+                    == com.marco.otherside.computer.ComputerBlockEntity.CAPACITY, "Charged through the cable");
         });
     }
 

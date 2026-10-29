@@ -5,14 +5,64 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.39.1
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.39.1.jar` (gerado 2026-10-28)
+- **Versão:** 1.39.2
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.39.2.jar` (gerado 2026-10-29)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
 - **Build:** OK — 172/172 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-29 ("1.39.2") **concluído**. O que foi pedido:
+- cutscene de chefe só volta a passar depois de 20 min;
+- transparência na barra de vida do Agent-B75 (estava sem);
+- tirar as rachaduras do título do Agent e pôr mais eletricidade;
+- arrumar as animações dos textos da cutscene;
+- o cabo funcionar igual ao fio de baixa tensão;
+- título novo da Ancestral Sword (`F:\Mod\assets\Imagens\Ancestral_Sword.png`) que aparece com um corte e som;
+- barra de vida nova dela (`Barra_ancestralSword.png`), transparente, com faíscas de metal e uma aura se mexendo.
+
+O que foi feito:
+- **Cutscenes a cada 20 min:**
+  - `Bestiary.Data.cutscenes` virou `Map<String, Long>` (cutscene → game time em que foi vista), salvo em `#cutscene_times` (a lista antiga `#cutscenes` é ignorada: quem tinha visto vê de novo uma vez).
+  - `watched(id, now)` / `watch(id, now)` e `Bestiary.recent(at, now)` com `CUTSCENE_COOLDOWN` = 24000 ticks.
+  - O `Sync` leva também os tempos (`cutsceneTimes`); o cliente (`clientCutscenes`, agora um mapa) compara com `mc.level.getGameTime()` (o game time é o mesmo em todas as dimensões).
+  - `introFor` usa o game time do jogador: o chefe volta a esperar a cutscene depois de 20 min.
+- **Blend (a causa da "falta de transparência" e das animações dos textos):**
+  - `GuiGraphics.setColor` e `flush` descarregam o buffer, e o `RenderType` do GUI **desliga o blend** ao terminar. Os `blit` logo depois saíam sem transparência: a moldura do Agent virava um bloco cinza, e o selo BOSS, os títulos e o fade de saída da cutscene apareciam/sumiam de uma vez.
+  - Agora há `RenderSystem.enableBlend()` + `defaultBlendFunc()` logo antes de cada `blit` em `CutsceneOverlay.drawCentered`, `ElectricTitle`, `AgentBossBar` e nas classes novas.
+  - Também nos textos: o subtítulo sobe até o lugar com a linha abrindo do meio, e na saída tudo sobe um pouco enquanto some (`lift`).
+- **`ElectricTitle`:**
+  - sem rachaduras (o último parâmetro virou `surge`, quanto os raios já se espalharam);
+  - 18 tentáculos com 2 níveis de galhos;
+  - `drawBolts`: raios longos nas batidas fortes (beat > 0,55);
+  - arcos sobre as letras sempre (2 + até 4 na batida);
+  - `drawHalo`: brilho atrás pulsando.
+  - `GLOW`, `line` e `argb` ficaram visíveis no pacote (usados pela Lâmina).
+- **Cabo:**
+  - `EnergyNetwork.isLowVoltage` = qualquer linha (`isLine`);
+  - `CableBlock.connects` inclui o `ComputerBlock`;
+  - `LowVoltageWireBlock.joins` saiu (redundante).
+  - O computador continua sem pegar energia direto de um painel encostado (só por uma linha).
+- **Ancestral Sword:**
+  - `tools/ancestral_sword_hud.py`:
+    - recorta o título (`textures/gui/cutscene/ancient_blade_title.png`, 1024×105) e a barra (`textures/gui/ancient_blade_bar.png`, 656×170, sulco da lâmina x 55–525, y 74–92);
+    - sintetiza `sounds/ui/blade_slash.ogg` (zunido de ar, o anel do aço e um raspado).
+  - Som registrado como `OtherSide.BLADE_SLASH` (`ui.blade_slash`).
+  - `SlashTitle`: lâmina de luz atravessando em 4 ticks; o título surge cortado em diagonal (dois quads `POSITION_TEX` com UV na linha do corte), metades afastadas que se encaixam em 12 ticks; brilho do corte e 28 faíscas determinísticas com gravidade.
+  - `CutsceneOverlay` toca o som uma vez por cutscene (`slashed`).
+  - `AncientBladeBossBar` (registrada no `OtherSideClient`):
+    - largura min(240, tela−40), com o título em cima;
+    - a vida no sulco a partir do cabo, com rastro, brilho correndo e borda;
+    - aura em forma de lâmina atrás e 34 chamas que sobem, balançam e andam para a ponta;
+    - faíscas com física (estado por UUID: emissão contínua na borda da vida e chuva de 22 a cada golpe);
+    - laranja quando a barra fica vermelha (fúria).
+- **Demo:** `-PcutsceneDemo=blade` tira fotos do corte (50–104) e da barra, com dois golpes (`setHealth` ×0,7 aos 130 e 170).
+- **Testes:**
+  - `testBestiaryBossesItemsAndCutscenes` checa os 20 min (19:59 ainda espera, 20:00 volta);
+  - `testComputerTakesOnlyLowVoltage` virou `testComputerTakesCableAndWire` (o cabo liga; um painel encostado, não).
+- **Não verificado:** os sons ouvidos no jogo (o corte e a música).
 
 Pedido de 2026-10-28 ("1.39.1") **concluído**. O que foi pedido:
 - animações dinâmicas nos sistemas do computador;
@@ -1595,5 +1645,6 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-28 | 1.38.0 | Crash ao vencer a Saf com o próprio laser corrigido; luta da Saf mais difícil; a Saf da entrada não vira mais; Computador (processadores, Fio de Baixa Tensão, sistema básico e sistema da Saf com ela em forma humana, Bloco de Notas, Chat Wi-Fi, GPS de 10 mil blocos), Roteador Wi-Fi e Rastreador de Mapa |
 | 2026-10-28 | 1.39.0 | Blocos não tremem mais com o vento; o PC já ligado abre sem carregar; chip no Rastreador de Mapa (GPS de 50 mil blocos); fios pendurados entre Conectores de Fio (estilo Create: Power Grid); arena da Saf 2× maior |
 | 2026-10-28 | 1.39.1 | Agente B-75 com modelo e animações novos (levantar/sentar/cansado), cansaço com fumaça, golpes mais espaçados, título novo com raios e rachaduras no ritmo da música, barra de vida própria; computador com sistemas animados, sons de ligar/desligar e papéis de parede |
+| 2026-10-29 | 1.39.2 | Cutscenes de chefe a cada 20 min; transparência das barras e dos textos da cutscene (blend); título do Agent sem rachaduras e com mais raios; cabo liga o computador; Ancestral Sword com título novo cortado com som e barra em forma de espada (aura e faíscas de metal) |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

@@ -115,8 +115,8 @@ DATA = {
   "Saf's processor, dropped when she is beaten in the arena under the Synapse building. Still warm.",
   [('1.36.0', 'Chegou com a luta contra a Saf.', 'Came with the fight against Saf.')]),
  (I, 'low_voltage_wire'): (
-  'Um carretel de fio de baixa tensão. Clique num Conector de Fio e depois em outro para esticar um fio pendurado entre eles, como nos postes, até 24 blocos (um fio a cada 4 blocos). Os mesmos dois conectores de novo tiram o fio e devolvem o carretel. Em qualquer outro lugar, vira um fio fino no chão. Leva a energia dos Painéis Solares e é a única linha que liga um Computador.',
-  "A spool of low-voltage wire. Click a Wire Connector and then another to string a wire hanging between them, like on poles, up to 24 blocks (one wire for every 4 blocks). The same two connectors again take it down and give the wire back. Anywhere else it is laid as a thin wire on the blocks. It carries the Solar Panels' energy, and it is the only line that powers a Computer.",
+  'Um carretel de fio de baixa tensão. Clique num Conector de Fio e depois em outro para esticar um fio pendurado entre eles, como nos postes, até 24 blocos (um fio a cada 4 blocos). Os mesmos dois conectores de novo tiram o fio e devolvem o carretel. Em qualquer outro lugar, vira um fio fino no chão. Leva a energia dos Painéis Solares, como o Cabo, e liga um Computador.',
+  "A spool of low-voltage wire. Click a Wire Connector and then another to string a wire hanging between them, like on poles, up to 24 blocks (one wire for every 4 blocks). The same two connectors again take it down and give the wire back. Anywhere else it is laid as a thin wire on the blocks. It carries the Solar Panels' energy, like the Cable, and powers a Computer.",
   [('1.38.0', 'Chegou junto com o Computador.', 'Came with the Computer.'),
    ('1.39.0', 'Virou um carretel: estica fios pendurados entre Conectores de Fio.', 'Became a spool: it strings wires hanging between Wire Connectors.')]),
  (I, 'wire_connector'): (
@@ -124,8 +124,8 @@ DATA = {
   'An orange-and-white insulator on a little metal foot. It sticks to the top, bottom or side of any block (a fence post makes a fine pole). With the Low-Voltage Wire, link one connector to another: the energy runs along the hanging wire to the cables, panels and machines touching each of them.',
   [('1.39.0', 'Chegou com os fios pendurados.', 'Came with the hanging wires.')]),
  (I, 'computer'): (
-  'Um computador antigo, com monitor e teclado. Funciona com energia de um Fio de Baixa Tensão e com um processador. Agachado e com o botão direito, você abre a caixa para colocar os processadores. Só com o botão direito, você liga o computador e abre o sistema. Com o Processador da Saf, quem aparece é a própria Saf, com Bloco de Notas, Chat Wi-Fi e GPS.',
-  "An old computer with a monitor and keyboard. It runs on energy from a Low-Voltage Wire and on a processor. Sneak and right-click to open its case and fit processors; right-click to switch it on and open its system. With Saf's Processor, Saf herself shows up, with a Notepad, a Wi-Fi Chat and a GPS.",
+  'Um computador antigo, com monitor e teclado. Funciona com energia de um Cabo ou de um Fio de Baixa Tensão e com um processador. Agachado e com o botão direito, você abre a caixa para colocar os processadores. Só com o botão direito, você liga o computador e abre o sistema. Com o Processador da Saf, quem aparece é a própria Saf, com Bloco de Notas, Chat Wi-Fi e GPS.',
+  "An old computer with a monitor and keyboard. It runs on energy from a Cable or a Low-Voltage Wire and on a processor. Sneak and right-click to open its case and fit processors; right-click to switch it on and open its system. With Saf's Processor, Saf herself shows up, with a Notepad, a Wi-Fi Chat and a GPS.",
   [('1.38.0', 'Chegou com o sistema da Saf.', "Came with Saf's system."),
    ('1.39.1', 'Sistemas animados, sons de ligar e desligar e papéis de parede para escolher.', 'Animated systems, sounds for switching on and off, and wallpapers to pick.')]),
  (I, 'basic_processor'): (
@@ -271,7 +271,7 @@ DATA = {
   'Chip do Painel Solar: carrega a Mochila com Bateria na hora.', 'A Solar Panel chip: charges the Battery Pack at once.',
   [('1.26.0', 'Chegou com o Painel Solar.', 'Came with the Solar Panel.')]),
  (I, 'cable'): (
-  'Leva energia entre painéis e máquinas (até 256 blocos).', 'Carries energy between panels and machines (up to 256 blocks).',
+  'Leva energia entre painéis e máquinas (até 256 blocos), Computadores também.', 'Carries energy between panels and machines (up to 256 blocks), Computers too.',
   [('1.28.0', 'Chegou com a Fornalha Elétrica.', 'Came with the Electric Furnace.'),
    ('1.28.1', 'Efeitos de energia correndo.', 'Running-energy effects.')]),
  (I, 'electric_furnace'): (
@@ -407,6 +407,16 @@ DATA[(C, 'agent_b75')][2].append((
     '1.39.1', 'Modelo e animações novos (levantar, sentar, cansado); depois de alguns golpes fica cansado, soltando fumaça e sem escudo; título novo com raios e rachaduras; barra de vida própria.',
     'New model and animations (standing up, sitting down, tired); after some blows he wears out, smoking and without his shield; a new title with lightning and cracks; his own health bar.'))
 
+# 1.39.2: the boss intros every 20 minutes; the Ancestral Sword's slashed title and sword-shaped bar; the cable powers computers
+DATA[(C, 'agent_b75')][2].append((
+    '1.39.2', 'O título perdeu as rachaduras e ganhou mais eletricidade; a barra de vida ficou transparente.',
+    'His title lost its cracks and got more lightning; his health bar is see-through.'))
+DATA[(C, 'ancient_blade')][2].append((
+    '1.39.2', 'Título novo, cortado ao meio por um golpe com som na cutscene; barra de vida em forma de espada, com aura e faíscas de metal.',
+    'A new title, slashed in two with a sound in its intro; a sword-shaped health bar, with an aura and metal sparks.'))
+DATA[(I, 'cable')][2].append(('1.39.2', 'Liga o Computador, igual ao Fio de Baixa Tensão.', 'Powers the Computer, just like the Low-Voltage Wire.'))
+DATA[(I, 'computer')][2].append(('1.39.2', 'O Cabo comum também liga o computador.', 'The ordinary Cable powers it too.'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -420,7 +430,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29',
 }
 
 

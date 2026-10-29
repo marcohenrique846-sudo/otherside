@@ -38,11 +38,11 @@ public class CableBlock extends PipeBlock {
         return CODEC;
     }
 
-    /** Whether a cable joins the block in {@code state}: another cable, a panel or a machine. */
+    /** Whether a cable joins the block in {@code state}: another cable, a panel or a machine (the Computer too). */
     public static boolean connects(BlockState state) {
         Block block = state.getBlock();
         return block instanceof CableBlock || block instanceof SolarPanelBlock || block instanceof ElectricFurnaceBlock
-                || block instanceof WireConnectorBlock;
+                || block instanceof WireConnectorBlock || block instanceof com.marco.otherside.computer.ComputerBlock;
     }
 
     /** Whether this cable reaches out to the block in {@code state}. */

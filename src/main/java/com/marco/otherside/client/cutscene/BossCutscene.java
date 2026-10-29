@@ -181,8 +181,9 @@ public final class BossCutscene {
     }
 
     private static void start(Minecraft mc, CutsceneKind next, LivingEntity boss) {
-        if (kind != null || mc.player.isSpectator() || com.marco.otherside.magic.Bestiary.clientCutscenes.contains(next.id)) {
-            return; // each boss's cutscene plays once
+        if (kind != null || mc.player.isSpectator()
+                || com.marco.otherside.magic.Bestiary.recent(com.marco.otherside.magic.Bestiary.clientCutscenes.get(next.id), mc.level.getGameTime())) {
+            return; // a boss's cutscene waits 20 minutes before playing again
         }
         kind = next;
         bossId = boss.getId();
@@ -195,9 +196,10 @@ public final class BossCutscene {
 
     private static void stop() {
         if (kind != null) {
-            // watched (or skipped): it will not play again; the server stops holding the boss for it
-            com.marco.otherside.magic.Bestiary.clientCutscenes.add(kind.id);
-            if (Minecraft.getInstance().getConnection() != null) {
+            // watched (or skipped): not again for 20 minutes; the server stops holding the boss for it
+            Minecraft mc = Minecraft.getInstance();
+            com.marco.otherside.magic.Bestiary.clientCutscenes.put(kind.id, mc.level == null ? 0L : mc.level.getGameTime());
+            if (mc.getConnection() != null) {
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.marco.otherside.magic.Bestiary.Watched(kind.id));
             }
         }

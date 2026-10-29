@@ -62,5 +62,13 @@
         "name": "otherside:block/computer/shutdown_saf"
       }
     ]
+  },
+  "ui.blade_slash": {
+    "subtitle": "subtitles.otherside.ui.blade_slash",
+    "sounds": [
+      {
+        "name": "otherside:ui/blade_slash"
+      }
+    ]
   }
 }

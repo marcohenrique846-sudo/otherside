@@ -81,7 +81,7 @@ public final class AgentBossBar {
         float sx0 = bx + bw * SLOT_X0 / (float) FRAME_W, sx1 = bx + bw * SLOT_X1 / (float) FRAME_W;
         float sy0 = by + bh * SLOT_Y0 / (float) FRAME_H, sy1 = by + bh * SLOT_Y1 / (float) FRAME_H;
         int x0 = Math.round(sx0), x1 = Math.round(sx1), y0 = Math.round(sy0), y1 = Math.round(sy1);
-        g.fill(x0, y0, x1, y1, 0xE0080A10);
+        g.fill(x0, y0, x1, y1, 0x70080A10); // see-through where empty
         float progress = Mth.clamp(event.getBossEvent().getProgress(), 0.0F, 1.0F);
         float[] trail = TRAIL.computeIfAbsent(event.getBossEvent().getId(), id -> new float[]{progress, 0.0F});
         if (progress >= trail[0]) {
@@ -98,7 +98,7 @@ public final class AgentBossBar {
         if (fill > x0) {
             int top = enraged ? 0xFFFF6A50 : 0xFF6FE0FF;
             int bottom = enraged ? 0xFF7A0C0C : 0xFF0B4F9A;
-            g.fillGradient(x0, y0, fill, y1, top, bottom);
+            g.fillGradient(x0, y0, fill, y1, top & 0xE8FFFFFF, bottom & 0xE8FFFFFF);
             // a light running along it, and the edge crackling on the beat
             int band = Math.max(6, (x1 - x0) / 8);
             int at = x0 + Math.floorMod((int) (time * 3.0F), Math.max(1, x1 - x0 + band)) - band;
@@ -111,6 +111,9 @@ public final class AgentBossBar {
             g.fill(x0, y0, fill, y0 + 1, 0x60FFFFFF);
         }
         g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        // the frame's smoke and roots are soft: blended (after setColor's flush, which switches blending off)
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
         g.blit(FRAME, bx, by, bw, bh, 0.0F, 0.0F, FRAME_W, FRAME_H, FRAME_W, FRAME_H);
         // the title on top, its lightning on the beat
         CutsceneKind kind = CutsceneKind.AGENT_B75;

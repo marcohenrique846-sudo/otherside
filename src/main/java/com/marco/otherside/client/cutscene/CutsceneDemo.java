@@ -28,6 +28,10 @@ public final class CutsceneDemo {
     private static final int AGENT_TIRED = 145;
     private static final int AGENT_SIT = 245;
     private static final int AGENT_END = 320;
+    /** The Ancestral Sword goes on: its title slashed in two and rejoining, then its health bar struck twice. */
+    private static final int[] BLADE_SHOTS = {50, 60, 62, 64, 67, 71, 80, 104, 125, 132, 136, 150, 172, 176, 200};
+    private static final int[] BLADE_HITS = {130, 170};
+    private static final int BLADE_END = 210;
     private static int ticksInWorld;
     private static int sinceWake = -1;
 
@@ -63,7 +67,8 @@ public final class CutsceneDemo {
         }
         sinceWake++;
         boolean agent = MODE.equals("agent");
-        for (int shot : agent ? AGENT_SHOTS : SHOTS) {
+        boolean blade = MODE.equals("blade");
+        for (int shot : agent ? AGENT_SHOTS : blade ? BLADE_SHOTS : SHOTS) {
             if (sinceWake == shot) {
                 Screenshot.grab(mc.gameDirectory, "cutscene_" + MODE + "_" + String.format("%03d", shot) + ".png",
                         mc.getMainRenderTarget(), msg -> OtherSide.LOGGER.info("[cutscene demo] {}", msg.getString()));
@@ -112,7 +117,16 @@ public final class CutsceneDemo {
                 }
             });
         }
-        int end = agent ? AGENT_END : 150;
+        for (int hit : BLADE_HITS) {
+            if (blade && sinceWake == hit) {
+                mc.getSingleplayerServer().execute(() -> {
+                    if (boss != null) {
+                        boss.setHealth(boss.getHealth() * 0.7F);
+                    }
+                });
+            }
+        }
+        int end = agent ? AGENT_END : blade ? BLADE_END : 150;
         if (sinceWake == end) {
             var server = mc.getSingleplayerServer();
             server.execute(() -> {
