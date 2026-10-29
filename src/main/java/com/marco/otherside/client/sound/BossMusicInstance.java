@@ -30,6 +30,8 @@ public class BossMusicInstance extends AbstractTickableSoundInstance {
     /** 0..1 fade position. */
     private float level;
     private boolean fadingOut;
+    /** Ticks it has played (its sound engine ticks it only while playing and not paused). */
+    private int played;
 
     public BossMusicInstance(BossTheme theme) {
         super(theme.event.get(), SoundSource.MUSIC, SoundInstance.createUnseededRandom());
@@ -57,8 +59,14 @@ public class BossMusicInstance extends AbstractTickableSoundInstance {
         return this.fadingOut;
     }
 
+    /** How far into the music it is, in seconds. */
+    public float seconds(float partialTick) {
+        return (this.played + partialTick) / 20.0F;
+    }
+
     @Override
     public void tick() {
+        this.played++;
         if (this.fadingOut) {
             this.level -= 1.0F / FADE_OUT_TICKS;
             if (this.level <= 0.0F) {

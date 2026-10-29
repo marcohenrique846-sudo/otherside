@@ -7,6 +7,7 @@ import com.marco.otherside.entity.BoneNightmareEntity;
 import com.marco.otherside.entity.StoneSentinelEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -22,6 +23,11 @@ public final class CutsceneDemo {
 
     private static final String MODE = System.getProperty("otherside.cutsceneDemo", "");
     private static final int[] SHOTS = {6, 24, 44, 52, 62, 80, 96, 110, 118, 126, 140};
+    /** The Agent B-75 goes on: its title slamming in and moving up to its health bar, worn out, sitting back down. */
+    private static final int[] AGENT_SHOTS = {66, 74, 104, 112, 135, 175, 200, 262, 300};
+    private static final int AGENT_TIRED = 145;
+    private static final int AGENT_SIT = 245;
+    private static final int AGENT_END = 320;
     private static int ticksInWorld;
     private static int sinceWake = -1;
 
@@ -39,6 +45,10 @@ public final class CutsceneDemo {
         }
         mc.options.pauseOnLostFocus = false;
         ticksInWorld++;
+        if (ticksInWorld == 40 && mc.player.isDeadOrDying()) {
+            mc.player.respawn(); // a dev world saved with its player dead
+            mc.setScreen(null);
+        }
         if (ticksInWorld == 100) {
             spawn(mc);
             return;
@@ -52,7 +62,8 @@ public final class CutsceneDemo {
             return;
         }
         sinceWake++;
-        for (int shot : SHOTS) {
+        boolean agent = MODE.equals("agent");
+        for (int shot : agent ? AGENT_SHOTS : SHOTS) {
             if (sinceWake == shot) {
                 Screenshot.grab(mc.gameDirectory, "cutscene_" + MODE + "_" + String.format("%03d", shot) + ".png",
                         mc.getMainRenderTarget(), msg -> OtherSide.LOGGER.info("[cutscene demo] {}", msg.getString()));
@@ -61,7 +72,48 @@ public final class CutsceneDemo {
         if (sinceWake == 40) {
             OtherSide.LOGGER.info("[cutscene demo] active={} at tick {}", BossCutscene.isActive(), sinceWake);
         }
-        if (sinceWake == 150) {
+        if (agent && sinceWake == AGENT_TIRED - 10) {
+            // stand in front of it, a few blocks off, looking at it
+            var server = mc.getSingleplayerServer();
+            var uuid = mc.player.getUUID();
+            server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                if (player != null && boss != null) {
+                    boss.setYRot(0.0F);
+                    boss.yBodyRot = 0.0F;
+                    boss.yHeadRot = 0.0F;
+                    Vec3 eye = boss.position().add(2.0D, 1.0D, 11.0D);
+                    Vec3 d = boss.position().add(0.0D, 1.4D, 0.0D).subtract(eye.add(0.0D, player.getEyeHeight(), 0.0D));
+                    float yaw = (float) (Math.atan2(d.z, d.x) * 180.0D / Math.PI) - 90.0F;
+                    float pitch = (float) -(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * 180.0D / Math.PI);
+                    player.teleportTo(player.serverLevel(), eye.x, eye.y, eye.z, yaw, pitch);
+                }
+            });
+        }
+        if (agent && sinceWake > AGENT_TIRED - 10 && sinceWake < AGENT_END) {
+            // facing the camera
+            mc.getSingleplayerServer().execute(() -> {
+                if (boss != null) {
+                    boss.setYRot(0.0F);
+                    boss.yBodyRot = 0.0F;
+                    boss.yHeadRot = 0.0F;
+                }
+            });
+        }
+        if (agent && (sinceWake == AGENT_TIRED || sinceWake == AGENT_SIT)) {
+            boolean tired = sinceWake == AGENT_TIRED;
+            mc.getSingleplayerServer().execute(() -> {
+                if (boss instanceof AgentB75Entity b75) {
+                    if (tired) {
+                        b75.forceTired();
+                    } else {
+                        b75.forceSitDown();
+                    }
+                }
+            });
+        }
+        int end = agent ? AGENT_END : 150;
+        if (sinceWake == end) {
             var server = mc.getSingleplayerServer();
             server.execute(() -> {
                 if (boss != null) {
@@ -69,7 +121,7 @@ public final class CutsceneDemo {
                 }
             });
         }
-        if (sinceWake == 160) {
+        if (sinceWake == end + 10) {
             OtherSide.LOGGER.info("[cutscene demo] done");
             mc.stop();
         }
@@ -80,6 +132,8 @@ public final class CutsceneDemo {
     private static void spawn(Minecraft mc) {
         var server = mc.getSingleplayerServer();
         var uuid = mc.player.getUUID();
+        // the intros play once: forget them having been watched in this dev world
+        com.marco.otherside.magic.Bestiary.clientCutscenes.clear();
         server.execute(() -> {
             ServerPlayer player = server.getPlayerList().getPlayer(uuid);
             if (player == null) {
@@ -94,6 +148,22 @@ public final class CutsceneDemo {
                             || e instanceof com.marco.otherside.entity.LittleAngelEntity)) {
                 old.discard();
             }
+            // on the surface, looking straight ahead (an earlier demo may have left the player underground)
+            BlockPos feet = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, player.blockPosition());
+            float facing = MODE.equals("agent") ? 0.0F : player.getYRot();
+            if (MODE.equals("agent")) {
+                // a clear stone yard to see it in, whatever grows here
+                for (int x = -12; x <= 12; x++) {
+                    for (int z = -6; z <= 26; z++) {
+                        level.setBlock(feet.offset(x, -1, z), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 2);
+                        for (int y = 0; y <= 10; y++) {
+                            level.setBlock(feet.offset(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                        }
+                    }
+                }
+            }
+            player.teleportTo(level, feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D, facing, 0.0F);
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE); // the boss leaves a creative player alone
             Vec3 ahead = player.position().add(Vec3.directionFromRotation(0.0F, player.getYRot()).scale(8.0D));
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(ahead.x), (int) Math.floor(ahead.z));
             if (MODE.equals("angel_intro")) {

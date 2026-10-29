@@ -581,6 +581,70 @@ public class OtherSideGameTests {
         });
     }
 
+    /**
+     * After some heavy blows the Agent B-75 is worn out for a while: no shield, and blows land 30% harder; then it is
+     * back on its feet. Its specials and punches wait longer between them than before.
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = AgentB75Entity.TIRED_TICKS + 60)
+    public static void testAgentGetsTired(GameTestHelper helper) {
+        AgentB75Entity agent = helper.spawn(OtherSide.AGENT_B75.get(), new BlockPos(1, 1, 1));
+        // another one, not worn out, to compare the same blow with
+        AgentB75Entity rested = helper.spawn(OtherSide.AGENT_B75.get(), new BlockPos(1, 1, 1));
+        rested.setNoAi(true);
+        helper.assertTrue(AgentB75Entity.ATTACK_COOLDOWN > 65 && AgentB75Entity.MELEE_COOLDOWN > 26
+                && AgentB75Entity.PUNCH_HIT_TICK > 8, "Longer between its blows, and a longer wind-up to the punch");
+        agent.forceTired();
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(agent.isTired(), "Worn out");
+            float before = agent.getHealth(), restedBefore = rested.getHealth();
+            agent.hurt(helper.getLevel().damageSources().magic(), 10.0F);
+            rested.hurt(helper.getLevel().damageSources().magic(), 10.0F);
+            float taken = before - agent.getHealth(), normal = restedBefore - rested.getHealth();
+            helper.assertTrue(normal > 0.0F && Math.abs(taken / normal - AgentB75Entity.TIRED_DAMAGE) < 0.02F,
+                    "Blows land harder while tired, took " + taken + " against " + normal);
+        });
+        helper.runAfterDelay(AgentB75Entity.TIRED_TICKS + 10, () -> {
+            helper.assertFalse(agent.isTired(), "Back on its feet");
+            helper.succeed();
+        });
+    }
+
+    /** With nobody left to fight, the Agent B-75 sits back down (its own animation) before powering down. */
+    @GameTest(template = "empty3x3", timeoutTicks = AgentB75Entity.SIT_DOWN_DURATION + 60)
+    public static void testAgentSitsBackDown(GameTestHelper helper) {
+        AgentB75Entity agent = helper.spawn(OtherSide.AGENT_B75.get(), new BlockPos(1, 1, 1));
+        agent.forceSitDown();
+        helper.runAfterDelay(5, () -> helper.assertTrue(agent.getAttackState() == AgentB75Entity.STATE_SITTING_DOWN, "Sitting down"));
+        helper.runAfterDelay(AgentB75Entity.SIT_DOWN_DURATION + 10, () -> {
+            helper.assertTrue(agent.isDormant(), "Sat down and powered off");
+            helper.succeed();
+        });
+    }
+
+    /** The Agent B-75's title flashes to the beat of its theme: the envelope has its hits, a few every second. */
+    @GameTest(template = "empty3x3")
+    public static void testAgentThemeBeats(GameTestHelper helper) {
+        int hits = 0;
+        float previous = 0.0F;
+        for (int i = 0; i < 30 * 40; i++) {
+            float now = com.marco.otherside.client.sound.AgentB75Beats.at(i / 40.0D);
+            helper.assertTrue(now >= 0.0F && now <= 1.0F, "Between 0 and 1");
+            if (now > 0.6F && previous <= 0.6F) {
+                hits++;
+            }
+            previous = now;
+        }
+        helper.assertTrue(hits >= 30 && hits <= 120, "Its beats in the first 30 seconds, " + hits);
+        float looped = com.marco.otherside.client.sound.AgentB75Beats.at(com.marco.otherside.client.sound.AgentB75Beats.INTRO
+                + com.marco.otherside.client.sound.AgentB75Beats.LOOP * 3 + 5.0D);
+        helper.assertTrue(Math.abs(looped - com.marco.otherside.client.sound.AgentB75Beats.at(com.marco.otherside.client.sound.AgentB75Beats.INTRO + 5.0D)) < 0.05F,
+                "The loop goes round");
+        for (String path : new String[]{"textures/gui/agent_b75_bar.png", "textures/gui/cutscene/agent_b75_title.png"}) {
+            helper.assertTrue(OtherSide.class.getResource("/assets/otherside/" + path) != null, "Its art: " + path);
+        }
+        helper.succeed();
+    }
+
     /** The pet blade is spectral: it flies straight through a wall to reach its owner. */
     @GameTest(template = "flat17", timeoutTicks = 120)
     public static void testPetPassesThroughWalls(GameTestHelper helper) {
@@ -3392,6 +3456,32 @@ public class OtherSideGameTests {
         var copy = new com.marco.otherside.computer.ComputerBlockEntity(helper.absolutePos(at), helper.getBlockState(at));
         copy.loadWithComponents(saved, registries);
         helper.assertTrue(copy.notes().equals(computer.notes()) && copy.points().equals(computer.points()), "Kept through a save and a load");
+        helper.succeed();
+    }
+
+    /**
+     * The desktop's wallpaper is picked in the system's settings: kept by the computer (through a save and a load) and
+     * sent to the screen. Each system switches on and off with sounds of its own.
+     */
+    @GameTest(template = "flat17")
+    public static void testComputerWallpaperAndSounds(GameTestHelper helper) {
+        BlockPos at = new BlockPos(8, 2, 8);
+        helper.setBlock(at, OtherSide.COMPUTER.get());
+        var computer = (com.marco.otherside.computer.ComputerBlockEntity) helper.getBlockEntity(at);
+        helper.assertTrue(computer.wallpaper() == 0, "The system's own at first");
+        computer.setWallpaper(3);
+        helper.assertTrue(computer.snapshot(null).getInt("Wallpaper") == 3, "Shown on the screen");
+        computer.setWallpaper(com.marco.otherside.computer.ComputerBlockEntity.WALLPAPERS + 1);
+        helper.assertTrue(computer.wallpaper() == 1, "Only the ones there are");
+        var registries = helper.getLevel().registryAccess();
+        var copy = new com.marco.otherside.computer.ComputerBlockEntity(helper.absolutePos(at), helper.getBlockState(at));
+        copy.loadWithComponents(computer.saveWithoutMetadata(registries), registries);
+        helper.assertTrue(copy.wallpaper() == 1, "Kept through a save and a load");
+        for (String sound : new String[]{"boot_basic", "shutdown_basic", "boot_saf", "shutdown_saf"}) {
+            helper.assertTrue(OtherSide.class.getResource("/assets/otherside/sounds/block/computer/" + sound + ".ogg") != null, "Sound " + sound);
+        }
+        helper.assertTrue(OtherSide.COMPUTER_BOOT_SAF.get() != OtherSide.COMPUTER_SHUTDOWN_SAF.get()
+                && OtherSide.COMPUTER_BOOT_BASIC.get() != OtherSide.COMPUTER_BOOT_SAF.get(), "A sound for each");
         helper.succeed();
     }
 

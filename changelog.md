@@ -6,6 +6,52 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.39.1] - 2026-10-28
+
+### Agente B-75
+- **Modelo novo** (o seu), com as suas animações de parado, sentado e cansado. As outras foram refeitas em cima dele:
+  - golpes com mais preparação;
+  - o laser com a outra mão firmando o braço e um tranco a cada pulso;
+  - o ataque orbital apontando para as marcas;
+  - um andar mais pesado.
+- **Levantar e sentar:** ele se levanta da pose sentada (inclina, apoia os pés, agacha e se ergue). Quando ninguém sobra para lutar, volta ao acampamento e **senta de novo** antes de desligar. Se alguém chegar enquanto ele senta, ele se levanta.
+- **Cansaço:** alguns golpes o deixam cansado por 5 segundos, de cabeça baixa:
+  - o salto com pouso sempre pode cansar;
+  - o laser e o ataque orbital também;
+  - o pulso EMP às vezes;
+  - furioso, ele cansa menos.
+- **Enquanto está cansado:**
+  - solta fumaça das saídas nas costas, dos joelhos e dos cotovelos, com faíscas e chiado;
+  - fica **sem escudo**, e os golpes nele causam **30% a mais** de dano.
+- **Intervalos maiores entre os golpes:**
+  - os ataques especiais saem a cada 5 s (eram 3,25 s) e, furioso, a cada 3,5 s (eram 2 s);
+  - os socos, a cada 2 s (eram 1,3 s);
+  - o soco tem uma preparação mais longa antes de acertar.
+- **Título novo** na cutscene, com **tentáculos de eletricidade** saindo das letras e **rachaduras** se espalhando pela tela quando o título aparece.
+- **Os raios piscam com a batida da música dele** (eles acompanham os golpes do tema e mudam de forma a cada batida).
+- **No fim da cutscene,** o título diminui e sobe até ficar em cima da **barra de vida nova**:
+  - a moldura é a sua, com raízes de raio;
+  - o preenchimento é elétrico (vermelho quando ele está furioso);
+  - um rastro branco mostra a vida que ele acabou de perder;
+  - os raios do título continuam piscando no ritmo da música.
+
+### Computador
+- **Sons novos para ligar e desligar**, diferentes em cada sistema:
+  - no básico, o relé, a ventoinha girando e o bipe;
+  - no da Saf, um sininho subindo para ligar e descendo para desligar.
+- **Sistemas animados:**
+  - a tela acende a partir de uma linha, como monitor antigo;
+  - o logo da Saf pisca e brilha, e a barra de carregamento tem um reflexo;
+  - as janelas abrem com um "pop" e encolhem para a barra de tarefas ao fechar;
+  - os ícones sobem quando o mouse passa e afundam ao clicar;
+  - a aba do app desliza na barra de tarefas e os dois-pontos do relógio piscam;
+  - o balão da Saf sai dela;
+  - ao desligar, a imagem se espreme numa linha e num ponto.
+- **Papel de parede:**
+  - no app Sistema, escolha entre 6 papéis de parede animados: o do sistema, pôr do sol, oceano, espaço, código caindo e aurora;
+  - cada opção mostra uma prévia que se mexe;
+  - o computador guarda a escolha, e a Saf comenta.
+
 ## [1.39.0] - 2026-10-28
 
 Pedida como 1.34.4; numerada 1.39.0 (a 1.38.0 já existia, e chegou um bloco novo).

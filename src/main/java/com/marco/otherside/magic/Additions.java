@@ -89,7 +89,7 @@ public final class Additions {
     private static final Map<String, List<String>> HISTORY = Map.ofEntries(
             Map.entry("creature:dune_guardian", List.of("1.1.0", "1.2.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
             Map.entry("creature:flesh_fish", List.of("1.2.0", "1.4.0", "1.4.1", "1.5.0", "1.6.0")),
-            Map.entry("creature:agent_b75", List.of("1.3.0", "1.4.0", "1.9.0", "1.10.0", "1.13.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
+            Map.entry("creature:agent_b75", List.of("1.3.0", "1.4.0", "1.9.0", "1.10.0", "1.13.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.39.1")),
             Map.entry("creature:agent_drone", List.of("1.3.0")),
             Map.entry("creature:flesh_rat", List.of("1.5.0", "1.23.1")),
             Map.entry("creature:ancient_blade", List.of("1.7.0", "1.8.0", "1.9.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.33.0", "1.33.1", "1.33.2")),
@@ -107,7 +107,7 @@ public final class Additions {
             Map.entry("item:saf_processor", List.of("1.36.0", "1.38.0")),
             Map.entry("item:low_voltage_wire", List.of("1.38.0", "1.39.0")),
             Map.entry("item:wire_connector", List.of("1.39.0")),
-            Map.entry("item:computer", List.of("1.38.0")),
+            Map.entry("item:computer", List.of("1.38.0", "1.39.1")),
             Map.entry("item:basic_processor", List.of("1.38.0")),
             Map.entry("item:wifi_router", List.of("1.38.0")),
             Map.entry("item:map_tracker", List.of("1.38.0", "1.39.0")),
@@ -214,7 +214,8 @@ public final class Additions {
             Map.entry("1.36.0", "2026-10-27"),
             Map.entry("1.37.0", "2026-10-28"),
             Map.entry("1.38.0", "2026-10-28"),
-            Map.entry("1.39.0", "2026-10-28"));
+            Map.entry("1.39.0", "2026-10-28"),
+            Map.entry("1.39.1", "2026-10-28"));
 
     private Additions() {
     }

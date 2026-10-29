@@ -9,7 +9,9 @@ import net.minecraft.util.Mth;
 
 /**
  * Presentation layer of {@link BossCutscene}: letterbox bars, edge vignette, a white flash on the hard cut,
- * the red BOSS badge popping in and the boss logo sliding in under it, then everything fading away.
+ * the red BOSS badge popping in and the boss logo sliding in under it, then everything fading away. The Agent B-75's
+ * logo slams in cracking the screen, electric tentacles crawling out of it to the beat of its theme, and at the end
+ * shrinks up to its place above its health bar instead of fading ({@link AgentBossBar}).
  */
 public final class CutsceneOverlay {
 
@@ -84,7 +86,25 @@ public final class CutsceneOverlay {
             int badgeY = logoY - logoH / 2 - badgeH / 2 - Math.max(4, h / 60);
             drawCentered(g, CutsceneKind.BOSS_BADGE, centerX, badgeY, badgeW, badgeH, CutsceneKind.BADGE_WIDTH, CutsceneKind.BADGE_HEIGHT, scale, a);
         }
-        if (logoIn > 0.0F && titleOut > 0.0F) {
+        if (kind == CutsceneKind.AGENT_B75 && logoIn > 0.0F) {
+            float k = Mth.clamp(logoIn, 0.0F, 1.0F);
+            float time = BossCutscene.age() + partial;
+            float beat = com.marco.otherside.client.sound.BossMusicController.agentBeat(time, partial);
+            // slams in (a little big, settling), the cracks racing out from it
+            float slam = 1.0F + 0.35F * (1.0F - backOut(k));
+            float cx = centerX, cy = logoY, lw = logoW * slam, lh = logoH * slam;
+            // then up to its place over the health bar, a little smaller
+            float up = BossCutscene.ease((t - (BossCutscene.RETURN_AT - 0.04F)) / 0.12F);
+            if (up > 0.0F) {
+                float[] bar = AgentBossBar.titleRect(w);
+                cx = Mth.lerp(up, cx, bar[0]);
+                cy = Mth.lerp(up, cy, bar[1]);
+                lw = Mth.lerp(up, lw, bar[2]);
+                lh = Mth.lerp(up, lh, bar[3]);
+            }
+            float cracks = Mth.clamp(logoIn * 1.6F, 0.0F, 1.0F);
+            ElectricTitle.draw(g, kind.title, kind.titleWidth, kind.titleHeight, cx, cy, lw, lh, k * skip, time, beat, cracks);
+        } else if (logoIn > 0.0F && titleOut > 0.0F) {
             float k = Mth.clamp(logoIn, 0.0F, 1.0F);
             float a = k * titleOut * skip;
             float slide = (1.0F - backOut(k)) * -w * 0.35F;

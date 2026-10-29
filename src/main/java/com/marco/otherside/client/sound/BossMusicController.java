@@ -67,6 +67,24 @@ public final class BossMusicController {
         return music != null && !music.isStopped();
     }
 
+    /** Seconds into {@code theme} as it plays now, or -1 when it is not the one playing. */
+    public static float seconds(BossTheme theme, float partialTick) {
+        return music != null && !music.isStopped() && music.theme() == theme ? music.seconds(partialTick) : -1.0F;
+    }
+
+    /**
+     * How hard the Agent B-75's theme hits right now (0..1): from its music when it plays, otherwise a beat of the
+     * same tempo counted from {@code ticks}.
+     */
+    public static float agentBeat(float ticks, float partialTick) {
+        float seconds = seconds(BossTheme.AGENT_B75, partialTick);
+        if (seconds >= 0.0F) {
+            return AgentB75Beats.at(seconds);
+        }
+        float phase = (ticks / 20.0F / (AgentB75Beats.BEAT / 2.0F)) % 1.0F;
+        return (float) Math.pow(1.0F - phase, 3.0D);
+    }
+
     public static void onSelectMusic(SelectMusicEvent event) {
         if ((music != null && !music.isStopped()) || quietTicks > 0) {
             event.setMusic(null);

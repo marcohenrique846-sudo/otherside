@@ -126,7 +126,8 @@ DATA = {
  (I, 'computer'): (
   'Um computador antigo, com monitor e teclado. Funciona com energia de um Fio de Baixa Tensão e com um processador. Agachado e com o botão direito, você abre a caixa para colocar os processadores. Só com o botão direito, você liga o computador e abre o sistema. Com o Processador da Saf, quem aparece é a própria Saf, com Bloco de Notas, Chat Wi-Fi e GPS.',
   "An old computer with a monitor and keyboard. It runs on energy from a Low-Voltage Wire and on a processor. Sneak and right-click to open its case and fit processors; right-click to switch it on and open its system. With Saf's Processor, Saf herself shows up, with a Notepad, a Wi-Fi Chat and a GPS.",
-  [('1.38.0', 'Chegou com o sistema da Saf.', "Came with Saf's system.")]),
+  [('1.38.0', 'Chegou com o sistema da Saf.', "Came with Saf's system."),
+   ('1.39.1', 'Sistemas animados, sons de ligar e desligar e papéis de parede para escolher.', 'Animated systems, sounds for switching on and off, and wallpapers to pick.')]),
  (I, 'basic_processor'): (
   'Um processador simples para o Computador. O sistema dele tem só o Bloco de Notas e as informações do computador.',
   "A plain processor for the Computer. Its system only has the Notepad and the computer's details.",
@@ -401,6 +402,11 @@ DATA[(I, 'efficiency_chip')][2].append(('1.39.0', 'Também serve no Rastreador d
 DATA[(I, 'server')][2].append(('1.39.0', 'A arena da Saf ficou duas vezes maior, mais funda embaixo do prédio.',
                                "Saf's arena is twice as big, deeper under the building."))
 
+# 1.39.1: the Agent B-75 remade
+DATA[(C, 'agent_b75')][2].append((
+    '1.39.1', 'Modelo e animações novos (levantar, sentar, cansado); depois de alguns golpes fica cansado, soltando fumaça e sem escudo; título novo com raios e rachaduras; barra de vida própria.',
+    'New model and animations (standing up, sitting down, tired); after some blows he wears out, smoking and without his shield; a new title with lightning and cracks; his own health bar.'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -414,7 +420,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28',
 }
 
 

@@ -103,6 +103,21 @@ public class ComputerScreen extends Screen {
     @Nullable
     private EditBox rename;
     private final List<int[]> rows = new ArrayList<>();
+    private final List<int[]> wallBoxes = new ArrayList<>();
+
+    // the animations: the window popping open (and shrinking away), the icons, the screen switching on and off
+    private static final int WINDOW_TICKS = 6;
+    private int windowAge = WINDOW_TICKS;
+    @Nullable
+    private String closing;
+    private int closeAge = WINDOW_TICKS;
+    private final float[] iconLift = new float[8];
+    private int pressed = -1;
+    private int pressAge;
+    /** Whether it was off: the screen lights up from a line, like an old monitor. */
+    private boolean fromOff = true;
+    /** Ticks (with the partial tick) as this frame draws. */
+    private float time;
 
     public ComputerScreen(BlockPos pos, CompoundTag data) {
         super(Component.translatable("block.otherside.computer"));
@@ -114,6 +129,7 @@ public class ComputerScreen extends Screen {
             this.age = BOOT_TICKS;
             this.safShown = 15;
             this.greeted = data.getBoolean("Met");
+            this.fromOff = false;
         }
     }
 
@@ -135,6 +151,22 @@ public class ComputerScreen extends Screen {
         if (what.startsWith("line:")) {
             current.say(what.substring(5));
             current.lineAge = 1000;
+            return;
+        }
+        if (what.startsWith("wallpaper:")) {
+            int index = Integer.parseInt(what.substring(10));
+            current.data.putInt("Wallpaper", index);
+            CompoundTag args = new CompoundTag();
+            args.putInt("Index", index);
+            current.send("wallpaper", args);
+            return;
+        }
+        if ("close".equals(what)) {
+            current.open(null);
+            return;
+        }
+        if ("off".equals(what)) {
+            current.send("off");
             return;
         }
         current.line = null;
@@ -313,6 +345,12 @@ public class ComputerScreen extends Screen {
     }
 
     private void open(@Nullable String next) {
+        if (next == null && this.app != null) {
+            this.closing = this.app;
+            this.closeAge = 0;
+        } else if (next != null) {
+            this.windowAge = 0;
+        }
         this.app = next;
         this.noteIndex = -1;
         this.pointIndex = -1;
@@ -373,6 +411,9 @@ public class ComputerScreen extends Screen {
     @Override
     public void tick() {
         this.age++;
+        this.windowAge++;
+        this.closeAge++;
+        this.pressAge++;
         if (this.age == BOOT_TICKS) {
             this.rebuild();
             if (this.saf()) {
@@ -661,6 +702,8 @@ public class ComputerScreen extends Screen {
         for (int i = 0; i < icons.length; i++) {
             int ix = this.dx + 4, iy = this.dy + 6 + i * this.iconGap();
             if (mouseX >= ix && mouseX < ix + ICONS_W - 8 && mouseY >= iy && mouseY < iy + 32) {
+                this.pressed = i;
+                this.pressAge = 0;
                 this.icon(icons[i]);
                 return true;
             }
@@ -685,6 +728,17 @@ public class ComputerScreen extends Screen {
                     } else {
                         this.pointIndex = row[4];
                     }
+                    return true;
+                }
+            }
+            for (int[] box : this.wallBoxes) {
+                if (inside(box, mouseX, mouseY)) {
+                    this.click();
+                    this.data.putInt("Wallpaper", box[4]);
+                    CompoundTag args = new CompoundTag();
+                    args.putInt("Index", box[4]);
+                    this.send("wallpaper", args);
+                    this.say("wallpaper");
                     return true;
                 }
             }
@@ -753,21 +807,34 @@ public class ComputerScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.time = this.age + partialTick;
         g.fill(0, 0, this.width, this.height, 0xC0080808);
         this.drawMonitor(g);
         if (this.age < BOOT_TICKS) {
             this.drawBoot(g, partialTick);
             return;
         }
-        this.drawDesktop(g, mouseX, mouseY);
+        this.drawDesktop(g, mouseX, mouseY, partialTick);
         if (this.app != null && this.shutdown < 0) {
+            g.pose().pushPose();
+            this.windowPop(g, partialTick);
             this.drawWindow(g, mouseX, mouseY);
+            g.pose().popPose();
+        } else if (this.closing != null && this.closeAge < WINDOW_TICKS) {
+            this.drawClosing(g, partialTick);
         }
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+        this.renderBackground(g, mouseX, mouseY, partialTick);
+        // the window's widgets pop open with it
+        g.pose().pushPose();
+        this.windowPop(g, partialTick);
+        for (net.minecraft.client.gui.components.Renderable widget : this.renderables) {
+            widget.render(g, mouseX, mouseY, partialTick);
+        }
+        g.pose().popPose();
         if (this.age >= BOOT_TICKS) {
             g.pose().pushPose();
             g.pose().translate(0.0F, 0.0F, 300.0F);
@@ -776,11 +843,73 @@ public class ComputerScreen extends Screen {
             }
             this.drawTaskbar(g, mouseX, mouseY);
             if (this.shutdown >= 0) {
-                int alpha = Math.min(255, this.shutdown * 10);
-                g.fill(this.dx, this.dy, this.dx + this.dw, this.dy + this.dh, alpha << 24);
-                g.drawCenteredString(this.font, tr("shutting_down"), this.dx + this.dw / 2, this.dy + this.dh / 2 - 4, 0xFFAAAAAA);
+                this.drawShutdown(g, partialTick);
             }
             g.pose().popPose();
+        }
+    }
+
+    private static float easeOut(float x) {
+        x = Mth.clamp(x, 0.0F, 1.0F);
+        return 1.0F - (1.0F - x) * (1.0F - x) * (1.0F - x);
+    }
+
+    /** Ease-out with a small overshoot (a pop that settles). */
+    private static float backOut(float x) {
+        x = Mth.clamp(x, 0.0F, 1.0F);
+        float p = x - 1.0F;
+        return 1.0F + 2.70158F * p * p * p + 1.70158F * p * p;
+    }
+
+    /** The window growing from a little smaller as it opens. */
+    private void windowPop(GuiGraphics g, float partialTick) {
+        if (this.windowAge >= WINDOW_TICKS || this.app == null) {
+            return;
+        }
+        float k = backOut((this.windowAge + partialTick) / WINDOW_TICKS);
+        float scale = 0.8F + 0.2F * k;
+        float cx = this.wx + this.ww / 2.0F, cy = this.wy + this.wh / 2.0F;
+        g.pose().translate(cx, cy + (1.0F - k) * 12.0F, 0.0F);
+        g.pose().scale(scale, scale, 1.0F);
+        g.pose().translate(-cx, -cy, 0.0F);
+    }
+
+    /** A closed window shrinking down into the taskbar, fading. */
+    private void drawClosing(GuiGraphics g, float partialTick) {
+        float k = easeOut((this.closeAge + partialTick) / WINDOW_TICKS);
+        int alpha = (int) (220 * (1.0F - k));
+        float scale = 1.0F - 0.6F * k;
+        float cx = this.wx + this.ww / 2.0F, cy = Mth.lerp(k, this.wy + this.wh / 2.0F, this.taskbarY);
+        int w = (int) (this.ww * scale), h = (int) (this.wh * scale);
+        int x = (int) (cx - w / 2.0F), y = (int) (cy - h / 2.0F);
+        g.fill(x, y, x + w, y + h, (alpha << 24) | 0xEDEDED);
+        g.fill(x, y, x + w, y + Math.max(2, (int) (12 * scale)), (alpha << 24) | (this.saf() ? 0x4E9F2C : 0x174088));
+    }
+
+    /** Switching off: "shutting down", then the picture squeezed to a line and a dot, like an old monitor. */
+    private void drawShutdown(GuiGraphics g, float partialTick) {
+        float s = this.shutdown + partialTick;
+        int x0 = this.dx, y0 = this.dy, x1 = this.dx + this.dw, y1 = this.dy + this.dh;
+        int cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        if (s < 14.0F) {
+            int alpha = (int) Math.min(200, s * 16);
+            g.fill(x0, y0, x1, y1, alpha << 24);
+            String dots = ".".repeat(1 + (int) (s / 4) % 3);
+            g.drawCenteredString(this.font, tr("shutting_down").getString().replace("...", "") + dots, cx, cy - 4, 0xFFAAAAAA);
+            return;
+        }
+        float k = easeOut((s - 14.0F) / 10.0F);
+        int half = Math.max(1, (int) ((y1 - y0) / 2.0F * (1.0F - k)));
+        int width = (x1 - x0) / 2;
+        if (s > 24.0F) {
+            width = Math.max(1, (int) (width * (1.0F - easeOut((s - 24.0F) / 5.0F))));
+            half = 1;
+        }
+        g.fill(x0, y0, x1, y1, 0xFF000000);
+        int glow = (int) (255 * Math.min(1.0F, k * 1.4F));
+        g.fill(cx - width, cy - half, cx + width, cy + half, (glow << 24) | 0xE8F4FF);
+        if (s > 24.0F && s < 30.0F) {
+            g.fill(cx - 2, cy - 2, cx + 2, cy + 2, 0xFFFFFFFF);
         }
     }
 
@@ -801,15 +930,28 @@ public class ComputerScreen extends Screen {
         float t = (this.age + partialTick) / BOOT_TICKS;
         int cx = this.dx + this.dw / 2, cy = this.dy + this.dh / 2;
         if (this.saf()) {
-            // her logo: a little green screen with a face, her name, a loading bar
-            g.fill(cx - 14, cy - 34, cx + 14, cy - 14, 0xFF7BE34A);
-            g.renderOutline(cx - 15, cy - 35, 30, 22, 0xFF3D3D3D);
-            g.fill(cx - 8, cy - 28, cx - 5, cy - 24, 0xFF1C3A0E);
-            g.fill(cx + 5, cy - 28, cx + 8, cy - 24, 0xFF1C3A0E);
-            g.fill(cx - 4, cy - 20, cx + 4, cy - 19, 0xFF1C3A0E);
+            // her logo popping in and glowing: a little green screen with a face (blinking), her name, a loading bar
+            float pop = backOut((this.age + partialTick - 6.0F) / 8.0F);
+            g.pose().pushPose();
+            g.pose().translate(cx, cy - 24, 0.0F);
+            g.pose().scale(pop, pop, 1.0F);
+            int glow = (int) (40 + 40 * Mth.sin((this.age + partialTick) * 0.4F));
+            g.fill(-19, -15, 19, 15, (glow << 24) | 0x7BE34A);
+            g.fill(-14, -10, 14, 10, 0xFF7BE34A);
+            g.renderOutline(-15, -11, 30, 22, 0xFF3D3D3D);
+            int eye = this.age % 20 < 2 ? 1 : 4;
+            g.fill(-8, -4, -5, -4 + eye, 0xFF1C3A0E);
+            g.fill(5, -4, 8, -4 + eye, 0xFF1C3A0E);
+            g.fill(-4, 4, 4, 5, 0xFF1C3A0E);
+            g.pose().popPose();
             g.drawCenteredString(this.font, tr("boot.saf"), cx, cy - 6, 0xFF7BE34A);
             g.fill(cx - 50, cy + 10, cx + 50, cy + 14, 0xFF143010);
-            g.fill(cx - 50, cy + 10, cx - 50 + (int) (100 * Math.min(1.0F, t * 1.1F)), cy + 14, 0xFF7BE34A);
+            int filled = (int) (100 * Math.min(1.0F, t * 1.1F));
+            g.fill(cx - 50, cy + 10, cx - 50 + filled, cy + 14, 0xFF7BE34A);
+            int shine = (int) ((this.age + partialTick) * 6.0F) % 120 - 10;
+            if (shine < filled) {
+                g.fill(cx - 50 + Math.max(0, shine), cy + 10, cx - 50 + Math.min(filled, shine + 10), cy + 14, 0x80FFFFFF);
+            }
         } else {
             String[] lines = {"BIOS v1.0  -  OtherSide Computers", tr("boot.memory").getString(), tr("boot.processor").getString(),
                     tr("boot.starting").getString()};
@@ -821,41 +963,50 @@ public class ComputerScreen extends Screen {
                 g.fill(this.dx + 8, this.dy + 9 + shown * 11, this.dx + 14, this.dy + 17 + shown * 11, 0xFFC0C0C0);
             }
         }
+        if (this.fromOff && this.age < 8) {
+            // lighting up from a bright line in the middle
+            float k = easeOut((this.age + partialTick) / 8.0F);
+            int half = Math.max(1, (int) (this.dh / 2.0F * k));
+            int x0 = this.dx, x1 = this.dx + this.dw, y0 = this.dy, y1 = this.dy + this.dh;
+            g.fill(x0, y0, x1, Math.max(y0, cy - half), 0xFF000000);
+            g.fill(x0, Math.min(y1, cy + half), x1, y1, 0xFF000000);
+            g.fill(x0, cy - half, x1, cy + half, ((int) (200 * (1.0F - k)) << 24) | 0xE8F4FF);
+        }
     }
 
-    private void drawDesktop(GuiGraphics g, int mouseX, int mouseY) {
+    private int wallpaper() {
+        return this.data.getInt("Wallpaper");
+    }
+
+    /** Where the wallpaper's middle motif goes: the middle of the free desktop. */
+    private int[] wallpaperMiddle() {
+        int cx = this.saf() ? this.dx + (this.dw - SAF_W) / 2 + ICONS_W / 2 : this.dx + ICONS_W + (this.dw - ICONS_W) / 2;
+        return new int[]{cx, this.dy + (this.taskbarY - this.dy) / 2};
+    }
+
+    private void drawDesktop(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         int x2 = this.dx + this.dw, y2 = this.taskbarY;
-        if (this.saf()) {
-            g.fillGradient(this.dx, this.dy, x2, y2, 0xFF12301A, 0xFF07140B);
-            for (int gx = this.dx + 12; gx < x2; gx += 12) {
-                g.fill(gx, this.dy, gx + 1, y2, 0x1460FF70);
-            }
-            for (int gy = this.dy + 12; gy < y2; gy += 12) {
-                g.fill(this.dx, gy, x2, gy + 1, 0x1460FF70);
-            }
-            // her wallpaper: a big faint screen-face in the middle
-            int cx = this.dx + (this.dw - SAF_W) / 2 + ICONS_W / 2, cy = this.dy + (y2 - this.dy) / 2;
-            g.fill(cx - 40, cy - 26, cx + 40, cy + 26, 0x187BE34A);
-            g.fill(cx - 24, cy - 10, cx - 14, cy - 4, 0x307BE34A);
-            g.fill(cx + 14, cy - 10, cx + 24, cy - 4, 0x307BE34A);
-            g.fill(cx - 8, cy + 8, cx + 8, cy + 10, 0x307BE34A);
-        } else {
-            g.fillGradient(this.dx, this.dy, x2, y2, 0xFF2F6C9E, 0xFF163C62);
-            // a faint four-pane window in the middle
-            int cx = this.dx + ICONS_W + (this.dw - ICONS_W) / 2, cy = this.dy + (y2 - this.dy) / 2;
-            g.fill(cx - 22, cy - 18, cx - 1, cy - 1, 0x20FFFFFF);
-            g.fill(cx + 1, cy - 18, cx + 22, cy - 1, 0x20FFFFFF);
-            g.fill(cx - 22, cy + 1, cx - 1, cy + 18, 0x20FFFFFF);
-            g.fill(cx + 1, cy + 1, cx + 22, cy + 18, 0x20FFFFFF);
-        }
+        int[] middle = this.wallpaperMiddle();
+        Wallpapers.draw(g, this.wallpaper(), this.saf(), this.dx, this.dy, x2, y2, middle[0], middle[1], this.time);
         String[] icons = this.icons();
         for (int i = 0; i < icons.length; i++) {
             int ix = this.dx + 4, iy = this.dy + 6 + i * this.iconGap();
             boolean hover = mouseX >= ix && mouseX < ix + ICONS_W - 8 && mouseY >= iy && mouseY < iy + 32;
+            // hovered icons lift a little; a clicked one squashes and springs back
+            this.iconLift[i] = Mth.lerp(0.25F, this.iconLift[i], hover ? 1.0F : 0.0F);
             if (hover || icons[i].equals(this.app)) {
-                g.fill(ix - 1, iy - 1, ix + ICONS_W - 7, iy + 33, 0x40FFFFFF);
+                int a = icons[i].equals(this.app) ? 0x40 : (int) (0x40 * this.iconLift[i]);
+                g.fill(ix - 1, iy - 1, ix + ICONS_W - 7, iy + 33, a << 24 | 0xFFFFFF);
             }
+            float squash = i == this.pressed && this.pressAge < 6 ? Mth.sin((this.pressAge + partialTick) / 6.0F * Mth.PI) * 0.25F : 0.0F;
+            float bob = hover ? Mth.sin(this.time * 0.3F) * 0.6F : 0.0F;
+            float icx = ix + (ICONS_W - 8) / 2.0F, icy = iy + 18.0F;
+            g.pose().pushPose();
+            g.pose().translate(icx, icy - this.iconLift[i] * 2.0F + bob, 0.0F);
+            g.pose().scale(1.0F + squash * 0.6F, 1.0F - squash, 1.0F);
+            g.pose().translate(-icx, -icy, 0.0F);
             this.drawIcon(g, icons[i], ix + (ICONS_W - 8) / 2 - 9, iy + 1);
+            g.pose().popPose();
             Component label = tr("app." + icons[i]);
             g.pose().pushPose();
             g.pose().translate(ix + (ICONS_W - 8) / 2.0F, iy + 23, 0.0F);
@@ -924,13 +1075,20 @@ public class ComputerScreen extends Screen {
         g.drawString(this.font, tr(this.saf() ? "start.saf" : "start.basic"), this.dx + 6, y + 5, this.saf() ? 0xFFFFFFFF : INK, false);
         if (this.app != null) {
             Component name = tr("app." + this.app);
-            g.fill(this.dx + 44, y + 3, this.dx + 50 + this.font.width(name) + 6, y + TASKBAR - 2, this.saf() ? 0xFF1E3A22 : 0xFFE8E8E8);
+            int full = this.font.width(name) + 12;
+            int tab = (int) (full * easeOut(this.windowAge / (float) WINDOW_TICKS));
+            g.enableScissor(this.dx + 44, y + 3, this.dx + 44 + tab, y + TASKBAR - 2);
+            g.fill(this.dx + 44, y + 3, this.dx + 44 + full, y + TASKBAR - 2, this.saf() ? 0xFF1E3A22 : 0xFFE8E8E8);
             g.drawString(this.font, name, this.dx + 50, y + 5, this.saf() ? 0xFFB8F0A8 : INK, false);
+            g.disableScissor();
         }
         // the tray: Wi-Fi, energy, the clock
         int tx = x2 - 4;
         int text = this.saf() ? 0xFFB8F0A8 : INK;
         String clock = clock(this.minecraft.level);
+        if ((this.age / 10) % 2 == 1) {
+            clock = clock.replace(':', ' ');
+        }
         tx -= this.font.width(clock);
         g.drawString(this.font, clock, tx, y + 5, text, false);
         int energy = this.data.getInt("Energy") * 100 / ComputerBlockEntity.CAPACITY;
@@ -976,7 +1134,7 @@ public class ComputerScreen extends Screen {
             case "notes" -> this.drawNotes(g, bx, by, bw, bottom, mouseX, mouseY);
             case "chat" -> this.drawChat(g, bx, by, bw, bottom, mouseX, mouseY);
             case "gps" -> this.drawGps(g, bx, by, bw, bottom, mouseX, mouseY);
-            case "info" -> this.drawInfo(g, bx, by, bw);
+            case "info" -> this.drawInfo(g, bx, by, bw, mouseX, mouseY);
             default -> {
             }
         }
@@ -1151,7 +1309,7 @@ public class ComputerScreen extends Screen {
         g.fill(px - r, pz - r, px + r, pz + r, color);
     }
 
-    private void drawInfo(GuiGraphics g, int x, int y, int w) {
+    private void drawInfo(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY) {
         g.drawString(this.font, tr("info.name"), x, y + 3, INK, false);
         int line = y + 22;
         Component systemName = tr("system." + this.system.id());
@@ -1170,7 +1328,26 @@ public class ComputerScreen extends Screen {
         g.drawString(this.font, tr("info.tracker", tr(this.data.getBoolean("Tracker") ? "info.yes" : "info.no")), x, line, INK, false);
         line += 12;
         g.drawString(this.font, tr("info.files", this.notes().size(), ComputerBlockEntity.MAX_NOTES), x, line, INK, false);
-        line += 16;
+        line += 14;
+        // the wallpapers, each a small moving preview: click one to put it on the desktop
+        g.drawString(this.font, tr("info.wallpaper"), x, line, INK, false);
+        line += 11;
+        this.wallBoxes.clear();
+        int count = Wallpapers.IDS.length;
+        int tw = Math.min(54, (w - (count - 1) * 4) / count), th = tw * 5 / 8;
+        int current = Math.floorMod(this.wallpaper(), count);
+        for (int i = 0; i < count; i++) {
+            int tx = x + i * (tw + 4);
+            boolean hover = inside(new int[]{tx, line, tw, th}, mouseX, mouseY);
+            g.fill(tx - 2, line - 2, tx + tw + 2, line + th + 2, i == current ? (this.saf() ? 0xFF3E8A24 : 0xFF1F4FA0) : hover ? 0xFF909090 : 0xFFC8C8C8);
+            g.enableScissor(tx, line, tx + tw, line + th);
+            Wallpapers.draw(g, i, this.saf(), tx, line, tx + tw, line + th, tx + tw / 2, line + th / 2, this.time);
+            g.disableScissor();
+            this.wallBoxes.add(new int[]{tx - 2, line - 2, tw + 4, th + 4, i});
+        }
+        line += th + 4;
+        g.drawString(this.font, tr("wallpaper." + Wallpapers.IDS[current]), x, line, INK_DIM, false);
+        line += 14;
         g.drawWordWrap(this.font, tr(this.saf() ? "info.hint_saf" : "info.hint_basic"), x, line, w, INK_DIM);
     }
 
@@ -1209,6 +1386,13 @@ public class ComputerScreen extends Screen {
         int bh = 16 + textLines * 10 + (options.isEmpty() ? 0 : 4 + options.size() * 12);
         int bx = sx - bw - 2, by = this.taskbarY - 10 - bh;
         this.bubbleBox = new int[]{bx, by, bw, bh};
+        g.pose().pushPose();
+        if (this.lineAge < 5) {
+            float pop = backOut((this.lineAge + partialTick) / 5.0F);
+            g.pose().translate(bx + bw, by + bh, 0.0F);
+            g.pose().scale(0.5F + 0.5F * pop, 0.5F + 0.5F * pop, 1.0F);
+            g.pose().translate(-(bx + bw), -(by + bh), 0.0F);
+        }
         g.fill(bx - 1, by - 1, bx + bw + 1, by + bh + 1, 0xFF2C3A2C);
         g.fill(bx, by, bx + bw, by + bh, 0xFFFDFDF8);
         // the tail toward her
@@ -1235,5 +1419,6 @@ public class ComputerScreen extends Screen {
             g.drawString(this.font, this.font.plainSubstrByWidth(label.getString(), bw - 12), bx + 6, ry + 1, hover ? 0xFF1E5A10 : 0xFF3E6A30, false);
             this.optionBoxes.add(new int[]{bx + 3, ry - 1, bw - 6, 12});
         }
+        g.pose().popPose();
     }
 }

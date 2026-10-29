@@ -78,6 +78,7 @@ public final class SafPc {
             line("low_energy", Face.SLEEPY),
             line("following", Face.EXCITED),
             line("saved", Face.CONTENT),
+            line("wallpaper", Face.EXCITED),
             line("deleted", Face.SERIOUS),
             line("too_far", Face.UPSET),
             line("shutdown", Face.SLEEPY),

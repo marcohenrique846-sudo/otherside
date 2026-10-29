@@ -30,5 +30,37 @@
         "stream": true
       }
     ]
+  },
+  "block.computer.boot_basic": {
+    "subtitle": "subtitles.otherside.computer.boot",
+    "sounds": [
+      {
+        "name": "otherside:block/computer/boot_basic"
+      }
+    ]
+  },
+  "block.computer.shutdown_basic": {
+    "subtitle": "subtitles.otherside.computer.shutdown",
+    "sounds": [
+      {
+        "name": "otherside:block/computer/shutdown_basic"
+      }
+    ]
+  },
+  "block.computer.boot_saf": {
+    "subtitle": "subtitles.otherside.computer.boot",
+    "sounds": [
+      {
+        "name": "otherside:block/computer/boot_saf"
+      }
+    ]
+  },
+  "block.computer.shutdown_saf": {
+    "subtitle": "subtitles.otherside.computer.shutdown",
+    "sounds": [
+      {
+        "name": "otherside:block/computer/shutdown_saf"
+      }
+    ]
   }
 }

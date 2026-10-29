@@ -61,6 +61,7 @@ public final class ComputerDemo {
                 look(player, c.add(0.0D, -0.5D, 2.2D), c.add(0.0D, 0.5D, 0.0D));
                 ComputerBlock.use(player, computer);
             });
+            case 79 -> shot(mc, "computer_power_on");
             case 90 -> shot(mc, "computer_boot");
             case 250 -> shot(mc, "computer_saf_hello");
             case 255 -> ComputerScreen.demo("line:kill");
@@ -72,9 +73,19 @@ public final class ComputerDemo {
             case 340 -> ComputerScreen.demo("gps");
             case 380 -> shot(mc, "computer_gps");
             case 385 -> ComputerScreen.demo("info");
+            case 387 -> shot(mc, "computer_window_open");
             case 410 -> shot(mc, "computer_info");
-            case 415 -> ComputerScreen.demo("line:poke3");
-            case 425 -> shot(mc, "computer_saf_poke");
+            case 412 -> ComputerScreen.demo("wallpaper:3");
+            case 413 -> ComputerScreen.demo("close");
+            case 415 -> shot(mc, "computer_window_close");
+            case 418 -> ComputerScreen.demo("line:poke3");
+            case 420 -> shot(mc, "computer_saf_poke");
+            case 421 -> ComputerScreen.demo("wallpaper:1");
+            case 423 -> shot(mc, "computer_wall_sunset");
+            case 424 -> ComputerScreen.demo("wallpaper:2");
+            case 426 -> shot(mc, "computer_wall_ocean");
+            case 427 -> ComputerScreen.demo("wallpaper:5");
+            case 429 -> shot(mc, "computer_wall_aurora");
             case 430 -> {
                 mc.setScreen(null);
                 server.execute(() -> {
@@ -105,6 +116,7 @@ public final class ComputerDemo {
                 }
             });
             case 489 -> shot(mc, "computer_reopen");
+            case 540 -> ComputerScreen.demo("wallpaper:4");
             case 545 -> ComputerScreen.demo("notes");
             case 560 -> shot(mc, "computer_basic");
             case 562 -> {
@@ -120,7 +132,17 @@ public final class ComputerDemo {
                 look(player, Vec3.atBottomCenterOf(computer).add(3.5D, 0.0D, 1.6D), Vec3.atBottomCenterOf(computer).add(2.0D, 0.3D, 0.0D));
             });
             case 595 -> shot(mc, "computer_tracker_chip");
-            case 600 -> {
+            case 597 -> server.execute(() -> {
+                // back to it (still on: straight to its desktop), then switched off
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                Vec3 c = Vec3.atBottomCenterOf(computer);
+                look(player, c.add(0.0D, -0.5D, 2.2D), c.add(0.0D, 0.5D, 0.0D));
+                ComputerBlock.use(player, computer);
+            });
+            case 605 -> ComputerScreen.demo("off");
+            case 612 -> shot(mc, "computer_shutting_down");
+            case 625 -> shot(mc, "computer_crt_off");
+            case 640 -> {
                 OtherSide.LOGGER.info("[computer demo] done");
                 mc.stop();
             }

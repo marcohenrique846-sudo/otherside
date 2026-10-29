@@ -5,14 +5,93 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.39.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.39.0.jar` (gerado 2026-10-28)
+- **Versão:** 1.39.1
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.39.1.jar` (gerado 2026-10-28)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 168/168 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — 172/172 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-28 ("1.39.1") **concluído**. O que foi pedido:
+- animações dinâmicas nos sistemas do computador;
+- sons diferentes para ligar e desligar;
+- tentáculos de eletricidade e rachaduras saindo do título do Agent-B75, e o título novo (`F:\Mod\assets\Imagens\Agent-B75titulo.png`);
+- intervalo maior entre os golpes, e alguns golpes que o cansam (com fumaça);
+- uma barra de vida própria (`Barra_Agent-b75.png`);
+- trocar o papel de parede;
+- o modelo novo (`F:\Mod\assets\AgentB75Entity.bbmodel`) com animação de levantar e sentar, e as animações antigas refeitas;
+- depois da cutscene, o título menor em cima da barra, com os raios piscando na batida da música.
+
+O que foi feito:
+- **Modelo:**
+  - O `.bbmodel` novo tem a mesma geometria e a mesma textura do antigo. Mudaram as animações: `parado`, `Sentado` (3 s) e `cansado` (5 s, uma vez).
+  - `tools/author_agent_animations.py` agora parte dele: mantém essas três (`Sentado` vira `sentado`) e escreve as outras.
+  - `levantar` e `sentar` são poses inteiras, da pose sentada do usuário (`SIT`) até a postura do `parado` a 0 s (`STANCE`), passando por `SIT_LEAN`, `PLANT`, `CROUCH` e `RISE`, em catmull-rom.
+  - Os golpes foram refeitos:
+    - `soco` tem 1 s, e a pancada sai aos 0,6 s;
+    - `laser` tem braço de apoio e trancos;
+    - `emp` treme;
+    - `orbital` aponta para baixo;
+    - `andar` está mais pesado.
+  - Para refazer: `python tools/author_agent_animations.py F:/Mod/assets/AgentB75Entity.bbmodel blockbench/agent_b75.bbmodel` e depois `python tools/bbmodel_to_java.py blockbench/agent_b75.bbmodel AgentB75 agent_b75`.
+  - `AgentB75Model`: `levantar`, `sentar` e `cansado` tocam sozinhos (sem o `parado` por baixo, porque já incluem a postura). Os golpes continuam somados ao `parado`.
+- **`AgentB75Entity`:**
+  - Estados novos: `STATE_TIRED` (13) e `STATE_SITTING_DOWN` (14), com `tiredState` e `sitDownState`.
+  - `tireOrIdle(chance)` decide se ele cansa depois de um golpe (furioso, a chance vezes 0,6):
+    - pouso: 0,75;
+    - laser: 0,5;
+    - orbital: 1;
+    - EMP: 0,3 (só o EMP comum, não a Sobrecarga).
+  - Cansado (`tickTired`, `TIRED_TICKS` 100):
+    - `LARGE_SMOKE` nas saídas das costas, mais `CAMPFIRE_COSY_SMOKE`, `SMOKE` nos joelhos e cotovelos e faíscas;
+    - sons de `LAVA_EXTINGUISH` e `FIRE_EXTINGUISH`;
+    - no `hurt`, sem escudo e com dano × `TIRED_DAMAGE` (1,3).
+  - Sem alvo por 300 ticks em casa: passa a `STATE_SITTING_DOWN` (`SIT_DOWN_DURATION` 40) e depois `DORMANT`. Se ganhar um alvo no meio, volta a `IDLE`.
+  - Recargas:
+    - `ATTACK_COOLDOWN` 100 (era 65) e `_ENRAGED` 70 (era 40);
+    - `MELEE_COOLDOWN` 40 (era 26) e `_ENRAGED` 30 (era 18);
+    - `PUNCH_HIT_TICK` 12 (era 8), e o soco termina em 20.
+  - Ganchos de teste: `forceTired` e `forceSitDown`.
+- **Título e barra** (`tools/agent_b75_hud.py`):
+  - Recorta as artes do usuário:
+    - `textures/gui/cutscene/agent_b75_title.png`, 1024×179;
+    - `textures/gui/agent_b75_bar.png`, 929×204, com o vão interno em x 94–856 e y 77–113.
+  - Gera `client/sound/AgentB75Beats.java`: o envelope de ataques do tema a 40 Hz, por fluxo espectral com graves pesando mais, picos e decaimento de 0,82 por quadro. `at(segundos)` segue o jogo: a intro até 18,11 s, depois o loop de 118,18 s.
+  - `BossMusicInstance` conta os ticks tocados. `BossMusicController.seconds(theme)` e `agentBeat(ticks, partial)` dão a batida; sem a música, a batida vem de um metrônomo no mesmo andamento.
+  - **`client/cutscene/ElectricTitle`:**
+    - Rachaduras fixas (semente 75), que crescem com `cracks` e brilham na batida.
+    - Tentáculos ondulados com galhos, que mudam de forma a cada 2 ticks ou a cada batida, mais raios sobre as letras nas batidas fortes.
+    - Os raios usam o tipo de render aditivo `otherside_gui_glow` (shader da GUI, `LIGHTNING_TRANSPARENCY`, sem escrever profundidade).
+    - Atenção: os quads precisam seguir a ordem de vértices do `GuiGraphics.fill`, senão o culling da GUI some com eles.
+  - **`CutsceneOverlay`:** para o Agent, o título entra batendo, com as rachaduras correndo para fora. Em `RETURN_AT - 0.04` ele encolhe e sobe até `AgentBossBar.titleRect`.
+  - **`client/cutscene/AgentBossBar`:**
+    - Escuta `CustomizeGuiOverlayEvent.BossEventProgress`. Reconhece o evento pela chave `entity.otherside.agent_b75` e cancela o vanilla.
+    - Desenha o vão escuro, o rastro branco da vida perdida, o preenchimento (azul, ou vermelho com `BossBarColor.RED`) com o reflexo correndo e a borda piscando na batida, depois a moldura e o título por cima.
+    - Ajusta o `increment`.
+- **Computador:**
+  - Sons de `tools/computer_sounds.py` (numpy e ffmpeg), em `sounds/block/computer/{boot,shutdown}_{basic,saf}.ogg`. Os eventos são `OtherSide.COMPUTER_BOOT_*` e `COMPUTER_SHUTDOWN_*`, tocados pelo `turnOn` e pelo `turnOff` de acordo com o sistema.
+  - Papel de parede: `ComputerBlockEntity.wallpaper` (`WALLPAPERS` 6, NBT e snapshot `Wallpaper`) e a ação `wallpaper` em `Computers.act`.
+  - `client/computer/Wallpapers` desenha os seis num retângulo qualquer: o do sistema (agora animado), pôr do sol, oceano, espaço, matrix e aurora.
+  - O app Sistema tem o seletor, com miniaturas animadas e recortadas por scissor.
+  - `ComputerScreen` tem um `render` próprio, que aplica o `windowPop` também aos widgets. As animações novas:
+    - `drawClosing`;
+    - `drawShutdown` (o fechamento estilo CRT);
+    - a linha CRT do boot, só com `fromOff`;
+    - os ícones (`iconLift`, `pressed`);
+    - a aba da barra de tarefas;
+    - o relógio;
+    - o "pop" do balão da Saf.
+  - Fala nova da Saf: `wallpaper`.
+- **Testes:** `testAgentGetsTired`, `testAgentSitsBackDown`, `testAgentThemeBeats` e `testComputerWallpaperAndSounds`. Ficaram 172/172.
+- **Demos:**
+  - `-PcutsceneDemo=agent`:
+    - renasce o jogador se o mundo foi salvo com ele morto;
+    - limpa um pátio de pedra e põe o jogador no criativo;
+    - esquece as cutscenes já vistas;
+    - fotografa o título batendo e subindo, a barra, o Agent cansado e ele sentando.
+  - `-PcutsceneDemo=computer`: tira também `computer_power_on`, `window_open` e `window_close`, `wall_*`, `shutting_down` e `crt_off`.
 
 Pedido de 2026-10-28 ("1.34.4", numerado 1.39.0) **concluído**. O que foi pedido:
 - os blocos "bugando por causa do clima" (prints do Rastreador de Mapa e do Computador);
@@ -1438,7 +1517,8 @@ Para recriar os OGGs do tema (precisa de `pip install numpy imageio-ffmpeg`):
 - GameTests: `./gradlew runGameTestServer`
 - Regerar estruturas/texturas placeholder: `./gradlew generateAssets`
 - Modelo Blockbench → Java: `python tools/bbmodel_to_java.py blockbench/<arquivo>.bbmodel <Prefixo> <textura>`
-- Animações do Agente B-75: `python tools/author_agent_animations.py <original.bbmodel> blockbench/agent_b75.bbmodel`
+- Animações do Agente B-75: `python tools/author_agent_animations.py F:/Mod/assets/AgentB75Entity.bbmodel blockbench/agent_b75.bbmodel`
+- Título, barra e batidas do Agente B-75: `python tools/agent_b75_hud.py`; sons do computador: `python tools/computer_sounds.py`
 - Barra de progresso do Claude no Windows (`tools/progress_bar/`): hooks em `.claude/settings.local.json` (local, fora do Git) chamam `progress_hook.py` a cada evento da sessão; ele grava o estado em `%LOCALAPPDATA%\OtherSideProgress\sessions\` e abre `progress_overlay.pyw` (tkinter, canto inferior direito, sempre por cima; — vira pílula, ♪ tira o som, × esconde até o próximo pedido). A porcentagem vem das etapas do `update_plan` (+ uma fração da etapa atual que cresce a cada ferramenta); o texto pequeno vem do comando (Gradle, Git…) ou da `description` dele — **escreva as etapas do plano e as descrições de comandos em pt-BR**, elas aparecem na barra. Prévia sem sessão: `python tools/progress_bar/simulate.py`. Erros do hook: `%LOCALAPPDATA%\OtherSideProgress\hook_errors.log`.
 
 Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection", rodar com
@@ -1514,5 +1594,6 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-27 | 1.35.0 | Castelo da Saf no lugar da Casa Abandonada: Saf (IA que acorda, conversa por HUD e acende os monitores), música ao entrar, porta de vidro automática, servidores e monitores, arena gigante no porão |
 | 2026-10-28 | 1.38.0 | Crash ao vencer a Saf com o próprio laser corrigido; luta da Saf mais difícil; a Saf da entrada não vira mais; Computador (processadores, Fio de Baixa Tensão, sistema básico e sistema da Saf com ela em forma humana, Bloco de Notas, Chat Wi-Fi, GPS de 10 mil blocos), Roteador Wi-Fi e Rastreador de Mapa |
 | 2026-10-28 | 1.39.0 | Blocos não tremem mais com o vento; o PC já ligado abre sem carregar; chip no Rastreador de Mapa (GPS de 50 mil blocos); fios pendurados entre Conectores de Fio (estilo Create: Power Grid); arena da Saf 2× maior |
+| 2026-10-28 | 1.39.1 | Agente B-75 com modelo e animações novos (levantar/sentar/cansado), cansaço com fumaça, golpes mais espaçados, título novo com raios e rachaduras no ritmo da música, barra de vida própria; computador com sistemas animados, sons de ligar/desligar e papéis de parede |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

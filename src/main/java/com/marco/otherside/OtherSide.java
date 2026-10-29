@@ -443,6 +443,17 @@ public class OtherSide {
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.ancient_blade"))
     );
 
+    // The Computer switching on and off (tools/computer_sounds.py), one pair for each system
+    public static final DeferredHolder<SoundEvent, SoundEvent> COMPUTER_BOOT_BASIC = computerSound("boot_basic");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COMPUTER_SHUTDOWN_BASIC = computerSound("shutdown_basic");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COMPUTER_BOOT_SAF = computerSound("boot_saf");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COMPUTER_SHUTDOWN_SAF = computerSound("shutdown_saf");
+
+    private static DeferredHolder<SoundEvent, SoundEvent> computerSound(String name) {
+        return SOUND_EVENTS.register("block.computer." + name,
+                () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "block.computer." + name)));
+    }
+
     public static final DeferredHolder<SoundEvent, SoundEvent> AGENT_B75_MUSIC = SOUND_EVENTS.register(
             "music.agent_b75",
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.agent_b75"))

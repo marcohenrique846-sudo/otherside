@@ -79,6 +79,23 @@ public class AgentB75Entity extends Monster {
     public static final int STATE_OVERDRIVE = 10;
     public static final int STATE_DYING = 11;
     public static final int STATE_TENTACLES = 12;
+    /** Worn out after a heavy blow: catches its breath, smoking, its shield down. */
+    public static final int STATE_TIRED = 13;
+    /** Nobody left to fight: sits back down at its camp before powering down. */
+    public static final int STATE_SITTING_DOWN = 14;
+
+    /** Ticks it stays tired (the "cansado" animation). */
+    public static final int TIRED_TICKS = 100;
+    /** Blows land this much harder while it is tired. */
+    public static final float TIRED_DAMAGE = 1.3F;
+    public static final int SIT_DOWN_DURATION = 40;
+    /** Ticks between its special attacks (the second while enraged), and between punches. */
+    public static final int ATTACK_COOLDOWN = 100;
+    public static final int ATTACK_COOLDOWN_ENRAGED = 70;
+    public static final int MELEE_COOLDOWN = 40;
+    public static final int MELEE_COOLDOWN_ENRAGED = 30;
+    /** Tick of the punch when the fist lands (after a longer wind-up). */
+    public static final int PUNCH_HIT_TICK = 12;
 
     /** Tentacle grab: they unfold from the back, lash out, then drag the victim in front of the agent. */
     public static final int TENTACLE_UNFOLD = 12;
@@ -123,6 +140,8 @@ public class AgentB75Entity extends Monster {
     public final AnimationState empState = new AnimationState();
     public final AnimationState orbitalState = new AnimationState();
     public final AnimationState deathState = new AnimationState();
+    public final AnimationState tiredState = new AnimationState();
+    public final AnimationState sitDownState = new AnimationState();
     private int shieldFlash;
 
     @Nullable
@@ -249,7 +268,8 @@ public class AgentB75Entity extends Monster {
 
     private void updateAnimationStates() {
         int s = this.getAttackState();
-        AnimationState[] all = {sitState, wakeState, punchState, laserState, dronesState, leapState, landState, empState, orbitalState, deathState};
+        AnimationState[] all = {sitState, wakeState, punchState, laserState, dronesState, leapState, landState, empState, orbitalState, deathState,
+                tiredState, sitDownState};
         for (AnimationState a : all) {
             a.stop();
         }
@@ -264,6 +284,8 @@ public class AgentB75Entity extends Monster {
             case STATE_EMP, STATE_OVERDRIVE -> empState;
             case STATE_ORBITAL -> orbitalState;
             case STATE_DYING -> deathState;
+            case STATE_TIRED -> tiredState;
+            case STATE_SITTING_DOWN -> sitDownState;
             default -> null;
         };
         if (next != null) {
@@ -376,7 +398,7 @@ public class AgentB75Entity extends Monster {
         double reach = this.getBbWidth() * 0.5D + target.getBbWidth() * 0.5D + 2.4D;
         if (this.meleeCooldown <= 0 && this.distanceToSqr(target) < reach * reach) {
             this.setState(STATE_PUNCH);
-            this.meleeCooldown = this.isEnraged() ? 18 : 26;
+            this.meleeCooldown = this.isEnraged() ? MELEE_COOLDOWN_ENRAGED : MELEE_COOLDOWN;
             return;
         }
 
@@ -415,12 +437,86 @@ public class AgentB75Entity extends Monster {
             this.getNavigation().moveTo(home.x, home.y, home.z, 0.9D);
         }
         if (this.noTargetTicks > 300 && distSq <= 6.0D) {
-            // Nobody left to fight: powers down at the camp again
+            // Nobody left to fight: sits back down at the camp, then powers down
             this.getNavigation().stop();
             this.introHold = 0;
+            this.setState(STATE_SITTING_DOWN);
+            this.playSound(SoundEvents.IRON_GOLEM_STEP, 1.5F, 0.5F);
+        }
+    }
+
+    private void tickSittingDown(ServerLevel level, int t, @Nullable LivingEntity target) {
+        if (target != null) {
+            // someone came back: up again
+            this.setState(STATE_IDLE);
+            return;
+        }
+        if (t == 26) {
+            this.playSound(SoundEvents.IRON_GOLEM_STEP, 2.0F, 0.4F);
+            level.sendParticles(ParticleTypes.POOF, this.getX(), this.getY() + 0.2D, this.getZ(), 10, 0.6D, 0.1D, 0.6D, 0.02D);
+        }
+        if (t >= SIT_DOWN_DURATION) {
             this.setState(STATE_DORMANT);
             this.bossEvent.setVisible(false);
             this.playSound(SoundEvents.BEACON_DEACTIVATE, 1.5F, 0.6F);
+        }
+    }
+
+    /** After a heavy blow it may be worn out ({@code chance}, less while enraged); otherwise back to the fight. */
+    private void tireOrIdle(float chance) {
+        if (this.random.nextFloat() < (this.isEnraged() ? chance * 0.6F : chance)) {
+            this.setState(STATE_TIRED);
+        } else {
+            this.setState(STATE_IDLE);
+        }
+    }
+
+    public boolean isTired() {
+        return this.getAttackState() == STATE_TIRED;
+    }
+
+    /** Test hook: wears it out now (past its intro). */
+    public void forceTired() {
+        this.introHold = 0;
+        this.setState(STATE_TIRED);
+    }
+
+    /** Test hook: sits back down now, as when nobody is left to fight. */
+    public void forceSitDown() {
+        this.setState(STATE_SITTING_DOWN);
+    }
+
+    // --- Tired: stands hunched, catching its breath, smoke pouring from its back vents and joints
+    private void tickTired(ServerLevel level, int t) {
+        if (t == 1) {
+            this.playSound(SoundEvents.LAVA_EXTINGUISH, 2.0F, 0.6F);
+            this.playSound(SoundEvents.BEACON_DEACTIVATE, 1.2F, 0.5F);
+        }
+        float yaw = this.yBodyRot * Mth.DEG_TO_RAD;
+        Vec3 forward = new Vec3(-Mth.sin(yaw), 0.0D, Mth.cos(yaw));
+        Vec3 side = new Vec3(Mth.cos(yaw), 0.0D, Mth.sin(yaw));
+        Vec3 back = this.position().add(forward.scale(-0.45D));
+        if (t % 2 == 0) {
+            for (int s = -1; s <= 1; s += 2) {
+                Vec3 vent = back.add(side.scale(0.55D * s)).add(0.0D, 2.75D, 0.0D);
+                level.sendParticles(ParticleTypes.LARGE_SMOKE, vent.x, vent.y, vent.z, 1, 0.08D, 0.05D, 0.08D, 0.01D);
+            }
+        }
+        if (t % 5 == 0) {
+            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, back.x, this.getY() + 3.1D, back.z, 1, 0.15D, 0.05D, 0.15D, 0.01D);
+            // a little from the knees and the elbows too
+            level.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + 0.9D, this.getZ(), 3, 0.4D, 0.1D, 0.4D, 0.01D);
+            level.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + 2.1D, this.getZ(), 3, 0.8D, 0.1D, 0.8D, 0.01D);
+        }
+        if (t % 20 == 10) {
+            this.playSound(SoundEvents.FIRE_EXTINGUISH, 0.8F, 0.5F);
+        }
+        if (t % 12 == 0) {
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY() + 2.4D, this.getZ(), 2, 0.5D, 0.4D, 0.5D, 0.02D);
+        }
+        if (t >= TIRED_TICKS) {
+            this.playSound(SoundEvents.BEACON_POWER_SELECT, 1.5F, 0.7F);
+            this.setState(STATE_IDLE);
         }
     }
 
@@ -464,7 +560,7 @@ public class AgentB75Entity extends Monster {
             this.tentacleCooldown = this.isEnraged() ? 100 : 160;
         }
         this.setState(next);
-        this.attackCooldown = enraged ? 40 : 65;
+        this.attackCooldown = enraged ? ATTACK_COOLDOWN_ENRAGED : ATTACK_COOLDOWN;
     }
 
     private void tickState(ServerLevel level, int state, @Nullable LivingEntity target) {
@@ -488,26 +584,31 @@ public class AgentB75Entity extends Monster {
             case STATE_DRONES -> tickDrones(level, t);
             case STATE_LEAP -> tickLeap(level, t, target);
             case STATE_LAND -> {
-                if (t >= 16) this.setState(STATE_IDLE);
+                if (t >= 16) this.tireOrIdle(0.75F);
             }
             case STATE_EMP -> tickEmp(level, t, 8.0D, this.isEnraged() ? 10.0F : 8.0F, 28);
             case STATE_OVERDRIVE -> tickOverdrive(level, t);
             case STATE_ORBITAL -> tickOrbital(level, t, target);
             case STATE_TENTACLES -> tickTentacles(level, t, target);
+            case STATE_TIRED -> tickTired(level, t);
+            case STATE_SITTING_DOWN -> tickSittingDown(level, t, target);
             default -> this.setState(STATE_IDLE);
         }
     }
 
     // --- Melee punch (damage lands mid-animation)
     private void tickPunch(int t, @Nullable LivingEntity target) {
-        if (t == 8 && target != null) {
+        if (t == PUNCH_HIT_TICK - 4) {
+            this.playSound(SoundEvents.IRON_GOLEM_REPAIR, 1.0F, 1.6F); // winding up
+        }
+        if (t == PUNCH_HIT_TICK && target != null) {
             double reach = this.getBbWidth() * 0.5D + target.getBbWidth() * 0.5D + 3.0D;
             if (this.distanceToSqr(target) < reach * reach) {
                 this.doHurtTarget(target);
                 this.playSound(SoundEvents.IRON_GOLEM_ATTACK, 1.5F, 0.7F);
             }
         }
-        if (t >= 16) {
+        if (t >= 20) {
             this.setState(STATE_IDLE);
         }
     }
@@ -547,7 +648,7 @@ public class AgentB75Entity extends Monster {
             fireBeam(level, hand, this.laserAim, 32.0D, t);
         }
         if (t >= 60) {
-            this.setState(STATE_IDLE);
+            this.tireOrIdle(0.5F);
         }
     }
 
@@ -771,7 +872,11 @@ public class AgentB75Entity extends Monster {
             }
         }
         if (t >= duration) {
-            this.setState(STATE_IDLE);
+            if (this.getAttackState() == STATE_EMP) {
+                this.tireOrIdle(0.3F);
+            } else {
+                this.setState(STATE_IDLE);
+            }
         }
     }
 
@@ -842,7 +947,7 @@ public class AgentB75Entity extends Monster {
             this.orbitalMarks.clear();
         }
         if (t >= 40) {
-            this.setState(STATE_IDLE);
+            this.tireOrIdle(1.0F);
         }
     }
 
@@ -885,6 +990,10 @@ public class AgentB75Entity extends Monster {
         if (state == STATE_WAKING || state == STATE_OVERDRIVE || this.introHold > 0) {
             this.shieldBlock(source);
             return false;
+        }
+        if (state == STATE_TIRED) {
+            // worn out: no shield, and the blows land harder
+            return super.hurt(source, amount * TIRED_DAMAGE);
         }
         if (attacker != null && this.random.nextFloat() < SHIELD_CHANCE) {
             this.shieldBlock(source);

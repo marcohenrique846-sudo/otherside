@@ -216,6 +216,7 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(BossCutscene::onPlayerTurn);
         NeoForge.EVENT_BUS.addListener(BossCutscene::onRenderHand);
         NeoForge.EVENT_BUS.addListener(BossCutscene::onRenderGuiLayer);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AgentBossBar::onBossBar);
         if (CutsceneDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(CutsceneDemo::onClientTick);
         }

@@ -52,6 +52,23 @@ public class AgentB75Model extends HierarchicalModel<AgentB75Entity> {
             this.animate(entity.deathState, AgentB75Animations.MORTE, ageInTicks);
             return;
         }
+        // whole poses of their own, from the sitting pose to the standing stance (and back), and worn out
+        switch (entity.getAttackState()) {
+            case AgentB75Entity.STATE_WAKING -> {
+                this.animate(entity.wakeState, AgentB75Animations.LEVANTAR, ageInTicks);
+                return;
+            }
+            case AgentB75Entity.STATE_SITTING_DOWN -> {
+                this.animate(entity.sitDownState, AgentB75Animations.SENTAR, ageInTicks);
+                return;
+            }
+            case AgentB75Entity.STATE_TIRED -> {
+                this.animate(entity.tiredState, AgentB75Animations.CANSADO, ageInTicks);
+                return;
+            }
+            default -> {
+            }
+        }
 
         if (entity.getAttackState() == AgentB75Entity.STATE_IDLE) {
             this.head.yRot += netHeadYaw * Mth.DEG_TO_RAD;
@@ -59,7 +76,6 @@ public class AgentB75Model extends HierarchicalModel<AgentB75Entity> {
             this.animateWalk(AgentB75Animations.ANDAR, limbSwing, limbSwingAmount, 2.0F, 2.5F);
         }
         this.animate(entity.idleState, AgentB75Animations.PARADO, ageInTicks);
-        this.animate(entity.wakeState, AgentB75Animations.LEVANTAR, ageInTicks);
         this.animate(entity.punchState, AgentB75Animations.SOCO, ageInTicks);
         this.animate(entity.laserState, AgentB75Animations.LASER, ageInTicks);
         this.animate(entity.dronesState, AgentB75Animations.DRONES, ageInTicks);

@@ -1,5 +1,6 @@
 package com.marco.otherside.computer;
 
+import com.marco.otherside.OtherSide;
 import com.marco.otherside.energy.CableBlock;
 import com.marco.otherside.energy.EnergyNetwork;
 import net.minecraft.core.BlockPos;
@@ -10,7 +11,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
@@ -50,6 +50,8 @@ public class ComputerBlockEntity extends BlockEntity implements MenuProvider, En
     public static final int MAX_TEXT = 4000;
     public static final int MAX_POINTS = 32;
     public static final int MAX_NAME = 24;
+    /** Wallpapers to pick from in the system's settings (0: the system's own). */
+    public static final int WALLPAPERS = 6;
     /** How far from the Map Tracker the GPS works. */
     public static final int GPS_RANGE = 10000;
     /** ... with a chip in the tracker ({@link MapTrackerBlock#CHIP}). */
@@ -80,6 +82,7 @@ public class ComputerBlockEntity extends BlockEntity implements MenuProvider, En
     private String name = "";
     /** Whether Saf has met whoever uses this computer already (she greets them differently after). */
     private boolean met;
+    private int wallpaper;
     private final List<Note> notes = new ArrayList<>();
     private final List<Point> points = new ArrayList<>();
     @Nullable
@@ -157,6 +160,16 @@ public class ComputerBlockEntity extends BlockEntity implements MenuProvider, En
         return this.met;
     }
 
+    public int wallpaper() {
+        return this.wallpaper;
+    }
+
+    /** The desktop's wallpaper (one of {@link #WALLPAPERS}). */
+    public void setWallpaper(int wallpaper) {
+        this.wallpaper = Math.floorMod(wallpaper, WALLPAPERS);
+        this.setChanged();
+    }
+
     public void meet() {
         this.met = true;
         this.setChanged();
@@ -181,7 +194,8 @@ public class ComputerBlockEntity extends BlockEntity implements MenuProvider, En
             this.updateScreen();
             this.setChanged();
             if (this.level != null) {
-                this.level.playSound(null, this.worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.5F, 1.8F);
+                this.level.playSound(null, this.worldPosition, system == ComputerSystem.SAF ? OtherSide.COMPUTER_BOOT_SAF.get()
+                        : OtherSide.COMPUTER_BOOT_BASIC.get(), SoundSource.BLOCKS, 0.7F, 1.0F);
             }
         }
         return null;
@@ -195,7 +209,8 @@ public class ComputerBlockEntity extends BlockEntity implements MenuProvider, En
         this.updateScreen();
         this.setChanged();
         if (this.level != null) {
-            this.level.playSound(null, this.worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.5F, 1.8F);
+            this.level.playSound(null, this.worldPosition, this.system() == ComputerSystem.SAF ? OtherSide.COMPUTER_SHUTDOWN_SAF.get()
+                    : OtherSide.COMPUTER_SHUTDOWN_BASIC.get(), SoundSource.BLOCKS, 0.7F, 1.0F);
         }
     }
 
@@ -388,6 +403,7 @@ public class ComputerBlockEntity extends BlockEntity implements MenuProvider, En
         tag.putBoolean("On", this.on);
         tag.putInt("Energy", this.energy);
         tag.putBoolean("Met", this.met);
+        tag.putInt("Wallpaper", this.wallpaper);
         tag.putBoolean("Router", this.router != null);
         tag.putBoolean("Tracker", this.tracker != null);
         if (this.tracker != null) {
@@ -442,6 +458,7 @@ public class ComputerBlockEntity extends BlockEntity implements MenuProvider, En
         tag.putBoolean("On", this.on);
         tag.putString("Name", this.name);
         tag.putBoolean("Met", this.met);
+        tag.putInt("Wallpaper", this.wallpaper);
         tag.put("Notes", this.saveNotes());
         tag.put("Points", this.savePoints());
     }
@@ -454,6 +471,7 @@ public class ComputerBlockEntity extends BlockEntity implements MenuProvider, En
         this.on = tag.getBoolean("On");
         this.name = tag.getString("Name");
         this.met = tag.getBoolean("Met");
+        this.wallpaper = Math.floorMod(tag.getInt("Wallpaper"), WALLPAPERS);
         this.notes.clear();
         for (Tag t : tag.getList("Notes", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;

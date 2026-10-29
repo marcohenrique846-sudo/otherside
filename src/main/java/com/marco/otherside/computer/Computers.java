@@ -194,6 +194,7 @@ public final class Computers {
             case "off" -> computer.turnOff();
             case "met" -> computer.meet();
             case "rename" -> computer.rename(args.getString("Name"));
+            case "wallpaper" -> computer.setWallpaper(args.getInt("Index"));
             case "note_save" -> {
                 if (!computer.saveNote(args.getInt("Index"), args.getString("Title"), args.getString("Text"))) {
                     player.displayClientMessage(Component.translatable("computer.otherside.notes.full"), true);
