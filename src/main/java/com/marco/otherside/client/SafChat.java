@@ -83,10 +83,18 @@ public final class SafChat {
     static void go(String next) {
         node = next;
         typed = 0;
+        SafVoice.play(SafVoice.CASTLE, next);
+    }
+
+    /** Shows the whole line at once, and she stops saying it. */
+    static void skip() {
+        typed = text(node).length();
+        SafVoice.stop();
     }
 
     static void close() {
         talkingTo = null;
+        SafVoice.stop();
     }
 
     /** The mood of the line this Saf is saying to the player, or null. */
@@ -125,7 +133,7 @@ public final class SafChat {
                 if (mc.screen instanceof SafChatScreen) {
                     mc.setScreen(null);
                 }
-                talkingTo = null;
+                close();
             } else {
                 typed = type(typed, text(node));
             }
@@ -141,6 +149,7 @@ public final class SafChat {
                 greetingTyped = 0;
                 greetingLeft = GREETING_LINGER;
                 greetingAge = 0;
+                SafVoice.play(SafVoice.CASTLE, greetingNode);
             }
             if (saf.isCore() || saf.getState() == SafEntity.STATE_DEAD) {
                 continue;
@@ -160,15 +169,19 @@ public final class SafChat {
             greetingLeft = GREETING_LINGER;
             greetingAge = 0;
             pendingGreeting = null;
+            SafVoice.play(SafVoice.CASTLE, greetingNode);
         }
         if (greeter != null) {
             greetingAge++;
             String line = text(greetingNode);
-            if (greeter.isRemoved() || talkingTo != null) {
+            if (greeter.isRemoved()) {
+                greeter = null;
+                SafVoice.stop();
+            } else if (talkingTo != null) {
                 greeter = null;
             } else if (greetingTyped < line.length()) {
                 greetingTyped = type(greetingTyped, line);
-            } else if (--greetingLeft <= 0) {
+            } else if (!SafVoice.speaking() && --greetingLeft <= 0) {
                 greeter = null;
             }
         }
@@ -180,7 +193,7 @@ public final class SafChat {
             return shown;
         }
         int next = Math.min(line.length(), shown + LETTERS_PER_TICK);
-        if (shown / 4 != next / 4 && line.charAt(next - 1) != ' ') {
+        if (shown / 4 != next / 4 && line.charAt(next - 1) != ' ' && !SafVoice.speaking()) {
             Minecraft mc = Minecraft.getInstance();
             float pitch = 1.5F + mc.player.getRandom().nextFloat() * 0.3F;
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BIT.value(), pitch, 0.18F));

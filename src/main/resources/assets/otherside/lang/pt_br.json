@@ -828,6 +828,7 @@
   "about.otherside.item.saf_processor": "O processador da Saf, que ela deixa cair quando é vencida na arena embaixo do prédio da Synapse. Ainda está quente.",
   "history.otherside.item.saf_processor.1.36.0": "Chegou com a luta contra a Saf.",
   "history.otherside.item.saf_processor.1.38.0": "No Computador, roda o sistema da Saf: ela aparece em forma humana, com Bloco de Notas, Chat Wi-Fi e GPS.",
+  "history.otherside.item.saf_processor.1.39.3": "A Saf fala: as falas dela no Computador têm voz.",
   "about.otherside.item.low_voltage_wire": "Um carretel de fio de baixa tensão. Clique num Conector de Fio e depois em outro para esticar um fio pendurado entre eles, como nos postes, até 24 blocos (um fio a cada 4 blocos). Os mesmos dois conectores de novo tiram o fio e devolvem o carretel. Em qualquer outro lugar, vira um fio fino no chão. Leva a energia dos Painéis Solares, como o Cabo, e liga um Computador.",
   "history.otherside.item.low_voltage_wire.1.38.0": "Chegou junto com o Computador.",
   "history.otherside.item.low_voltage_wire.1.39.0": "Virou um carretel: estica fios pendurados entre Conectores de Fio.",

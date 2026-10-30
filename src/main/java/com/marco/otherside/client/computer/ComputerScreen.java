@@ -1,5 +1,6 @@
 package com.marco.otherside.client.computer;
 
+import com.marco.otherside.client.SafVoice;
 import com.marco.otherside.computer.ComputerBlockEntity;
 import com.marco.otherside.computer.ComputerSystem;
 import com.marco.otherside.computer.Computers;
@@ -392,6 +393,7 @@ public class ComputerScreen extends Screen {
         }
         this.line = next;
         this.lineAge = 0;
+        SafVoice.play(SafVoice.PC, id);
         this.remarkLeft = next.options().isEmpty() ? 80 + this.text(next).getString().length() : -1;
     }
 
@@ -438,10 +440,10 @@ public class ComputerScreen extends Screen {
             int before = this.typed(this.line);
             this.lineAge++;
             int after = this.typed(this.line);
-            if (after > before && after % 3 == 0) {
+            if (after > before && after % 3 == 0 && !SafVoice.speaking()) {
                 this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BIT.value(), 1.7F + this.line.face().ordinal() % 4 * 0.05F, 0.12F));
             }
-            if (!this.typing() && this.remarkLeft > 0 && --this.remarkLeft == 0) {
+            if (!this.typing() && !SafVoice.speaking() && this.remarkLeft > 0 && --this.remarkLeft == 0) {
                 this.line = null;
             }
         }
@@ -642,6 +644,7 @@ public class ComputerScreen extends Screen {
     @Override
     public void removed() {
         current = null;
+        SafVoice.stop();
         this.send("close");
         if (this.map != null) {
             this.minecraft.getTextureManager().release(MAP_ID);
@@ -667,6 +670,7 @@ public class ComputerScreen extends Screen {
         if (this.line != null && inside(this.bubbleBox, mouseX, mouseY)) {
             if (this.typing()) {
                 this.lineAge = 1000;
+                SafVoice.stop();
                 return true;
             }
             for (int i = 0; i < this.optionBoxes.size(); i++) {
@@ -675,6 +679,7 @@ public class ComputerScreen extends Screen {
                     String next = this.line.options().get(i).next();
                     if (next == null) {
                         this.line = null;
+                        SafVoice.stop();
                     } else {
                         this.say(next);
                     }
@@ -683,6 +688,7 @@ public class ComputerScreen extends Screen {
             }
             if (this.line.options().isEmpty()) {
                 this.line = null;
+                SafVoice.stop();
             }
             return true;
         }

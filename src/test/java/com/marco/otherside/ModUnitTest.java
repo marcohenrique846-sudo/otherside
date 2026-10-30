@@ -300,4 +300,34 @@ public class ModUnitTest {
             }
         }
     }
+
+    /**
+     * Saf's voice (tools/saf_voice.py): every line of hers in her castle has a text in both languages to be read, and
+     * every voice.saf event in sounds.json is one of her lines with its .ogg in place.
+     */
+    @Test
+    void testSafVoiceLinesAndSounds() throws IOException {
+        Set<String> events = new HashSet<>();
+        for (String lang : new String[]{"pt_br", "en_us"}) {
+            var texts = com.google.gson.JsonParser.parseString(Files.readString(RESOURCES.resolve("assets/otherside/lang/" + lang + ".json"))).getAsJsonObject();
+            for (String node : com.marco.otherside.entity.SafDialogue.NODES.keySet()) {
+                assertTrue(texts.has(com.marco.otherside.entity.SafDialogue.textKey(node)), "No text for Saf's line " + node + " in " + lang);
+                events.add("voice.saf." + lang + ".castle." + node);
+            }
+            for (String key : texts.keySet()) {
+                if (key.startsWith("computer.otherside.saf.") && !key.startsWith("computer.otherside.saf.option.")) {
+                    events.add("voice.saf." + lang + ".pc." + key.substring("computer.otherside.saf.".length()));
+                }
+            }
+        }
+        var sounds = com.google.gson.JsonParser.parseString(Files.readString(RESOURCES.resolve("assets/otherside/sounds.json"))).getAsJsonObject();
+        for (String event : sounds.keySet()) {
+            if (!event.startsWith("voice.saf.")) {
+                continue;
+            }
+            assertTrue(events.contains(event), "Voice of a line Saf no longer has: " + event);
+            String name = sounds.getAsJsonObject(event).getAsJsonArray("sounds").get(0).getAsJsonObject().get("name").getAsString();
+            assertTrue(Files.exists(RESOURCES.resolve("assets/otherside/sounds/" + name.substring("otherside:".length()) + ".ogg")), "Missing " + name);
+        }
+    }
 }

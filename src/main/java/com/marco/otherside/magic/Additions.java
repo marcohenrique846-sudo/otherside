@@ -104,7 +104,7 @@ public final class Additions {
             Map.entry("item:server", List.of("1.35.0", "1.36.0", "1.37.0", "1.38.0", "1.39.0")),
             Map.entry("item:monitor", List.of("1.35.0")),
             Map.entry("item:glass_door", List.of("1.35.0", "1.36.0")),
-            Map.entry("item:saf_processor", List.of("1.36.0", "1.38.0")),
+            Map.entry("item:saf_processor", List.of("1.36.0", "1.38.0", "1.39.3")),
             Map.entry("item:low_voltage_wire", List.of("1.38.0", "1.39.0")),
             Map.entry("item:wire_connector", List.of("1.39.0")),
             Map.entry("item:computer", List.of("1.38.0", "1.39.1", "1.39.2")),
@@ -216,7 +216,8 @@ public final class Additions {
             Map.entry("1.38.0", "2026-10-28"),
             Map.entry("1.39.0", "2026-10-28"),
             Map.entry("1.39.1", "2026-10-28"),
-            Map.entry("1.39.2", "2026-10-29"));
+            Map.entry("1.39.2", "2026-10-29"),
+            Map.entry("1.39.3", "2026-10-30"));
 
     private Additions() {
     }

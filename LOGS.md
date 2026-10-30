@@ -5,14 +5,35 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.39.2
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.39.2.jar` (gerado 2026-10-29)
+- **Versão:** 1.39.3
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.39.3.jar` (gerado 2026-10-30)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
 - **Build:** OK — 172/172 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-30 ("1.39.3") **parcialmente concluído**. O que foi pedido:
+- voz na Saf (só nela) com uma voz do Fish Audio;
+- se o jogador pula a fala ou troca de fala rápido, ela para de falar e vai para a próxima frase.
+
+O que foi feito:
+- **`tools/saf_voice.py`** gera as vozes:
+  - lê os ids das falas de `SafDialogue` (`node(...)`, constantes resolvidas) e de `SafPc` (`line(...)`), e os textos dos lang `pt_br` e `en_us`: 63 falas por idioma, ~9.600 letras ao todo;
+  - manda cada uma para `https://api.fish.audio/v1/tts` (`reference_id` = a voz, header `model`, padrão `s1`) e converte o mp3 em `.ogg` mono com o ffmpeg do `imageio-ffmpeg`;
+  - salva em `sounds/voice/saf/<lang>/<castle|pc>/<id>.ogg` e escreve os eventos `voice.saf.<lang>.<grupo>.<id>` no `sounds.json` (`stream: true`);
+  - `tools/saf_voice_cache.json` guarda um hash de voz+modelo+texto, para só regerar o que mudou;
+  - a chave vem de `FISH_API_KEY` (variável de ambiente, nunca no repositório) e a voz de `--voice` ou `FISH_VOICE_ID`; `--dry-run` lista o que seria enviado.
+- **`client/SafVoice`** toca as vozes:
+  - `play(grupo, id)` corta a fala anterior e toca a nova em `SoundSource.VOICE`, sem atenuação, no idioma do jogo, senão inglês, senão nada;
+  - `stop()` e `speaking()`.
+- **Onde a voz entra:**
+  - `SafChat.go` (conversa), as falas do castelo e do núcleo na arena (greeter) e `ComputerScreen.say`;
+  - corta ao pular a digitação (`SafChat.skip`, clique no balão do PC), ao fechar ou se afastar da conversa e ao dispensar um comentário do PC.
+  - Enquanto ela fala, o painel do greeting e os comentários do PC não somem, e os bipes de digitação ficam quietos.
+- **Teste:** `ModUnitTest.testSafVoiceLinesAndSounds` checa que toda fala do castelo tem texto nos dois idiomas e que todo evento `voice.saf` aponta para uma fala que existe e para um `.ogg` que existe.
+- **Falta (precisa do usuário):** criar a variável `FISH_API_KEY`, escolher a voz e rodar `python tools/saf_voice.py --voice <id>`. Depois disso, `./gradlew build` e commit dos `.ogg`, do `sounds.json` e do cache. Até lá, a Saf continua muda (o código só toca falas que têm som).
 
 Pedido de 2026-10-29 ("1.39.2") **concluído**. O que foi pedido:
 - cutscene de chefe só volta a passar depois de 20 min;
@@ -1646,5 +1667,6 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-28 | 1.39.0 | Blocos não tremem mais com o vento; o PC já ligado abre sem carregar; chip no Rastreador de Mapa (GPS de 50 mil blocos); fios pendurados entre Conectores de Fio (estilo Create: Power Grid); arena da Saf 2× maior |
 | 2026-10-28 | 1.39.1 | Agente B-75 com modelo e animações novos (levantar/sentar/cansado), cansaço com fumaça, golpes mais espaçados, título novo com raios e rachaduras no ritmo da música, barra de vida própria; computador com sistemas animados, sons de ligar/desligar e papéis de parede |
 | 2026-10-29 | 1.39.2 | Cutscenes de chefe a cada 20 min; transparência das barras e dos textos da cutscene (blend); título do Agent sem rachaduras e com mais raios; cabo liga o computador; Ancestral Sword com título novo cortado com som e barra em forma de espada (aura e faíscas de metal) |
+| 2026-10-30 | 1.39.3 | Voz da Saf com Fish Audio (`tools/saf_voice.py` gera os .ogg; `SafVoice` toca e corta ao pular ou trocar de fala); faltam a chave e a voz do usuário para gerar os áudios |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

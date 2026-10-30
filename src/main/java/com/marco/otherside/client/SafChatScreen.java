@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * The conversation with Saf: her line typed out in the panel at the bottom of the screen, then the answers to pick
- * (click, or press their number). Space or a click skips the typing. The game goes on behind it.
+ * (click, or press their number). Space or a click skips the typing (and cuts off her voice). The game goes on behind it.
  */
 public class SafChatScreen extends Screen {
 
@@ -108,7 +108,7 @@ public class SafChatScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (this.typing()) {
-            SafChat.typed = SafChat.text(SafChat.node).length();
+            SafChat.skip();
             return true;
         }
         int i = this.optionAt(mouseX, mouseY);
@@ -123,7 +123,7 @@ public class SafChatScreen extends Screen {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_SPACE || keyCode == GLFW.GLFW_KEY_ENTER) {
             if (this.typing()) {
-                SafChat.typed = SafChat.text(SafChat.node).length();
+                SafChat.skip();
             }
             return true;
         }

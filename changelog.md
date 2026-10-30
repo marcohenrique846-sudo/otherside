@@ -6,6 +6,18 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.39.3] - 2026-10-30
+
+### Saf
+- **A Saf tem voz.** Todas as falas dela são lidas em voz alta, com uma voz feita no Fish Audio:
+  - na recepção do prédio da Synapse;
+  - na luta contra o núcleo dela;
+  - no sistema dela no Computador.
+- **Ela fala no idioma do jogo** (português ou inglês).
+- **Você pode pular a fala:** pular o texto, escolher outra resposta ou fechar a conversa corta a frase na hora, e ela já começa a próxima.
+- Os balões esperam ela terminar de falar antes de sumir, e os bipes de digitação ficam quietos enquanto ela fala.
+- O volume dela é o de **Voz/Fala** nas opções de som.
+
 ## [1.39.2] - 2026-10-29
 
 ### Cutscenes dos chefes

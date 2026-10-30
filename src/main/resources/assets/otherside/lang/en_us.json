@@ -828,6 +828,7 @@
   "about.otherside.item.saf_processor": "Saf's processor, dropped when she is beaten in the arena under the Synapse building. Still warm.",
   "history.otherside.item.saf_processor.1.36.0": "Came with the fight against Saf.",
   "history.otherside.item.saf_processor.1.38.0": "In the Computer it runs Saf's system: she shows up in human form, with a Notepad, a Wi-Fi Chat and a GPS.",
+  "history.otherside.item.saf_processor.1.39.3": "Saf speaks: her lines on the Computer are voiced.",
   "about.otherside.item.low_voltage_wire": "A spool of low-voltage wire. Click a Wire Connector and then another to string a wire hanging between them, like on poles, up to 24 blocks (one wire for every 4 blocks). The same two connectors again take it down and give the wire back. Anywhere else it is laid as a thin wire on the blocks. It carries the Solar Panels' energy, like the Cable, and powers a Computer.",
   "history.otherside.item.low_voltage_wire.1.38.0": "Came with the Computer.",
   "history.otherside.item.low_voltage_wire.1.39.0": "Became a spool: it strings wires hanging between Wire Connectors.",
