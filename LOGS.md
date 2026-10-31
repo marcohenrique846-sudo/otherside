@@ -5,14 +5,24 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.39.3
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.39.3.jar` (gerado 2026-10-30)
+- **Versão:** 1.39.4
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.39.4.jar` (gerado 2026-10-30)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
 - **Build:** OK — 172/172 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-10-30 ("1.39.4") **concluído**: "os dialogos da boss fight estão cortando um ao outro. tente dar um tempo entre eles".
+- **Causa:** o núcleo da Saf (`SafCoreEntity.say`) fala várias vezes seguidas na luta, e o cliente (`SafChat`, linha do greeter) tocava cada fala nova na hora, cortando a anterior.
+- **Correção (`client/SafChat`):**
+  - uma fala do servidor que chega enquanto a do greeter ainda não terminou vai para a fila `QUEUED` (no máximo `MAX_QUEUED` = 2; se encher, cai a mais antiga);
+  - a próxima da fila só entra quando a atual foi digitada, a voz acabou e passaram `LINE_GAP` = 20 ticks de silêncio;
+  - a fila é limpa quando a Saf some, quando abre a conversa ou ao sair do mundo; o greeting e o "bem-vinda de volta" passaram a usar o mesmo `show(saf, node)`.
+- **Verificado na demo `saf`** (com um log temporário em `SafVoice.play`, já removido): antes, `boss_start` → `boss_bridge` em 2,5 s e → `boss_sweep` em 1 s; agora 7,5 s / 5,3 s / 3,6 s / 3,6 s, ou seja, a duração de cada voz (6,4 / 4,2 / 2,5 / 2,5 s) + 1 s.
+- **Nota sobre "a voz não funciona" (mesmo dia):** o jogo do usuário tinha sido aberto às 21:01, antes de o jar com as vozes ser instalado (21:27). Não era bug. A demo `saf` fecha a conversa sozinha porque o jogador fica a mais de 16 blocos da Saf (coisa só da demo).
+- Bestiário: sem entrada para mudar (a Saf chefe não tem entrada; `saf_processor` é o item do Computador).
 
 Pedido de 2026-10-30 ("1.39.3") **concluído**. O que foi pedido:
 - voz na Saf (só nela) com uma voz do Fish Audio;
@@ -1672,5 +1682,6 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-28 | 1.39.1 | Agente B-75 com modelo e animações novos (levantar/sentar/cansado), cansaço com fumaça, golpes mais espaçados, título novo com raios e rachaduras no ritmo da música, barra de vida própria; computador com sistemas animados, sons de ligar/desligar e papéis de parede |
 | 2026-10-29 | 1.39.2 | Cutscenes de chefe a cada 20 min; transparência das barras e dos textos da cutscene (blend); título do Agent sem rachaduras e com mais raios; cabo liga o computador; Ancestral Sword com título novo cortado com som e barra em forma de espada (aura e faíscas de metal) |
 | 2026-10-30 | 1.39.3 | Voz da Saf com Fish Audio (126 falas em pt-BR e inglês geradas por `tools/saf_voice.py`; `SafVoice` toca e corta ao pular ou trocar de fala) |
+| 2026-10-30 | 1.39.4 | Falas da Saf na luta não se cortam mais: fila no cliente, a próxima espera a voz acabar + 1 s |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

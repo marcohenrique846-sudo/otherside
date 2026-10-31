@@ -18,6 +18,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 import javax.annotation.Nullable;
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -38,6 +39,10 @@ public final class SafChat {
     /** How long the greeting stays once typed. */
     private static final int GREETING_LINGER = 100;
     private static final int GREETING_FADE = 20;
+    /** The pause between two lines the server made her say, once she finished the first. */
+    static final int LINE_GAP = 20;
+    /** How many of those lines wait their turn at most (the oldest left unsaid). */
+    static final int MAX_QUEUED = 2;
     /** Saf's colours: her screen's green. */
     public static final int GREEN = 0xFF9CFF5E;
     private static final int GREEN_DARK = 0xFF3E7A26;
@@ -61,6 +66,10 @@ public final class SafChat {
     private static int greetingLeft;
     /** Ticks since the greeting panel came up (it slides in). */
     private static int greetingAge;
+    /** Ticks since she finished the passing line (typed and said). */
+    private static int greetingQuiet;
+    /** Lines the server made the greeter say while she was still on another, said one after the other. */
+    private static final ArrayDeque<String> QUEUED = new ArrayDeque<>();
 
     private static final Map<UUID, Boolean> WAS_INSIDE = new HashMap<>();
     /** The last line (by its number) each Saf around was seen saying. */
@@ -124,6 +133,7 @@ public final class SafChat {
             talkingTo = null;
             greeter = null;
             pendingGreeting = null;
+            QUEUED.clear();
             WAS_INSIDE.clear();
             HEARD.clear();
             return;
@@ -144,12 +154,14 @@ public final class SafChat {
             Integer heard = HEARD.put(saf.getUUID(), saf.getSpeechCount());
             if (heard != null && heard != saf.getSpeechCount() && talkingTo == null && saf.isInside(mc.player)
                     && SafDialogue.NODES.containsKey(saf.getSpeech())) {
-                greeter = saf;
-                greetingNode = saf.getSpeech();
-                greetingTyped = 0;
-                greetingLeft = GREETING_LINGER;
-                greetingAge = 0;
-                SafVoice.play(SafVoice.CASTLE, greetingNode);
+                if (greeter == saf && !finished()) {
+                    if (QUEUED.size() >= MAX_QUEUED) {
+                        QUEUED.poll();
+                    }
+                    QUEUED.add(saf.getSpeech());
+                } else {
+                    show(saf, saf.getSpeech());
+                }
             }
             if (saf.isCore() || saf.getState() == SafEntity.STATE_DEAD) {
                 continue;
@@ -163,28 +175,46 @@ public final class SafChat {
             }
         }
         if (pendingGreeting != null && pendingGreeting.getState() == SafEntity.STATE_ON && talkingTo == null) {
-            greeter = pendingGreeting;
-            greetingNode = GREETED.add(greeter.getUUID()) ? SafDialogue.GREETING : SafDialogue.WELCOME_BACK;
-            greetingTyped = 0;
-            greetingLeft = GREETING_LINGER;
-            greetingAge = 0;
+            show(pendingGreeting, GREETED.add(pendingGreeting.getUUID()) ? SafDialogue.GREETING : SafDialogue.WELCOME_BACK);
             pendingGreeting = null;
-            SafVoice.play(SafVoice.CASTLE, greetingNode);
         }
         if (greeter != null) {
             greetingAge++;
             String line = text(greetingNode);
             if (greeter.isRemoved()) {
                 greeter = null;
+                QUEUED.clear();
                 SafVoice.stop();
             } else if (talkingTo != null) {
                 greeter = null;
+                QUEUED.clear();
             } else if (greetingTyped < line.length()) {
                 greetingTyped = type(greetingTyped, line);
-            } else if (!SafVoice.speaking() && --greetingLeft <= 0) {
-                greeter = null;
+            } else if (!SafVoice.speaking()) {
+                greetingQuiet++;
+                if (finished() && !QUEUED.isEmpty()) {
+                    show(greeter, QUEUED.poll());
+                } else if (--greetingLeft <= 0) {
+                    greeter = null;
+                }
             }
         }
+    }
+
+    /** Shows {@code node} as the passing line of {@code saf}, and she says it. */
+    private static void show(SafEntity saf, String node) {
+        greeter = saf;
+        greetingNode = node;
+        greetingTyped = 0;
+        greetingLeft = GREETING_LINGER;
+        greetingAge = 0;
+        greetingQuiet = 0;
+        SafVoice.play(SafVoice.CASTLE, node);
+    }
+
+    /** Whether the passing line is done: typed, said, and a moment of quiet after it. */
+    private static boolean finished() {
+        return greeter == null || (greetingTyped >= text(greetingNode).length() && !SafVoice.speaking() && greetingQuiet >= LINE_GAP);
     }
 
     /** Types a few more letters of {@code line}, with a blip now and then. */

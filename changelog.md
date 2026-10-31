@@ -6,6 +6,13 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.39.4] - 2026-10-30
+
+### Saf
+- **As falas da luta não se cortam mais.** Antes, cada fala nova da Saf na arena interrompia a anterior no meio. Agora a próxima espera ela terminar a que está falando e começa um segundo depois.
+- Se ela tiver muita coisa para dizer de uma vez, guarda só as duas falas mais recentes, para não ficar falando de coisas que já passaram.
+- Na conversa e no Computador continua igual: pular ou escolher outra resposta corta a fala na hora.
+
 ## [1.39.3] - 2026-10-30
 
 ### Saf
