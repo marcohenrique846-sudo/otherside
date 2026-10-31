@@ -70,5 +70,1013 @@
         "name": "otherside:ui/blade_slash"
       }
     ]
+  },
+  "voice.saf.pt_br.castle.greeting": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/greeting",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.welcome_back": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/welcome_back",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.hello": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/hello",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.who": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/who",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.creators": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/creators",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.place": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/place",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.company": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/company",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.basement": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/basement",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.why": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/why",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.bye": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/bye",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_start": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_start",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_taunt1": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_taunt1",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_taunt2": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_taunt2",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_taunt3": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_taunt3",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_taunt4": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_taunt4",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_immune": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_immune",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_overload": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_overload",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_recover": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_recover",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_halfway": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_halfway",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_player_died": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_player_died",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_shutdown": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_shutdown",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_bridge": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_bridge",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_sweep": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_sweep",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_pulse": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_pulse",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.castle.boss_crit": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/castle/boss_crit",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.hello": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/hello",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.hello_again": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/hello_again",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.menu": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/menu",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.kill": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/kill",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.forgive": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/forgive",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.distrust": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/distrust",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.chance": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/chance",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.forget": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/forget",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.how": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/how",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.dangerous": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/dangerous",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.help": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/help",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.notes": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/notes",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.wifi": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/wifi",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.gps": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/gps",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.energy": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/energy",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.joke": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/joke",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.joke_laugh": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/joke_laugh",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.joke_groan": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/joke_groan",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.bye": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/bye",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.poke1": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/poke1",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.poke2": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/poke2",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.poke3": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/poke3",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.poke4": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/poke4",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.open_notes": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/open_notes",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.open_chat": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/open_chat",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.open_gps": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/open_gps",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.open_info": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/open_info",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.no_router": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/no_router",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.no_tracker": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/no_tracker",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.new_message": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/new_message",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.low_energy": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/low_energy",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.following": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/following",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.saved": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/saved",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.wallpaper": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/wallpaper",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.deleted": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/deleted",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.too_far": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/too_far",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.shutdown": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/shutdown",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.pc.kiss": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/pc/kiss",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.greeting": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/greeting",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.welcome_back": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/welcome_back",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.hello": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/hello",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.who": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/who",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.creators": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/creators",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.place": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/place",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.company": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/company",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.basement": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/basement",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.why": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/why",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.bye": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/bye",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_start": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_start",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_taunt1": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_taunt1",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_taunt2": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_taunt2",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_taunt3": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_taunt3",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_taunt4": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_taunt4",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_immune": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_immune",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_overload": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_overload",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_recover": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_recover",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_halfway": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_halfway",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_player_died": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_player_died",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_shutdown": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_shutdown",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_bridge": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_bridge",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_sweep": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_sweep",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_pulse": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_pulse",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.castle.boss_crit": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/castle/boss_crit",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.hello": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/hello",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.hello_again": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/hello_again",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.menu": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/menu",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.kill": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/kill",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.forgive": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/forgive",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.distrust": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/distrust",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.chance": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/chance",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.forget": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/forget",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.how": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/how",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.dangerous": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/dangerous",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.help": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/help",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.notes": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/notes",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.wifi": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/wifi",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.gps": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/gps",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.energy": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/energy",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.joke": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/joke",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.joke_laugh": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/joke_laugh",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.joke_groan": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/joke_groan",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.bye": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/bye",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.poke1": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/poke1",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.poke2": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/poke2",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.poke3": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/poke3",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.poke4": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/poke4",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.open_notes": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/open_notes",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.open_chat": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/open_chat",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.open_gps": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/open_gps",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.open_info": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/open_info",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.no_router": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/no_router",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.no_tracker": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/no_tracker",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.new_message": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/new_message",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.low_energy": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/low_energy",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.following": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/following",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.saved": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/saved",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.wallpaper": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/wallpaper",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.deleted": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/deleted",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.too_far": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/too_far",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.shutdown": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/shutdown",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.pc.kiss": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/pc/kiss",
+        "stream": true
+      }
+    ]
   }
 }

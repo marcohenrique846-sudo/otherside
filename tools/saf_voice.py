@@ -104,7 +104,7 @@ def write_sounds(all_lines):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--voice', default=os.environ.get('FISH_VOICE_ID'), help='the voice model id on fish.audio')
-    parser.add_argument('--model', default='s1', help='the TTS model (header "model")')
+    parser.add_argument('--model', default='s2.1-pro-free', help='the TTS model (header "model"; s2.1-pro-free needs no API credit)')
     parser.add_argument('--lang', choices=LANGS, help='only this language')
     parser.add_argument('--only', help='only the lines whose id is this (comma-separated)')
     parser.add_argument('--dry-run', action='store_true')

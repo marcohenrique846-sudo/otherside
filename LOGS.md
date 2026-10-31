@@ -14,7 +14,7 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Onde parei
 
-Pedido de 2026-10-30 ("1.39.3") **parcialmente concluído**. O que foi pedido:
+Pedido de 2026-10-30 ("1.39.3") **concluído**. O que foi pedido:
 - voz na Saf (só nela) com uma voz do Fish Audio;
 - se o jogador pula a fala ou troca de fala rápido, ela para de falar e vai para a próxima frase.
 
@@ -33,7 +33,11 @@ O que foi feito:
   - corta ao pular a digitação (`SafChat.skip`, clique no balão do PC), ao fechar ou se afastar da conversa e ao dispensar um comentário do PC.
   - Enquanto ela fala, o painel do greeting e os comentários do PC não somem, e os bipes de digitação ficam quietos.
 - **Teste:** `ModUnitTest.testSafVoiceLinesAndSounds` checa que toda fala do castelo tem texto nos dois idiomas e que todo evento `voice.saf` aponta para uma fala que existe e para um `.ogg` que existe.
-- **Falta (precisa do usuário):** criar a variável `FISH_API_KEY`, escolher a voz e rodar `python tools/saf_voice.py --voice <id>`. Depois disso, `./gradlew build` e commit dos `.ogg`, do `sounds.json` e do cache. Até lá, a Saf continua muda (o código só toca falas que têm som).
+- **Vozes geradas:** 126 `.ogg` (6 MB) com a voz `24522123b5804bf691a8450d9187f03e` do usuário, que está na variável `FISH_API_KEY` do Windows (usuário).
+  - A conta não tem crédito de API: o modelo pago (`s1`) responde 402, então o padrão do script virou `s2.1-pro-free`, que é gratuito.
+  - Para regerar depois de mudar um texto: `python tools/saf_voice.py --voice 24522123b5804bf691a8450d9187f03e`. No Git Bash a variável do Windows pode não aparecer; nesse caso, leia com `powershell -c '[Environment]::GetEnvironmentVariable("FISH_API_KEY","User")'`.
+- **Verificado:** a demo `saf` abriu sem erro de som das vozes (nenhum "Missing sound"/"unknown soundEvent").
+- **Não verificado:** a voz ouvida no jogo (a demo não tem áudio para mim).
 
 Pedido de 2026-10-29 ("1.39.2") **concluído**. O que foi pedido:
 - cutscene de chefe só volta a passar depois de 20 min;
@@ -1667,6 +1671,6 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-28 | 1.39.0 | Blocos não tremem mais com o vento; o PC já ligado abre sem carregar; chip no Rastreador de Mapa (GPS de 50 mil blocos); fios pendurados entre Conectores de Fio (estilo Create: Power Grid); arena da Saf 2× maior |
 | 2026-10-28 | 1.39.1 | Agente B-75 com modelo e animações novos (levantar/sentar/cansado), cansaço com fumaça, golpes mais espaçados, título novo com raios e rachaduras no ritmo da música, barra de vida própria; computador com sistemas animados, sons de ligar/desligar e papéis de parede |
 | 2026-10-29 | 1.39.2 | Cutscenes de chefe a cada 20 min; transparência das barras e dos textos da cutscene (blend); título do Agent sem rachaduras e com mais raios; cabo liga o computador; Ancestral Sword com título novo cortado com som e barra em forma de espada (aura e faíscas de metal) |
-| 2026-10-30 | 1.39.3 | Voz da Saf com Fish Audio (`tools/saf_voice.py` gera os .ogg; `SafVoice` toca e corta ao pular ou trocar de fala); faltam a chave e a voz do usuário para gerar os áudios |
+| 2026-10-30 | 1.39.3 | Voz da Saf com Fish Audio (126 falas em pt-BR e inglês geradas por `tools/saf_voice.py`; `SafVoice` toca e corta ao pular ou trocar de fala) |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |
