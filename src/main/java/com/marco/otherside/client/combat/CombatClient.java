@@ -74,6 +74,7 @@ public final class CombatClient {
         };
         Combat.clientStance = CombatAnimator::onStance;
         Combat.clientClash = CombatClient::clash;
+        Combat.clientImpact = CombatFx::onImpact;
     }
 
     public static void registerKeys(RegisterKeyMappingsEvent event) {

@@ -3776,7 +3776,7 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
-    /** {@code /magic xp set}, {@code /magic xp add} and {@code /magic mana set} (above the maximum, it goes up with it). */
+    /** {@code /ots magic xp set}, {@code /ots magic xp add} and {@code /ots magic mana set} (above the maximum, it goes up with it). */
     @GameTest(template = "empty3x3")
     public static void testMagicCommands(GameTestHelper helper) {
         var player = mockPlayerAt(helper, new BlockPos(1, 2, 1));
@@ -3785,13 +3785,13 @@ public class OtherSideGameTests {
         var server = helper.getLevel().getServer();
         // as the player (a mock player is not in the player list, so no selector finds it)
         var source = player.createCommandSourceStack().withPermission(4).withSuppressedOutput();
-        server.getCommands().performPrefixedCommand(source, "magic xp set 250");
+        server.getCommands().performPrefixedCommand(source, "ots magic xp set 250");
         helper.assertTrue(data.getXp() == 250, "XP set to 250, got " + data.getXp());
-        server.getCommands().performPrefixedCommand(source, "magic xp add 30");
+        server.getCommands().performPrefixedCommand(source, "ots magic xp add 30");
         helper.assertTrue(data.getXp() == 280, "XP 280, got " + data.getXp());
-        server.getCommands().performPrefixedCommand(source, "magic mana set 5");
+        server.getCommands().performPrefixedCommand(source, "ots magic mana set 5");
         helper.assertTrue(data.getMana() == 5.0F && data.getMaxMana() == MagicData.START_MAX_MANA, "Mana 5, got " + data.getMana());
-        server.getCommands().performPrefixedCommand(source, "magic mana set 60");
+        server.getCommands().performPrefixedCommand(source, "ots magic mana set 60");
         helper.assertTrue(data.getMana() == 60.0F && data.getMaxMana() == 60, "Mana 60 raises the maximum, got " + data.getMaxMana());
         helper.succeed();
     }
@@ -4903,6 +4903,81 @@ public class OtherSideGameTests {
         var pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(1, 1, 2));
         zombie.setTarget(pig);
         helper.succeedWhen(() -> helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "The armed zombie strikes its prey"));
+    }
+
+    /**
+     * {@code /ots} holds the mod's commands: {@code magic} (no longer a command of its own) and {@code combat}: the mode
+     * on and off, the points set and added, a skill taught (and all of them), forgotten with the points given back, the
+     * stamina and the fury filled, a monster armed.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testOtsCombatCommands(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var dispatcher = server.getCommands().getDispatcher();
+        var ots = dispatcher.getRoot().getChild("ots");
+        helper.assertTrue(ots != null && ots.getChild("magic") != null && ots.getChild("combat") != null, "/ots magic and /ots combat");
+        helper.assertTrue(dispatcher.getRoot().getChild("magic") == null, "/magic lives under /ots now");
+        var player = mockPlayerAt(helper, new BlockPos(1, 2, 1));
+        var data = com.marco.otherside.combat.Combat.data(player);
+        var source = player.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+        var commands = server.getCommands();
+        commands.performPrefixedCommand(source, "ots combat mode on");
+        helper.assertTrue(data.mode(), "Mode on");
+        commands.performPrefixedCommand(source, "ots combat points set 25");
+        helper.assertTrue(data.points() == 25, "25 points, got " + data.points());
+        commands.performPrefixedCommand(source, "ots combat points add 5");
+        helper.assertTrue(data.points() == 30, "30 points, got " + data.points());
+        commands.performPrefixedCommand(source, "ots combat learn parry");
+        helper.assertTrue(data.knows(com.marco.otherside.combat.CombatSkill.PARRY) && data.has(com.marco.otherside.combat.CombatSkill.PARRY),
+                "Parry taught (and equipped) for free");
+        helper.assertTrue(data.points() == 30, "Teaching costs no points, got " + data.points());
+        commands.performPrefixedCommand(source, "ots combat learn all");
+        int spent = 0;
+        for (var skill : com.marco.otherside.combat.CombatSkill.values()) {
+            helper.assertTrue(data.knows(skill), "Every skill known: " + skill);
+            spent += skill == com.marco.otherside.combat.CombatSkill.ROLL ? 0 : skill.cost;
+        }
+        commands.performPrefixedCommand(source, "ots combat forget");
+        helper.assertTrue(data.knows(com.marco.otherside.combat.CombatSkill.ROLL) && !data.knows(com.marco.otherside.combat.CombatSkill.PARRY)
+                && data.dodge() == com.marco.otherside.combat.CombatSkill.ROLL && data.passive(0) == null, "Forgotten, but the roll");
+        helper.assertTrue(data.points() == 30 + spent, "The points of the skills given back: " + data.points());
+        commands.performPrefixedCommand(source, "ots combat fill");
+        helper.assertTrue(data.fury() >= com.marco.otherside.combat.CombatData.MAX_FURY && data.stamina() >= data.maxStamina(), "Stamina and fury full");
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        zombie.setCustomName(net.minecraft.network.chat.Component.literal("ots_target"));
+        commands.performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "ots combat arm @e[type=zombie,name=ots_target]");
+        helper.assertTrue(zombie.getPersistentData().getBoolean(com.marco.otherside.combat.Combat.FIGHTER_TAG) && !zombie.getMainHandItem().isEmpty(),
+                "The zombie armed");
+        commands.performPrefixedCommand(source, "ots combat mode off");
+        helper.assertTrue(!data.mode(), "Mode off");
+        helper.assertTrue(com.marco.otherside.command.OtsCommand.skillNamed("LIGHT_FEET") == com.marco.otherside.combat.CombatSkill.LIGHT_FEET
+                && com.marco.otherside.command.OtsCommand.skillNamed("nothing") == null, "Skills by name");
+        helper.succeed();
+    }
+
+    /**
+     * The marks the blows leave (a cut for the slashes and spins, a stab for the thrusts, a burst for the fists), told to
+     * the clients through the network as they are.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testCombatImpacts(GameTestHelper helper) {
+        helper.assertTrue(com.marco.otherside.combat.CombatPayloads.Impact.kindOf(com.marco.otherside.combat.Move.LONGSWORD_1)
+                == com.marco.otherside.combat.CombatPayloads.Impact.CUT, "A slash cuts");
+        helper.assertTrue(com.marco.otherside.combat.CombatPayloads.Impact.kindOf(com.marco.otherside.combat.Move.SPEAR_1)
+                == com.marco.otherside.combat.CombatPayloads.Impact.PIERCE, "A thrust pierces");
+        helper.assertTrue(com.marco.otherside.combat.CombatPayloads.Impact.kindOf(com.marco.otherside.combat.Move.BLADE_STORM)
+                == com.marco.otherside.combat.CombatPayloads.Impact.PIERCE, "The flurry stabs");
+        helper.assertTrue(com.marco.otherside.combat.CombatPayloads.Impact.kindOf(com.marco.otherside.combat.Move.JAB)
+                == com.marco.otherside.combat.CombatPayloads.Impact.BLUNT, "A punch is blunt");
+        helper.assertTrue(com.marco.otherside.combat.CombatPayloads.Impact.kindOf(com.marco.otherside.combat.Move.WHIRLWIND)
+                == com.marco.otherside.combat.CombatPayloads.Impact.CUT, "A spin cuts");
+        var sent = new com.marco.otherside.combat.CombatPayloads.Impact(7, 9, 1.0F, 2.0F, 3.0F, 1.5F,
+                com.marco.otherside.combat.CombatPayloads.Impact.GROUND, com.marco.otherside.combat.Move.LONGSWORD_3.ordinal());
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        com.marco.otherside.combat.CombatPayloads.Impact.CODEC.encode(buf, sent);
+        var back = com.marco.otherside.combat.CombatPayloads.Impact.CODEC.decode(buf);
+        helper.assertTrue(back.equals(sent), "The impact goes through the network as it is: " + back);
+        helper.succeed();
     }
 
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */

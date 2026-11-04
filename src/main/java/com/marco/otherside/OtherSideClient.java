@@ -152,6 +152,9 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatClient::onMovementInput);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatAnimator::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatAnimator::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatFx::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatFx::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatFx::onRenderStage);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.marco.otherside.client.combat.CombatAnimator::onRenderPre);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.marco.otherside.client.combat.CombatAnimator::onRenderPost);
         com.marco.otherside.client.magic.CataclysmRenderer.init();

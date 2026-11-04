@@ -15,7 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The combat mode's blows posed on any humanoid body ({@link CombatAnimator}): right after the model's own animation
- * (whatever model it is: zombies and skeletons pose their arms in their own setupAnim), before it is drawn.
+ * (whatever model it is: zombies and skeletons pose their arms in their own setupAnim), before it is drawn; the blade's
+ * trail is drawn there too, in the model's frame.
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererCombatMixin<T extends LivingEntity, M extends EntityModel<T>> {
@@ -29,7 +30,7 @@ public abstract class LivingEntityRendererCombatMixin<T extends LivingEntity, M 
     private void otherside$combatPose(T entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight,
                                       CallbackInfo ci) {
         if (this.model instanceof HumanoidModel<?> humanoid) {
-            CombatAnimator.pose(humanoid, entity, partialTicks);
+            CombatAnimator.render(humanoid, entity, partialTicks, poseStack, buffer);
         }
     }
 }

@@ -6,6 +6,50 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.40.1] - 2026-11-04
+
+Pedida como 1.32.1; numerada 1.40.1 (a 1.40.0 já existia). O comando `/ots` chegou no meio do pedido e entrou nesta mesma versão.
+
+### Animações do combate (estilo Epic Fight)
+- **Os golpes têm preparação, golpe e continuação:** o corpo recua e gira para trás antes do golpe, a lâmina vai um pouco além do fim do corte e depois volta para a guarda, sem pular de pose.
+- **O corpo inteiro participa:** o quadril desce e as pernas abrem em avanço, o tronco se inclina para dentro do golpe (o Esmagar quase dobra o corpo), e o corpo todo gira junto com o corte, pés incluídos. A mão livre vai para trás para equilibrar.
+- **Guarda de cada arma:** o Montante fica apoiado no ombro, a Lança baixa e para frente com as duas mãos no cabo, as Adagas perto do peito, a espada e o machado prontos ao lado do corpo. Parado, os pés ficam afastados; dá para ver a respiração.
+- **Defendendo (botão direito)** a lâmina fica atravessada na frente do corpo, com as duas mãos (as Adagas cruzadas).
+
+### Efeitos nos ataques
+- **Rastro de luz da lâmina** em cortes, giros e no Esmagar: branco nos seus golpes, vermelho nos golpes dos monstros, dourado nos especiais.
+- **Marca do golpe** onde ele acerta: um risco de luz atravessando o alvo num corte, uma estrela numa estocada, uma explosão de poeira num soco, com faíscas (e chamas nos especiais).
+- **Golpe com peso:** quem bate e quem apanha congelam por um instante quando o golpe acerta (mais tempo nos golpes pesados), e a tela treme: pouco para quem bate, mais para quem leva.
+- **O Esmagar e o Terremoto** soltam um anel que rola pelo chão e tremem a tela de quem está perto.
+
+### Primeira pessoa igual à do Epic Fight
+- Com o modo de combate ligado, os braços em primeira pessoa **são os braços do seu corpo**, com os mesmos movimentos que os outros veem: a guarda de cada arma, o corte atravessando a tela com o rastro, o Esmagar descendo de cima, a estocada indo para frente. As armas aparecem como você as segura.
+- Fora do modo de combate, comendo, usando arco ou mapa, as mãos voltam a ser as normais.
+
+### Menu F6
+- **O F6 abre animado:** a tela cresce a partir do centro e aparece aos poucos, as abas caem no lugar e um brilho passa pela barra. Trocar de aba ou de página desliza o conteúdo para o lado.
+- **Aba Combate animada:**
+  - As cartas entram uma depois da outra; com o mouse em cima, a carta sobe e brilha na cor da habilidade.
+  - As habilidades equipadas têm uma luz correndo pela borda, e os botões de aprender que você pode pagar pulsam.
+  - Aprender uma habilidade solta um estouro de faíscas.
+  - Os Pontos de Combate contam até o valor novo e piscam em dourado quando sobem.
+  - No fundo, brasas sobem, o chão brilha e de vez em quando um corte de luz atravessa a página.
+- **Armas e Golpes:** um boneco com a sua skin luta ao lado da lista, fazendo o combo da arma escolhida golpe por golpe e depois o especial, com os rastros. O golpe que ele está fazendo acende na lista. Passe o mouse ou clique numa arma para ver os golpes dela.
+
+### Comando `/ots`
+- **`/ots`** agora reúne os comandos do mod (para operadores).
+- **`/magic` virou `/ots magic`**, com os mesmos `xp`, `mana`, `practice` e `cooldown`.
+- **`/ots combat`**, novo, para o modo de combate:
+  - `mode on|off`: liga ou desliga o modo.
+  - `points set|add <n>`: define ou soma Pontos de Combate.
+  - `learn <habilidade>|all`: ensina uma habilidade (ou todas) de graça.
+  - `forget`: esquece as habilidades e devolve os pontos.
+  - `fill`: enche a stamina e a fúria.
+  - `arm <monstros>`: dá uma arma do modo a monstros, que passam a lutar em combos.
+- Todos aceitam um alvo no fim (outros jogadores), como o `/ots magic`.
+
+---
+
 ## [1.40.0] - 2026-11-04
 
 Pedida como 1.32.0; numerada 1.40.0 (a 1.39.4 já existia, e chegou um sistema novo, com armas).

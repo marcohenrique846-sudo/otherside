@@ -1000,6 +1000,7 @@ public class OtherSide {
         com.marco.otherside.magic.Morph.register(modEventBus);
         com.marco.otherside.magic.Missions.register(modEventBus);
         com.marco.otherside.combat.Combat.register(modEventBus);
+        com.marco.otherside.command.OtsCommand.register();
         com.marco.otherside.world.WaterParticles.register(modEventBus);
         SpiritDimension.register();
         com.marco.otherside.world.GuardianTemple.register();

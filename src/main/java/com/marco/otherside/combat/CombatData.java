@@ -79,6 +79,41 @@ public class CombatData implements INBTSerializable<CompoundTag> {
         return true;
     }
 
+    /** Sets the Combat Points ({@code /ots combat points set}). */
+    public void setPoints(int n) {
+        this.points = Math.max(0, n);
+        this.dirty = true;
+    }
+
+    /** Teaches {@code skill} for free ({@code /ots combat learn}); false if it was known already. */
+    public boolean grant(CombatSkill skill) {
+        if (this.knows(skill)) {
+            return false;
+        }
+        this.points += skill.cost;
+        return this.learn(skill);
+    }
+
+    /** Forgets every skill but the roll ({@code /ots combat forget}), the points spent on them given back. */
+    public void forget() {
+        for (CombatSkill skill : CombatSkill.values()) {
+            if (skill != CombatSkill.ROLL && this.knows(skill)) {
+                this.points += skill.cost;
+            }
+        }
+        this.learned = 1 << CombatSkill.ROLL.ordinal();
+        this.dodge = CombatSkill.ROLL;
+        java.util.Arrays.fill(this.passives, null);
+        this.dirty = true;
+    }
+
+    /** The stamina and the fury filled up ({@code /ots combat fill}). */
+    public void fill() {
+        this.stamina = this.maxStamina();
+        this.fury = MAX_FURY;
+        this.dirty = true;
+    }
+
     public CombatSkill dodge() {
         return this.dodge;
     }

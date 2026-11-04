@@ -121,4 +121,42 @@ public final class CombatPayloads {
             return TYPE;
         }
     }
+
+    /**
+     * Server to client: a blow of {@code attacker} landed at ({@code x}, {@code y}, {@code z}) on {@code target} (-1: the
+     * ground, a smash): the hit-stop on both bodies, the flash and sparks, the screen shaking ({@code power}: the move's
+     * multiplier; {@code kind}: {@link #CUT}, {@link #PIERCE}, {@link #BLUNT}, {@link #GROUND}).
+     */
+    public record Impact(int attacker, int target, float x, float y, float z, float power, int kind, int move) implements CustomPacketPayload {
+        public static final int CUT = 0;
+        public static final int PIERCE = 1;
+        public static final int BLUNT = 2;
+        public static final int GROUND = 3;
+        public static final Type<Impact> TYPE = CombatPayloads.type("combat_impact");
+        public static final StreamCodec<FriendlyByteBuf, Impact> CODEC = CustomPacketPayload.codec((p, buf) -> {
+            buf.writeVarInt(p.attacker);
+            buf.writeVarInt(p.target);
+            buf.writeFloat(p.x);
+            buf.writeFloat(p.y);
+            buf.writeFloat(p.z);
+            buf.writeFloat(p.power);
+            buf.writeByte(p.kind);
+            buf.writeVarInt(p.move);
+        }, buf -> new Impact(buf.readVarInt(), buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
+                buf.readByte(), buf.readVarInt()));
+
+        /** What kind of mark a blow of {@code move} leaves. */
+        public static int kindOf(Move move) {
+            return switch (move.anim) {
+                case THRUST, FLURRY -> PIERCE;
+                case PUNCH, UPPERCUT -> BLUNT;
+                default -> CUT;
+            };
+        }
+
+        @Override
+        public Type<Impact> type() {
+            return TYPE;
+        }
+    }
 }

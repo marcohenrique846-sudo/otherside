@@ -1093,5 +1093,21 @@
   "about.otherside.item.spear": "Uma lança de madeira com ponta de ferro: o maior alcance das armas, 1,5 bloco a mais. No modo de combate dá estocadas longas e um giro em volta; o especial (Investida Tempestade) avança acertando tudo no caminho.",
   "history.otherside.item.spear.1.40.0": "Chegou com o modo de combate.",
   "about.otherside.item.daggers": "Um par de adagas, uma em cada mão. Pouco dano por golpe, mas o combo tem cinco golpes muito rápidos, e o especial (Tempestade de Lâminas) dá nove pontadas seguidas.",
-  "history.otherside.item.daggers.1.40.0": "Chegou com o modo de combate."
+  "history.otherside.item.daggers.1.40.0": "Chegou com o modo de combate.",
+  "commands.otherside.combat.mode_on": "%s entrou no modo de combate",
+  "commands.otherside.combat.mode_on_many": "%s jogadores entraram no modo de combate",
+  "commands.otherside.combat.mode_off": "%s saiu do modo de combate",
+  "commands.otherside.combat.mode_off_many": "%s jogadores saíram do modo de combate",
+  "commands.otherside.combat.points": "%s agora tem %s Pontos de Combate",
+  "commands.otherside.combat.points_many": "Pontos de Combate de %s jogadores mudados",
+  "commands.otherside.combat.learn": "Habilidade de combate ensinada a %s",
+  "commands.otherside.combat.learn_many": "Habilidade de combate ensinada a %s jogadores",
+  "commands.otherside.combat.learn_all": "%s aprendeu todas as habilidades de combate",
+  "commands.otherside.combat.learn_all_many": "%s jogadores aprenderam todas as habilidades de combate",
+  "commands.otherside.combat.forget": "%s esqueceu as habilidades de combate (pontos devolvidos: agora tem %s)",
+  "commands.otherside.combat.forget_many": "%s jogadores esqueceram as habilidades de combate",
+  "commands.otherside.combat.fill": "Stamina e fúria de %s cheias",
+  "commands.otherside.combat.fill_many": "Stamina e fúria de %s jogadores cheias",
+  "commands.otherside.combat.arm": "%s monstros armados (agora lutam em combos)",
+  "commands.otherside.combat.unknown_skill": "Habilidade de combate desconhecida"
 }

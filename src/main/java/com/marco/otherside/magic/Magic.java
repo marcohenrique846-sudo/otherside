@@ -72,7 +72,6 @@ public final class Magic {
     }
 
     public static void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener(Magic::registerCommands);
         ATTACHMENTS.register(modBus);
         modBus.addListener(Magic::registerPayloads);
         NeoForge.EVENT_BUS.addListener(Magic::onPlayerTick);
@@ -119,11 +118,12 @@ public final class Magic {
     }
 
     /**
-     * {@code /magic xp set|add <amount> [targets]} and {@code /magic mana set <amount> [targets]} (operators): set the
-     * Magic XP, or the mana (above the mana bar's maximum, the maximum goes up with it, to 3000).
+     * {@code /ots magic xp set|add <amount> [targets]}, {@code /ots magic mana set <amount> [targets]}, {@code practice}
+     * and {@code cooldown} (operators; registered under {@code /ots} by {@link com.marco.otherside.command.OtsCommand}):
+     * set the Magic XP, or the mana (above the mana bar's maximum, the maximum goes up with it, to 3000).
      */
-    private static void registerCommands(net.neoforged.neoforge.event.RegisterCommandsEvent event) {
-        event.getDispatcher().register(net.minecraft.commands.Commands.literal("magic").requires(source -> source.hasPermission(2))
+    public static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> command() {
+        return net.minecraft.commands.Commands.literal("magic").requires(source -> source.hasPermission(2))
                 .then(net.minecraft.commands.Commands.literal("xp")
                         .then(net.minecraft.commands.Commands.literal("set").then(amount(false, false)))
                         .then(net.minecraft.commands.Commands.literal("add").then(amount(false, true))))
@@ -134,7 +134,7 @@ public final class Magic {
                         .then(net.minecraft.commands.Commands.literal("add").then(practice(true))))
                 .then(net.minecraft.commands.Commands.literal("cooldown")
                         .then(cooldown(false))
-                        .then(cooldown(true))));
+                        .then(cooldown(true)));
     }
 
     /** The highest Magic Practice level the command sets. */

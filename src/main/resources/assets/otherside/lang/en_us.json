@@ -1093,5 +1093,21 @@
   "about.otherside.item.spear": "A wooden spear with an iron head: the longest reach of the weapons, 1.5 blocks more. In the combat mode it strikes long thrusts and a spin all around; its special (Storm Charge) rushes forward hitting everything in the way.",
   "history.otherside.item.spear.1.40.0": "Came with the combat mode.",
   "about.otherside.item.daggers": "A pair of daggers, one in each hand. Little damage per blow, but the combo has five very quick blows, and its special (Blade Storm) strikes nine stabs in a row.",
-  "history.otherside.item.daggers.1.40.0": "Came with the combat mode."
+  "history.otherside.item.daggers.1.40.0": "Came with the combat mode.",
+  "commands.otherside.combat.mode_on": "%s is now in the combat mode",
+  "commands.otherside.combat.mode_on_many": "%s players are now in the combat mode",
+  "commands.otherside.combat.mode_off": "%s left the combat mode",
+  "commands.otherside.combat.mode_off_many": "%s players left the combat mode",
+  "commands.otherside.combat.points": "%s now has %s Combat Points",
+  "commands.otherside.combat.points_many": "Combat Points of %s players changed",
+  "commands.otherside.combat.learn": "Combat skill taught to %s",
+  "commands.otherside.combat.learn_many": "Combat skill taught to %s players",
+  "commands.otherside.combat.learn_all": "%s learned every combat skill",
+  "commands.otherside.combat.learn_all_many": "%s players learned every combat skill",
+  "commands.otherside.combat.forget": "%s forgot the combat skills (points given back: now %s)",
+  "commands.otherside.combat.forget_many": "%s players forgot the combat skills",
+  "commands.otherside.combat.fill": "%s's stamina and fury filled up",
+  "commands.otherside.combat.fill_many": "Stamina and fury of %s players filled up",
+  "commands.otherside.combat.arm": "%s monsters armed (they fight in combos now)",
+  "commands.otherside.combat.unknown_skill": "Unknown combat skill"
 }

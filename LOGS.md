@@ -5,14 +5,37 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.40.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.40.0.jar` (gerado 2026-11-04)
+- **Versão:** 1.40.1
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.40.1.jar` (gerado 2026-11-04)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 181/181 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — 183/183 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-04 ("##1.32.1", numerado 1.40.1) **concluído**: "melhore as animações do combate, baseando no Epic fight. Adicione efeitos nos ataques. Adicione animações dinâmica no menu do combate. Adicione animação dinâmica quando abre o menu F6. Adicione primeira pessoa igual do Epic fight." No meio veio outro pedido, feito na mesma versão: "adicione um comando novo para o modo combate e coloque o comando magic dentro do novo comando /ots". O vídeo do YouTube de novo não dá para assistir.
+- **Animações (`client/combat/CombatAnimator`, reescrito):**
+  - Fases: `coil` (o corpo recua/gira para trás na preparação; a lâmina vai 28° além do começo), `swing` (golpe rápido), `follow` (passa 16° do fim e volta em 3 ticks), `weight` (entra em 2,5 ticks e volta para a guarda).
+  - Corpo inteiro por "rig" (`rigTwist`, `rigLean`, `rigLunge`, interpolados por golpe e aplicados uma vez em `finish`): torção do tronco; inclinação no pescoço com as pernas indo para trás/cima junto com o quadril; pernas em avanço; o corpo todo abaixa (`drop`) para os pés ficarem no chão.
+  - `wholeYaw`: o corpo todo (pés incluídos) gira com o corte/estocada no `RenderLivingEvent.Pre`, e o giro do spin.
+  - Guarda por arma em `poseStance` (Montante no ombro, Lança baixa com as duas mãos, Adagas no peito; respiração; pés afastados parado) e `poseGuard` (botão direito: lâmina atravessada; adagas cruzadas).
+  - Hit-stop: `Active` virou classe com `stop(age, len)`; o tempo do golpe para por 1,7-3 ticks quando acerta (atacante e alvo).
+  - Rastro: o mixin agora chama `CombatAnimator.render(model, entity, pt, poseStack, buffer)`. O rastro reposa o modelo em ~0,15 tick de intervalo nos últimos 2,6 ticks (`Snapshot` com `storePose/loadPose`), pega a ponta e o meio da lâmina no espaço do braço (eixo -z local, comprimento por estilo em `bladeLength`), corrige o `wholeYaw` de cada instante e desenha uma fita com `CombatFx.GLOW`. Branco (jogador), vermelho (monstro), dourado (especial).
+  - Primeira pessoa (`onRenderHand`, cancela as duas mãos vanilla quando `firstPerson`): `setupAnim` do `PlayerModel` com a caminhada, mesma `apply` da terceira pessoa, e desenha só braços, mangas e itens (como o `ItemInHandLayer`) num frame preso à câmera: pescoço em (`fpY`, `fpZ`) = (-0,34, -0,3), inclinado `fpTilt` = 18°, `wholeYaw` aplicado (o giro passa pela tela). O rastro em primeira pessoa usa só a faixa de fora da lâmina (60–100%) e some perto dos olhos (alfa × clamp((dist − 0,45)/0,5)), senão vira um lençol sobre a tela. Volta ao vanilla fora do modo, usando outro item, mapa, luneta.
+- **Efeitos (`client/combat/CombatFx`, novo):** render type `GLOW` (shader do raio, aditivo, sem cull, sem escrever profundidade). Pacote novo `CombatPayloads.Impact` (atacante, alvo ou -1 = chão, posição, força, tipo CUT/PIERCE/BLUNT/GROUND, golpe), enviado por `Combat.strike` a cada acerto e em todo Esmagar. No cliente:
+  - marca na tela no ponto do acerto: risco (corte), estrela (estocada), explosão (soco), flash;
+  - faíscas CRIT/poeira colorida, chamas nos especiais;
+  - tremor de câmera (`ComputeCameraAngles`): forte para quem apanha, fraco para quem bate, por distância no anel;
+  - anel que rola pelo chão no Esmagar/Terremoto.
+- **Menu:**
+  - `MagicScreen`: abertura em 420 ms (escala 0,9→1 com overshoot, sobe 18 px, fade por `RenderSystem.setShaderColor`; flush antes e depois); abas caem do topo; brilho cruzando a barra; trocar aba/sub-aba desliza a página (`switchedAt`, `switchDir`). A renderização das páginas foi para `renderPage`.
+  - `CombatPage`: brasas, brilho de fundo, faísca correndo na linha, cortes de luz cruzando a página; cartas entram em sequência (`appear` + fade por cor do shader multiplicado pelo `baseAlpha` da abertura), sobem e brilham com o mouse (`LIFT`), luz correndo na borda das equipadas (`runner`), botão de aprender pulsando, estouro de faíscas ao aprender (`BURSTS`), pontos contando e piscando.
+  - `CombatPreview` (novo): `RemotePlayer` com o perfil do jogador (skin), fora do mundo (y = -4000, sem nome), segurando a arma do estilo, fazendo o combo + especial em loop por `CombatAnimator.preview` (golpe fixado no tempo, só durante o desenho). Na página Armas e Golpes, à direita (largura ≥ 420), com o golpe atual aceso na linha do estilo; mouse em cima troca, clique fixa (`CombatPage.pick`).
+- **Comando `/ots` (`command/OtsCommand`, novo):** `/ots magic ...` (o nó vem de `Magic.command()`; o `/magic` solto não existe mais) e `/ots combat mode on|off`, `points set|add`, `learn <skill>|all`, `forget`, `fill`, `arm <monstros>`, todos com `[targets]`. Novos em `CombatData`: `setPoints`, `grant`, `forget`, `fill`; `Combat.syncNow`, `Combat.pickWeapon` público.
+- **GameTests:** `testMagicCommands` agora usa `ots magic`; novos `testOtsCombatCommands` e `testCombatImpacts`.
+- **Demo:** `CombatDemo` refeita: espera o servidor (plataforma longe e fileira chegarem ao cliente; antes, a lentidão deixava a fileira vazia na hora dos `pin`); fotos da guarda de cada arma, preparação/meio/golpe com rastro, jogador em 3ª pessoa, primeira pessoa quadro a quadro (corte, Esmagar, estocada, guardas), luta com marcas, abertura do F6, cartas e o boneco.
+- **Verificado:** build OK, 183/183 GameTests. Nos screenshots da `CombatDemo` (cliente): guarda, preparação e golpe de cada arma em 3ª pessoa com rastro (branco no jogador, vermelho nos mobs), a luta com marcas de acerto, a abertura do F6 (fade e escala), as cartas da aba Combate, o boneco na página Armas e Golpes com o golpe aceso, e a primeira pessoa (estocada na mira, rastro translúcido, guarda da Espada Longa no canto). **Não verificado:** tremor de câmera e hit-stop em jogo real (só por código/teste), o som, o deslize ao trocar de aba; na foto `fp_fight_1` aparecem blocos laranja grandes embaixo da tela (talvez os braços no especial de fúria ou chamas perto da câmera) e em `fp_strike` os braços quase saem da vista — vale olhar no jogo.
 
 Pedido de 2026-11-03 ("##1.32.0", numerado 1.40.0) **concluído**: "Adicione um sistema de combate estilo Epic Fight [...] alguns mobs podem spawnar com armas e bater estilo Epic fight [...] apertando Z ativa o modo combate [...] uma aba do menu F6, do modo de combate adicionando habilidades e golpes novos [...] algumas armas novas no estilo de minecraft". O usuário mandou um vídeo do YouTube de exemplo (não dá para assistir; feito pelo que o Epic Fight é: combos com animação, stamina, esquiva, defesa, habilidades).
 - **Pacote novo `combat/`:**
@@ -1620,6 +1643,7 @@ Para recriar os OGGs do tema (precisa de `pip install numpy imageio-ffmpeg`):
 
 - Build + exportar jar e changelog para `F:\Mod\libs`: `./gradlew build`
 - GameTests: `./gradlew runGameTestServer`
+- No jogo (operador): `/ots magic xp|mana|practice|cooldown ...` (o antigo `/magic`) e `/ots combat mode|points|learn|forget|fill|arm ...` (desde a 1.40.1)
 - Regerar estruturas/texturas placeholder: `./gradlew generateAssets`
 - Modelo Blockbench → Java: `python tools/bbmodel_to_java.py blockbench/<arquivo>.bbmodel <Prefixo> <textura>`
 - Animações do Agente B-75: `python tools/author_agent_animations.py F:/Mod/assets/AgentB75Entity.bbmodel blockbench/agent_b75.bbmodel`
@@ -1704,5 +1728,6 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-30 | 1.39.3 | Voz da Saf com Fish Audio (126 falas em pt-BR e inglês geradas por `tools/saf_voice.py`; `SafVoice` toca e corta ao pular ou trocar de fala) |
 | 2026-10-30 | 1.39.4 | Falas da Saf na luta não se cortam mais: fila no cliente, a próxima espera a voz acabar + 1 s |
 | 2026-11-04 | 1.40.0 | Modo de combate estilo Epic Fight (Z): combos por arma, stamina, esquiva, defesa, fúria e especiais; mobs armados lutando em combos; aba Combate no F6 com habilidades; Espada Longa, Montante, Lança e Adagas |
+| 2026-11-04 | 1.40.1 | Combate estilo Epic Fight melhorado: preparação/continuação, corpo inteiro, guarda por arma, rastro, marcas, hit-stop e tremor; primeira pessoa com os braços do corpo; F6 abre animado, aba Combate animada com boneco lutando; comando /ots (magic e combat) |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

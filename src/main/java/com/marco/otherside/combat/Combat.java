@@ -94,6 +94,8 @@ public final class Combat {
     };
     public static Consumer<CombatPayloads.Clash> clientClash = p -> {
     };
+    public static Consumer<CombatPayloads.Impact> clientImpact = p -> {
+    };
     /** On the client: whether this player (the local one) is in the combat mode. */
     public static Predicate<Player> clientMode = p -> false;
 
@@ -127,6 +129,7 @@ public final class Combat {
         registrar.playToClient(CombatPayloads.Moved.TYPE, CombatPayloads.Moved.CODEC, (p, c) -> clientMoved.accept(p));
         registrar.playToClient(CombatPayloads.Stance.TYPE, CombatPayloads.Stance.CODEC, (p, c) -> clientStance.accept(p));
         registrar.playToClient(CombatPayloads.Clash.TYPE, CombatPayloads.Clash.CODEC, (p, c) -> clientClash.accept(p));
+        registrar.playToClient(CombatPayloads.Impact.TYPE, CombatPayloads.Impact.CODEC, (p, c) -> clientImpact.accept(p));
         registrar.playToServer(CombatPayloads.Action.TYPE, CombatPayloads.Action.CODEC, Combat::handleAction);
     }
 
@@ -238,6 +241,13 @@ public final class Combat {
             data.dirty = false;
             send(sp, sync(data));
         }
+    }
+
+    /** Tells {@code player}'s client their combat mode now (after a command changed it). */
+    public static void syncNow(ServerPlayer player) {
+        CombatData data = data(player);
+        data.dirty = false;
+        send(player, sync(data));
     }
 
     public static CombatPayloads.Sync sync(CombatData data) {
@@ -453,9 +463,16 @@ public final class Combat {
             level.sendParticles(move.anim == Move.Anim.THRUST || move.anim == Move.Anim.PUNCH || move.anim == Move.Anim.FLURRY ? ParticleTypes.CRIT : ParticleTypes.SWEEP_ATTACK,
                     target.getX(), target.getY(0.6D), target.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
             level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.5D), target.getZ(), 3, 0.2D, 0.2D, 0.2D, 0.1D);
+            // where the blade met the body: the side of it facing the attacker, at the blow's height
+            Vec3 mark = target.position().add(0.0D, target.getBbHeight() * 0.6D, 0.0D)
+                    .add(center.subtract(target.position()).multiply(1.0D, 0.0D, 1.0D).normalize().scale(target.getBbWidth() * 0.5D));
+            broadcast(attacker, new CombatPayloads.Impact(attacker.getId(), target.getId(), (float) mark.x, (float) mark.y, (float) mark.z,
+                    move.damage, CombatPayloads.Impact.kindOf(move), move.ordinal()));
         }
         if (move.anim == Move.Anim.SMASH) {
             shockwave(level, attacker, move.reach);
+            broadcast(attacker, new CombatPayloads.Impact(attacker.getId(), -1, (float) attacker.getX(), (float) attacker.getY() + 0.05F, (float) attacker.getZ(),
+                    move.reach, CombatPayloads.Impact.GROUND, move.ordinal()));
         }
         float pitch = 0.9F + attacker.getRandom().nextFloat() * 0.25F + (move.anim == Move.Anim.FLURRY ? 0.4F : 0.0F);
         level.playSound(null, attacker, move.anim == Move.Anim.PUNCH || move.anim == Move.Anim.UPPERCUT ? SoundEvents.PLAYER_ATTACK_WEAK : SoundEvents.PLAYER_ATTACK_SWEEP,
@@ -622,7 +639,8 @@ public final class Combat {
         return 0.0F;
     }
 
-    private static ItemStack pickWeapon(Mob mob) {
+    /** A weapon of the mode for {@code mob} to be born with (the wither skeletons get the big ones). */
+    public static ItemStack pickWeapon(Mob mob) {
         float r = mob.getRandom().nextFloat();
         if (mob instanceof WitherSkeleton) {
             return new ItemStack(r < 0.5F ? OtherSide.GREATSWORD.get() : OtherSide.LONGSWORD.get());

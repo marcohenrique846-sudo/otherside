@@ -149,6 +149,14 @@ public class MagicScreen extends Screen {
     private boolean dragging;
     /** When the page last appeared (its letters fade in from then). */
     private long shownAt;
+    /** When the screen opened (it grows in from the middle, fading in, the tabs dropping into place). */
+    private final long openedAt = Util.getMillis();
+    /** When the tab last changed, and which way (the page slides in from that side). */
+    private long switchedAt;
+    private int switchDir;
+    /** Milliseconds the screen takes to open, and a page to slide in. */
+    private static final float OPEN_MS = 420.0F;
+    private static final float SWITCH_MS = 240.0F;
     /** The mission picked on the map (-1: the one now). */
     private int mission = -1;
     /** The bestiary page open (a creature, or an item with {@link #detailItem}); null: the plates. */
@@ -288,6 +296,10 @@ public class MagicScreen extends Screen {
     }
 
     private void open(int which) {
+        if (which != tab) {
+            this.switchDir = which > tab ? 1 : -1;
+            this.switchedAt = Util.getMillis();
+        }
         tab = which;
         this.scroll = 0;
         this.detail = null;
@@ -368,6 +380,10 @@ public class MagicScreen extends Screen {
             for (int i = 0; i < this.subHits.size(); i++) {
                 int[] r = this.subHits.get(i);
                 if (mouseX >= r[0] && mouseX < r[1] && (sub[tab] != i || this.detail != null)) {
+                    if (sub[tab] != i) {
+                        this.switchDir = i > sub[tab] ? 1 : -1;
+                        this.switchedAt = Util.getMillis();
+                    }
                     sub[tab] = i;
                     this.scroll = 0;
                     this.detail = null;
@@ -706,10 +722,66 @@ public class MagicScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         this.mouseX = mouseX;
         this.mouseY = mouseY;
+        long now = Util.getMillis();
+        float open = Mth.clamp((now - this.openedAt) / OPEN_MS, 0.0F, 1.0F);
+        boolean opening = open < 1.0F;
+        if (opening) {
+            // growing in from the middle (overshooting a little), rising into place, fading in over the world
+            float u = open - 1.0F;
+            float grow = 1.0F + 2.2F * u * u * u + 1.2F * u * u;
+            float cx = this.width / 2.0F;
+            float cy = this.height / 2.0F;
+            float scale = 0.9F + 0.1F * grow;
+            g.flush();
+            g.pose().pushPose();
+            g.pose().translate(cx, cy + (1.0F - grow) * 18.0F, 0.0F);
+            g.pose().scale(scale, scale, 1.0F);
+            g.pose().translate(-cx, -cy, 0.0F);
+            float fade = Mth.clamp(open * 1.7F, 0.0F, 1.0F);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, fade * fade * (3.0F - 2.0F * fade));
+        }
         super.render(g, mouseX, mouseY, partialTick);
+        // the tabs drop into place one after another as the screen opens
+        float tabsIn = Mth.clamp((now - this.openedAt - 60.0F) / 320.0F, 0.0F, 1.0F);
+        if (tabsIn < 1.0F) {
+            g.pose().pushPose();
+            g.pose().translate(0.0F, -(1.0F - tabsIn) * (1.0F - tabsIn) * STRIP, 0.0F);
+        }
         this.renderTabs(g, mouseX, mouseY);
+        if (tabsIn < 1.0F) {
+            g.pose().popPose();
+        }
         this.subHits.clear();
         this.pops = 0;
+        // a new tab's page slides in from its side
+        float slide = Mth.clamp((now - this.switchedAt) / SWITCH_MS, 0.0F, 1.0F);
+        boolean sliding = slide < 1.0F && this.switchDir != 0;
+        if (sliding) {
+            g.pose().pushPose();
+            g.pose().translate((1.0F - slide) * (1.0F - slide) * 26.0F * this.switchDir, 0.0F, 0.0F);
+        }
+        this.renderPage(g, mouseX, mouseY, partialTick);
+        if (sliding) {
+            g.pose().popPose();
+        }
+        if (opening) {
+            g.flush();
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            g.pose().popPose();
+        }
+        // a glint crossing the tab strip and the toolbar just after it opened
+        float glint = (now - this.openedAt - 250.0F) / 650.0F;
+        if (glint > 0.0F && glint < 1.0F) {
+            int gx = Math.round(-60.0F + glint * (this.width + 120.0F));
+            for (int i = 0; i < 40; i++) {
+                int a = (int) ((1.0F - Math.abs(i - 20) / 20.0F) * 46.0F * Mth.sin(glint * Mth.PI));
+                int x = gx + i;
+                g.fill(x, 0, x + 1, this.header, a << 24 | 0xFFFFFF);
+            }
+        }
+    }
+
+    private void renderPage(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         switch (tab) {
             case TAB_BESTIARY -> {
                 this.bookHeader(g);
@@ -727,7 +799,7 @@ public class MagicScreen extends Screen {
                 com.marco.otherside.client.combat.CombatPage.header(g, this.font, this.width, STRIP, this.toolbar, MARGIN);
                 this.renderSubTabs(g, mouseX, mouseY);
                 this.contentHeight = com.marco.otherside.client.combat.CombatPage.render(g, this.font, sub[TAB_COMBAT], this.width, this.height,
-                        this.contentTop(), this.scroll, MARGIN, mouseX, mouseY);
+                        this.contentTop(), this.scroll, MARGIN, mouseX, mouseY, Util.getMillis() - this.shownAt);
             }
             default -> this.renderMagic(g, mouseX, mouseY);
         }

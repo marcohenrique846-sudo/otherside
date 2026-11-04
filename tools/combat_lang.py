@@ -87,6 +87,23 @@ T = {
  'combat.otherside.skill.air_strike.desc': ('Caindo, o clique te joga no chão com um golpe que acerta tudo em volta.', 'While falling, a click slams you down with a blow that hits all around.'),
  'combat.otherside.skill.extended_combo': ('Combo Estendido', 'Extended Combo'),
  'combat.otherside.skill.extended_combo.desc': ('Todo combo ganha um último golpe: um giro que acerta tudo em volta.', 'Every combo gets one last blow: a spin that hits all around.'),
+ # /ots combat
+ 'commands.otherside.combat.mode_on': ('%s entrou no modo de combate', '%s is now in the combat mode'),
+ 'commands.otherside.combat.mode_on_many': ('%s jogadores entraram no modo de combate', '%s players are now in the combat mode'),
+ 'commands.otherside.combat.mode_off': ('%s saiu do modo de combate', '%s left the combat mode'),
+ 'commands.otherside.combat.mode_off_many': ('%s jogadores saíram do modo de combate', '%s players left the combat mode'),
+ 'commands.otherside.combat.points': ('%s agora tem %s Pontos de Combate', '%s now has %s Combat Points'),
+ 'commands.otherside.combat.points_many': ('Pontos de Combate de %s jogadores mudados', 'Combat Points of %s players changed'),
+ 'commands.otherside.combat.learn': ('Habilidade de combate ensinada a %s', 'Combat skill taught to %s'),
+ 'commands.otherside.combat.learn_many': ('Habilidade de combate ensinada a %s jogadores', 'Combat skill taught to %s players'),
+ 'commands.otherside.combat.learn_all': ('%s aprendeu todas as habilidades de combate', '%s learned every combat skill'),
+ 'commands.otherside.combat.learn_all_many': ('%s jogadores aprenderam todas as habilidades de combate', '%s players learned every combat skill'),
+ 'commands.otherside.combat.forget': ('%s esqueceu as habilidades de combate (pontos devolvidos: agora tem %s)', '%s forgot the combat skills (points given back: now %s)'),
+ 'commands.otherside.combat.forget_many': ('%s jogadores esqueceram as habilidades de combate', '%s players forgot the combat skills'),
+ 'commands.otherside.combat.fill': ('Stamina e fúria de %s cheias', "%s's stamina and fury filled up"),
+ 'commands.otherside.combat.fill_many': ('Stamina e fúria de %s jogadores cheias', 'Stamina and fury of %s players filled up'),
+ 'commands.otherside.combat.arm': ('%s monstros armados (agora lutam em combos)', '%s monsters armed (they fight in combos now)'),
+ 'commands.otherside.combat.unknown_skill': ('Habilidade de combate desconhecida', 'Unknown combat skill'),
 }
 
 MOVES = {
