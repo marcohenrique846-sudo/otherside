@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "otherside:longsword",
+    "otherside:greatsword",
+    "otherside:spear",
+    "otherside:daggers"
+  ]
+}

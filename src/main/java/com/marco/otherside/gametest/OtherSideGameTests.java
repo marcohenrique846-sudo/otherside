@@ -4709,6 +4709,202 @@ public class OtherSideGameTests {
         });
     }
 
+    // ---------------------------------------------------------------------
+    // 1.40.0: the combat mode (Epic Fight style)
+    // ---------------------------------------------------------------------
+
+    /** A player in the combat mode, at the middle of the structure, looking toward +z (south). */
+    private static net.minecraft.server.level.ServerPlayer fighter(GameTestHelper helper, ItemStack weapon) {
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        endSpawnProtection(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+        Vec3 at = helper.absoluteVec(new Vec3(1.5D, 1.0D, 0.5D));
+        player.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        player.setYHeadRot(0.0F);
+        com.marco.otherside.combat.Combat.setMode(player, true);
+        return player;
+    }
+
+    @GameTest(template = "empty3x3")
+    public static void testCombatComboStrikesInFront(GameTestHelper helper) {
+        var player = fighter(helper, new ItemStack(OtherSide.LONGSWORD.get()));
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        zombie.moveTo(player.getX(), player.getY(), player.getZ() + 1.6D, 0.0F, 0.0F);
+        float before = zombie.getHealth();
+        com.marco.otherside.combat.Combat.attack(player);
+        var state = com.marco.otherside.combat.Combat.data(player).state();
+        helper.assertTrue(state.move() == com.marco.otherside.combat.Move.LONGSWORD_1, "The first blow of the longsword, got " + state.move());
+        // a second click during the blow is queued: the second blow follows at once
+        com.marco.otherside.combat.Combat.attack(player);
+        for (int i = 0; i < 13; i++) {
+            com.marco.otherside.combat.Combat.tick(player);
+        }
+        helper.assertTrue(zombie.getHealth() < before, "The blow hurts what is in front");
+        helper.assertTrue(state.move() == com.marco.otherside.combat.Move.LONGSWORD_2, "The queued click strikes the next blow, got " + state.move());
+        helper.assertTrue(com.marco.otherside.combat.Combat.data(player).stamina() < com.marco.otherside.combat.CombatData.BASE_STAMINA, "Blows spend stamina");
+        helper.assertTrue(com.marco.otherside.combat.Combat.data(player).fury() > 0.0F, "A blow that lands fills the fury");
+        // nothing behind is hit
+        var behind = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 0));
+        behind.moveTo(player.getX(), player.getY(), player.getZ() - 1.6D, 0.0F, 0.0F);
+        for (int i = 0; i < 20; i++) {
+            com.marco.otherside.combat.Combat.tick(player);
+        }
+        helper.assertTrue(behind.getHealth() == behind.getMaxHealth(), "A cut in front misses what is behind");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3")
+    public static void testCombatOffDoesNothing(GameTestHelper helper) {
+        var player = fighter(helper, new ItemStack(OtherSide.LONGSWORD.get()));
+        com.marco.otherside.combat.Combat.setMode(player, false);
+        com.marco.otherside.combat.Combat.attack(player);
+        helper.assertTrue(!com.marco.otherside.combat.Combat.data(player).state().busy(), "No combo outside the mode");
+        helper.assertTrue(!com.marco.otherside.combat.Combat.dodge(player, 0.0F), "No dodge outside the mode");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3")
+    public static void testCombatDodgeAvoidsDamage(GameTestHelper helper) {
+        var player = fighter(helper, ItemStack.EMPTY);
+        float health = player.getHealth();
+        helper.assertTrue(com.marco.otherside.combat.Combat.dodge(player, 180.0F), "The roll starts");
+        helper.assertTrue(com.marco.otherside.combat.Combat.data(player).dodging(), "Invulnerable while rolling");
+        player.hurt(player.damageSources().generic(), 4.0F);
+        helper.assertTrue(player.getHealth() == health, "Nothing hurts during the roll");
+        helper.assertTrue(!com.marco.otherside.combat.Combat.dodge(player, 0.0F), "No second dodge during the first");
+        for (int i = 0; i < 14; i++) {
+            com.marco.otherside.combat.Combat.tick(player);
+        }
+        player.invulnerableTime = 0;
+        player.hurt(player.damageSources().generic(), 4.0F);
+        helper.assertTrue(player.getHealth() < health, "Hurt again once the roll is over");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3")
+    public static void testCombatGuardFromTheFront(GameTestHelper helper) {
+        var player = fighter(helper, new ItemStack(OtherSide.GREATSWORD.get()));
+        var front = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        front.moveTo(player.getX(), player.getY(), player.getZ() + 1.5D, 0.0F, 0.0F);
+        player.startUsingItem(InteractionHand.MAIN_HAND);
+        helper.assertTrue(com.marco.otherside.combat.Combat.guarding(player), "Holding the weapon up guards");
+        float health = player.getHealth();
+        player.hurt(player.damageSources().mobAttack(front), 8.0F);
+        float taken = health - player.getHealth();
+        helper.assertTrue(taken > 0.0F && taken <= 2.5F, "The guard stops most of a blow from the front, took " + taken);
+        helper.assertTrue(com.marco.otherside.combat.Combat.data(player).stamina() < com.marco.otherside.combat.CombatData.BASE_STAMINA, "The guard spends stamina");
+        // from behind it does not help
+        var back = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 0));
+        back.moveTo(player.getX(), player.getY(), player.getZ() - 1.5D, 0.0F, 0.0F);
+        player.setHealth(player.getMaxHealth());
+        player.invulnerableTime = 0;
+        player.hurt(player.damageSources().mobAttack(back), 6.0F);
+        helper.assertTrue(player.getMaxHealth() - player.getHealth() >= 5.0F, "No guard from behind");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3")
+    public static void testCombatParry(GameTestHelper helper) {
+        var player = fighter(helper, new ItemStack(OtherSide.LONGSWORD.get()));
+        var data = com.marco.otherside.combat.Combat.data(player);
+        data.addPoints(com.marco.otherside.combat.CombatSkill.PARRY.cost);
+        helper.assertTrue(data.learn(com.marco.otherside.combat.CombatSkill.PARRY), "Parry learned");
+        var front = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        front.moveTo(player.getX(), player.getY(), player.getZ() + 1.5D, 0.0F, 0.0F);
+        player.startUsingItem(InteractionHand.MAIN_HAND);
+        float health = player.getHealth();
+        player.hurt(player.damageSources().mobAttack(front), 8.0F);
+        helper.assertTrue(player.getHealth() == health, "A guard raised just in time parries the whole blow");
+        helper.assertTrue(front.getPersistentData().getLong("otherside_stagger") > helper.getLevel().getGameTime(), "The attacker is staggered");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3")
+    public static void testCombatSkillsLearnAndEquip(GameTestHelper helper) {
+        var data = new com.marco.otherside.combat.CombatData();
+        helper.assertTrue(data.knows(com.marco.otherside.combat.CombatSkill.ROLL) && data.dodge() == com.marco.otherside.combat.CombatSkill.ROLL, "The roll is known from the start");
+        helper.assertTrue(!data.learn(com.marco.otherside.combat.CombatSkill.STEP), "No skill without points");
+        data.addPoints(30);
+        helper.assertTrue(data.learn(com.marco.otherside.combat.CombatSkill.STEP), "Step bought");
+        helper.assertTrue(data.points() == 25, "It cost its points");
+        helper.assertTrue(data.equip(com.marco.otherside.combat.CombatSkill.STEP, 0) && data.dodge() == com.marco.otherside.combat.CombatSkill.STEP, "Step equipped");
+        helper.assertTrue(data.learn(com.marco.otherside.combat.CombatSkill.ENDURANCE) && data.has(com.marco.otherside.combat.CombatSkill.ENDURANCE), "A passive bought goes into a free slot");
+        helper.assertTrue(data.maxStamina() > com.marco.otherside.combat.CombatData.BASE_STAMINA, "Endurance: more stamina");
+        helper.assertTrue(data.learn(com.marco.otherside.combat.CombatSkill.BERSERKER), "Second passive");
+        helper.assertTrue(data.equip(com.marco.otherside.combat.CombatSkill.BERSERKER, 0) && data.passive(0) == com.marco.otherside.combat.CombatSkill.BERSERKER
+                && data.passive(1) == null, "Equipped in the first slot, out of the second");
+        helper.assertTrue(data.equip(com.marco.otherside.combat.CombatSkill.BERSERKER, 0) && !data.has(com.marco.otherside.combat.CombatSkill.BERSERKER), "Clicked again: off");
+        helper.assertTrue(!data.equip(com.marco.otherside.combat.CombatSkill.PARRY, 1), "Not known: cannot be equipped");
+        var copy = new com.marco.otherside.combat.CombatData();
+        copy.deserializeNBT(helper.getLevel().registryAccess(), data.serializeNBT(helper.getLevel().registryAccess()));
+        helper.assertTrue(copy.points() == data.points() && copy.dodge() == com.marco.otherside.combat.CombatSkill.STEP
+                && copy.knows(com.marco.otherside.combat.CombatSkill.BERSERKER) && copy.has(com.marco.otherside.combat.CombatSkill.ENDURANCE) == data.has(com.marco.otherside.combat.CombatSkill.ENDURANCE),
+                "Saved and loaded");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3")
+    public static void testCombatWeaponsStyles(GameTestHelper helper) {
+        helper.assertTrue(com.marco.otherside.combat.Style.of(new ItemStack(OtherSide.LONGSWORD.get())) == com.marco.otherside.combat.Style.LONGSWORD, "Longsword");
+        helper.assertTrue(com.marco.otherside.combat.Style.of(new ItemStack(OtherSide.GREATSWORD.get())) == com.marco.otherside.combat.Style.GREATSWORD, "Greatsword");
+        helper.assertTrue(com.marco.otherside.combat.Style.of(new ItemStack(OtherSide.SPEAR.get())) == com.marco.otherside.combat.Style.SPEAR, "Spear");
+        helper.assertTrue(com.marco.otherside.combat.Style.of(new ItemStack(OtherSide.DAGGERS.get())) == com.marco.otherside.combat.Style.DAGGERS, "Daggers");
+        helper.assertTrue(com.marco.otherside.combat.Style.of(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD)) == com.marco.otherside.combat.Style.SWORD, "Any sword");
+        helper.assertTrue(com.marco.otherside.combat.Style.of(ItemStack.EMPTY) == com.marco.otherside.combat.Style.FISTS, "Fists");
+        helper.assertTrue(new ItemStack(OtherSide.SPEAR.get()).is(net.minecraft.tags.ItemTags.SWORDS), "In the swords tag (the sword enchantments)");
+        boolean[] reach = {false};
+        new ItemStack(OtherSide.SPEAR.get()).getAttributeModifiers().forEach(net.minecraft.world.entity.EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+            if (attribute.equals(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE) && modifier.amount() > 1.0D) {
+                reach[0] = true;
+            }
+        });
+        helper.assertTrue(reach[0], "The spear reaches farther");
+        for (var style : com.marco.otherside.combat.Style.values()) {
+            helper.assertTrue(style.combo.size() >= 2 && style.special.hits.length > 0, "Each style has a combo and a special: " + style);
+        }
+        for (var move : com.marco.otherside.combat.Move.values()) {
+            for (int hit : move.hits) {
+                helper.assertTrue(hit > 0 && hit < move.duration, "Each blow strikes within its time: " + move);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3")
+    public static void testCombatPointsForDefeats(GameTestHelper helper) {
+        var player = fighter(helper, new ItemStack(OtherSide.LONGSWORD.get()));
+        var data = com.marco.otherside.combat.Combat.data(player);
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        zombie.hurt(player.damageSources().playerAttack(player), 1000.0F);
+        helper.assertTrue(data.points() == 1, "A monster: 1 point, got " + data.points());
+        var armed = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        com.marco.otherside.combat.Combat.arm(armed, new ItemStack(OtherSide.DAGGERS.get()));
+        armed.hurt(player.damageSources().playerAttack(player), 1000.0F);
+        helper.assertTrue(data.points() == 4, "An armed monster: 3 points, got " + data.points());
+        com.marco.otherside.combat.Combat.setMode(player, false);
+        var other = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        other.hurt(player.damageSources().playerAttack(player), 1000.0F);
+        helper.assertTrue(data.points() == 4, "None outside the mode");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty3x3", timeoutTicks = 200)
+    public static void testArmedMonstersFightInCombos(GameTestHelper helper) {
+        var zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 0));
+        com.marco.otherside.combat.Combat.arm(zombie, new ItemStack(OtherSide.SPEAR.get()));
+        helper.assertTrue(zombie.getPersistentData().getBoolean(com.marco.otherside.combat.Combat.FIGHTER_TAG), "Marked as a fighter");
+        helper.assertTrue(zombie.getMainHandItem().is(OtherSide.SPEAR.get()), "Holding the weapon");
+        helper.assertTrue(zombie.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.getGoal() instanceof com.marco.otherside.combat.FighterGoal),
+                "Fights in combos");
+        helper.assertTrue(zombie.goalSelector.getAvailableGoals().stream().noneMatch(g -> g.getGoal() instanceof net.minecraft.world.entity.ai.goal.MeleeAttackGoal),
+                "Not the vanilla melee attack");
+        helper.assertTrue(com.marco.otherside.combat.Combat.armChance(zombie) > 0.0F, "Zombies may be born armed");
+        var pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(1, 1, 2));
+        zombie.setTarget(pig);
+        helper.succeedWhen(() -> helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "The armed zombie strikes its prey"));
+    }
+
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */
     private static final class AssetGeneratorSpots {
         static final int[] HOUSE_CHEST = {3, 1, 8};

@@ -6,6 +6,39 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.40.0] - 2026-11-04
+
+Pedida como 1.32.0; numerada 1.40.0 (a 1.39.4 já existia, e chegou um sistema novo, com armas).
+
+### Modo de combate (estilo Epic Fight)
+- **Aperte Z para ligar o modo de combate.** Com ele ligado, o clique não bate do jeito normal do Minecraft: cada clique dá o próximo golpe do combo da arma, com preparação, golpe e volta. O golpe acerta tudo o que estiver no arco dele e te leva um pouco para frente. Clicar no meio de um golpe já guarda o próximo.
+- **Cada arma luta do seu jeito:** punhos (3 socos), qualquer espada (3 cortes), qualquer machado (2 machadadas pesadas) e as 4 armas novas.
+- **Stamina:** a barra verde embaixo da mira. Golpes, esquivas e defesa gastam, e ela volta sozinha depois de um instante.
+- **Esquiva (R):** você rola para o lado que está andando (para trás se estiver parado) e fica invulnerável no começo do rolamento.
+- **Defesa (botão direito)** com uma das armas novas: segura golpes que vêm de frente e tira 75% do dano, mas gasta stamina. Sem stamina, a defesa quebra e você fica lento por um momento.
+- **Fúria e golpe especial (G):** acertar golpes enche a barra laranja. Cheia, G solta o especial da arma (Redemoinho, Terremoto, Investida Tempestade, Tempestade de Lâminas, Estocada Perfurante, Cutelo ou Punho Ascendente).
+- **Animações:** o corpo todo se mexe nos golpes: o braço e a lâmina seguem o arco do corte, o tronco gira junto, as armas grandes vão com as duas mãos, a lança avança, o montante desce de cima, o giro roda o corpo inteiro e o rolamento rola mesmo. Com o modo ligado, você fica em guarda, com a arma levantada. Em primeira pessoa a mão também faz o golpe.
+- Com o modo ligado o clique não quebra blocos: aperte Z de novo para minerar.
+
+### Mobs armados
+- **Alguns mobs nascem com as armas novas e lutam em combos:** zumbis e husks (12%), zumbis-piglin (8%), esqueletos (6%) e esqueletos wither (35%, com Montante ou Espada Longa).
+- Eles se aproximam, preparam o golpe (mais devagar que o jogador, para dar tempo de ver e esquivar) e dão 2 ou 3 golpes seguidos antes de recuar.
+- Dá para esquivar e defender os golpes deles. Às vezes deixam a arma cair (10%).
+
+### Aba Combate no F6
+- **Habilidades**, compradas com **Pontos de Combate**, que você ganha derrotando monstros com o modo ligado (1 por monstro, 3 por monstro armado, 10 por chefe):
+  - **Esquiva** (uma de cada vez): Rolamento (já vem) e Passo Rápido (mais curto e barato);
+  - **Passivas** (duas de cada vez): Aparar (defender bem na hora anula o golpe e atordoa quem bateu), Fôlego (+50% de stamina), Berserker (+35% de dano com pouca vida) e Pés Leves (esquivas mais baratas);
+  - **Golpes novos** (sempre ativos): Ataque Correndo, Golpe Aéreo (caindo, você desce esmagando tudo em volta) e Combo Estendido (todo combo ganha um giro final).
+- **Armas e Golpes:** cada jeito de lutar, com o combo golpe a golpe, o especial e como lutar.
+
+### Armas novas
+- **Espada Longa:** duas mãos, cortes largos, um pouco mais de alcance. Receita: 2 ferros na diagonal e couro no cabo.
+- **Montante:** enorme e lento, varre tudo à frente e esmaga o chão. Receita: bloco de ferro, 3 ferros e um graveto.
+- **Lança:** o maior alcance (1,5 bloco a mais), estocadas longas e um giro. Receita: 1 ferro e 2 gravetos na diagonal.
+- **Adagas:** uma em cada mão, combo de 5 golpes muito rápidos. Receita: 2 ferros e 2 couros.
+- Todas aceitam os encantamentos de espada, e fora do modo de combate funcionam como uma espada comum.
+
 ## [1.39.4] - 2026-10-30
 
 ### Saf

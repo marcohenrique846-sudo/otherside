@@ -8,7 +8,8 @@
     "SignBlockEntityMixin"
   ],
   "client": [
-    "HumanoidModelCastMixin"
+    "HumanoidModelCastMixin",
+    "LivingEntityRendererCombatMixin"
   ],
   "injectors": {
     "defaultRequire": 1

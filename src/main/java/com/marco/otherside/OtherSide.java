@@ -419,6 +419,16 @@ public class OtherSide {
             () -> new DeferredSpawnEggItem(ANCIENT_BLADE, 0x8A8F96, 0x4FE3FF, new Item.Properties())
     );
 
+    // The combat mode's weapons (Epic Fight style): each with its own combo, special and heft
+    public static final DeferredItem<com.marco.otherside.combat.CombatWeaponItem> LONGSWORD = ITEMS.register("longsword",
+            () -> new com.marco.otherside.combat.CombatWeaponItem(com.marco.otherside.combat.Style.LONGSWORD, 4.0F, -2.6F, 0.5F, new Item.Properties()));
+    public static final DeferredItem<com.marco.otherside.combat.CombatWeaponItem> GREATSWORD = ITEMS.register("greatsword",
+            () -> new com.marco.otherside.combat.CombatWeaponItem(com.marco.otherside.combat.Style.GREATSWORD, 6.0F, -3.0F, 0.75F, new Item.Properties()));
+    public static final DeferredItem<com.marco.otherside.combat.CombatWeaponItem> SPEAR = ITEMS.register("spear",
+            () -> new com.marco.otherside.combat.CombatWeaponItem(com.marco.otherside.combat.Style.SPEAR, 2.5F, -2.5F, 1.5F, new Item.Properties()));
+    public static final DeferredItem<com.marco.otherside.combat.CombatWeaponItem> DAGGERS = ITEMS.register("daggers",
+            () -> new com.marco.otherside.combat.CombatWeaponItem(com.marco.otherside.combat.Style.DAGGERS, 0.5F, -1.6F, 0.0F, new Item.Properties()));
+
     // Reward: placed on the ground it becomes a pet blade that follows its owner
     public static final DeferredItem<CompanionItem> ANCIENT_SWORD = ITEMS.register(
             "ancient_sword",
@@ -907,6 +917,10 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(BAT_WINGS.get()),
                             () -> new net.minecraft.world.item.ItemStack(TENTACLE_PACK.get()),
                             () -> new net.minecraft.world.item.ItemStack(ANCIENT_SWORD.get()),
+                            () -> new net.minecraft.world.item.ItemStack(LONGSWORD.get()),
+                            () -> new net.minecraft.world.item.ItemStack(GREATSWORD.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SPEAR.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DAGGERS.get()),
                             () -> new net.minecraft.world.item.ItemStack(POWER_BRIBE.get()),
                             () -> new net.minecraft.world.item.ItemStack(SENTINEL_SHIELD.get()),
                             () -> new net.minecraft.world.item.ItemStack(GRAPPLING_HOOK.get()),
@@ -985,6 +999,7 @@ public class OtherSide {
         com.marco.otherside.computer.Computers.register(modEventBus);
         com.marco.otherside.magic.Morph.register(modEventBus);
         com.marco.otherside.magic.Missions.register(modEventBus);
+        com.marco.otherside.combat.Combat.register(modEventBus);
         com.marco.otherside.world.WaterParticles.register(modEventBus);
         SpiritDimension.register();
         com.marco.otherside.world.GuardianTemple.register();
@@ -1035,6 +1050,10 @@ public class OtherSide {
             event.accept(DUNE_ALTAR_ITEM);
         } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(DUNE_CORE);
+            event.accept(LONGSWORD);
+            event.accept(GREATSWORD);
+            event.accept(SPEAR);
+            event.accept(DAGGERS);
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(DUNE_GUARDIAN_SPAWN_EGG);
             event.accept(AGENT_B75_SPAWN_EGG);

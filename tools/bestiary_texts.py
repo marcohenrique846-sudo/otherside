@@ -420,6 +420,24 @@ DATA[(I, 'computer')][2].append(('1.39.2', 'O Cabo comum também liga o computad
 # 1.39.3: Saf speaks (her lines read by a Fish Audio voice)
 DATA[(I, 'saf_processor')][2].append(('1.39.3', 'A Saf fala: as falas dela no Computador têm voz.', "Saf speaks: her lines on the Computer are voiced."))
 
+# 1.40.0: the combat mode (Epic Fight style) and its weapons
+DATA[(I, 'longsword')] = (
+  'Uma espada de duas mãos, comprida e fina, feita com ferro e couro. No modo de combate (Z) dá cortes largos que pegam vários inimigos e termina o combo com um golpe vertical; o especial é o Redemoinho. Segurando o botão direito, defende golpes de frente.',
+  'A long, slender two-handed sword made of iron and leather. In the combat mode (Z) it strikes wide cuts that catch several enemies and ends its combo with an overhead cut; its special is the Whirlwind. Holding right-click guards against blows from the front.',
+  [('1.40.0', 'Chegou com o modo de combate.', 'Came with the combat mode.')])
+DATA[(I, 'greatsword')] = (
+  'Uma espada enorme, feita com um bloco de ferro. Lenta, mas cada golpe varre tudo à frente; o combo termina esmagando o chão, e o especial (Terremoto) salta e acerta tudo em volta. Alguns esqueletos wither nascem com ela.',
+  'A huge sword made with an iron block. Slow, but every blow sweeps everything ahead; its combo ends smashing the ground, and its special (Earthquake) leaps and hits all around. Some wither skeletons are born holding one.',
+  [('1.40.0', 'Chegou com o modo de combate.', 'Came with the combat mode.')])
+DATA[(I, 'spear')] = (
+  'Uma lança de madeira com ponta de ferro: o maior alcance das armas, 1,5 bloco a mais. No modo de combate dá estocadas longas e um giro em volta; o especial (Investida Tempestade) avança acertando tudo no caminho.',
+  'A wooden spear with an iron head: the longest reach of the weapons, 1.5 blocks more. In the combat mode it strikes long thrusts and a spin all around; its special (Storm Charge) rushes forward hitting everything in the way.',
+  [('1.40.0', 'Chegou com o modo de combate.', 'Came with the combat mode.')])
+DATA[(I, 'daggers')] = (
+  'Um par de adagas, uma em cada mão. Pouco dano por golpe, mas o combo tem cinco golpes muito rápidos, e o especial (Tempestade de Lâminas) dá nove pontadas seguidas.',
+  'A pair of daggers, one in each hand. Little damage per blow, but the combo has five very quick blows, and its special (Blade Storm) strikes nine stabs in a row.',
+  [('1.40.0', 'Chegou com o modo de combate.', 'Came with the combat mode.')])
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -433,7 +451,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04',
 }
 
 

@@ -84,6 +84,7 @@ public class OtherSideClient {
         modEventBus.addListener(LevelHud::registerKeys);
         modEventBus.addListener(XRayClient::registerKeys);
         modEventBus.addListener(com.marco.otherside.client.magic.MagicClient::registerKeys);
+        modEventBus.addListener(com.marco.otherside.client.combat.CombatClient::registerKeys);
         modEventBus.addListener(XRayMonocleLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.renderer.EtherealGogglesLayer::addLayers);
         modEventBus.addListener(BatWingsLayer::addLayers);
@@ -144,6 +145,15 @@ public class OtherSideClient {
         com.marco.otherside.client.magic.CastAnimation.init();
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CastAnimation::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CastAnimation::onRenderHand);
+        // The combat mode (Epic Fight style): Z, R, G, the clicks, the blows posed on the bodies, the HUD
+        com.marco.otherside.client.combat.CombatClient.init();
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatClient::onClick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatClient::onMovementInput);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatAnimator::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatAnimator::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.marco.otherside.client.combat.CombatAnimator::onRenderPre);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.marco.otherside.client.combat.CombatAnimator::onRenderPost);
         com.marco.otherside.client.magic.CataclysmRenderer.init();
         com.marco.otherside.client.magic.JudgmentRenderer.init();
         com.marco.otherside.client.DamageNumbers.init();
@@ -314,6 +324,9 @@ public class OtherSideClient {
         if (ShowcaseDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(ShowcaseDemo::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.CombatDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.CombatDemo::onClientTick);
+        }
     }
 
     private void onClientSetup(FMLClientSetupEvent event) {
@@ -362,6 +375,8 @@ public class OtherSideClient {
     }
 
     private void registerGuiLayers(RegisterGuiLayersEvent event) {
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, com.marco.otherside.client.combat.CombatClient.LAYER,
+                com.marco.otherside.client.combat.CombatClient::renderHud);
         event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT, com.marco.otherside.client.SafChat.LAYER,
                 com.marco.otherside.client.SafChat::renderHud);

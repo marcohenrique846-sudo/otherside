@@ -5,14 +5,34 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.39.4
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.39.4.jar` (gerado 2026-10-30)
+- **Versão:** 1.40.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.40.0.jar` (gerado 2026-11-04)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 172/172 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — 181/181 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-03 ("##1.32.0", numerado 1.40.0) **concluído**: "Adicione um sistema de combate estilo Epic Fight [...] alguns mobs podem spawnar com armas e bater estilo Epic fight [...] apertando Z ativa o modo combate [...] uma aba do menu F6, do modo de combate adicionando habilidades e golpes novos [...] algumas armas novas no estilo de minecraft". O usuário mandou um vídeo do YouTube de exemplo (não dá para assistir; feito pelo que o Epic Fight é: combos com animação, stamina, esquiva, defesa, habilidades).
+- **Pacote novo `combat/`:**
+  - `Move`: cada golpe (anim, ângulo do corte, duração, ticks em que acerta, alcance, arco, multiplicador de dano, stamina, avanço, knockback). Esquivas `ROLL`/`STEP` também são Moves (sem acerto).
+  - `Style`: combo e especial de cada jeito de lutar (punhos, espada, machado, espada longa, montante, lança, adagas); `Style.of(stack)`.
+  - `CombatSkill`: esquivas (ROLL grátis, STEP), passivas (PARRY, ENDURANCE, BERSERKER, LIGHT_FEET; 2 espaços), golpes (DASH_STRIKE, AIR_STRIKE, EXTENDED_COMBO).
+  - `CombatData` (anexo `otherside:combat`, salvo e copiado na morte): modo, pontos, skills aprendidas e equipadas; não salvos: stamina (10, 15 com Fôlego), fúria (0-100), `MoveState` (golpe em andamento, combo, clique guardado), ticks de invulnerabilidade da esquiva.
+  - `Combat`: pacotes (`CombatPayloads`: Sync, Action, Moved, Stance, Clash; enviados só a quem tem o canal, por causa dos jogadores falsos dos GameTests), tick do jogador no servidor (`PlayerTickEvent.Post`), `attack` / `dodge` / `special`, `strike` (acerta cada criatura uma vez por golpe dentro do alcance e do arco, com encantamentos, durabilidade e fúria), `onIncomingDamage` (esquiva cancela; defesa de frente tira 75% e gasta stamina = metade do dano, sem stamina quebra; Aparar nos 6 primeiros ticks da defesa anula e atordoa via `otherside_stagger`), pontos por morte (1 / 3 armado / 10 chefe), mobs armados no `EntityJoinLevelEvent` (só os que nascem; marcados com `otherside_fighter`, que volta a ligar o `FighterGoal` ao carregar).
+  - `FighterGoal` (prioridade 0, MOVE+LOOK; tira o `MeleeAttackGoal` com `removeAllGoals`): chega perto, combo de 2-3 golpes em `MOB_SPEED` = 0,7, depois espera 25-45 ticks.
+  - `CombatWeaponItem` (SwordItem de ferro): Espada Longa, Montante, Lança (+1,5 de alcance), Adagas; botão direito no modo = defesa (UseAnim.BLOCK). Na tag `minecraft:swords`.
+- **Cliente (`client/combat/`):**
+  - `CombatClient`: teclas Z/R/G; no modo, o clique de ataque é cancelado e vira `ATTACK` (no máximo 1 a cada 3 ticks; não quebra blocos); passos mais lentos durante golpe; o próprio cliente aplica o avanço/esquiva do jogador ao receber o `Moved` (o movimento do jogador é do cliente); HUD embaixo da mira (stamina e fúria).
+  - `CombatAnimator`: poses por direção (para onde o braço aponta e para onde a lâmina aponta, no espaço do corpo) convertidas em rotações ZYX do braço (`aim`); fases preparação → golpe → volta (`swing`, `weight`); giro do tronco, duas mãos, pernas em base; spin/roll/step giram o corpo todo no `RenderLivingEvent.Pre` (prioridade LOWEST, desfeito no Post); guarda dos jogadores no modo; primeira pessoa no `RenderHandEvent`.
+  - Mixin `LivingEntityRendererCombatMixin` (logo depois do `setupAnim` de qualquer modelo humanoide, `require = 0`): vale para zumbis e esqueletos, que mexem os braços no próprio setupAnim. No PlayerModel copia mangas/calça/jaqueta de novo.
+  - `CombatPage`: aba Combate do F6 (4ª aba, `MagicScreen`), sub-abas Habilidades (cards com Aprender/Equipar/Espaço 1-2) e Armas e Golpes.
+- **Assets:** `tools/combat_weapons.py` gera as 4 texturas 16x16, os modelos (montante e lança maiores na mão), receitas e a tag; `tools/combat_lang.py` escreve os ~100 textos (pt_br/en_us). Bestiário: entradas das 4 armas (`bestiary_texts.py`, 1.40.0 = 2026-11-04) e `Additions`.
+- **GameTests novos (9):** `testCombatComboStrikesInFront`, `testCombatOffDoesNothing`, `testCombatDodgeAvoidsDamage`, `testCombatGuardFromTheFront`, `testCombatParry`, `testCombatSkillsLearnAndEquip`, `testCombatWeaponsStyles`, `testCombatPointsForDefeats`, `testArmedMonstersFightInCombos`. Os jogadores falsos precisam de `endSpawnProtection` para levar dano.
+- **Demo:** `./gradlew runClient -PcutsceneDemo=combat` (`CombatDemo`): fileira de zumbis congelados em cada golpe (`CombatAnimator.pin`), de frente e de lado, o jogador em guarda/golpe/rolamento, primeira pessoa com HUD, luta de verdade com zumbi armado, e a aba do F6 (`run/screenshots/combat_*.png`).
+- **Verificado nas screenshots da demo:** poses da fileira (Espada Longa varrendo com as duas mãos, Montante esmagando por cima, Lança estocando, Adagas, espada de ferro cortando de cima, soco, giro, rolamento), torção do corpo e avanço; o jogador em guarda, golpe e rolamento em terceira pessoa; a lâmina em primeira pessoa fica na tela; a barra de stamina sob a mira; o zumbi armado lutando de Montante; as duas páginas da aba Combate do F6. Plataforma da demo no céu (x+3000, y=200) com Husks (não queimam de dia); alguns da fileira às vezes não posam porque o chunk vizinho ainda não chegou ao cliente (só a demo).
+- **Não verificado:** a sensação de jogo de verdade (tempo dos combos, dano contra chefes), os sons e o equilíbrio de stamina/fúria; multiplayer com outro jogador vendo as animações.
 
 Pedido de 2026-10-30 ("1.39.4") **concluído**: "os dialogos da boss fight estão cortando um ao outro. tente dar um tempo entre eles".
 - **Causa:** o núcleo da Saf (`SafCoreEntity.say`) fala várias vezes seguidas na luta, e o cliente (`SafChat`, linha do greeter) tocava cada fala nova na hora, cortando a anterior.
@@ -1683,5 +1703,6 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-10-29 | 1.39.2 | Cutscenes de chefe a cada 20 min; transparência das barras e dos textos da cutscene (blend); título do Agent sem rachaduras e com mais raios; cabo liga o computador; Ancestral Sword com título novo cortado com som e barra em forma de espada (aura e faíscas de metal) |
 | 2026-10-30 | 1.39.3 | Voz da Saf com Fish Audio (126 falas em pt-BR e inglês geradas por `tools/saf_voice.py`; `SafVoice` toca e corta ao pular ou trocar de fala) |
 | 2026-10-30 | 1.39.4 | Falas da Saf na luta não se cortam mais: fila no cliente, a próxima espera a voz acabar + 1 s |
+| 2026-11-04 | 1.40.0 | Modo de combate estilo Epic Fight (Z): combos por arma, stamina, esquiva, defesa, fúria e especiais; mobs armados lutando em combos; aba Combate no F6 com habilidades; Espada Longa, Montante, Lança e Adagas |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |
