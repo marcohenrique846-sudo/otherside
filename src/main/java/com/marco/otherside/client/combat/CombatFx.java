@@ -114,6 +114,13 @@ public final class CombatFx {
         }
     }
 
+    /** Two blows met at ({@code x}, {@code y}, {@code z}): a big gold star where the blades crossed. */
+    static void clash(double x, double y, double z) {
+        Vec3 at = new Vec3(x, y, z);
+        MARKS.add(new Mark(at, ticks, 1.8F, CombatPayloads.Impact.PIERCE, 0xFFE9A0, 45.0F));
+        MARKS.add(new Mark(at, ticks, 1.2F, CombatPayloads.Impact.PIERCE, 0xFFFFFF, 0.0F));
+    }
+
     /** The screen shaken by {@code amount} (degrees). */
     static void kick(float amount) {
         shake = Math.max(shake, amount);

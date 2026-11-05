@@ -386,6 +386,9 @@ public final class Combat {
             if (before < hit && state.time >= hit) {
                 state.hit.clear();
                 strike(entity, state, move, data);
+                if (state.move != move) {
+                    return; // the blow met another and was thrown back
+                }
             }
         }
         if (state.time >= move.duration) {
@@ -431,6 +434,11 @@ public final class Combat {
             }
             if (!state.hit.add(target.getId())) {
                 continue;
+            }
+            MoveState other = moveOf(target);
+            if (other != null && clashes(attacker, target, other)) {
+                clash(level, attacker, state, data, target, other, center);
+                return;
             }
             DamageSource source = attacker instanceof Player player ? level.damageSources().playerAttack(player) : level.damageSources().mobAttack(attacker);
             float damage = baseDamage(attacker, data) * move.damage;
@@ -481,6 +489,84 @@ public final class Combat {
             level.playSound(null, attacker, move.damage >= 1.4F ? SoundEvents.PLAYER_ATTACK_CRIT : SoundEvents.PLAYER_ATTACK_STRONG,
                     attacker instanceof Player ? SoundSource.PLAYERS : SoundSource.HOSTILE, 0.8F, pitch);
         }
+    }
+
+    /** How close (in a move's ticks) the other's blow must be to striking for the two to clash. */
+    public static final float CLASH_WINDOW = 1.5F;
+
+    /** The blow under way of {@code entity}: a player in the combat mode, or an armed monster (null: none). */
+    @Nullable
+    public static MoveState moveOf(LivingEntity entity) {
+        if (entity instanceof Player player) {
+            CombatData data = data(player);
+            return data.mode() ? data.state : null;
+        }
+        if (entity instanceof Mob mob) {
+            for (var wrapped : mob.goalSelector.getAvailableGoals()) {
+                if (wrapped.getGoal() instanceof FighterGoal fighter) {
+                    return fighter.state;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Whether a blow of {@code attacker} landing on {@code target} meets {@code target}'s own blow: it is striking too,
+     * within {@link #CLASH_WINDOW} of one of its hits, facing the attacker, who is within its reach and not hit by it yet.
+     */
+    static boolean clashes(LivingEntity attacker, LivingEntity target, MoveState other) {
+        Move move = other.move;
+        if (move == null || move.dodge() || move.hits.length == 0 || other.hit.contains(attacker.getId())) {
+            return false;
+        }
+        boolean timed = false;
+        for (int hit : move.hits) {
+            if (Math.abs(other.time - hit) <= CLASH_WINDOW) {
+                timed = true;
+                break;
+            }
+        }
+        if (!timed) {
+            return false;
+        }
+        Vec3 to = attacker.position().subtract(target.position());
+        double flat = Math.sqrt(to.x * to.x + to.z * to.z);
+        if (flat - attacker.getBbWidth() * 0.5D > move.reach + 0.5D) {
+            return false;
+        }
+        if (move.arc < 360.0F && flat > 0.5D) {
+            Vec3 facing = Vec3.directionFromRotation(0.0F, target.getYRot());
+            double cos = (to.x * facing.x + to.z * facing.z) / flat;
+            return cos >= Math.cos(Math.toRadians(Math.max(90.0F, move.arc) / 2.0F));
+        }
+        return true;
+    }
+
+    /** Two blows met: neither hurts, both are thrown back with a burst of sparks between them, both fill some fury. */
+    static void clash(ServerLevel level, LivingEntity attacker, MoveState state, @Nullable CombatData data, LivingEntity target, MoveState other, Vec3 center) {
+        other.hit.add(attacker.getId());
+        state.stop();
+        other.stop();
+        double dx = attacker.getX() - target.getX();
+        double dz = attacker.getZ() - target.getZ();
+        if (dx * dx + dz * dz > 1.0E-4D) {
+            attacker.knockback(0.45D, -dx, -dz);
+            target.knockback(0.45D, dx, dz);
+            attacker.hurtMarked = true;
+            target.hurtMarked = true;
+        }
+        if (data != null) {
+            data.addFury(FURY_PER_HIT);
+        }
+        if (target instanceof Player player) {
+            data(player).addFury(FURY_PER_HIT);
+        }
+        Vec3 at = center.add(target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D)).scale(0.5D).add(0.0D, 0.2D, 0.0D);
+        level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 12, 0.1D, 0.1D, 0.1D, 0.5D);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.55F, 1.9F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.9F, 1.4F);
+        broadcast(attacker, new CombatPayloads.Clash(at.x, at.y, at.z, CombatPayloads.Clash.CLASH, attacker.getId(), target.getId()));
     }
 
     /** A smash into the ground: a ring of the ground's bits flying up and a thud. */
@@ -554,7 +640,7 @@ public final class Combat {
             data.addFury(30.0F);
             stagger(player, source.getEntity());
             player.level().playSound(null, player, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.5F, 1.8F);
-            broadcast(player, new CombatPayloads.Clash(at.x, at.y, at.z, true));
+            broadcast(player, new CombatPayloads.Clash(at.x, at.y, at.z, CombatPayloads.Clash.PARRY, player.getId(), source.getEntity() != null ? source.getEntity().getId() : -1));
             return;
         }
         data.stamina -= amount * 0.5F;
@@ -569,7 +655,7 @@ public final class Combat {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
             event.setAmount(amount * 0.6F);
             player.level().playSound(null, player, SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, 1.0F, 0.9F);
-            broadcast(player, new CombatPayloads.Clash(at.x, at.y, at.z, false));
+            broadcast(player, new CombatPayloads.Clash(at.x, at.y, at.z, CombatPayloads.Clash.BREAK, player.getId(), -1));
         } else {
             event.setAmount(amount * 0.25F);
             player.level().playSound(null, player, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.9F, 1.3F);
@@ -656,6 +742,24 @@ public final class Combat {
         mob.getPersistentData().putBoolean(FIGHTER_TAG, true);
         mob.getPersistentData().putBoolean(CHECKED_TAG, true);
         fight(mob);
+    }
+
+    /** Starts {@code move} on an armed monster at once, whatever its AI is doing (GameTests). */
+    public static boolean startMove(Mob mob, Move move) {
+        MoveState state = moveOf(mob);
+        if (state == null) {
+            return false;
+        }
+        state.start(move, 1.0F, mob.getYRot());
+        return true;
+    }
+
+    /** Moves an armed monster's blow under way one tick on (GameTests: their AI is off). */
+    public static void stepMove(Mob mob) {
+        MoveState state = moveOf(mob);
+        if (state != null) {
+            tickMove(mob, state, null);
+        }
     }
 
     private static void fight(Mob mob) {

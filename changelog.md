@@ -6,6 +6,50 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.40.2] - 2026-11-04
+
+### Sangue de Vampiro e a aba Raça
+- **Sangue de Vampiro** (item novo): uma taça dourada cheia de sangue. Beba (segure o botão direito) para **virar um vampiro**. Receita: asa de morcego vermelho e redstone em cima, ouro dos lados e olho de aranha fermentado no meio, ouro embaixo.
+- **Vampiro de nascença:** **Presas** (+3 de dano em cada golpe) e **Pele da Noite** (+4 de armadura, +2 de resistência de armadura, menos empurrão).
+- **Sangue:** você ganha 1 por criatura derrotada como vampiro, 3 por jogador e 5 por taça bebida. Com ele, aprenda os **dons de sangue**:
+  - **Olhos da Noite** (3): visão noturna o tempo todo.
+  - **Passos da Noite** (4): 20% mais rápido à noite e na Dimensão Espiritual.
+  - **Forma de Morcego** (5): aperte **B** e vire um morcego vermelho voador por 10 segundos (B de novo volta antes). Não precisa de colar nem gasta mana. Depois espera 30 segundos.
+  - **Sede de Sangue** (8): cada golpe cura 20% do dano que causou.
+- **Aba nova "Raça" no F6:** mostra a sua raça, o Sangue, os dons de nascença e os dons para aprender, com lua, morcegos e batimento no fundo. Humano, ela mostra a taça e o que você ganharia.
+- Comandos: `/ots race set <human|vampire>`, `/ots race blood set|add <n>`, `/ots race learn <dom>|all`.
+
+### Holograma da Saf
+- **Servidor de Dados** (bloco novo) e **Projetor Holográfico** (bloco novo, 2 de altura).
+- **Como ligar:** o projetor precisa estar ligado (encostado, ou por cabos/fios) a um Servidor de Dados, e o servidor a um **Computador com o Processador da Saf**. Aí o projetor acende e a **Saf aparece em holograma, com outra roupa**: cabelo prateado ondulado, olhos verdes, camiseta branca larga, calça preta larga e tênis branco.
+- Ela vira para você, acena quando você chega perto, e o holograma pisca e falha de vez em quando.
+- **Clique com o botão direito para conversar:** são diálogos novos (a roupa, o que ela faz ali, se está presa no servidor, a Dimensão Espiritual, vampiros, o modo de combate, uma piada), **com voz nova**, em português e inglês.
+- Receitas:
+  - Servidor de Dados: ferro e processador básico em cima e embaixo, redstone e um baú no meio.
+  - Projetor: ferro e ametista em cima, vidro dos lados, ferro e diamante embaixo.
+
+### Combate
+- **Choque de lâminas:** se dois golpes se encontram no mesmo instante (a janela é bem curta), as lâminas batem e soltam faíscas, os dois são jogados para trás e **ninguém leva dano**. Vale entre jogadores e contra os monstros armados. Os dois ganham um pouco de fúria.
+- **HUD do modo combate novo, na parte de baixo da tela:** duas "asas" dos lados da barra de itens. À esquerda, a stamina em células com a arma na mão; à direita, a fúria como uma chama que cresce e avisa quando o especial está pronto. Em telas estreitas, elas ficam em cima da barra de vida.
+
+### Painel do inventário
+- **O painel da esquerda do inventário virou um relicário:**
+  - borda com uma luz correndo e almas flutuando;
+  - uma joia no topo;
+  - espaços que brilham na cor de cada acessório, com os itens usados flutuando.
+- Embaixo, ele mostra a sua raça com o Sangue e os seus Pontos de Combate. Passe o mouse para ver os detalhes.
+
+### Mímico de Pedra (criatura nova)
+- Um bloco de pedra bem quadrado que **se disfarça de pedra** nas cavernas (abaixo de y 50). É sólido como um bloco e fica parado e calado.
+- Quando você chega perto (ou bate nele), ele **abre a boca cheia de dentes, os olhos acendem e ele ataca**.
+- Depois de um tempo sem alvo, volta a se esconder.
+- Dropa pedregulho e, às vezes, ferro, carvão ou ouro brutos.
+
+### Música
+- **Música nova na Dimensão Espiritual** ("endless dream"), no lugar da música normal, com pausas entre uma vez e outra. A música dos chefes e a do castelo da Saf continuam tendo prioridade.
+
+---
+
 ## [1.40.1] - 2026-11-04
 
 Pedida como 1.32.1; numerada 1.40.1 (a 1.40.0 já existia). O comando `/ots` chegou no meio do pedido e entrou nesta mesma versão.

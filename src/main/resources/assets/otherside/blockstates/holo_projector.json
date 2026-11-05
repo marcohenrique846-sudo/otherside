@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "half=lower,active=false": {
+      "model": "otherside:block/holo_projector_lower"
+    },
+    "half=lower,active=true": {
+      "model": "otherside:block/holo_projector_lower_on"
+    },
+    "half=upper,active=false": {
+      "model": "otherside:block/holo_projector_upper"
+    },
+    "half=upper,active=true": {
+      "model": "otherside:block/holo_projector_upper_on"
+    }
+  }
+}

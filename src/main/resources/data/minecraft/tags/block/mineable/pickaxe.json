@@ -11,6 +11,8 @@
     "otherside:glass_door",
     "otherside:computer",
     "otherside:wifi_router",
-    "otherside:map_tracker"
+    "otherside:map_tracker",
+    "otherside:data_server",
+    "otherside:holo_projector"
   ]
 }

@@ -187,6 +187,27 @@ public final class CombatClient {
         if (mc.level == null) {
             return;
         }
+        if (clash.kind() == CombatPayloads.Clash.CLASH) {
+            // two blows met: both blades thrown back, a white-gold burst between them, the screen jolted
+            CombatAnimator.clash(clash.a());
+            CombatAnimator.clash(clash.b());
+            CombatFx.clash(clash.x(), clash.y(), clash.z());
+            if (mc.player != null && (clash.a() == mc.player.getId() || clash.b() == mc.player.getId())) {
+                CombatFx.kick(1.6F);
+            }
+            mc.level.addParticle(ParticleTypes.FLASH, clash.x(), clash.y(), clash.z(), 0.0D, 0.0D, 0.0D);
+            for (int i = 0; i < 28; i++) {
+                double a = i * Mth.TWO_PI / 28.0D;
+                double up = (mc.level.random.nextDouble() - 0.3D) * 0.5D;
+                mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, clash.x(), clash.y(), clash.z(), Math.cos(a) * 0.55D, up, Math.sin(a) * 0.55D);
+                mc.level.addParticle(ParticleTypes.CRIT, clash.x(), clash.y(), clash.z(), Math.cos(a) * 0.8D, up + 0.2D, Math.sin(a) * 0.8D);
+            }
+            for (int i = 0; i < 8; i++) {
+                mc.level.addParticle(ParticleTypes.FIREWORK, clash.x(), clash.y(), clash.z(), (mc.level.random.nextDouble() - 0.5D) * 0.3D,
+                        mc.level.random.nextDouble() * 0.25D, (mc.level.random.nextDouble() - 0.5D) * 0.3D);
+            }
+            return;
+        }
         if (clash.parry()) {
             mc.level.addParticle(ParticleTypes.FLASH, clash.x(), clash.y(), clash.z(), 0.0D, 0.0D, 0.0D);
         }
@@ -202,37 +223,150 @@ public final class CombatClient {
     // The HUD
     // ---------------------------------------------------------------------
 
-    private static final int BAR_W = 50;
+    /** A wing of the HUD: its width and height. */
+    private static final int WING_W = 96;
+    private static final int WING_H = 18;
+    /** The guide width from which the wings fit beside the hotbar (and its off-hand slot and attack indicator). */
+    private static final int WIDE = 2 * (91 + 32 + WING_W) + 8;
 
-    /** Under the crosshair while in the combat mode: a crossed-swords mark, the stamina, the fury. */
+    /**
+     * At the bottom of the screen while in the combat mode, two wings flanking the hotbar: on the left the stamina (a
+     * cell for each point, green, amber when low, flashing red when out) with the weapon held at its end; on the right the
+     * fury (a flame filling up with a shimmer running along it; when full it burns gold, its border pulses and the
+     * special's key shows above it). Narrow screens get the two wings side by side above the health. They rise into
+     * place when the mode turns on.
+     */
     public static void renderHud(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        float in = Mth.lerp(delta.getGameTimeDeltaPartialTick(false), hudInO, hudIn);
+        float pt = delta.getGameTimeDeltaPartialTick(false);
+        float in = Mth.lerp(pt, hudInO, hudIn);
         if (mc.player == null || mc.options.hideGui || in < 0.02F || state == null) {
             return;
         }
-        int alpha = (int) (in * 255.0F) << 24;
-        int cx = g.guiWidth() / 2;
-        int y = g.guiHeight() / 2 + 12 + Math.round((1.0F - in) * 6.0F);
-        int x = cx - BAR_W / 2;
-        // stamina: green, amber when low, red when out
+        float time = mc.player.tickCount + pt;
+        int width = g.guiWidth();
+        int height = g.guiHeight();
+        int cx = width / 2;
+        int slide = Math.round((1.0F - in) * (WING_H + 8));
+        int lx;
+        int rx;
+        int y;
+        if (width >= WIDE) {
+            lx = cx - 91 - 32 - WING_W;
+            rx = cx + 91 + 32;
+            y = height - WING_H - 2 + slide;
+        } else {
+            lx = cx - WING_W - 3;
+            rx = cx + 3;
+            y = height - 39 - 12 - WING_H - (mc.player.getArmorValue() > 0 ? 10 : 0) + slide;
+        }
+        float alpha = in;
+        // ---- left wing: the stamina ----
         float max = Math.max(1.0F, state.maxStamina());
         float frac = Mth.clamp(shownStamina / max, 0.0F, 1.0F);
-        int color = frac > 0.5F ? 0x7CE36B : frac > 0.2F ? 0xF0C04A : 0xE8503A;
-        g.fill(x - 1, y - 1, x + BAR_W + 1, y + 3, alpha | 0x101010);
-        g.fill(x, y, x + Math.round(BAR_W * frac), y + 2, alpha | color);
-        // fury: orange, pulsing gold when full
+        boolean out = state.stamina() < 0.5F;
+        boolean blink = out && Mth.sin(time * 0.6F) > 0.0F;
+        int rim = blink ? 0xE8503A : frac > 0.5F ? 0x5FB04E : frac > 0.2F ? 0xC89A3A : 0xC8503A;
+        wing(g, lx, y, true, rim, alpha);
+        int cells = Math.round(max);
+        int bx0 = lx + 20;
+        int bx1 = lx + WING_W - 8;
+        int by = y + 6;
+        float cellW = (bx1 - bx0 - (cells - 1)) / (float) cells;
+        float shown = shownStamina;
+        int fillColor = frac > 0.5F ? 0x7CE36B : frac > 0.2F ? 0xF0C04A : 0xE8503A;
+        for (int i = 0; i < cells; i++) {
+            int x0 = bx0 + Math.round(i * (cellW + 1.0F));
+            int x1 = bx0 + Math.round(i * (cellW + 1.0F) + cellW);
+            g.fill(x0, by, x1, by + 6, argb(0x0C0F0A, alpha * 0.9F));
+            float f = Mth.clamp(shown - i, 0.0F, 1.0F);
+            if (f > 0.0F) {
+                int fx = x0 + Math.max(1, Math.round((x1 - x0) * f));
+                g.fill(x0, by, fx, by + 6, argb(fillColor, alpha));
+                g.fill(x0, by, fx, by + 2, argb(0xFFFFFF, alpha * 0.25F));
+            }
+        }
+        // the weapon held, at the wing's outer end
+        var held = mc.player.getMainHandItem();
+        g.pose().pushPose();
+        g.pose().translate(lx + 4.0F, y + 2.0F + (1.0F - in) * 4.0F, 0.0F);
+        g.pose().scale(0.875F, 0.875F, 1.0F);
+        if (!held.isEmpty()) {
+            g.renderItem(held, 0, 0);
+        } else {
+            g.drawString(mc.font, "\u270a", 4, 4, argb(0xE6E0D0, alpha), true);
+        }
+        g.pose().popPose();
+        // ---- right wing: the fury ----
         float fury = Mth.clamp(shownFury / CombatData.MAX_FURY, 0.0F, 1.0F);
         boolean ready = state.fury() >= CombatData.MAX_FURY;
-        int furyColor = ready ? (Mth.sin((mc.player.tickCount + delta.getGameTimeDeltaPartialTick(false)) * 0.4F) > 0.0F ? 0xFFE27A : 0xFF9A2A) : 0xD8682A;
-        int fy = y + 4;
-        g.fill(x - 1, fy - 1, x + BAR_W + 1, fy + 2, alpha | 0x101010);
-        g.fill(x, fy, x + Math.round(BAR_W * fury), fy + 1, alpha | furyColor);
-        // the mark beside them
-        g.drawString(mc.font, "⚔", x - 10, y - 2, alpha | (ready ? 0xFFE27A : 0xE6E0D0), true);
-        if (ready && in > 0.9F) {
-            String key = SPECIAL_KEY.getTranslatedKeyMessage().getString();
-            g.drawString(mc.font, key, x + BAR_W + 4, y - 2, 0xFFFFE27A, true);
+        float pulse = 0.5F + 0.5F * Mth.sin(time * 0.35F);
+        int furyRim = ready ? lerpColor(0xFF9A2A, 0xFFE27A, pulse) : 0xB0582A;
+        wing(g, rx, y, false, furyRim, alpha);
+        int fx0 = rx + 8;
+        int fx1 = rx + WING_W - 20;
+        g.fill(fx0, by, fx1, by + 6, argb(0x140A06, alpha * 0.9F));
+        int fill = Math.round((fx1 - fx0) * fury);
+        for (int x = 0; x < fill; x++) {
+            float t = x / (float) Math.max(1, fx1 - fx0);
+            int c = ready ? lerpColor(0xFFB040, 0xFFF0A0, 0.5F + 0.5F * Mth.sin(time * 0.3F - t * 6.0F)) : lerpColor(0xB8401C, 0xFFA040, t);
+            // the flame's top edge flickers
+            int lick = (int) (Mth.sin(time * 0.9F + x * 1.7F) * 1.2F + 1.2F);
+            g.fill(fx0 + x, by + lick, fx0 + x + 1, by + 6, argb(c, alpha));
         }
+        if (fill > 3) {
+            // a shimmer running along the flame
+            float run = (time * 2.2F) % (fill + 12.0F) - 6.0F;
+            for (int d = -3; d <= 3; d++) {
+                int x = Math.round(run) + d;
+                if (x >= 0 && x < fill) {
+                    g.fill(fx0 + x, by, fx0 + x + 1, by + 6, argb(0xFFFFFF, alpha * 0.35F * (1.0F - Math.abs(d) / 4.0F)));
+                }
+            }
+        }
+        // the crossed swords at the wing's outer end, burning when the special is ready
+        String mark = "\u2694";
+        int markColor = ready ? lerpColor(0xFFD36B, 0xFFFFFF, pulse) : 0xD8C8B8;
+        g.drawString(mc.font, mark, rx + WING_W - 14, y + 5, argb(markColor, alpha), true);
+        if (ready && in > 0.9F) {
+            Component key = Component.translatable("combat.otherside.hud_special", SPECIAL_KEY.getTranslatedKeyMessage());
+            int kw = mc.font.width(key);
+            int kx = rx + WING_W / 2 - kw / 2;
+            int ky = y - 10 - Math.round(pulse * 1.5F);
+            g.fill(kx - 3, ky - 2, kx + kw + 3, ky + 9, argb(0x2A1206, 0.75F));
+            g.drawString(mc.font, key, kx, ky, argb(lerpColor(0xFFB040, 0xFFF2C0, pulse), 1.0F), true);
+        }
+    }
+
+    /**
+     * A wing plate: dark, its outer end cut on a slant (the left wing's on its left), a thin {@code rim} border and a
+     * brighter line along its top.
+     */
+    private static void wing(GuiGraphics g, int x, int y, boolean left, int rim, float alpha) {
+        for (int r = 0; r < WING_H; r++) {
+            int cut = (WING_H - 1 - r) / 2; // the slant: wider at the bottom
+            int x0 = left ? x + cut : x;
+            int x1 = left ? x + WING_W : x + WING_W - cut;
+            g.fill(x0, y + r, x1, y + r + 1, argb(r == 0 || r == WING_H - 1 ? rim : 0x0E0B09, r == 0 || r == WING_H - 1 ? alpha : alpha * 0.82F));
+            // the rim on the slanted end and the inner end
+            g.fill(left ? x0 : x1 - 1, y + r, left ? x0 + 1 : x1, y + r + 1, argb(rim, alpha));
+            g.fill(left ? x1 - 1 : x0, y + r, left ? x1 : x0 + 1, y + r + 1, argb(rim, alpha * 0.6F));
+        }
+        g.fill(left ? x + WING_H / 2 : x + 1, y + 1, left ? x + WING_W - 1 : x + WING_W - WING_H / 2, y + 2, argb(0xFFFFFF, alpha * 0.12F));
+        // a small notch where the wing meets the hotbar
+        int nx = left ? x + WING_W - 4 : x + 1;
+        g.fill(nx, y + WING_H / 2 - 2, nx + 3, y + WING_H / 2 + 2, argb(rim, alpha * 0.8F));
+    }
+
+    private static int argb(int rgb, float alpha) {
+        return (Mth.clamp(Math.round(alpha * 255.0F), 0, 255) << 24) | (rgb & 0xFFFFFF);
+    }
+
+    private static int lerpColor(int a, int b, float t) {
+        t = Mth.clamp(t, 0.0F, 1.0F);
+        int r = Math.round(Mth.lerp(t, a >> 16 & 255, b >> 16 & 255));
+        int gr = Math.round(Mth.lerp(t, a >> 8 & 255, b >> 8 & 255));
+        int bl = Math.round(Mth.lerp(t, a & 255, b & 255));
+        return r << 16 | gr << 8 | bl;
     }
 }

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WRW",
+    "GFG",
+    " G "
+  ],
+  "key": {
+    "W": {
+      "item": "otherside:red_bat_wing"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "F": {
+      "item": "minecraft:fermented_spider_eye"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "otherside:vampire_blood"
+  }
+}

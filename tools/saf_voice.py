@@ -7,7 +7,8 @@
 
 Her lines are the nodes of SafDialogue (in her castle, by her core in the arena) and the lines of SafPc (her system on
 the Computer), in each language of the mod: sounds/voice/saf/<lang>/<castle|pc>/<id>.ogg, sound events
-voice.saf.<lang>.<castle|pc>.<id> (SafVoice in the client plays them). Only lines whose text, voice or model changed
+voice.saf.<lang>.<castle|pc|holo>.<id> (SafVoice in the client plays them); the holo lines (her hologram) have a voice of
+their own (GROUP_VOICES). Only lines whose text, voice or model changed
 since the last run are sent again (tools/saf_voice_cache.json); the voice id can also be left in FISH_VOICE_ID.
 """
 import argparse
@@ -32,6 +33,12 @@ API = 'https://api.fish.audio/v1/tts'
 GROUPS = {
     'castle': ('entity/SafDialogue.java', r'node\(\s*("?\w+"?)', 'saf.otherside.'),
     'pc': ('client/computer/SafPc.java', r'line\(\s*("?\w+"?)', 'computer.otherside.saf.'),
+    'holo': ('computer/SafHoloDialogue.java', r'node\(\s*("?\w+"?)', 'holo.otherside.saf.'),
+}
+
+# Groups read with a voice of their own (whatever --voice says): Saf off duty in the Holographic Projector (1.40.2)
+GROUP_VOICES = {
+    'holo': '779cbebcb4c04e74b73080a44bc98358',
 }
 
 
@@ -113,8 +120,11 @@ def main():
     todo = [l for l in all_lines if (not args.lang or l[1] == args.lang) and (not args.only or l[3] in args.only.split(','))]
     cache = json.load(open(CACHE, encoding='utf-8')) if os.path.exists(CACHE) else {}
 
+    def voice(line):
+        return GROUP_VOICES.get(line[2], args.voice)
+
     def stamp(line):
-        return hashlib.sha1(('%s|%s|%s' % (args.voice, args.model, line[4])).encode('utf-8')).hexdigest()
+        return hashlib.sha1(('%s|%s|%s' % (voice(line), args.model, line[4])).encode('utf-8')).hexdigest()
 
     todo = [l for l in todo if cache.get(l[0]) != stamp(l) or not os.path.exists(ogg_path(*l[1:4]))]
     print('%d lines to read, %d letters' % (len(todo), sum(len(l[4]) for l in todo)))
@@ -123,11 +133,11 @@ def main():
             print(' ', event, '|', text)
         return
     key = os.environ.get('FISH_API_KEY')
-    if not key or not args.voice:
+    if not key or any(voice(l) is None for l in todo):
         sys.exit('Set FISH_API_KEY and pass --voice (or set FISH_VOICE_ID).')
     for i, line in enumerate(todo, 1):
         print('[%d/%d] %s' % (i, len(todo), line[0]))
-        to_ogg(speak(line[4], key, args.voice, args.model), ogg_path(*line[1:4]))
+        to_ogg(speak(line[4], key, voice(line), args.model), ogg_path(*line[1:4]))
         cache[line[0]] = stamp(line)
         # saved after each line: a run cut short goes on where it stopped
         open(CACHE, 'w', encoding='utf-8', newline='\n').write(json.dumps(cache, indent=1, sort_keys=True) + '\n')

@@ -31,8 +31,9 @@ import java.util.function.BiConsumer;
 
 /**
  * {@code /ots}, the mod's command (operators): {@code /ots magic ...} (the Magic XP, the mana, the practice, the
- * cooldowns: {@link Magic#command()}) and {@code /ots combat ...} (the combat mode: on or off, the Combat Points, the
- * skills learned or forgotten, the stamina and the fury filled, monsters armed to fight in combos).
+ * cooldowns: {@link Magic#command()}), {@code /ots combat ...} (the combat mode: on or off, the Combat Points, the
+ * skills learned or forgotten, the stamina and the fury filled, monsters armed to fight in combos) and
+ * {@code /ots race ...} (the race: human or vampire, the Blood, the gifts unlocked).
  */
 public final class OtsCommand {
 
@@ -48,7 +49,8 @@ public final class OtsCommand {
     private static void registerCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("ots").requires(source -> source.hasPermission(2))
                 .then(Magic.command())
-                .then(combat()));
+                .then(combat())
+                .then(race()));
     }
 
     /** {@code /ots combat ...}. */
@@ -72,6 +74,72 @@ public final class OtsCommand {
                 .then(Commands.literal("arm")
                         .then(Commands.argument("monsters", EntityArgument.entities())
                                 .executes(c -> arm(c.getSource(), EntityArgument.getEntities(c, "monsters")))));
+    }
+
+    /** {@code /ots race ...}: the race set (human or vampire), the Blood set or added, the gifts unlocked. */
+    public static LiteralArgumentBuilder<CommandSourceStack> race() {
+        LiteralArgumentBuilder<CommandSourceStack> set = Commands.literal("set");
+        for (com.marco.otherside.race.Race race : com.marco.otherside.race.Race.values()) {
+            set.then(racePlayers(Commands.literal(race.key()), p -> com.marco.otherside.race.Races.setRace(p, race), "set"));
+        }
+        LiteralArgumentBuilder<CommandSourceStack> learn = Commands.literal("learn")
+                .then(racePlayers(Commands.literal("all"), p -> {
+                    for (com.marco.otherside.race.RaceSkill skill : com.marco.otherside.race.RaceSkill.values()) {
+                        com.marco.otherside.race.Races.of(p).grant(skill);
+                    }
+                }, "learn_all"));
+        for (com.marco.otherside.race.RaceSkill skill : com.marco.otherside.race.RaceSkill.values()) {
+            if (!skill.innate) {
+                learn.then(racePlayers(Commands.literal(skill.key()), p -> com.marco.otherside.race.Races.of(p).grant(skill), "learn"));
+            }
+        }
+        return Commands.literal("race")
+                .then(set)
+                .then(Commands.literal("blood")
+                        .then(Commands.literal("set").then(blood(false)))
+                        .then(Commands.literal("add").then(blood(true))))
+                .then(learn);
+    }
+
+    private static <T extends ArgumentBuilder<CommandSourceStack, T>> T racePlayers(T node, java.util.function.Consumer<ServerPlayer> what, String key) {
+        return node.executes(c -> raceEach(c.getSource(), List.of(c.getSource().getPlayerOrException()), what, key))
+                .then(Commands.argument("targets", EntityArgument.players())
+                        .executes(c -> raceEach(c.getSource(), EntityArgument.getPlayers(c, "targets"), what, key)));
+    }
+
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Integer> blood(boolean add) {
+        java.util.function.BiFunction<CommandContext<CommandSourceStack>, Collection<ServerPlayer>, Integer> run = (c, players) -> {
+            int amount = IntegerArgumentType.getInteger(c, "amount");
+            return raceEach(c.getSource(), players, p -> {
+                var data = com.marco.otherside.race.Races.of(p);
+                if (add) {
+                    data.addBlood(amount);
+                } else {
+                    data.setBlood(amount);
+                }
+            }, "blood");
+        };
+        return Commands.argument("amount", IntegerArgumentType.integer(add ? -100000 : 0, 100000))
+                .executes(c -> run.apply(c, List.of(c.getSource().getPlayerOrException())))
+                .then(Commands.argument("targets", EntityArgument.players())
+                        .executes(c -> run.apply(c, EntityArgument.getPlayers(c, "targets"))));
+    }
+
+    private static int raceEach(CommandSourceStack source, Collection<ServerPlayer> players, java.util.function.Consumer<ServerPlayer> what, String key) {
+        for (ServerPlayer player : players) {
+            what.accept(player);
+            com.marco.otherside.race.Races.syncNow(player);
+        }
+        String full = "commands.otherside.race." + key;
+        if (players.size() == 1) {
+            ServerPlayer one = players.iterator().next();
+            var data = com.marco.otherside.race.Races.of(one);
+            source.sendSuccess(() -> Component.translatable(full, one.getDisplayName(),
+                    Component.translatable("race.otherside.race." + data.race().key()), data.blood()), true);
+        } else {
+            source.sendSuccess(() -> Component.translatable(full + "_many", players.size()), true);
+        }
+        return players.size();
     }
 
     /** {@code node} run for the player running it, or with a {@code [targets]} argument for others. */

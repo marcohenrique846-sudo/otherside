@@ -318,6 +318,11 @@ public class ModUnitTest {
                 if (key.startsWith("computer.otherside.saf.") && !key.startsWith("computer.otherside.saf.option.")) {
                     events.add("voice.saf." + lang + ".pc." + key.substring("computer.otherside.saf.".length()));
                 }
+                // her hologram (1.40.2): every line but the options, her name and the tag
+                if (key.startsWith("holo.otherside.saf.") && !key.startsWith("holo.otherside.saf.option.")
+                        && !key.equals("holo.otherside.saf.name") && !key.equals("holo.otherside.saf.tag")) {
+                    events.add("voice.saf." + lang + ".holo." + key.substring("holo.otherside.saf.".length()));
+                }
             }
         }
         var sounds = com.google.gson.JsonParser.parseString(Files.readString(RESOURCES.resolve("assets/otherside/sounds.json"))).getAsJsonObject();

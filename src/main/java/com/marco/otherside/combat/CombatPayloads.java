@@ -106,15 +106,28 @@ public final class CombatPayloads {
         }
     }
 
-    /** Server to client: a parry or a guard broken at ({@code x}, {@code y}, {@code z}) (a flash and sparks). */
-    public record Clash(double x, double y, double z, boolean parry) implements CustomPacketPayload {
+    /**
+     * Server to client: a guard broken ({@link #BREAK}: grey shards), a parry ({@link #PARRY}: a flash and gold sparks) or
+     * two blows meeting at the same instant ({@link #CLASH}: a burst of sparks, the blades of {@code a} and {@code b}
+     * thrown back) at ({@code x}, {@code y}, {@code z}).
+     */
+    public record Clash(double x, double y, double z, int kind, int a, int b) implements CustomPacketPayload {
+        public static final int BREAK = 0;
+        public static final int PARRY = 1;
+        public static final int CLASH = 2;
         public static final Type<Clash> TYPE = CombatPayloads.type("combat_clash");
         public static final StreamCodec<FriendlyByteBuf, Clash> CODEC = CustomPacketPayload.codec((p, buf) -> {
             buf.writeDouble(p.x);
             buf.writeDouble(p.y);
             buf.writeDouble(p.z);
-            buf.writeBoolean(p.parry);
-        }, buf -> new Clash(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readBoolean()));
+            buf.writeVarInt(p.kind);
+            buf.writeVarInt(p.a);
+            buf.writeVarInt(p.b);
+        }, buf -> new Clash(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+
+        public boolean parry() {
+            return this.kind == PARRY;
+        }
 
         @Override
         public Type<Clash> type() {

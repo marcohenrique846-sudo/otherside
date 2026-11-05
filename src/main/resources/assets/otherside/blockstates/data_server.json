@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "otherside:block/data_server"
+    },
+    "facing=east": {
+      "model": "otherside:block/data_server",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "otherside:block/data_server",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "otherside:block/data_server",
+      "y": 270
+    }
+  }
+}

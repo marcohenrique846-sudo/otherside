@@ -21,6 +21,8 @@ public final class SafVoice {
     public static final String CASTLE = "castle";
     /** Her lines on the Computer ({@code SafPc}). */
     public static final String PC = "pc";
+    /** Her lines in a Holographic Projector ({@code SafHoloDialogue}), in her own new voice. */
+    public static final String HOLO = "holo";
 
     @Nullable
     private static SoundInstance playing;

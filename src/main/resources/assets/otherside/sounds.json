@@ -71,6 +71,14 @@
       }
     ]
   },
+  "music.spirit_dimension": {
+    "sounds": [
+      {
+        "name": "otherside:music/spirit_dimension",
+        "stream": true
+      }
+    ]
+  },
   "voice.saf.pt_br.castle.greeting": {
     "sounds": [
       {
@@ -575,6 +583,86 @@
       }
     ]
   },
+  "voice.saf.pt_br.holo.hello": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/holo/hello",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.holo.outfit": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/holo/outfit",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.holo.work": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/holo/work",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.holo.trapped": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/holo/trapped",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.holo.chat": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/holo/chat",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.holo.spirit": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/holo/spirit",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.holo.vampire": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/holo/vampire",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.holo.combat": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/holo/combat",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.holo.joke": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/holo/joke",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.pt_br.holo.bye": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/pt_br/holo/bye",
+        "stream": true
+      }
+    ]
+  },
   "voice.saf.en_us.castle.greeting": {
     "sounds": [
       {
@@ -1075,6 +1163,86 @@
     "sounds": [
       {
         "name": "otherside:voice/saf/en_us/pc/kiss",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.holo.hello": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/holo/hello",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.holo.outfit": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/holo/outfit",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.holo.work": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/holo/work",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.holo.trapped": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/holo/trapped",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.holo.chat": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/holo/chat",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.holo.spirit": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/holo/spirit",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.holo.vampire": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/holo/vampire",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.holo.combat": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/holo/combat",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.holo.joke": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/holo/joke",
+        "stream": true
+      }
+    ]
+  },
+  "voice.saf.en_us.holo.bye": {
+    "sounds": [
+      {
+        "name": "otherside:voice/saf/en_us/holo/bye",
         "stream": true
       }
     ]

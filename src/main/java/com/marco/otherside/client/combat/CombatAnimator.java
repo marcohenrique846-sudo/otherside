@@ -75,6 +75,9 @@ public final class CombatAnimator {
         private float held;
         private float stopAt = -1.0F;
         private float stopLen;
+        /** A clash: the blow held where the blades met ({@code bounceT}), then thrown back along its path from {@code bounceAt}. */
+        private float bounceAt = -1.0F;
+        private float bounceT;
 
         Active(Move move, int start, float speed, float angle, float pinned) {
             this.move = move;
@@ -89,6 +92,13 @@ public final class CombatAnimator {
                 return this.pinned;
             }
             float age = entity.tickCount + partialTick;
+            if (this.bounceAt >= 0.0F) {
+                if (age < this.bounceAt) {
+                    return this.bounceT;
+                }
+                float back = this.bounceT - (age - this.bounceAt) * 1.8F;
+                return back <= 0.0F ? this.move.duration + 2.0F : back;
+            }
             float h = this.held;
             if (this.stopAt >= 0.0F) {
                 h += Mth.clamp(age - this.stopAt, 0.0F, this.stopLen);
@@ -102,6 +112,17 @@ public final class CombatAnimator {
             }
             this.stopAt = age;
             this.stopLen = length;
+        }
+    }
+
+    /** Two blows met ({@code entityId}'s one of them): it holds where the blades met, then bounces back to the guard. */
+    static void clash(int entityId) {
+        Minecraft mc = Minecraft.getInstance();
+        Active a = ACTIVE.get(entityId);
+        Entity entity = mc.level != null ? mc.level.getEntity(entityId) : null;
+        if (a != null && entity != null && a.pinned < 0.0F && a.bounceAt < 0.0F) {
+            a.bounceT = a.time(entity, 0.0F);
+            a.bounceAt = entity.tickCount + 4.0F;
         }
     }
 

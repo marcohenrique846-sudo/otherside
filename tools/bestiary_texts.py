@@ -438,6 +438,25 @@ DATA[(I, 'daggers')] = (
   'A pair of daggers, one in each hand. Little damage per blow, but the combo has five very quick blows, and its special (Blade Storm) strikes nine stabs in a row.',
   [('1.40.0', 'Chegou com o modo de combate.', 'Came with the combat mode.')])
 
+# 1.40.2: the vampire race, Saf's hologram, the Stone Mimic
+DATA[(I, 'vampire_blood')] = (
+  'Uma taça dourada cheia de sangue, feita com asas de Morcego Vermelho, redstone, ouro e um olho de aranha fermentado. Quem bebe vira vampiro: mais força (+3 de dano) e mais resistência (+4 de armadura) para sempre, e na aba Raça do F6 aprende dons com Sangue, como virar morcego (B). Um vampiro que bebe outra ganha 5 de Sangue.',
+  'A golden goblet full of blood, made with Red Bat wings, redstone, gold and a fermented spider eye. Whoever drinks it becomes a vampire: more strength (+3 damage) and toughness (+4 armor) for good, and in the F6 Race tab learns gifts with Blood, such as turning into a bat (B). A vampire who drinks another gets 5 Blood.',
+  [('1.40.2', 'Chegou com a raça vampiro.', 'Came with the vampire race.')])
+DATA[(I, 'data_server')] = (
+  'Um rack de discos que guarda os dados da Saf fora do castelo. Ligado a um Computador com o Processador da Saf e a um Projetor Holográfico (encostados ou por cabos e fios), deixa a Saf aparecer no projetor.',
+  "A rack of drives that keeps Saf's data outside her castle. Joined to a Computer with Saf's Processor and to a Holographic Projector (touching, or by cables and wires), it lets Saf appear in the projector.",
+  [('1.40.2', 'Chegou com o holograma da Saf.', "Came with Saf's hologram.")])
+DATA[(I, 'holo_projector')] = (
+  'Um projetor de dois blocos de altura. Quando está ligado a um Servidor de Dados que está ligado a um Computador com o Processador da Saf, a lente acende e a Saf aparece como holograma, de folga: cabelo comprido branco, camiseta larga e tênis. Clique nela para conversar (com voz).',
+  "A projector two blocks tall. Joined to a Data Server that is joined to a Computer with Saf's Processor, its lens lights up and Saf appears as a hologram, off duty: long white hair, a baggy shirt and trainers. Click her to talk (voiced).",
+  [('1.40.2', 'Chegou com o holograma da Saf.', "Came with Saf's hologram.")])
+DATA[(C, 'stone_mimic')] = (
+  'Uma criatura quadrada de pedra que vive nas cavernas, abaixo da altura 50. Escondida, é igual a um bloco de pedra: não se mexe, não faz barulho e dá até para subir nela. Quando um jogador chega a uns 3 blocos (ou alguém bate nela), ela levanta nas quatro perninhas, abre a boca cheia de dentes e morde. Depois de um tempo sem ninguém por perto, volta a virar pedra. Deixa cair pedregulho e, às vezes, ferro, carvão ou ouro.',
+  'A square creature of stone living in the caves, below height 50. Hidden, it is just like a stone block: it does not move or make a sound, and can even be stood on. When a player comes within about 3 blocks (or something hits it) it stands up on its four stubby legs, opens a mouth full of teeth and bites. After a while with nobody near it turns back to stone. It drops cobblestone and sometimes iron, coal or gold.',
+  [('1.40.2', 'Chegou nas cavernas.', 'Came to the caves.')])
+DATA[(I, 'computer')][2].append(('1.40.2', 'Ligado a um Servidor de Dados e a um Projetor Holográfico, mostra a Saf como holograma.', "Joined to a Data Server and a Holographic Projector, it shows Saf as a hologram."))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -451,7 +470,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04',
 }
 
 

@@ -68,15 +68,15 @@ public class MagicScreen extends Screen {
     /** The tab strip's height, and the sub-tab row's. */
     private static final int STRIP = 22;
     private static final int SUB = 18;
-    private static final int TABS = 4;
+    private static final int TABS = 5;
     private static final int TAB_MAGIC = 0;
     private static final int TAB_BESTIARY = 1;
     private static final int TAB_MISSIONS = 2;
     private static final int TAB_COMBAT = 3;
-    private static final Item[] TAB_ICONS = {Items.AMETHYST_SHARD, Items.BOOK, Items.FILLED_MAP, Items.IRON_SWORD};
-    private static final String[] TAB_KEYS = {"magic", "bestiary", "missions", "combat"};
-    /** The sub-tabs of each tab (none for the missions). */
-    private static final String[][] SUB_KEYS = {{"shop", "spells"}, {"met", "defeated", "items"}, {}, {"skills", "weapons"}};
+    private static final int TAB_RACE = 4;
+    private static final String[] TAB_KEYS = {"magic", "bestiary", "missions", "combat", "race"};
+    /** The sub-tabs of each tab (none for the missions and the race). */
+    private static final String[][] SUB_KEYS = {{"shop", "spells"}, {"met", "defeated", "items"}, {}, {"skills", "weapons"}, {}};
     private static final int SUB_SHOP = 0;
     private static final int SUB_SPELLS = 1;
     private static final int SUB_MET = 0;
@@ -435,6 +435,9 @@ public class MagicScreen extends Screen {
         if (button == 0 && tab == TAB_COMBAT && mouseY > this.contentTop() && com.marco.otherside.client.combat.CombatPage.click(mouseX, mouseY)) {
             return true;
         }
+        if (button == 0 && tab == TAB_RACE && mouseY > this.contentTop() && com.marco.otherside.client.race.RacePage.click(mouseX, mouseY)) {
+            return true;
+        }
         if (button == 0 && tab == TAB_MISSIONS) {
             int hit = this.medalAt(mouseX, mouseY);
             if (hit >= 0) {
@@ -487,7 +490,7 @@ public class MagicScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        boolean cards = tab == TAB_BESTIARY || tab == TAB_COMBAT || tab == TAB_MAGIC && sub[TAB_MAGIC] == SUB_SPELLS;
+        boolean cards = tab == TAB_BESTIARY || tab == TAB_COMBAT || tab == TAB_RACE || tab == TAB_MAGIC && sub[TAB_MAGIC] == SUB_SPELLS;
         if (scrollY != 0.0D && cards && mouseY > this.contentTop()) {
             int room = this.height - this.contentTop() - 20;
             this.scroll = Mth.clamp(this.scroll - (int) Math.signum(scrollY) * 36, 0, Math.max(0, this.contentHeight - room));
@@ -667,6 +670,7 @@ public class MagicScreen extends Screen {
             case TAB_BESTIARY -> this.bookBackground(g);
             case TAB_MISSIONS -> this.mapBackground(g);
             case TAB_COMBAT -> com.marco.otherside.client.combat.CombatPage.background(g, this.width, this.height, STRIP, this.header, SUB, MARGIN);
+            case TAB_RACE -> com.marco.otherside.client.race.RacePage.background(g, this.width, this.height, STRIP, this.header, MARGIN);
             default -> this.magicBackground(g);
         }
     }
@@ -801,6 +805,11 @@ public class MagicScreen extends Screen {
                 this.contentHeight = com.marco.otherside.client.combat.CombatPage.render(g, this.font, sub[TAB_COMBAT], this.width, this.height,
                         this.contentTop(), this.scroll, MARGIN, mouseX, mouseY, Util.getMillis() - this.shownAt);
             }
+            case TAB_RACE -> {
+                com.marco.otherside.client.race.RacePage.header(g, this.font, this.width, STRIP, this.toolbar, MARGIN);
+                this.contentHeight = com.marco.otherside.client.race.RacePage.render(g, this.font, this.width, this.height,
+                        this.contentTop(), this.scroll, MARGIN, mouseX, mouseY, Util.getMillis() - this.shownAt);
+            }
             default -> this.renderMagic(g, mouseX, mouseY);
         }
     }
@@ -857,7 +866,19 @@ public class MagicScreen extends Screen {
 
     /** The colour of the open tab: the same as its page's band. */
     private static int tabColor(int which) {
-        return which == TAB_BESTIARY ? BOOK_BAND : which == TAB_MISSIONS ? MAP_BAND : which == TAB_COMBAT ? com.marco.otherside.client.combat.CombatPage.BAND : MAGIC_BAND;
+        return which == TAB_BESTIARY ? BOOK_BAND : which == TAB_MISSIONS ? MAP_BAND : which == TAB_COMBAT ? com.marco.otherside.client.combat.CombatPage.BAND
+                : which == TAB_RACE ? com.marco.otherside.client.race.RacePage.BAND : MAGIC_BAND;
+    }
+
+    /** Each tab's icon (the race's is the Vampire Blood). */
+    private static Item tabIcon(int which) {
+        return switch (which) {
+            case TAB_MAGIC -> Items.AMETHYST_SHARD;
+            case TAB_BESTIARY -> Items.BOOK;
+            case TAB_MISSIONS -> Items.FILLED_MAP;
+            case TAB_COMBAT -> Items.IRON_SWORD;
+            default -> com.marco.otherside.OtherSide.VAMPIRE_BLOOD.get();
+        };
     }
 
     /** The tab strip: browser tabs (rounded tops; the open one joins the toolbar), the window buttons on the right. */
@@ -900,7 +921,7 @@ public class MagicScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(x + 8, top + 3, 0.0F);
         g.pose().scale(0.75F, 0.75F, 1.0F);
-        g.renderItem(new ItemStack(TAB_ICONS[i]), 0, 0);
+        g.renderItem(new ItemStack(tabIcon(i)), 0, 0);
         g.pose().popPose();
         if (locked) {
             // over the icon (items are drawn in front)

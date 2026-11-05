@@ -4876,6 +4876,7 @@ public class OtherSideGameTests {
         var player = fighter(helper, new ItemStack(OtherSide.LONGSWORD.get()));
         var data = com.marco.otherside.combat.Combat.data(player);
         var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        zombie.getPersistentData().remove(com.marco.otherside.combat.Combat.FIGHTER_TAG); // it may spawn armed by chance
         zombie.hurt(player.damageSources().playerAttack(player), 1000.0F);
         helper.assertTrue(data.points() == 1, "A monster: 1 point, got " + data.points());
         var armed = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
@@ -4884,6 +4885,7 @@ public class OtherSideGameTests {
         helper.assertTrue(data.points() == 4, "An armed monster: 3 points, got " + data.points());
         com.marco.otherside.combat.Combat.setMode(player, false);
         var other = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        other.getPersistentData().remove(com.marco.otherside.combat.Combat.FIGHTER_TAG);
         other.hurt(player.damageSources().playerAttack(player), 1000.0F);
         helper.assertTrue(data.points() == 4, "None outside the mode");
         helper.succeed();
@@ -4978,6 +4980,172 @@ public class OtherSideGameTests {
         var back = com.marco.otherside.combat.CombatPayloads.Impact.CODEC.decode(buf);
         helper.assertTrue(back.equals(sent), "The impact goes through the network as it is: " + back);
         helper.succeed();
+    }
+
+    // ---------------------------------------------------------------------
+    // 1.40.2: the races (Vampire Blood), Saf's hologram, the clash, the Stone Mimic
+    // ---------------------------------------------------------------------
+
+    /** Drinking the Vampire Blood makes a vampire (stronger, tougher); another goblet only adds Blood. */
+    @GameTest(template = "empty3x3")
+    public static void testVampireBloodMakesAVampire(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(1, 2, 1));
+        player.setGameMode(GameType.SURVIVAL);
+        double attack = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        double armor = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+        helper.assertFalse(com.marco.otherside.race.Races.isVampire(player), "Everyone starts human");
+        var goblet = new ItemStack(OtherSide.VAMPIRE_BLOOD.get(), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, goblet);
+        ItemStack left = goblet.finishUsingItem(helper.getLevel(), player);
+        helper.assertTrue(com.marco.otherside.race.Races.isVampire(player), "A vampire after drinking");
+        helper.assertTrue(left.getCount() == 1, "One goblet drunk, got " + left.getCount());
+        var data = com.marco.otherside.race.Races.of(player);
+        helper.assertTrue(data.has(com.marco.otherside.race.RaceSkill.FANGS) && data.has(com.marco.otherside.race.RaceSkill.NIGHT_SKIN)
+                && !data.has(com.marco.otherside.race.RaceSkill.BAT_FORM), "The innate gifts, not the bat yet");
+        helper.assertTrue(Math.abs(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) - attack
+                - com.marco.otherside.race.Races.STRENGTH) < 1.0E-3, "More strength");
+        helper.assertTrue(Math.abs(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) - armor
+                - com.marco.otherside.race.Races.ARMOR) < 1.0E-3, "More armor");
+        int blood = data.blood();
+        left.finishUsingItem(helper.getLevel(), player);
+        helper.assertTrue(data.blood() == blood + com.marco.otherside.race.Races.BLOOD_PER_DRINK, "The second goblet: Blood, got " + data.blood());
+        // the race (and what was learned) survives a save
+        var copy = new com.marco.otherside.race.RaceData();
+        copy.deserializeNBT(helper.getLevel().registryAccess(), data.serializeNBT(helper.getLevel().registryAccess()));
+        helper.assertTrue(copy.race() == com.marco.otherside.race.Race.VAMPIRE && copy.blood() == data.blood(), "Saved and loaded");
+        com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.HUMAN);
+        helper.assertTrue(Math.abs(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) - attack) < 1.0E-3,
+                "Human again: the strength goes");
+        helper.succeed();
+    }
+
+    /** The gifts cost Blood; the Bat Form turns into a red bat with no necklace and no mana, for a while, then waits. */
+    @GameTest(template = "empty3x3")
+    public static void testVampireBatForm(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(1, 2, 1));
+        player.setGameMode(GameType.SURVIVAL);
+        com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.VAMPIRE);
+        var data = com.marco.otherside.race.Races.of(player);
+        helper.assertFalse(com.marco.otherside.race.Races.bat(player), "No Bat Form learned: no bat");
+        helper.assertFalse(data.learn(com.marco.otherside.race.RaceSkill.BAT_FORM), "Not enough Blood");
+        data.setBlood(com.marco.otherside.race.RaceSkill.BAT_FORM.cost + 1);
+        helper.assertTrue(data.learn(com.marco.otherside.race.RaceSkill.BAT_FORM) && data.blood() == 1, "Learned, the Blood spent, got " + data.blood());
+        helper.assertTrue(com.marco.otherside.race.Races.bat(player), "Turns into a bat");
+        var bat = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(OtherSide.RED_BAT.get());
+        helper.assertTrue(bat.equals(com.marco.otherside.magic.Morph.formOf(player)) && com.marco.otherside.magic.Morph.isFree(player), "A red bat (the race's own)");
+        helper.assertTrue(com.marco.otherside.magic.Morph.of(player).left() == com.marco.otherside.race.Races.BAT_TICKS, "For the bat's time");
+        player.doTick();
+        helper.assertTrue(com.marco.otherside.magic.Morph.isMorphed(player), "No necklace needed");
+        helper.assertTrue(com.marco.otherside.race.Races.bat(player) && !com.marco.otherside.magic.Morph.isMorphed(player), "B again: back early");
+        helper.assertFalse(com.marco.otherside.race.Races.bat(player), "Then it waits");
+        helper.succeed();
+    }
+
+    /** {@code /ots race set}, {@code /ots race blood} and {@code /ots race learn}. */
+    @GameTest(template = "empty3x3")
+    public static void testRaceCommands(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(1, 2, 1));
+        var server = helper.getLevel().getServer();
+        var source = player.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+        server.getCommands().performPrefixedCommand(source, "ots race set vampire");
+        helper.assertTrue(com.marco.otherside.race.Races.isVampire(player), "Made a vampire");
+        server.getCommands().performPrefixedCommand(source, "ots race blood set 12");
+        helper.assertTrue(com.marco.otherside.race.Races.of(player).blood() == 12, "Blood 12, got " + com.marco.otherside.race.Races.of(player).blood());
+        server.getCommands().performPrefixedCommand(source, "ots race blood add 3");
+        helper.assertTrue(com.marco.otherside.race.Races.of(player).blood() == 15, "Blood 15");
+        server.getCommands().performPrefixedCommand(source, "ots race learn all");
+        for (var skill : com.marco.otherside.race.RaceSkill.values()) {
+            helper.assertTrue(com.marco.otherside.race.Races.of(player).has(skill), "Learned " + skill);
+        }
+        server.getCommands().performPrefixedCommand(source, "ots race set human");
+        helper.assertFalse(com.marco.otherside.race.Races.isVampire(player) || com.marco.otherside.race.Races.of(player).has(com.marco.otherside.race.RaceSkill.BAT_FORM),
+                "Human again, the gifts gone");
+        helper.succeed();
+    }
+
+    /** The projector lights up only joined to a Data Server that is joined to a Computer with Saf's processor. */
+    @GameTest(template = "flat17", timeoutTicks = 80)
+    public static void testHologramNeedsServerAndSaf(GameTestHelper helper) {
+        BlockPos base = new BlockPos(4, 2, 8);
+        BlockPos server = new BlockPos(6, 2, 8);
+        BlockPos computer = new BlockPos(10, 2, 8);
+        var lower = OtherSide.HOLO_PROJECTOR.get().defaultBlockState();
+        helper.setBlock(base, lower);
+        helper.setBlock(base.above(), lower.setValue(com.marco.otherside.computer.HologramBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        var level = helper.getLevel();
+        helper.assertFalse(com.marco.otherside.computer.HologramBlockEntity.linked(level, helper.absolutePos(base)), "Alone: off");
+        helper.setBlock(base.east(), OtherSide.LOW_VOLTAGE_WIRE.get().stateFor(level, helper.absolutePos(base.east())));
+        helper.setBlock(server, OtherSide.DATA_SERVER.get());
+        helper.setBlock(computer, OtherSide.COMPUTER.get());
+        for (int x = 7; x <= 9; x++) {
+            BlockPos cable = new BlockPos(x, 2, 8);
+            helper.setBlock(cable, OtherSide.CABLE.get().stateFor(level, helper.absolutePos(cable)));
+        }
+        helper.assertFalse(com.marco.otherside.computer.HologramBlockEntity.linked(level, helper.absolutePos(base)), "A computer with no processor: off");
+        var pc = (com.marco.otherside.computer.ComputerBlockEntity) helper.getBlockEntity(computer);
+        pc.items().setStackInSlot(0, new ItemStack(OtherSide.BASIC_PROCESSOR.get()));
+        helper.assertFalse(com.marco.otherside.computer.HologramBlockEntity.linked(level, helper.absolutePos(base)), "The basic system: off");
+        pc.items().setStackInSlot(0, new ItemStack(OtherSide.SAF_PROCESSOR.get()));
+        helper.assertTrue(com.marco.otherside.computer.HologramBlockEntity.linked(level, helper.absolutePos(base)), "Projector, server, Saf: on");
+        helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(base).getValue(com.marco.otherside.computer.HologramBlock.ACTIVE)
+                && helper.getBlockState(base.above()).getValue(com.marco.otherside.computer.HologramBlock.ACTIVE), "Both halves light up"));
+    }
+
+    /**
+     * Two blows meeting at the same instant clash: sparks, both thrown back, nobody hurt (against an armed monster: the
+     * GameTest server has no PvP); out of time, the blow lands.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testCombatClashHurtsNobody(GameTestHelper helper) {
+        var player = fighter(helper, new ItemStack(OtherSide.LONGSWORD.get()));
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        com.marco.otherside.combat.Combat.arm(zombie, new ItemStack(OtherSide.LONGSWORD.get()));
+        zombie.moveTo(player.getX(), player.getY(), player.getZ() + 1.6D, 180.0F, 0.0F);
+        zombie.setYHeadRot(180.0F);
+        zombie.setYBodyRot(180.0F);
+        com.marco.otherside.combat.Combat.attack(player);
+        helper.assertTrue(com.marco.otherside.combat.Combat.startMove(zombie, com.marco.otherside.combat.Move.LONGSWORD_1), "The zombie swings too");
+        var theirs = com.marco.otherside.combat.Combat.moveOf(zombie);
+        for (int i = 0; i < 6; i++) {
+            com.marco.otherside.combat.Combat.tick(player);
+            com.marco.otherside.combat.Combat.stepMove(zombie);
+        }
+        helper.assertTrue(zombie.getHealth() == zombie.getMaxHealth() && player.getHealth() == player.getMaxHealth(),
+                "Nobody hurt, got " + zombie.getHealth() + " and " + player.getHealth());
+        helper.assertFalse(com.marco.otherside.combat.Combat.data(player).state().busy() || theirs.busy(), "Both blows thrown back");
+        helper.assertTrue(com.marco.otherside.combat.Combat.data(player).fury() > 0.0F, "Some fury for the clash");
+        // a blow on someone not swinging lands
+        zombie.moveTo(player.getX(), player.getY(), player.getZ() + 1.6D, 180.0F, 0.0F);
+        for (int i = 0; i < 20; i++) {
+            com.marco.otherside.combat.Combat.tick(player);
+        }
+        com.marco.otherside.combat.Combat.attack(player);
+        for (int i = 0; i < 6; i++) {
+            com.marco.otherside.combat.Combat.tick(player);
+        }
+        helper.assertTrue(zombie.getHealth() < zombie.getMaxHealth(), "Out of time, the blow lands");
+        helper.succeed();
+    }
+
+    /** The Stone Mimic waits hidden like a block (solid, on the grid), and wakes when hit. */
+    @GameTest(template = "flat17", timeoutTicks = 60)
+    public static void testStoneMimicWakesUp(GameTestHelper helper) {
+        var mimic = helper.spawn(OtherSide.STONE_MIMIC.get(), new BlockPos(8, 2, 8));
+        mimic.hide();
+        helper.assertTrue(mimic.isHidden() && mimic.canBeCollidedWith(), "Hidden, solid like a block");
+        helper.assertTrue(Math.abs(mimic.getX() - Math.floor(mimic.getX()) - 0.5D) < 1.0E-3, "Square on the grid");
+        // the test's mock players count as creative, and a creative player never wakes it: a zombie hitting it does
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 7));
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(8, 2, 3));
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(mimic.isHidden(), "A creative player beside it: still a stone");
+            mimic.hurt(helper.getLevel().damageSources().mobAttack(zombie), 1.0F);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertFalse(mimic.isHidden(), "Hit: it wakes");
+            helper.assertTrue(mimic.getTarget() == zombie, "And goes for who hit it");
+        });
     }
 
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */

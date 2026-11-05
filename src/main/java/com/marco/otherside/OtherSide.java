@@ -895,6 +895,63 @@ public class OtherSide {
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.saf_castle"))
     );
 
+    // 1.40.2: the Vampire Blood (the vampire race), Saf's hologram (Data Server + Holographic Projector), the Stone Mimic,
+    // the Spirit Dimension's music
+    public static final DeferredItem<com.marco.otherside.race.VampireBloodItem> VAMPIRE_BLOOD = ITEMS.register(
+            "vampire_blood",
+            () -> new com.marco.otherside.race.VampireBloodItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE))
+    );
+
+    public static final DeferredBlock<com.marco.otherside.computer.DataServerBlock> DATA_SERVER = BLOCKS.registerBlock(
+            "data_server",
+            com.marco.otherside.computer.DataServerBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(3.0F, 6.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .lightLevel(state -> 5)
+    );
+    public static final DeferredItem<BlockItem> DATA_SERVER_ITEM = ITEMS.registerSimpleBlockItem("data_server", DATA_SERVER);
+
+    public static final DeferredBlock<com.marco.otherside.computer.HologramBlock> HOLO_PROJECTOR = BLOCKS.registerBlock(
+            "holo_projector",
+            com.marco.otherside.computer.HologramBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_BLUE)
+                    .strength(2.5F, 6.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+                    .lightLevel(state -> state.getValue(com.marco.otherside.computer.HologramBlock.ACTIVE) ? 10 : 2)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+    );
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> HOLO_PROJECTOR_ITEM = ITEMS.register(
+            "holo_projector", () -> new net.minecraft.world.item.DoubleHighBlockItem(HOLO_PROJECTOR.get(), new Item.Properties().rarity(Rarity.RARE)));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<com.marco.otherside.computer.HologramBlockEntity>> HOLO_PROJECTOR_ENTITY =
+            BLOCK_ENTITIES.register("holo_projector", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(
+                    com.marco.otherside.computer.HologramBlockEntity::new, HOLO_PROJECTOR.get()).build(null));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.StoneMimicEntity>> STONE_MIMIC = ENTITY_TYPES.register(
+            "stone_mimic",
+            () -> EntityType.Builder.of(com.marco.otherside.entity.StoneMimicEntity::new, MobCategory.MONSTER)
+                    .sized(0.98F, 1.0F)
+                    .clientTrackingRange(8)
+                    .build("stone_mimic")
+    );
+
+    public static final DeferredItem<Item> STONE_MIMIC_SPAWN_EGG = ITEMS.register(
+            "stone_mimic_spawn_egg",
+            () -> new DeferredSpawnEggItem(STONE_MIMIC, 0x7F7F7F, 0xB0302A, new Item.Properties())
+    );
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPIRIT_MUSIC = SOUND_EVENTS.register(
+            "music.spirit_dimension",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.spirit_dimension"))
+    );
+
     // Creative Mode Tab
     // The mod's creative tab, grouped: accessories, boss rewards, materials, blocks, bosses, creatures
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> OTHERSIDE_TAB = CREATIVE_MODE_TABS.register("otherside", () -> CreativeModeTab.builder()
@@ -928,6 +985,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(DUNE_CORE.get()),
                             () -> new net.minecraft.world.item.ItemStack(CELESTIAL_FEATHER.get()),
                             () -> new net.minecraft.world.item.ItemStack(SAF_PROCESSOR.get()),
+                            () -> new net.minecraft.world.item.ItemStack(VAMPIRE_BLOOD.get()),
                             () -> new net.minecraft.world.item.ItemStack(LAB_KEYCARD.get()),
                             () -> new net.minecraft.world.item.ItemStack(FAIRY_CRYSTAL.get()),
                             () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_BODY.get()),
@@ -951,7 +1009,8 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(FLESH_FISH_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(FLESH_RAT_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_SPAWN_EGG.get()),
-                            () -> new net.minecraft.world.item.ItemStack(RED_BAT_SPAWN_EGG.get()))),
+                            () -> new net.minecraft.world.item.ItemStack(RED_BAT_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(STONE_MIMIC_SPAWN_EGG.get()))),
                     // technology: solar energy, cables, machines
                     new com.marco.otherside.item.SectionMarkerItem.Section("tech", java.util.List.of(
                             () -> new net.minecraft.world.item.ItemStack(SOLAR_PANEL_ITEM.get()),
@@ -962,6 +1021,8 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(BASIC_PROCESSOR.get()),
                             () -> new net.minecraft.world.item.ItemStack(WIFI_ROUTER_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(MAP_TRACKER_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DATA_SERVER_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(HOLO_PROJECTOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(ITEM_CABLE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(ELECTRIC_FURNACE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(FURNACE_COOLER_ITEM.get()),
@@ -1000,6 +1061,7 @@ public class OtherSide {
         com.marco.otherside.magic.Morph.register(modEventBus);
         com.marco.otherside.magic.Missions.register(modEventBus);
         com.marco.otherside.combat.Combat.register(modEventBus);
+        com.marco.otherside.race.Races.register(modEventBus);
         com.marco.otherside.command.OtsCommand.register();
         com.marco.otherside.world.WaterParticles.register(modEventBus);
         SpiritDimension.register();
@@ -1037,6 +1099,7 @@ public class OtherSide {
         event.put(BONE_NIGHTMARE.get(), BoneNightmareEntity.createAttributes().build());
         event.put(LITTLE_ANGEL.get(), com.marco.otherside.entity.LittleAngelEntity.createAttributes().build());
         event.put(TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.entity.TrainingDummyEntity.createAttributes().build());
+        event.put(STONE_MIMIC.get(), com.marco.otherside.entity.StoneMimicEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
@@ -1044,6 +1107,8 @@ public class OtherSide {
                 ButterflyEntity::checkSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(RED_BAT.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 RedBatEntity::checkRedBatSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(STONE_MIMIC.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.marco.otherside.entity.StoneMimicEntity::checkMimicSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
@@ -1066,6 +1131,7 @@ public class OtherSide {
             event.accept(RED_BAT_SPAWN_EGG);
             event.accept(BONE_NIGHTMARE_SPAWN_EGG);
             event.accept(LITTLE_ANGEL_SPAWN_EGG);
+            event.accept(STONE_MIMIC_SPAWN_EGG);
         }
     }
 

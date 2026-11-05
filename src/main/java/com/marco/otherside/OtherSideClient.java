@@ -85,6 +85,7 @@ public class OtherSideClient {
         modEventBus.addListener(XRayClient::registerKeys);
         modEventBus.addListener(com.marco.otherside.client.magic.MagicClient::registerKeys);
         modEventBus.addListener(com.marco.otherside.client.combat.CombatClient::registerKeys);
+        modEventBus.addListener(com.marco.otherside.client.race.RaceClient::registerKeys);
         modEventBus.addListener(XRayMonocleLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.renderer.EtherealGogglesLayer::addLayers);
         modEventBus.addListener(BatWingsLayer::addLayers);
@@ -147,6 +148,12 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CastAnimation::onRenderHand);
         // The combat mode (Epic Fight style): Z, R, G, the clicks, the blows posed on the bodies, the HUD
         com.marco.otherside.client.combat.CombatClient.init();
+        // 1.40.2: the races, Saf's hologram, the Spirit Dimension's music
+        com.marco.otherside.client.race.RaceClient.init();
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.race.RaceClient::onClientTick);
+        com.marco.otherside.computer.HologramBlock.clientTalk = pos -> net.minecraft.client.Minecraft.getInstance()
+                .setScreen(new com.marco.otherside.client.computer.HoloChatScreen(pos));
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.sound.SpiritMusic::onSelectMusic);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatClient::onClick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatClient::onMovementInput);
@@ -346,6 +353,8 @@ public class OtherSideClient {
 
     private void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(com.marco.otherside.energy.Energy.ITEM_CABLE.get(), com.marco.otherside.client.energy.ItemCableRenderer::new);
+        event.registerBlockEntityRenderer(OtherSide.HOLO_PROJECTOR_ENTITY.get(), com.marco.otherside.client.computer.HologramRenderer::new);
+        event.registerEntityRenderer(OtherSide.STONE_MIMIC.get(), com.marco.otherside.client.renderer.StoneMimicRenderer::new);
         event.registerBlockEntityRenderer(com.marco.otherside.energy.Energy.WIRE_CONNECTOR.get(), com.marco.otherside.client.energy.WireRenderer::new);
         event.registerEntityRenderer(OtherSide.DUNE_GUARDIAN.get(), DuneGuardianRenderer::new);
         event.registerEntityRenderer(OtherSide.SPIRIT_RIFT.get(), com.marco.otherside.client.renderer.SpiritRiftRenderer::new);
@@ -400,6 +409,8 @@ public class OtherSideClient {
 
     private void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(DuneGuardianModel.LAYER_LOCATION, DuneGuardianModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.StoneMimicModel.LAYER_LOCATION, com.marco.otherside.client.model.StoneMimicModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.SafHoloModel.LAYER_LOCATION, com.marco.otherside.client.model.SafHoloModel::createLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.SafModel.LAYER_LOCATION, com.marco.otherside.client.model.SafModel::createBodyLayer);
         event.registerLayerDefinition(FleshFishModel.LAYER_LOCATION, FleshFishModel::createBodyLayer);
         event.registerLayerDefinition(FleshRatModel.LAYER_LOCATION, FleshRatModel::createBodyLayer);
