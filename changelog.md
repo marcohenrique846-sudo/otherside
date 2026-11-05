@@ -6,6 +6,12 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.41.1] - 2026-11-05
+
+### Holograma da Saf
+- A Saf aparece **nítida, de pé e quase nas cores dela** no Projetor Holográfico (antes ficava apagada, azulada e às vezes agachada).
+- Tirados o cone de luz, os anéis e as linhas que ficavam em volta dela dentro do bloco.
+
 ## [1.41.0] - 2026-11-05
 
 ### Ferimentos no modo combate

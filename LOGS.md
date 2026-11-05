@@ -5,14 +5,19 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.41.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.41.0.jar` (gerado 2026-11-05)
+- **Versão:** 1.41.1
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.41.1.jar` (gerado 2026-11-05)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
 - **Build:** OK — 193/193 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-05 ("##1.41.1", com print do projetor no jogo) **concluído**: "Saf ta rebaixada, arrume isso, e tire esses negocios em volta do bloco". No print ela aparecia fraca, azulada e agachada (pose `crouch`), dentro de um "tubo" formado pelo cone, anéis e linhas de varredura.
+- `client/computer/HologramRenderer`: tirados o cone (`cone`), os anéis (`ring`), as linhas de varredura e a aura (2ª imagem a 1,045×); tom da Saf de (150,235,255) para (215,245,255), alfa 0,82 → 0,95, cintilação menor; altura 1,55 → 1,5 (até a tampa).
+- `computer/SafHoloDialogue.IDLE_POSES` sem `crouch` (a pose continua em `ALL_POSES`, sem uso).
+- **Verificado:** build OK, 193/193 GameTests. **Não verificado no cliente do jogo:** como ela fica agora no projetor.
 
 Pedido de 2026-11-05 ("##1.41.0") **concluído**: "Quando um Mob/boss te acerta no modo combate você precisa curar a parte especifica que recebeu dano (ex.: mãos, cabeça, pernas, pé) com bandagem, com efeitos visuais de sangue [...] mob/boss com modo de combate fazem estratégias e lutam desviando de alguns ataques. Tire a sincronia da Dimensão Espiritual dos blocos do overworld [...] Mude o holograma para algo 2D com as imagens que eu mandei da Saf, mude a voz dela também para o que estava antes. Adicione animação de quebrar e colocar bloco com o modo de combate. Adicione um slot de sub-armadura [...] cota de malha, e armadura de couro, adicione algumas outras sub-armaduras também. adicione o sistema de armaduras igual do mod cosmetic Armor Reworked". As "imagens" são a folha de 14 poses da Saf mandada na 1.40.2 (tirada do transcript da conversa; cópia em `F:\Mod\assets\saf_holo_poses.webp`).
 - **Ferimentos (pacote novo `injury/`):**
@@ -1778,5 +1783,6 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-04 | 1.40.1 | Combate estilo Epic Fight melhorado: preparação/continuação, corpo inteiro, guarda por arma, rastro, marcas, hit-stop e tremor; primeira pessoa com os braços do corpo; F6 abre animado, aba Combate animada com boneco lutando; comando /ots (magic e combat) |
 | 2026-11-04 | 1.40.2 | Sangue de Vampiro (raça vampiro, dons com Sangue, Forma de Morcego no B) e aba Raça no F6; Servidor de Dados + Projetor Holográfico com a Saf em holograma, roupa nova, diálogos e voz nova; choque de lâminas no combate; HUD do combate embaixo; painel do inventário relicário; Mímico de Pedra; música da Dimensão Espiritual |
 | 2026-11-05 | 1.41.0 | Ferimentos por parte do corpo e Bandagem; monstros com estratégia e esquivas; quebrar/colocar bloco no modo combate; guarda-roupa com sub-armadura e armadura cosmética; holograma 2D da Saf com a voz antiga; fim do espelho da Dimensão Espiritual |
+| 2026-11-05 | 1.41.1 | Holograma da Saf nítido, de pé e sem o cone/anéis/linhas em volta |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

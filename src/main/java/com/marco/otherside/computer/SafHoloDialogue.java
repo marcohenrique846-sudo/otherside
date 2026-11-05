@@ -42,7 +42,7 @@ public final class SafHoloDialogue {
             "peace", "thinking", "annoyed", "surprised", "hands_head", "crouch", "pocket_lean");
     /** What she does alone, a few seconds each. */
     public static final List<String> IDLE_POSES = List.of("front", "pocket", "cross_legs", "pocket_lean", "lean", "arms_crossed",
-            "crouch", "hands_head", "shy");
+            "hands_head", "shy");
 
     private SafHoloDialogue() {
     }
