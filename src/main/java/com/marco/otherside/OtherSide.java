@@ -895,6 +895,12 @@ public class OtherSide {
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.saf_castle"))
     );
 
+    // 1.41.0: the Bandage (wounds of the combat mode); the sub-armors are in armor.SubArmor
+    public static final DeferredItem<com.marco.otherside.injury.BandageItem> BANDAGE = ITEMS.register(
+            "bandage",
+            () -> new com.marco.otherside.injury.BandageItem(new Item.Properties().stacksTo(16))
+    );
+
     // 1.40.2: the Vampire Blood (the vampire race), Saf's hologram (Data Server + Holographic Projector), the Stone Mimic,
     // the Spirit Dimension's music
     public static final DeferredItem<com.marco.otherside.race.VampireBloodItem> VAMPIRE_BLOOD = ITEMS.register(
@@ -986,6 +992,19 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(CELESTIAL_FEATHER.get()),
                             () -> new net.minecraft.world.item.ItemStack(SAF_PROCESSOR.get()),
                             () -> new net.minecraft.world.item.ItemStack(VAMPIRE_BLOOD.get()),
+                            () -> new net.minecraft.world.item.ItemStack(BANDAGE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.PADDED_CAP.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.GAMBESON.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.PADDED_TROUSERS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.PADDED_BOOTS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.BONE_MAIL_COIF.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.BONE_MAIL_SHIRT.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.BONE_MAIL_LEGGINGS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.BONE_MAIL_BOOTS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.SPIRIT_WEAVE_HOOD.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.SPIRIT_WEAVE_ROBE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.SPIRIT_WEAVE_LEGGINGS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.SPIRIT_WEAVE_SHOES.get()),
                             () -> new net.minecraft.world.item.ItemStack(LAB_KEYCARD.get()),
                             () -> new net.minecraft.world.item.ItemStack(FAIRY_CRYSTAL.get()),
                             () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_BODY.get()),
@@ -1062,6 +1081,8 @@ public class OtherSide {
         com.marco.otherside.magic.Missions.register(modEventBus);
         com.marco.otherside.combat.Combat.register(modEventBus);
         com.marco.otherside.race.Races.register(modEventBus);
+        com.marco.otherside.injury.Injuries.register(modEventBus);
+        com.marco.otherside.armor.Wardrobes.register(modEventBus);
         com.marco.otherside.command.OtsCommand.register();
         com.marco.otherside.world.WaterParticles.register(modEventBus);
         SpiritDimension.register();

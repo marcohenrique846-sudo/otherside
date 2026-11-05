@@ -372,8 +372,57 @@ public final class CombatAnimator {
         }
         if (active != null) {
             poseMove(model, entity, active, t);
+        } else if (stance && model.attackTime > 0.0F) {
+            poseWork(model, entity, model.attackTime);
         }
         finish(model);
+    }
+
+    /**
+     * Mining or placing a block in the combat mode (the vanilla swing, {@code s} 0 to 1): mining, the arm goes up over
+     * the shoulder and chops down with the body bending into it; placing, the arm reaches forward and down with a short
+     * step, the other hand held back.
+     */
+    private static void poseWork(HumanoidModel<?> model, LivingEntity entity, float s) {
+        boolean right = entity.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
+        ModelPart arm = right ? model.rightArm : model.leftArm;
+        ModelPart other = right ? model.leftArm : model.rightArm;
+        float side = right ? 1.0F : -1.0F;
+        if (placing(entity)) {
+            float reach = Mth.sin(Mth.PI * Math.min(1.0F, s * 1.3F));
+            arm.xRot = Mth.lerp(reach, arm.xRot, -1.35F);
+            arm.yRot = Mth.lerp(reach, arm.yRot, -0.25F * side);
+            arm.zRot = Mth.lerp(reach, arm.zRot, 0.05F * side);
+            other.xRot = Mth.lerp(reach, other.xRot, 0.35F);
+            other.zRot = Mth.lerp(reach, other.zRot, 0.25F * side);
+            rigLean += 0.22F * reach;
+            rigLunge = Math.max(rigLunge, 0.35F * reach);
+            rigTwist += -0.18F * side * reach;
+            return;
+        }
+        // mining: up over the shoulder (to 0.35), down hard (to 0.65), back to the guard
+        float up = smooth(s / 0.35F);
+        float down = smooth((s - 0.35F) / 0.3F);
+        float back = smooth((s - 0.7F) / 0.3F);
+        float raise = up * (1.0F - down);
+        float chop = down * (1.0F - back);
+        arm.xRot = Mth.lerp(Math.max(raise, chop), arm.xRot, raise > chop ? -2.75F : -0.55F);
+        arm.yRot = Mth.lerp(raise, arm.yRot, 0.15F * side);
+        arm.zRot = Mth.lerp(raise, arm.zRot, -0.12F * side);
+        other.xRot = Mth.lerp(up * (1.0F - back), other.xRot, -0.55F);
+        other.zRot = Mth.lerp(up * (1.0F - back), other.zRot, 0.2F * side);
+        rigLean += -0.12F * raise + 0.32F * chop;
+        rigTwist += 0.2F * side * raise - 0.12F * side * chop;
+        rigLunge = Math.max(rigLunge, 0.4F * chop);
+    }
+
+    /** Whether the swing under way places a block (a block in hand, not mining) rather than mining one. */
+    private static boolean placing(LivingEntity entity) {
+        Minecraft mc = Minecraft.getInstance();
+        if (entity == mc.player && mc.gameMode != null && mc.gameMode.isDestroying()) {
+            return false;
+        }
+        return entity.getMainHandItem().getItem() instanceof net.minecraft.world.item.BlockItem;
     }
 
     /** The whole body: the torso twisted, leaning, the legs in a lunge, the body lowered so the feet stay on the ground. */
@@ -876,7 +925,7 @@ public final class CombatAnimator {
             return;
         }
         PlayerModel<AbstractClientPlayer> model = renderer.getModel();
-        model.attackTime = 0.0F;
+        model.attackTime = player.getAttackAnim(partialTick);
         model.crouching = false;
         model.swimAmount = 0.0F;
         model.riding = false;

@@ -158,11 +158,17 @@ public final class CombatClient {
         return player.getYRot() + (float) Math.toDegrees(Math.atan2(-left, forward));
     }
 
-    /** In the combat mode a click strikes the combo instead of the vanilla swing (and breaks no blocks: Z again to mine). */
+    /**
+     * In the combat mode a click strikes the combo instead of the vanilla swing; aimed at a block (and not mid-blow) it
+     * mines it as usual, with the combat mode's own swing (since 1.41.0; before, Z had to be pressed again to mine).
+     */
     public static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
         if (!mode || !event.isAttack() || mc.player == null || mc.player.isSpectator()) {
             return;
+        }
+        if (mc.hitResult != null && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && !CombatAnimator.localBusy()) {
+            return; // mining
         }
         event.setCanceled(true);
         event.setSwingHand(false);

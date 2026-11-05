@@ -4,10 +4,10 @@
   "package": "com.marco.otherside.mixin.core",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "LevelMixin",
-    "SignBlockEntityMixin"
   ],
   "client": [
+    "CustomHeadLayerMixin",
+    "HumanoidArmorLayerMixin",
     "HumanoidModelCastMixin",
     "LivingEntityRendererCombatMixin"
   ],

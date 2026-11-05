@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "X X",
+    "XAX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "tag": "minecraft:wool"
+    },
+    "A": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "id": "otherside:gambeson",
+    "count": 1
+  }
+}

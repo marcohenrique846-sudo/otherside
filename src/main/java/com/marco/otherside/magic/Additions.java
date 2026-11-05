@@ -91,7 +91,20 @@ public final class Additions {
             Map.entry("daggers", "1.40.0"),
             Map.entry("vampire_blood", "1.40.2"),
             Map.entry("data_server", "1.40.2"),
-            Map.entry("holo_projector", "1.40.2"));
+            Map.entry("holo_projector", "1.40.2"),
+            Map.entry("bandage", "1.41.0"),
+            Map.entry("padded_cap", "1.41.0"),
+            Map.entry("gambeson", "1.41.0"),
+            Map.entry("padded_trousers", "1.41.0"),
+            Map.entry("padded_boots", "1.41.0"),
+            Map.entry("bone_mail_coif", "1.41.0"),
+            Map.entry("bone_mail_shirt", "1.41.0"),
+            Map.entry("bone_mail_leggings", "1.41.0"),
+            Map.entry("bone_mail_boots", "1.41.0"),
+            Map.entry("spirit_weave_hood", "1.41.0"),
+            Map.entry("spirit_weave_robe", "1.41.0"),
+            Map.entry("spirit_weave_leggings", "1.41.0"),
+            Map.entry("spirit_weave_shoes", "1.41.0"));
 
     // generated from the bestiary texts: the updates that changed each entry (the first is when it came)
     private static final Map<String, List<String>> HISTORY = Map.ofEntries(
@@ -162,14 +175,27 @@ public final class Additions {
             Map.entry("item:solid_soul", List.of("1.31.0")),
             Map.entry("item:grappling_hook", List.of("1.31.0")),
             Map.entry("item:training_dummy", List.of("1.32.4")),
-            Map.entry("item:longsword", List.of("1.40.0")),
+            Map.entry("item:longsword", List.of("1.40.0", "1.41.0")),
             Map.entry("item:greatsword", List.of("1.40.0")),
             Map.entry("item:spear", List.of("1.40.0")),
             Map.entry("item:daggers", List.of("1.40.0")),
             Map.entry("item:vampire_blood", List.of("1.40.2")),
             Map.entry("item:data_server", List.of("1.40.2")),
-            Map.entry("item:holo_projector", List.of("1.40.2")),
-            Map.entry("creature:stone_mimic", List.of("1.40.2")));
+            Map.entry("item:holo_projector", List.of("1.40.2", "1.41.0")),
+            Map.entry("creature:stone_mimic", List.of("1.40.2")),
+            Map.entry("item:bandage", List.of("1.41.0")),
+            Map.entry("item:padded_cap", List.of("1.41.0")),
+            Map.entry("item:gambeson", List.of("1.41.0")),
+            Map.entry("item:padded_trousers", List.of("1.41.0")),
+            Map.entry("item:padded_boots", List.of("1.41.0")),
+            Map.entry("item:bone_mail_coif", List.of("1.41.0")),
+            Map.entry("item:bone_mail_shirt", List.of("1.41.0")),
+            Map.entry("item:bone_mail_leggings", List.of("1.41.0")),
+            Map.entry("item:bone_mail_boots", List.of("1.41.0")),
+            Map.entry("item:spirit_weave_hood", List.of("1.41.0")),
+            Map.entry("item:spirit_weave_robe", List.of("1.41.0")),
+            Map.entry("item:spirit_weave_leggings", List.of("1.41.0")),
+            Map.entry("item:spirit_weave_shoes", List.of("1.41.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
@@ -235,7 +261,8 @@ public final class Additions {
             Map.entry("1.39.2", "2026-10-29"),
             Map.entry("1.39.3", "2026-10-30"),
             Map.entry("1.40.0", "2026-11-04"),
-            Map.entry("1.40.2", "2026-11-04"));
+            Map.entry("1.40.2", "2026-11-04"),
+            Map.entry("1.41.0", "2026-11-05"));
 
     private Additions() {
     }

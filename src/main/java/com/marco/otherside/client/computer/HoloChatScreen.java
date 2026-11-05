@@ -56,6 +56,12 @@ public class HoloChatScreen extends Screen {
         return pos.equals(talkingAt) ? SafHoloDialogue.NODES.get(node).mood() : null;
     }
 
+    /** The line Saf says in the projector at {@code pos}, or null when nobody talks to her. */
+    @Nullable
+    public static String nodeAt(BlockPos pos) {
+        return pos.equals(talkingAt) ? node : null;
+    }
+
     /** Whether Saf is typing or saying a line in the projector at {@code pos} (her mouth and her glow follow it). */
     public static boolean speakingAt(BlockPos pos) {
         return pos.equals(talkingAt) && (typed < text(node).length() || SafVoice.speaking());

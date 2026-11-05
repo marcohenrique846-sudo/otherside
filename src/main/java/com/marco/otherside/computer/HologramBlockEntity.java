@@ -26,6 +26,12 @@ public class HologramBlockEntity extends BlockEntity {
     public float appear;
     public float bodyYaw = Float.NaN;
     public long lastFrame;
+    /** Client: the pose shown, the one fading out, how far the fade is (0..1), and when someone last came near. */
+    public String pose = "front";
+    public String lastPose = "front";
+    public float poseFade = 1.0F;
+    public boolean someoneNear;
+    public float nearSince = -1000.0F;
 
     public HologramBlockEntity(BlockPos pos, BlockState state) {
         super(OtherSide.HOLO_PROJECTOR_ENTITY.get(), pos, state);

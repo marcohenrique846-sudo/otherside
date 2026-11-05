@@ -69,8 +69,9 @@ entre as contas do Claude.
   (`required:false`); o pacote `plant_sway` só liga sem Sodium/Iris/Embeddium/Oculus.
 - Efeitos visuais respeitam `client/ParticleSettings` (config de cliente, padrão Desativado).
 - O servidor de GameTest não tem a Dimensão Espiritual (os testes usam o Nether no lugar dela).
-- O espelho da Dimensão Espiritual depende do mixin `mixin/core/LevelMixin` (config `otherside.core.mixins.json`,
-  obrigatória): toda mudança de bloco no Overworld é copiada para lá.
+- Desde a 1.41.0 a Dimensão Espiritual **não** copia mais os blocos do Overworld (o `LevelMixin` foi removido).
+  A config `otherside.core.mixins.json` (obrigatória) tem os mixins de cliente (pose do combate, armaduras cosméticas
+  e sub-armadura em `HumanoidArmorLayerMixin`/`CustomHeadLayerMixin`).
 - Item ou criatura nova: registre a versão em `magic/Additions.java` (o bestiário mostra "Adicionado na X";
   o GameTest `testEverythingHasItsUpdate` falha se faltar). O "Sobre" e o histórico de versões de cada
   entrada vêm de `tools/bestiary_texts.py`: acrescente a entrada (ou a mudança, com a data da versão em

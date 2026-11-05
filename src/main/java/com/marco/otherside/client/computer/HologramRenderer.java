@@ -2,10 +2,9 @@ package com.marco.otherside.client.computer;
 
 import com.marco.otherside.OtherSide;
 import com.marco.otherside.client.combat.CombatFx;
-import com.marco.otherside.client.model.SafHoloModel;
 import com.marco.otherside.computer.HologramBlock;
 import com.marco.otherside.computer.HologramBlockEntity;
-import com.marco.otherside.entity.SafDialogue;
+import com.marco.otherside.computer.SafHoloDialogue;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -18,29 +17,37 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
- * Saf in a lit Holographic Projector: a cone of light rising from the lens, and in it Saf in her everyday clothes,
- * see-through and glowing, materialising from her feet up when the projector lights. She turns to whoever looks at her
- * (her body slowly, her head first), breathes, and takes the pose of what she is saying ({@link HoloChatScreen#moodAt});
- * idle, she now and then flashes a peace sign. A ring of light scans up and down her, and every few seconds she glitches.
+ * Saf in a lit Holographic Projector (2D since 1.41.0): a cone of light rising from the lens, and in it a flat picture of
+ * Saf in her everyday clothes, one of the poses of the user's sheet, tinted cyan, see-through and glowing, always turned
+ * to the camera. She materialises from her feet up when the projector lights. Talking, each line has its pose
+ * ({@link SafHoloDialogue#POSES}); alone she changes pose every few seconds, and is surprised when someone comes near.
+ * A changed pose fades over the old one. A ring of light scans up and down her, scanlines run through her, and every few
+ * seconds she glitches: the picture tears into slices that slide sideways.
  */
 public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity> {
 
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/entity/saf_holo.png");
-    /** Her size (the model is 2 blocks tall at 1) and where she stands (the top of the lens). */
-    private static final float SCALE = 0.72F;
+    private static final Map<String, ResourceLocation> TEXTURES = new HashMap<>();
+    /** Her height in blocks (the sprite is 1:2) and where she stands (the top of the lens). */
+    private static final float HEIGHT = 1.55F;
     private static final float FLOOR = 5.0F / 16.0F;
-
-    private final SafHoloModel model;
+    /** Horizontal slices the picture is drawn in (they slide apart when she glitches). */
+    private static final int SLICES = 24;
+    private static final float POSE_SECONDS = 7.0F;
 
     public HologramRenderer(BlockEntityRendererProvider.Context context) {
-        this.model = new SafHoloModel(context.bakeLayer(SafHoloModel.LAYER_LOCATION));
+    }
+
+    public static ResourceLocation texture(String pose) {
+        return TEXTURES.computeIfAbsent(pose, p -> ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/entity/saf_holo/" + p + ".png"));
     }
 
     @Override
@@ -62,28 +69,36 @@ public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity
         float time = mc.level.getGameTime() + partialTick;
         BlockPos pos = projector.getBlockPos();
 
-        // facing whoever looks: the body turns slowly, the head takes the rest
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         double dx = eye.x - (pos.getX() + 0.5D);
         double dz = eye.z - (pos.getZ() + 0.5D);
-        float want = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0F;
-        if (Float.isNaN(projector.bodyYaw)) {
-            projector.bodyYaw = want;
-        }
-        float diff = Mth.wrapDegrees(want - projector.bodyYaw);
-        projector.bodyYaw += diff * Math.min(1.0F, dt * 1.5F);
-        float headYaw = Mth.clamp(Mth.wrapDegrees(want - projector.bodyYaw), -50.0F, 50.0F);
-        double headY = pos.getY() + FLOOR + 1.6D * SCALE;
         double flat = Math.sqrt(dx * dx + dz * dz);
-        float headPitch = Mth.clamp((float) -Math.toDegrees(Math.atan2(eye.y - headY, Math.max(0.3D, flat))), -30.0F, 30.0F);
+        float facing = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0F;
 
-        SafDialogue.Mood mood = HoloChatScreen.moodAt(pos);
-        if (mood == null) {
-            // idle: now and then a peace sign at whoever is near
-            boolean near = flat < 6.0D;
-            mood = near && (time % 240.0F) < 50.0F ? SafDialogue.Mood.HAPPY : SafDialogue.Mood.NORMAL;
+        // which pose: the line she says, a surprise when someone comes near, or her idle round
+        boolean near = flat < 6.0D;
+        if (near && !projector.someoneNear) {
+            projector.nearSince = time;
         }
-        this.model.pose(mood, time, Math.min(1.0F, dt * 6.0F), headYaw, headPitch);
+        projector.someoneNear = near;
+        String node = HoloChatScreen.nodeAt(pos);
+        String want;
+        if (node != null) {
+            want = SafHoloDialogue.POSES.getOrDefault(node, "front");
+        } else if (time - projector.nearSince < 40.0F) {
+            want = "surprised";
+        } else if (time - projector.nearSince < 90.0F) {
+            want = "peace";
+        } else {
+            int round = (int) (time / (POSE_SECONDS * 20.0F) + (pos.asLong() & 7L));
+            want = SafHoloDialogue.IDLE_POSES.get(Math.floorMod(round, SafHoloDialogue.IDLE_POSES.size()));
+        }
+        if (!want.equals(projector.pose)) {
+            projector.lastPose = projector.pose;
+            projector.pose = want;
+            projector.poseFade = 0.0F;
+        }
+        projector.poseFade = Math.min(1.0F, projector.poseFade + dt * 4.0F);
 
         boolean glitch = (time % 97.0F) < 2.5F || !on;
         float flicker = (glitch ? 0.55F : 1.0F) * (0.9F + 0.1F * Mth.sin(time * 0.9F));
@@ -93,34 +108,85 @@ public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity
         VertexConsumer glow = buffers.getBuffer(CombatFx.GLOW);
         pose.pushPose();
         pose.translate(0.5F, FLOOR, 0.5F);
-        cone(glow, pose.last().pose(), 0.18F, 0.5F, 1.45F * grow, (int) (60 * appear * flicker));
-        // the scan ring running up and down her
-        float scan = (Mth.sin(time * 0.06F) * 0.5F + 0.5F) * 1.4F * grow;
+        cone(glow, pose.last().pose(), 0.18F, 0.5F, 1.6F * grow, (int) (60 * appear * flicker));
+        float scan = (Mth.sin(time * 0.06F) * 0.5F + 0.5F) * HEIGHT * grow;
         ring(glow, pose.last().pose(), scan, 0.36F, (int) ((90 + 60 * speaking) * appear * flicker));
         ring(glow, pose.last().pose(), 0.02F, 0.42F, (int) (120 * appear));
         pose.popPose();
 
-        // Saf herself
+        // Saf: a picture turned to the camera
         pose.pushPose();
-        pose.translate(0.5F + (glitch && on ? Mth.sin(time * 37.0F) * 0.04F : 0.0F), FLOOR, 0.5F);
-        pose.scale(SCALE, SCALE * grow, SCALE);
+        pose.translate(0.5F, FLOOR, 0.5F);
+        pose.mulPose(Axis.YP.rotationDegrees(-facing));
         pose.translate(0.0F, Mth.sin(time * 0.05F) * 0.02F, 0.0F);
-        pose.mulPose(Axis.YP.rotationDegrees(180.0F - projector.bodyYaw));
-        pose.scale(-1.0F, -1.0F, 1.0F);
-        pose.translate(0.0F, -1.501F, 0.0F);
-        int alpha = (int) (205 * appear * flicker);
-        VertexConsumer body = buffers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE));
-        this.model.render(pose, body, 0xF000F0, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color(alpha, 225, 250, 255));
-        // a faint cyan glow around her, brighter while she speaks
-        pose.pushPose();
-        pose.translate(0.0F, 0.75F, 0.0F);
-        pose.scale(1.05F, 1.03F, 1.05F);
-        pose.translate(0.0F, -0.75F, 0.0F);
-        int aura = (int) ((40 + 30 * speaking) * appear * flicker);
-        this.model.render(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE)), 0xF000F0, OverlayTexture.NO_OVERLAY,
-                FastColor.ARGB32.color(aura, 90, 230, 255));
+        float alpha = 0.82F * appear * flicker;
+        float fade = projector.poseFade;
+        float seed = glitch ? Mth.floor(time * 3.0F) : 0.0F;
+        if (fade < 1.0F) {
+            picture(pose, buffers, projector.lastPose, alpha * (1.0F - fade), grow, glitch, seed, 1.0F, 150, 235, 255);
+        }
+        picture(pose, buffers, projector.pose, alpha * fade, grow, glitch, seed, 1.0F, 150, 235, 255);
+        // a faint glow around her, brighter while she speaks
+        picture(pose, buffers, projector.pose, (0.16F + 0.14F * speaking) * appear * flicker * fade, grow, glitch, seed, 1.045F, 90, 230, 255);
+        // scanlines running up through her
+        Matrix4f m = pose.last().pose();
+        float w = HEIGHT * 0.25F;
+        for (int i = 0; i < 6; i++) {
+            float y = ((time * 0.012F + i / 6.0F) % 1.0F) * HEIGHT * grow;
+            int a = (int) (55 * appear * flicker);
+            glow.addVertex(m, -w, y, 0.01F).setColor(160, 245, 255, a);
+            glow.addVertex(m, w, y, 0.01F).setColor(160, 245, 255, a);
+            glow.addVertex(m, w, y + 0.012F, 0.01F).setColor(160, 245, 255, a);
+            glow.addVertex(m, -w, y + 0.012F, 0.01F).setColor(160, 245, 255, a);
+        }
         pose.popPose();
-        pose.popPose();
+    }
+
+    /**
+     * One pose as a quad facing +z, feet at y 0, in {@link #SLICES} strips (slid sideways when {@code glitch}), cut off
+     * above {@code grow} of her height (she appears from her feet up).
+     */
+    private static void picture(PoseStack pose, MultiBufferSource buffers, String name, float alpha, float grow, boolean glitch,
+                                float seed, float scale, int r, int g, int b) {
+        if (alpha <= 0.01F) {
+            return;
+        }
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(texture(name)));
+        PoseStack.Pose last = pose.last();
+        Matrix4f m = last.pose();
+        float h = HEIGHT * scale;
+        float w = h * 0.5F;
+        float base = (HEIGHT - h) * 0.5F * 0.0F;
+        int a = Mth.clamp((int) (alpha * 255.0F), 0, 255);
+        float top = grow; // fraction of her shown
+        for (int i = 0; i < SLICES; i++) {
+            float v0 = (float) i / SLICES;
+            float v1 = (float) (i + 1) / SLICES;
+            // v runs top to bottom; y from the feet up
+            float y0 = (1.0F - v1);
+            float y1 = (1.0F - v0);
+            if (y0 >= top) {
+                continue;
+            }
+            if (y1 > top) {
+                v0 = 1.0F - top;
+                y1 = top;
+            }
+            float shift = 0.0F;
+            if (glitch) {
+                float n = Mth.sin(seed * 12.9898F + i * 78.233F) * 43758.547F;
+                n -= Mth.floor(n);
+                shift = n > 0.7F ? (n - 0.85F) * 0.5F : 0.0F;
+            }
+            float x0 = -w + shift;
+            float x1 = w + shift;
+            float yy0 = base + y0 * h;
+            float yy1 = base + y1 * h;
+            vc.addVertex(m, x0, yy0, 0.0F).setColor(r, g, b, a).setUv(0.0F, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(last, 0.0F, 0.0F, 1.0F);
+            vc.addVertex(m, x1, yy0, 0.0F).setColor(r, g, b, a).setUv(1.0F, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(last, 0.0F, 0.0F, 1.0F);
+            vc.addVertex(m, x1, yy1, 0.0F).setColor(r, g, b, a).setUv(1.0F, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(last, 0.0F, 0.0F, 1.0F);
+            vc.addVertex(m, x0, yy1, 0.0F).setColor(r, g, b, a).setUv(0.0F, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(last, 0.0F, 0.0F, 1.0F);
+        }
     }
 
     /** A cone of light from radius {@code r0} on the lens to {@code r1} at height {@code h}, fading upward. */

@@ -7,8 +7,8 @@
 
 Her lines are the nodes of SafDialogue (in her castle, by her core in the arena) and the lines of SafPc (her system on
 the Computer), in each language of the mod: sounds/voice/saf/<lang>/<castle|pc>/<id>.ogg, sound events
-voice.saf.<lang>.<castle|pc|holo>.<id> (SafVoice in the client plays them); the holo lines (her hologram) have a voice of
-their own (GROUP_VOICES). Only lines whose text, voice or model changed
+voice.saf.<lang>.<castle|pc|holo>.<id> (SafVoice in the client plays them); a group can have a voice of its own
+(GROUP_VOICES). Only lines whose text, voice or model changed
 since the last run are sent again (tools/saf_voice_cache.json); the voice id can also be left in FISH_VOICE_ID.
 """
 import argparse
@@ -36,10 +36,9 @@ GROUPS = {
     'holo': ('computer/SafHoloDialogue.java', r'node\(\s*("?\w+"?)', 'holo.otherside.saf.'),
 }
 
-# Groups read with a voice of their own (whatever --voice says): Saf off duty in the Holographic Projector (1.40.2)
-GROUP_VOICES = {
-    'holo': '779cbebcb4c04e74b73080a44bc98358',
-}
+# Groups read with a voice of their own (whatever --voice says). The hologram had one in 1.40.2
+# (779cbebcb4c04e74b73080a44bc98358); since 1.41.0 it speaks with her usual voice again.
+GROUP_VOICES = {}
 
 
 def line_ids(path, pattern):

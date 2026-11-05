@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "XAX",
+    "X X"
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:string"
+    },
+    "A": {
+      "item": "otherside:soul"
+    }
+  },
+  "result": {
+    "id": "otherside:spirit_weave_hood",
+    "count": 1
+  }
+}

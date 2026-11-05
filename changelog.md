@@ -6,6 +6,56 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.41.0] - 2026-11-05
+
+### Ferimentos no modo combate
+- No **modo combate**, quando um monstro ou chefe te acerta, ele **fere a parte do corpo onde o golpe pegou**: cabeça, tronco, braços e mãos, pernas ou pés (golpes mais fortes ferem mais). Cada parte tem 3 níveis de ferimento.
+- **O ferimento aparece no corpo:** sangue na parte ferida (mais sangue quanto pior) e gotas pingando dos ferimentos sérios. Os outros jogadores também veem.
+- **Cada parte atrapalha de um jeito:**
+  - cabeça: tonturas de vez em quando; no pior nível, a vista escurece;
+  - tronco: menos vida máxima;
+  - braços e mãos: golpes mais fracos e lentos, minera mais devagar;
+  - pernas: anda mais devagar;
+  - pés: anda mais devagar e pula menos.
+- Uma parte no **nível grave sangra**: perde um pouco de vida a cada 5 segundos (nunca abaixo de 1 coração).
+- **Os ferimentos não saram sozinhos.** Use a **Bandagem** (item novo): clique com o botão direito para ver o corpo, passe o mouse para ver o que cada ferimento faz e clique na parte ferida para enfaixá-la. A parte sara e fica com a faixa branca por um tempo. Receita: lã branca e duas linhas (sem forma) dão 3 bandagens.
+- Um bonequinho no canto de baixo da tela mostra os seus ferimentos (verde, amarelo, laranja e vermelho; branco onde tem faixa). Ele aparece no modo combate ou quando você está ferido.
+- Morrer cura tudo.
+
+### Monstros com estratégia
+- Os **monstros armados** (zumbis e esqueletos com armas do modo combate) agora lutam com estratégia:
+  - **cercam o alvo**: cada um vai para um lado, em vez de fazer fila na frente, e no máximo dois atacam ao mesmo tempo enquanto os outros rodeiam;
+  - depois de um combo, **recuam e rodeiam** você esperando uma brecha;
+  - **aproveitam brechas**: atacam na hora se você está se recuperando de um golpe ou de costas;
+  - se você **se defende** (botão direito), eles vão para o seu lado ou costas, e às vezes usam o golpe pesado para quebrar a guarda;
+  - quando estão quase morrendo, **se afastam** por um tempo antes de voltar.
+- **Esquivas:** os monstros armados e os **chefes** às vezes **desviam** do seu golpe: pulam para o lado (contra estocadas) ou para trás, e nada os acerta por um instante. O monstro armado contra-ataca logo em seguida. Mais chance de desviar quando estão feridos. Vale também fora do modo combate.
+
+### Modo combate: quebrar e colocar blocos
+- No modo combate, **clicar num bloco agora quebra o bloco** (antes era preciso sair do modo com Z). Clicar no ar ou numa criatura continua fazendo o combo.
+- **Animações novas** para quebrar (o braço sobe por cima do ombro e desce com o corpo junto) e para colocar blocos (o braço vai para a frente, com um passinho), em terceira e em primeira pessoa.
+
+### Guarda-roupa: sub-armadura e armadura cosmética
+- **Painel novo à direita do inventário** (também no inventário do criativo), com uma linha para cada parte do corpo (cabeça, peito, pernas, pés):
+  - **Sub-armadura** (coluna da esquerda): uma armadura mais fraca que fica **por baixo** da armadura normal. Soma **60% da proteção** dela à da armadura, se desgasta com os golpes e aparece por baixo da armadura. Servem: **couro, cota de malha** e as sub-armaduras novas.
+  - **Armadura cosmética** (coluna da direita), como no mod Cosmetic Armor Reworked: a peça posta ali é **o que aparece** no seu corpo, enquanto a armadura de verdade continua protegendo. Na cabeça também servem cabeças e abóboras.
+  - **Botão de cada linha:** escolhe o que aparece naquela parte: a cosmética (brilho), a armadura de verdade (escudo) ou **nada** (olho riscado). Escondida, a armadura continua protegendo.
+- Os itens do guarda-roupa caem quando você morre, como o inventário (ficam com keepInventory).
+- **Sub-armaduras novas** (também servem como armadura comum):
+  - **Acolchoada** (Touca, Gibão, Calça e Botas): lã e couro, barata e leve.
+  - **Malha de Osso** (Coifa, Camisa, Calça e Botas): ossos, protege um pouco mais e tem um pouco de resistência.
+  - **Tecido Espiritual** (Capuz, Manto, Calça e Sapatos): linha e Almas, leve, resistente e fácil de encantar.
+  - Receitas no formato das armaduras normais: acolchoada com lã por fora e couro no meio; malha de osso só com ossos; tecido espiritual com linha por fora e Almas no meio.
+
+### Holograma da Saf
+- **A Saf agora aparece em 2D**, com as poses da imagem que você mandou (14 poses): cada fala tem a sua pose, e sozinha ela troca de pose a cada poucos segundos. Ela se assusta quando alguém chega perto e depois faz o sinal de paz. A pose muda com um esmaecer, e quando ela falha a imagem se corta em faixas que escorregam para os lados.
+- **A voz do holograma voltou a ser a voz de sempre da Saf** (as 20 falas foram geradas de novo).
+
+### Dimensão Espiritual
+- **A Dimensão Espiritual não copia mais os blocos do Overworld.** O que você constrói, quebra ou planta de um lado fica só daquele lado.
+
+---
+
 ## [1.40.2] - 2026-11-04
 
 ### Sangue de Vampiro e a aba Raça

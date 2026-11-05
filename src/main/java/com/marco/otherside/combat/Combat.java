@@ -111,6 +111,7 @@ public final class Combat {
             }
         });
         NeoForge.EVENT_BUS.addListener(Combat::onIncomingDamage);
+        Tactics.register();
         NeoForge.EVENT_BUS.addListener(Combat::onDeath);
         NeoForge.EVENT_BUS.addListener(Combat::onJoin);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> data(e.getEntity()).dirty = true);
@@ -134,14 +135,14 @@ public final class Combat {
     }
 
     /** Sends {@code payload} to {@code player}, if their client has the mod (the GameTests' players do not). */
-    static void send(ServerPlayer player, net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) {
+    public static void send(ServerPlayer player, net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) {
         if (player.connection != null && player.connection.hasChannel(payload.type())) {
             PacketDistributor.sendToPlayer(player, payload);
         }
     }
 
     /** Sends {@code payload} to the players who can see {@code entity} (and to it, if it is one). */
-    static void broadcast(Entity entity, net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) {
+    public static void broadcast(Entity entity, net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) {
         if (entity.level() instanceof ServerLevel level) {
             for (ServerPlayer player : level.players()) {
                 if (player == entity || player.distanceToSqr(entity) < 128.0D * 128.0D) {
@@ -362,6 +363,9 @@ public final class Combat {
         state.start(move, speed, angle);
         if (!entity.level().isClientSide) {
             broadcast(entity, new CombatPayloads.Moved(entity.getId(), move.ordinal(), angle, speed));
+            if (entity instanceof Player player) {
+                Tactics.threat(player, move);
+            }
         }
     }
 
@@ -373,7 +377,7 @@ public final class Combat {
         }
         float before = state.time;
         state.time += state.speed;
-        if (!(entity instanceof Player) && move.lunge > 0.0F) {
+        if (!(entity instanceof Player) && move.lunge > 0.0F && !move.dodge()) {
             // a monster carries itself forward just before it strikes (a player's own client moves them)
             float at = Math.max(0, move.firstHit() - 3);
             if (before <= at && state.time > at) {

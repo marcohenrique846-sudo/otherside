@@ -90,6 +90,9 @@ public class OtherSideClient {
         modEventBus.addListener(com.marco.otherside.client.renderer.EtherealGogglesLayer::addLayers);
         modEventBus.addListener(BatWingsLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.renderer.ElectricAuraLayer::addLayers);
+        // 1.41.0: wounds drawn on the body, the sub-armor under the armor
+        modEventBus.addListener(com.marco.otherside.client.injury.InjuryLayer::addLayers);
+        modEventBus.addListener(com.marco.otherside.client.armor.SubArmorLayer::addLayers);
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) -> {
             event.register(com.marco.otherside.energy.Energy.SOLAR_PANEL_MENU.get(), com.marco.otherside.client.energy.SolarPanelScreen::new);
             event.register(com.marco.otherside.energy.Energy.ELECTRIC_FURNACE_MENU.get(), com.marco.otherside.client.energy.ElectricFurnaceScreen::new);
@@ -158,6 +161,15 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatClient::onClick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatClient::onMovementInput);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatAnimator::onClientTick);
+        // 1.41.0: wounds and bandages, the wardrobe (sub-armor and cosmetic armor) beside the inventory
+        com.marco.otherside.client.injury.InjuryClient.init();
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.injury.InjuryClient::onClientTick);
+        com.marco.otherside.client.armor.WardrobeClient.init();
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobeClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobePanel::onRenderBackground);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobePanel::onRenderPost);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobePanel::onMousePressed);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobePanel::onMouseReleased);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatAnimator::onRenderHand);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatFx::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatFx::onCameraAngles);
@@ -405,12 +417,15 @@ public class OtherSideClient {
                 com.marco.otherside.client.magic.MagicClient::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.accessory.ElectricClient.LAYER,
                 com.marco.otherside.client.accessory.ElectricClient::renderHud);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.injury.InjuryClient.LAYER,
+                com.marco.otherside.client.injury.InjuryClient::renderHud);
     }
 
     private void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(DuneGuardianModel.LAYER_LOCATION, DuneGuardianModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.armor.SubArmorLayer.INNER, com.marco.otherside.client.armor.SubArmorLayer::inner);
+        event.registerLayerDefinition(com.marco.otherside.client.armor.SubArmorLayer.OUTER, com.marco.otherside.client.armor.SubArmorLayer::outer);
         event.registerLayerDefinition(com.marco.otherside.client.model.StoneMimicModel.LAYER_LOCATION, com.marco.otherside.client.model.StoneMimicModel::createBodyLayer);
-        event.registerLayerDefinition(com.marco.otherside.client.model.SafHoloModel.LAYER_LOCATION, com.marco.otherside.client.model.SafHoloModel::createLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.SafModel.LAYER_LOCATION, com.marco.otherside.client.model.SafModel::createBodyLayer);
         event.registerLayerDefinition(FleshFishModel.LAYER_LOCATION, FleshFishModel::createBodyLayer);
         event.registerLayerDefinition(FleshRatModel.LAYER_LOCATION, FleshRatModel::createBodyLayer);

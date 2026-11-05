@@ -457,6 +457,35 @@ DATA[(C, 'stone_mimic')] = (
   [('1.40.2', 'Chegou nas cavernas.', 'Came to the caves.')])
 DATA[(I, 'computer')][2].append(('1.40.2', 'Ligado a um Servidor de Dados e a um Projetor Holográfico, mostra a Saf como holograma.', "Joined to a Data Server and a Holographic Projector, it shows Saf as a hologram."))
 
+# 1.41.0: wounds and the Bandage, the wardrobe's sub-armors, Saf's hologram in 2D
+DATA[(I, 'bandage')] = (
+  'Uma tira de pano limpo, feita de lã branca e linha. No modo combate, os golpes de monstros e chefes ferem a parte do corpo onde acertam (cabeça, tronco, braços, pernas ou pés), e o ferimento não sara sozinho. Clique com o botão direito para ver o corpo e clique na parte ferida para enfaixá-la e curá-la.',
+  'A strip of clean cloth, made of white wool and string. In the combat mode, blows from monsters and bosses wound the part of the body they land on (head, torso, arms, legs or feet), and the wound does not heal on its own. Right-click to see the body and click the wounded part to bandage and heal it.',
+  [('1.41.0', 'Chegou com os ferimentos do modo combate.', "Came with the combat mode's wounds.")])
+SUB_SETS = [
+  ('padded', 'acolchoada', 'padded', 'lã e couro', 'wool and leather', 'barata e leve', 'cheap and light'),
+  ('bone_mail', 'malha de osso', 'bone mail', 'ossos', 'bones', 'protege um pouco mais e tem um pouco de resistência', 'protects a little more and has a little toughness'),
+  ('spirit_weave', 'tecido espiritual', 'spirit weave', 'Almas e linha', 'Souls and string', 'leve, resistente e fácil de encantar', 'light, tough and easy to enchant'),
+]
+SUB_PIECES = {
+  'padded': [('padded_cap', 'Touca Acolchoada', 'Padded Cap'), ('gambeson', 'Gibão Acolchoado', 'Gambeson'),
+             ('padded_trousers', 'Calça Acolchoada', 'Padded Trousers'), ('padded_boots', 'Botas Acolchoadas', 'Padded Boots')],
+  'bone_mail': [('bone_mail_coif', 'Coifa de Malha de Osso', 'Bone Mail Coif'), ('bone_mail_shirt', 'Camisa de Malha de Osso', 'Bone Mail Shirt'),
+                ('bone_mail_leggings', 'Calça de Malha de Osso', 'Bone Mail Leggings'), ('bone_mail_boots', 'Botas de Malha de Osso', 'Bone Mail Boots')],
+  'spirit_weave': [('spirit_weave_hood', 'Capuz de Tecido Espiritual', 'Spirit Weave Hood'), ('spirit_weave_robe', 'Manto de Tecido Espiritual', 'Spirit Weave Robe'),
+                   ('spirit_weave_leggings', 'Calça de Tecido Espiritual', 'Spirit Weave Leggings'), ('spirit_weave_shoes', 'Sapatos de Tecido Espiritual', 'Spirit Weave Shoes')],
+}
+for key, pt_set, en_set, pt_mat, en_mat, pt_trait, en_trait in SUB_SETS:
+    for item, pt_name, en_name in SUB_PIECES[key]:
+        DATA[(I, item)] = (
+          '%s: uma sub-armadura de %s, feita de %s, %s. Vai no espaço de sub-armadura do guarda-roupa (à direita do inventário), por baixo da armadura, e soma 60%% da proteção dela à da armadura. Também serve como armadura comum.' % (pt_name, pt_set, pt_mat, pt_trait),
+          "%s: a %s sub-armor, made of %s, %s. It goes in the wardrobe's sub-armor slot (right of the inventory), under the armor, and adds 60%% of its protection to the armor's. It also works as ordinary armor." % (en_name, en_set, en_mat, en_trait),
+          [('1.41.0', 'Chegou com o guarda-roupa.', 'Came with the wardrobe.')])
+DATA[(I, 'holo_projector')][2].append(('1.41.0', 'A Saf agora aparece como uma imagem 2D, com 14 poses (uma para cada fala), e voltou para a voz dela de sempre.',
+                                        "Saf now appears as a 2D picture, with 14 poses (one for each line), and is back to her usual voice."))
+DATA[(I, 'longsword')][2].append(('1.41.0', 'Os monstros armados cercam o alvo, rodeiam, aproveitam brechas e desviam de alguns golpes.',
+                                   'Armed monsters surround their target, circle, take openings and dodge some blows.'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -470,7 +499,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05',
 }
 
 

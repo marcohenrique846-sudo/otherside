@@ -839,52 +839,26 @@ public class OtherSideGameTests {
     // ---------------------------------------------------------------------
 
     /**
-     * A block changed in the Overworld reaches the same place in the Spirit Dimension: kept until that chunk loads
-     * there, then copied; once loaded, copied at the end of the tick. The scissors cut nothing in the Nether.
+     * The two worlds no longer mirror each other (1.41.0): a block placed in the Overworld does not show up in the
+     * Spirit Dimension. The scissors cut nothing in the Nether.
      */
-    @GameTest(template = "empty3x3", timeoutTicks = 400)
-    public static void testOverworldChangesReachTheSpiritDimension(GameTestHelper helper) {
+    @GameTest(template = "empty3x3", timeoutTicks = 100)
+    public static void testOverworldChangesStayInTheOverworld(GameTestHelper helper) {
         var overworld = helper.getLevel();
         // The GameTest world (a flat preset) has no datapack dimensions: the Nether stands in for the Spirit Dimension
         var spirit = overworld.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
         helper.assertTrue(SpiritDimension.otherSide(net.minecraft.world.level.Level.OVERWORLD) == SpiritDimension.SPIRIT
                 && SpiritDimension.otherSide(SpiritDimension.SPIRIT) == net.minecraft.world.level.Level.OVERWORLD
                 && SpiritDimension.otherSide(net.minecraft.world.level.Level.NETHER) == null, "Rifts join the Overworld and the Spirit Dimension only");
-        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1)).atY(64); // inside the Nether's height too
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1)).atY(64);
+        spirit.getChunk(pos);
+        BlockState before = spirit.getBlockState(pos);
         overworld.setBlock(pos, Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
-        SpiritDimension.markChanged(pos);
-        SpiritDimension.flush(overworld, spirit);
-        helper.assertFalse(spirit.isLoaded(pos) && !spirit.getBlockState(pos).is(Blocks.DIAMOND_BLOCK), "Copied at once if loaded there");
-        spirit.getChunk(pos); // the chunk loads there
-        SpiritDimension.chunkLoaded(new net.minecraft.world.level.ChunkPos(pos));
-        SpiritDimension.flush(overworld, spirit);
-        helper.assertTrue(spirit.getBlockState(pos).is(Blocks.DIAMOND_BLOCK), "The diamond block reached the other world when its chunk loaded");
-        overworld.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-        SpiritDimension.markChanged(pos);
-        SpiritDimension.flush(overworld, spirit);
-        helper.assertTrue(spirit.getBlockState(pos).isAir(), "Mined in the Overworld, gone there too");
-        // any change, not only a player's, is seen (no marking by hand)
-        overworld.setBlock(pos.above(), Blocks.GOLD_BLOCK.defaultBlockState(), 3);
-        SpiritDimension.flush(overworld, spirit);
-        helper.assertTrue(spirit.getBlockState(pos.above()).is(Blocks.GOLD_BLOCK), "Every Overworld change is mirrored");
-        // a sign's words follow it
-        BlockPos signAt = pos.above(3);
-        overworld.setBlock(signAt, Blocks.OAK_SIGN.defaultBlockState(), 3);
-        if (overworld.getBlockEntity(signAt) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign) {
-            sign.setText(sign.getFrontText().setMessage(0, net.minecraft.network.chat.Component.literal("Ola")), true);
-        }
-        SpiritDimension.flush(overworld, spirit);
-        helper.assertTrue(spirit.getBlockEntity(signAt) instanceof net.minecraft.world.level.block.entity.SignBlockEntity copied
-                && copied.getFrontText().getMessage(0, false).getString().equals("Ola"), "The sign is written in the other world too");
-        // a chunk generated there is made like the Overworld's whole, even what was not marked
-        overworld.setBlock(pos.above(2), Blocks.EMERALD_BLOCK.defaultBlockState(), 3);
-        SpiritDimension.dropMarks();
-        SpiritDimension.flush(overworld, spirit);
-        helper.assertFalse(spirit.getBlockState(pos.above(2)).is(Blocks.EMERALD_BLOCK), "Unmarked, not copied yet");
-        SpiritDimension.chunkMade(new net.minecraft.world.level.ChunkPos(pos));
-        SpiritDimension.flush(overworld, spirit);
-        helper.assertTrue(spirit.getBlockState(pos.above(2)).is(Blocks.EMERALD_BLOCK), "A new chunk there copies the whole Overworld chunk");
-        helper.succeed();
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(spirit.getBlockState(pos) == before, "The other world keeps its own block");
+            overworld.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
     }
 
     /**
@@ -5090,6 +5064,140 @@ public class OtherSideGameTests {
         helper.assertTrue(com.marco.otherside.computer.HologramBlockEntity.linked(level, helper.absolutePos(base)), "Projector, server, Saf: on");
         helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(base).getValue(com.marco.otherside.computer.HologramBlock.ACTIVE)
                 && helper.getBlockState(base.above()).getValue(com.marco.otherside.computer.HologramBlock.ACTIVE), "Both halves light up"));
+    }
+
+    // ---------------------------------------------------------------------
+    // 1.41.0: wounds, the wardrobe, the fighters' tactics
+    // ---------------------------------------------------------------------
+
+    /**
+     * In the combat mode a monster's blow wounds a part of the body; wounds hinder (legs: slower; torso: less health) and
+     * a bandage heals the part it is put on. Outside the combat mode nothing is wounded.
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 60)
+    public static void testWoundsAndBandage(GameTestHelper helper) {
+        var player = fighter(helper, ItemStack.EMPTY);
+        var injuries = com.marco.otherside.injury.Injuries.of(player);
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        helper.assertTrue(com.marco.otherside.injury.BodyPart.at(0.95F, 0.0F) == com.marco.otherside.injury.BodyPart.HEAD
+                && com.marco.otherside.injury.BodyPart.at(0.6F, 0.1F) == com.marco.otherside.injury.BodyPart.ARMS
+                && com.marco.otherside.injury.BodyPart.at(0.6F, 0.9F) == com.marco.otherside.injury.BodyPart.TORSO
+                && com.marco.otherside.injury.BodyPart.at(0.3F, 0.5F) == com.marco.otherside.injury.BodyPart.LEGS
+                && com.marco.otherside.injury.BodyPart.at(0.05F, 0.5F) == com.marco.otherside.injury.BodyPart.FEET, "Where a blow lands picks the part");
+        player.hurt(helper.getLevel().damageSources().mobAttack(zombie), 7.0F);
+        helper.assertTrue(injuries.any(), "A hard blow from a monster in the combat mode wounds");
+        injuries.clear();
+        com.marco.otherside.injury.Injuries.apply(player, injuries);
+        double speed = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        com.marco.otherside.injury.Injuries.wound(player, com.marco.otherside.injury.BodyPart.LEGS, 2);
+        com.marco.otherside.injury.Injuries.wound(player, com.marco.otherside.injury.BodyPart.TORSO, 5);
+        helper.assertTrue(injuries.level(com.marco.otherside.injury.BodyPart.TORSO) == com.marco.otherside.injury.InjuryData.MAX, "At most the worst level");
+        helper.assertTrue(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) < speed, "Wounded legs are slower");
+        helper.assertTrue(player.getMaxHealth() == 20.0F - 3 * com.marco.otherside.injury.Injuries.TORSO_HEALTH, "A wounded torso has less health, got " + player.getMaxHealth());
+        helper.assertTrue(com.marco.otherside.injury.Injuries.bandage(player, com.marco.otherside.injury.BodyPart.LEGS), "The legs are bandaged");
+        helper.assertFalse(com.marco.otherside.injury.Injuries.bandage(player, com.marco.otherside.injury.BodyPart.FEET), "Nothing to bandage on unhurt feet");
+        helper.assertTrue(injuries.level(com.marco.otherside.injury.BodyPart.LEGS) == 0 && injuries.bandaged(com.marco.otherside.injury.BodyPart.LEGS), "Healed, the bandage shows");
+        helper.assertTrue(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) == speed, "Steps back to normal");
+        helper.assertTrue(injuries.level(com.marco.otherside.injury.BodyPart.TORSO) == 3, "Only the bandaged part heals");
+        // outside the combat mode a monster's blow wounds nothing
+        injuries.clear();
+        com.marco.otherside.injury.Injuries.apply(player, injuries);
+        com.marco.otherside.combat.Combat.setMode(player, false);
+        player.invulnerableTime = 0;
+        player.setHealth(player.getMaxHealth());
+        player.hurt(helper.getLevel().damageSources().mobAttack(zombie), 7.0F);
+        helper.assertFalse(injuries.any(), "No wounds outside the combat mode");
+        helper.assertTrue(OtherSide.BANDAGE.get() instanceof com.marco.otherside.injury.BandageItem, "The Bandage exists");
+        helper.succeed();
+    }
+
+    /**
+     * The wardrobe: sub-armor goes under the armor (leather, chainmail, the new sets; not diamond) and adds 60% of its
+     * protection, wearing out with the blows; cosmetic pieces are what is shown, per part: the cosmetic, the armor or nothing.
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 60)
+    public static void testWardrobeSubAndCosmeticArmor(GameTestHelper helper) {
+        var player = fighter(helper, ItemStack.EMPTY);
+        com.marco.otherside.combat.Combat.setMode(player, false);
+        var wardrobe = com.marco.otherside.armor.Wardrobes.of(player);
+        var chest = net.minecraft.world.entity.EquipmentSlot.CHEST;
+        var head = net.minecraft.world.entity.EquipmentSlot.HEAD;
+        helper.assertTrue(com.marco.otherside.armor.Wardrobes.fitsSub(chest, new ItemStack(net.minecraft.world.item.Items.CHAINMAIL_CHESTPLATE))
+                && com.marco.otherside.armor.Wardrobes.fitsSub(chest, new ItemStack(com.marco.otherside.armor.SubArmor.GAMBESON.get()))
+                && com.marco.otherside.armor.Wardrobes.fitsSub(head, new ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET)), "Chainmail, leather and the new sets go under");
+        helper.assertFalse(com.marco.otherside.armor.Wardrobes.fitsSub(chest, new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE))
+                || com.marco.otherside.armor.Wardrobes.fitsSub(head, new ItemStack(net.minecraft.world.item.Items.CHAINMAIL_CHESTPLATE)), "Not diamond, not on the wrong part");
+        helper.assertTrue(com.marco.otherside.armor.Wardrobes.fitsCosmetic(head, new ItemStack(net.minecraft.world.item.Items.DIAMOND_HELMET))
+                && com.marco.otherside.armor.Wardrobes.fitsCosmetic(head, new ItemStack(net.minecraft.world.item.Items.CARVED_PUMPKIN))
+                && !com.marco.otherside.armor.Wardrobes.fitsCosmetic(chest, new ItemStack(net.minecraft.world.item.Items.DIAMOND_HELMET)), "Any armor of the part (heads too) is a cosmetic");
+        double armor = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+        wardrobe.setStackInSlot(com.marco.otherside.armor.Wardrobe.subSlot(1), new ItemStack(net.minecraft.world.item.Items.CHAINMAIL_CHESTPLATE));
+        com.marco.otherside.armor.Wardrobes.apply(player, wardrobe);
+        double with = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+        helper.assertTrue(Math.abs(with - armor - 5 * com.marco.otherside.armor.Wardrobes.SUB_SHARE) < 1.0E-4, "Chainmail under: 60% of its 5, got " + (with - armor));
+        // shown: the cosmetic over the real armor, or the armor, or nothing
+        ItemStack real = new ItemStack(net.minecraft.world.item.Items.IRON_HELMET);
+        player.setItemSlot(head, real);
+        wardrobe.setStackInSlot(com.marco.otherside.armor.Wardrobe.cosmeticSlot(0), new ItemStack(net.minecraft.world.item.Items.GOLDEN_HELMET));
+        helper.assertTrue(wardrobe.shown(head, real).is(net.minecraft.world.item.Items.GOLDEN_HELMET), "The cosmetic is shown");
+        wardrobe.setMode(0, com.marco.otherside.armor.Wardrobe.REAL);
+        helper.assertTrue(wardrobe.shown(head, real).is(net.minecraft.world.item.Items.IRON_HELMET), "Or the real armor");
+        wardrobe.setMode(0, com.marco.otherside.armor.Wardrobe.HIDDEN);
+        helper.assertTrue(wardrobe.shown(head, real).isEmpty(), "Or nothing");
+        // the panel's clicks: a wrong piece does not go in
+        ItemStack[] carried = {new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE)};
+        helper.assertFalse(wardrobe.click(com.marco.otherside.armor.Wardrobe.subSlot(1), false, player, carried[0], c -> carried[0] = c), "Diamond is no sub-armor");
+        // blows wear the sub-armor out
+        int before = wardrobe.getStackInSlot(com.marco.otherside.armor.Wardrobe.subSlot(1)).getDamageValue();
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        player.hurt(helper.getLevel().damageSources().mobAttack(zombie), 8.0F);
+        helper.assertTrue(wardrobe.getStackInSlot(com.marco.otherside.armor.Wardrobe.subSlot(1)).getDamageValue() > before, "The blow wore the chainmail under");
+        // hiding is only a look: the helmet is still worn (and protects)
+        helper.assertTrue(player.getItemBySlot(head) == real, "The hidden helmet is still worn");
+        helper.succeed();
+    }
+
+    /**
+     * An armed monster (or a boss) can dodge: for a moment no blow reaches it, then it may be hit again; one without its
+     * AI does not try.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 80)
+    public static void testFightersDodge(GameTestHelper helper) {
+        var player = fighter(helper, new ItemStack(OtherSide.LONGSWORD.get()));
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 2, 3));
+        com.marco.otherside.combat.Combat.arm(zombie, new ItemStack(OtherSide.LONGSWORD.get()));
+        zombie.setTarget(player);
+        helper.assertTrue(com.marco.otherside.combat.Tactics.canDodge(zombie), "An armed monster can dodge");
+        com.marco.otherside.combat.Tactics.dodge(zombie, player, com.marco.otherside.combat.Move.LONGSWORD_1);
+        helper.assertTrue(com.marco.otherside.combat.Tactics.dodging(zombie), "Dodging");
+        helper.assertTrue(zombie.getDeltaMovement().horizontalDistance() > 0.3D, "It leaps out of the way");
+        zombie.hurt(helper.getLevel().damageSources().playerAttack(player), 5.0F);
+        helper.assertTrue(zombie.getHealth() == zombie.getMaxHealth(), "No blow reaches it mid-dodge");
+        var plain = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(5, 2, 5));
+        plain.setNoAi(true);
+        com.marco.otherside.combat.Combat.arm(plain, new ItemStack(OtherSide.LONGSWORD.get()));
+        helper.assertFalse(com.marco.otherside.combat.Tactics.canDodge(plain), "Without its AI it never dodges");
+        helper.runAfterDelay(com.marco.otherside.combat.Tactics.DODGE_TICKS + 2, () -> {
+            helper.assertFalse(com.marco.otherside.combat.Tactics.dodging(zombie), "The dodge is over");
+            zombie.invulnerableTime = 0;
+            zombie.hurt(helper.getLevel().damageSources().playerAttack(player), 5.0F);
+            helper.assertTrue(zombie.getHealth() < zombie.getMaxHealth(), "Then it can be hit");
+            helper.succeed();
+        });
+    }
+
+    /** Each of Saf's holographic lines has a pose, and each pose a picture (her 2D hologram). */
+    @GameTest(template = "empty3x3")
+    public static void testHologramPoses(GameTestHelper helper) {
+        for (String node : com.marco.otherside.computer.SafHoloDialogue.NODES.keySet()) {
+            String pose = com.marco.otherside.computer.SafHoloDialogue.POSES.get(node);
+            helper.assertTrue(pose != null && com.marco.otherside.computer.SafHoloDialogue.ALL_POSES.contains(pose), "A pose for " + node);
+        }
+        helper.assertTrue(com.marco.otherside.computer.SafHoloDialogue.ALL_POSES.containsAll(com.marco.otherside.computer.SafHoloDialogue.IDLE_POSES), "Idle poses drawn");
+        for (String pose : com.marco.otherside.computer.SafHoloDialogue.ALL_POSES) {
+            helper.assertTrue(OtherSide.class.getResource("/assets/otherside/textures/entity/saf_holo/" + pose + ".png") != null, "Picture for " + pose);
+        }
+        helper.succeed();
     }
 
     /**
