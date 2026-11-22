@@ -5062,8 +5062,172 @@ public class OtherSideGameTests {
         helper.assertFalse(com.marco.otherside.computer.HologramBlockEntity.linked(level, helper.absolutePos(base)), "The basic system: off");
         pc.items().setStackInSlot(0, new ItemStack(OtherSide.SAF_PROCESSOR.get()));
         helper.assertTrue(com.marco.otherside.computer.HologramBlockEntity.linked(level, helper.absolutePos(base)), "Projector, server, Saf: on");
-        helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(base).getValue(com.marco.otherside.computer.HologramBlock.ACTIVE)
-                && helper.getBlockState(base.above()).getValue(com.marco.otherside.computer.HologramBlock.ACTIVE), "Both halves light up"));
+        // since 1.42.0 the projector is only its base: the old top half (set above, as in an old world) is taken away
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getBlockState(base).getValue(com.marco.otherside.computer.HologramBlock.ACTIVE), "It lights up");
+            helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.AIR, base.above());
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // 1.42.0: the cyber-human, the reincarnation
+    // ---------------------------------------------------------------------
+
+    /**
+     * At the Surgery Table an implant goes in (one spent from the inventory) and makes a human a cyber-human with its
+     * effect; a vampire is refused; taking the last one out makes a human again.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 40)
+    public static void testCyberImplants(GameTestHelper helper) {
+        BlockPos tablePos = new BlockPos(4, 2, 4);
+        helper.setBlock(tablePos, OtherSide.SURGERY_TABLE.get());
+        var player = mockPlayerAt(helper, new BlockPos(5, 2, 4));
+        player.setGameMode(GameType.SURVIVAL);
+        var table = helper.absolutePos(tablePos);
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.atTable(player, table), "Beside the table");
+        helper.assertFalse(com.marco.otherside.cyber.Cyber.atTable(player, table.offset(40, 0, 0)), "No table there");
+        player.getInventory().setItem(3, new ItemStack(OtherSide.SUBDERMAL_PLATING.get()));
+        // a vampire's blood rejects the metal
+        com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.VAMPIRE);
+        helper.assertFalse(com.marco.otherside.cyber.Cyber.install(player, 3), "A vampire is refused");
+        com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.HUMAN);
+        double armor = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.install(player, 3), "Put in");
+        var data = com.marco.otherside.cyber.Cyber.of(player);
+        helper.assertTrue(data.has(com.marco.otherside.cyber.Implant.SUBDERMAL_PLATING) && player.getInventory().getItem(3).isEmpty(), "In the body, out of the inventory");
+        helper.assertTrue(com.marco.otherside.race.Races.of(player).race() == com.marco.otherside.race.Race.CYBER, "Now a cyber-human");
+        helper.assertTrue(Math.abs(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) - armor
+                - com.marco.otherside.cyber.Cyber.PLATING_ARMOR) < 1.0E-3, "The plates protect");
+        player.getInventory().setItem(4, new ItemStack(OtherSide.SUBDERMAL_PLATING.get()));
+        helper.assertFalse(com.marco.otherside.cyber.Cyber.install(player, 4), "Only one per part");
+        // the vampire blood is refused by the metal (and not spent)
+        ItemStack goblet = new ItemStack(OtherSide.VAMPIRE_BLOOD.get());
+        goblet.finishUsingItem(helper.getLevel(), player);
+        helper.assertTrue(com.marco.otherside.race.Races.of(player).race() == com.marco.otherside.race.Race.CYBER && goblet.getCount() == 1, "The blood is rejected");
+        // saved and loaded
+        var copy = new com.marco.otherside.cyber.CyberData();
+        copy.deserializeNBT(helper.getLevel().registryAccess(), data.serializeNBT(helper.getLevel().registryAccess()));
+        helper.assertTrue(copy.mask() == data.mask(), "The implants are saved");
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.remove(player, com.marco.otherside.cyber.Implant.SUBDERMAL_PLATING), "Taken out");
+        helper.assertTrue(com.marco.otherside.race.Races.of(player).race() == com.marco.otherside.race.Race.HUMAN, "Human again");
+        helper.assertTrue(Math.abs(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) - armor) < 1.0E-3, "The plates are gone");
+        helper.assertTrue(player.getInventory().countItem(OtherSide.SUBDERMAL_PLATING.get()) == 2, "The implant came back");
+        helper.succeed();
+    }
+
+    /** The Neural Accelerator slows the creatures and the arrows around, and cannot run twice at once. */
+    @GameTest(template = "flat17", timeoutTicks = 60)
+    public static void testNeuralAccelerator(GameTestHelper helper) {
+        BlockPos tablePos = new BlockPos(4, 2, 4);
+        helper.setBlock(tablePos, OtherSide.SURGERY_TABLE.get());
+        var player = mockPlayerAt(helper, new BlockPos(5, 2, 4));
+        player.setGameMode(GameType.SURVIVAL);
+        helper.assertFalse(com.marco.otherside.cyber.Cyber.accelerate(player), "No accelerator: nothing");
+        player.getInventory().setItem(0, new ItemStack(OtherSide.NEURAL_ACCELERATOR.get()));
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.install(player, 0), "Put in");
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(9, 2, 9));
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(EntityType.ARROW, helper.getLevel());
+        Vec3 at = helper.absoluteVec(new Vec3(8.5D, 4.0D, 8.5D));
+        arrow.moveTo(at.x, at.y, at.z);
+        arrow.setDeltaMovement(1.0D, 0.0D, 0.0D);
+        helper.getLevel().addFreshEntity(arrow);
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.accelerate(player), "Runs");
+        var data = com.marco.otherside.cyber.Cyber.of(player);
+        helper.assertTrue(data.active() == com.marco.otherside.cyber.Cyber.ACCEL_TICKS, "For its time");
+        helper.assertFalse(com.marco.otherside.cyber.Cyber.accelerate(player), "Not twice at once");
+        com.marco.otherside.cyber.Cyber.slowAround(player);
+        helper.assertTrue(zombie.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "The creatures crawl");
+        helper.assertTrue(arrow.getDeltaMovement().length() < 0.2D && arrow.isNoGravity(), "The arrow hangs in the air");
+        com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.HUMAN);
+        helper.succeed();
+    }
+
+    /**
+     * The reincarnation: points spent sealing memories and items in the soul; the archive cannot be awakened in the world
+     * it was sealed in, but in another world it gives everything back, once, and is then empty.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testReincarnation(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(1, 1, 1));
+        player.setGameMode(GameType.SURVIVAL);
+        var provider = helper.getLevel().registryAccess();
+        var data = com.marco.otherside.reincarnation.Reincarnation.of(player);
+        com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.VAMPIRE);
+        com.marco.otherside.race.Races.of(player).setBlood(9);
+        helper.assertFalse(com.marco.otherside.reincarnation.Reincarnation.seal(player, com.marco.otherside.reincarnation.Memory.RACE), "No points: nothing sealed");
+        data.setPoints(30);
+        helper.assertTrue(com.marco.otherside.reincarnation.Reincarnation.seal(player, com.marco.otherside.reincarnation.Memory.RACE), "The race sealed");
+        helper.assertTrue(data.points() == 30 - com.marco.otherside.reincarnation.Memory.RACE.cost, "Its price paid");
+        helper.assertFalse(com.marco.otherside.reincarnation.Reincarnation.seal(player, com.marco.otherside.reincarnation.Memory.COMBAT_SKILLS), "Nothing learned: nothing to seal");
+        player.getInventory().setItem(2, new ItemStack(OtherSide.GRIMOIRE.get()));
+        player.getInventory().setItem(3, new ItemStack(Blocks.DIRT));
+        helper.assertFalse(com.marco.otherside.reincarnation.Reincarnation.sealItem(player, 3), "Not a special item");
+        helper.assertTrue(com.marco.otherside.reincarnation.Reincarnation.sealItem(player, 2) && player.getInventory().getItem(2).isEmpty(), "The Grimoire sealed (it leaves)");
+        var archive = com.marco.otherside.reincarnation.Reincarnation.archive(player);
+        helper.assertTrue(archive.has(com.marco.otherside.reincarnation.Memory.RACE) && archive.items().size() == 1, "The soul holds them");
+        helper.assertFalse(com.marco.otherside.reincarnation.Reincarnation.awaken(player), "Not in the world it was sealed in");
+        // another life: a new world (pretended), a human with nothing
+        archive.setSealedIn("another-world");
+        archive.save(player.getUUID(), provider);
+        com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.HUMAN);
+        helper.assertTrue(com.marco.otherside.reincarnation.Reincarnation.awaken(player), "Awakened");
+        helper.assertTrue(com.marco.otherside.race.Races.of(player).race() == com.marco.otherside.race.Race.VAMPIRE
+                && com.marco.otherside.race.Races.of(player).blood() == 9, "The vampire is back, with its Blood");
+        helper.assertTrue(player.getInventory().countItem(OtherSide.GRIMOIRE.get()) == 1, "The Grimoire is back");
+        helper.assertTrue(com.marco.otherside.reincarnation.Reincarnation.archive(player).isEmpty() && data.awakened(), "The soul is empty now");
+        helper.assertFalse(com.marco.otherside.reincarnation.Reincarnation.awaken(player), "Only once");
+        com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.HUMAN);
+        helper.succeed();
+    }
+
+    /** Bosses give reincarnation points once per world; monsters, one point every 50. */
+    @GameTest(template = "flat17", timeoutTicks = 40)
+    public static void testReincarnationPoints(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(1, 2, 1));
+        player.setGameMode(GameType.SURVIVAL);
+        var data = com.marco.otherside.reincarnation.Reincarnation.of(player);
+        var level = helper.getLevel();
+        for (int i = 0; i < 2; i++) {
+            var elder = helper.spawnWithNoFreeWill(EntityType.ELDER_GUARDIAN, new BlockPos(8, 2, 8));
+            elder.hurt(level.damageSources().playerAttack(player), 10000.0F);
+        }
+        helper.assertTrue(data.points() == com.marco.otherside.reincarnation.Reincarnation.BOSS_POINTS, "A boss counts once, got " + data.points());
+        for (int i = 0; i < com.marco.otherside.reincarnation.Reincarnation.KILLS_PER_POINT; i++) {
+            var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(5, 2, 5));
+            zombie.hurt(level.damageSources().playerAttack(player), 10000.0F);
+        }
+        helper.assertTrue(data.points() == com.marco.otherside.reincarnation.Reincarnation.BOSS_POINTS + 1 && data.kills() == 0, "50 monsters: one point, got " + data.points());
+        helper.succeed();
+    }
+
+    /** The bestiary's Items page leaves out what only the creative menu gives (spawn eggs, structure blocks, the Creative Chip). */
+    @GameTest(template = "empty3x3")
+    public static void testBestiaryOnlySurvivalItems(GameTestHelper helper) {
+        helper.assertTrue(com.marco.otherside.magic.Bestiary.survivalItem(OtherSide.SOUL.get())
+                && com.marco.otherside.magic.Bestiary.survivalItem(OtherSide.ANCIENT_SWORD.get()), "Found in survival: shown");
+        helper.assertFalse(com.marco.otherside.magic.Bestiary.survivalItem(OtherSide.CREATIVE_CHIP.get())
+                || com.marco.otherside.magic.Bestiary.survivalItem(OtherSide.SAND_SEAL_ITEM.get())
+                || com.marco.otherside.magic.Bestiary.survivalItem(OtherSide.SECTION_MARKER.get())
+                || com.marco.otherside.magic.Bestiary.survivalItem(net.minecraft.world.item.Items.DIAMOND), "Creative-only and vanilla items: left out");
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (item instanceof net.minecraft.world.item.SpawnEggItem) {
+                helper.assertFalse(com.marco.otherside.magic.Bestiary.survivalItem(item), "No spawn eggs");
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Since 1.42.0 the projector is one block (no posts or top cap) and Saf stands two and a half blocks tall on it. */
+    @GameTest(template = "empty3x3")
+    public static void testProjectorIsOnlyTheBase(GameTestHelper helper) {
+        BlockPos base = new BlockPos(1, 1, 1);
+        helper.setBlock(base.above(), Blocks.STONE);
+        var state = OtherSide.HOLO_PROJECTOR.get().defaultBlockState();
+        helper.setBlock(base, state);
+        helper.assertBlockPresent(Blocks.STONE, base.above());
+        var shape = state.getShape(helper.getLevel(), helper.absolutePos(base));
+        helper.assertTrue(shape.max(net.minecraft.core.Direction.Axis.Y) <= 5.0D / 16.0D + 1.0E-6, "Only the base, with no posts");
+        helper.succeed();
     }
 
     // ---------------------------------------------------------------------

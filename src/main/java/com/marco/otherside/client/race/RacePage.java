@@ -147,7 +147,14 @@ public final class RacePage {
         int chip = vampire ? ((int) (0x50 + 0x28 * Mth.sin(now / 420.0F)) << 24 | 0xC81E3A) : 0x40303030;
         g.fill(sx - 3, y - 2, sx + font.width(name) + 3, y + 9, chip);
         g.drawString(font, name, sx, y, vampire ? 0xFFFFC0C8 : FADED, false);
-        if (vampire) {
+        if (race == Race.CYBER) {
+            var cyber = com.marco.otherside.client.cyber.CyberClient.state();
+            int n = cyber == null ? 0 : Integer.bitCount(cyber.implants());
+            Component count = Component.translatable("cyber.otherside.count", n, com.marco.otherside.cyber.Implant.values().length);
+            g.drawString(font, count, width - margin - font.width(count), y, 0xFF40FF90, false);
+            Component keys = Component.translatable("cyber.otherside.keys", RaceClient.BAT_KEY.getTranslatedKeyMessage());
+            small(g, font, keys.getString(), margin, y + 14, width - 2 * margin, FADED);
+        } else if (vampire) {
             Component blood = Component.translatable("race.otherside.blood", state != null ? state.blood() : 0);
             g.drawString(font, blood, width - margin - font.width(blood), y, 0xFFFF7088, false);
             Component keys = Component.translatable("race.otherside.keys", RaceClient.BAT_KEY.getTranslatedKeyMessage());
@@ -175,6 +182,8 @@ public final class RacePage {
         int end;
         if (RaceClient.race() == Race.HUMAN) {
             end = human(g, font, width, y, margin, since, now);
+        } else if (RaceClient.race() == Race.CYBER) {
+            end = cyber(g, font, width, y, margin, mouseX, mouseY, since);
         } else {
             end = vampire(g, font, width, y, margin, mouseX, mouseY, since, dt);
         }
@@ -263,6 +272,61 @@ public final class RacePage {
             y += ((i + cols - 1) / cols) * (CARD_H + GAP) + 6;
         }
         return y;
+    }
+
+    /** A cyber-human: the five implants, those in place lit, the others to be put in at the Surgery Table. */
+    private static int cyber(GuiGraphics g, Font font, int width, int y, int margin, int mouseX, int mouseY, long since) {
+        var state = com.marco.otherside.client.cyber.CyberClient.state();
+        int cols = Math.max(1, (width - 2 * margin + GAP) / (CARD_W + GAP));
+        float k = Math.min(1.0F, appear(since, 0));
+        fade(g, k);
+        g.drawString(font, Component.translatable("cyber.otherside.implants"), margin, y, 0xFF40FF90, false);
+        g.fill(margin, y + 10, margin + Math.round((width - 2 * margin) * k), y + 11, 0x3040FF90);
+        unfade(g);
+        y += 16;
+        int i = 0;
+        for (com.marco.otherside.cyber.Implant implant : com.marco.otherside.cyber.Implant.values()) {
+            int x = margin + (i % cols) * (CARD_W + GAP);
+            int cy = y + (i / cols) * (CARD_H + GAP);
+            boolean has = state != null && state.has(implant);
+            float in = Math.min(1.0F, appear(since, 1 + i));
+            boolean over = in > 0.95F && mouseX >= x && mouseX < x + CARD_W && mouseY >= cy && mouseY < cy + CARD_H;
+            fade(g, in * (has ? 1.0F : 0.6F));
+            g.pose().pushPose();
+            g.pose().translate(0.0F, (1.0F - in) * 14.0F - (over ? 2.0F : 0.0F), 0.0F);
+            g.fill(x, cy, x + CARD_W, cy + CARD_H, 0xE0081418);
+            g.fill(x, cy, x + 3, cy + CARD_H, has ? 0xFF40FF90 : 0xFF2A4048);
+            g.renderOutline(x, cy, CARD_W, CARD_H, has ? 0xA040FF90 : over ? 0x803AD8FF : 0x40406870);
+            g.renderItem(new ItemStack(com.marco.otherside.cyber.Cyber.item(implant)), x + CARD_W - 22, cy + 4);
+            g.drawString(font, Component.translatable("item.otherside." + implant.key()), x + 9, cy + 5, has ? 0xFFE0FFF0 : 0xFFA8C0C8, false);
+            int ly = cy + 16;
+            for (FormattedCharSequence line : font.split(Component.translatable("cyber.otherside.implant." + implant.key() + ".desc"), (int) ((CARD_W - 34) / 0.75F))) {
+                if (ly > cy + CARD_H - 22) {
+                    break;
+                }
+                g.pose().pushPose();
+                g.pose().translate(x + 9, ly, 0.0F);
+                g.pose().scale(0.75F, 0.75F, 1.0F);
+                g.drawString(font, line, 0, 0, 0xFF98B8C0, false);
+                g.pose().popPose();
+                ly += 8;
+            }
+            String status;
+            if (!has) {
+                status = Component.translatable("cyber.otherside.not_installed").getString();
+            } else if (implant == com.marco.otherside.cyber.Implant.NEURAL_ACCELERATOR && state != null) {
+                status = state.active() > 0 ? Component.translatable("cyber.otherside.accel_running").getString()
+                        : state.cooldown() > 0 ? Component.translatable("cyber.otherside.hud_wait", (state.cooldown() + 19) / 20).getString()
+                        : Component.translatable("cyber.otherside.accel_ready", RaceClient.BAT_KEY.getTranslatedKeyMessage()).getString();
+            } else {
+                status = Component.translatable("cyber.otherside.installed_here").getString();
+            }
+            small(g, font, status, x + 9, cy + CARD_H - 12, CARD_W - 18, has ? 0xFF80FFB0 : FADED);
+            g.pose().popPose();
+            unfade(g);
+            i++;
+        }
+        return y + ((i + cols - 1) / cols) * (CARD_H + GAP);
     }
 
     private static void card(GuiGraphics g, Font font, RaceSkill skill, int x, int y, int mouseX, int mouseY, float in, float dt, boolean preview) {

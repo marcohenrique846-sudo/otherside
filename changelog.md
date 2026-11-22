@@ -6,6 +6,36 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.42.0] - 2026-11-22
+
+### Projetor Holográfico
+- O projetor agora é **só a base com a lente**: saíram as colunas e a tampa em volta da Saf. Ela aparece com **dois blocos e meio** de altura.
+- Nos mundos antigos, a metade de cima do projetor some sozinha.
+
+### Raça nova: Ciber-humano
+- **Mesa de Cirurgia Mecânica**: uma mesa de ferro com dois braços robóticos (uma agulha e uma garra) que se mexem sozinhos e trabalham rápido durante a cirurgia.
+- **A cirurgia:** clique na mesa e a visão entra no seu corpo. Uma linha de scan desce e transforma o corpo num raio-X de ossos e nervos, com pulsos correndo pelos nervos e o coração batendo. Você escolhe uma das cinco partes (olhos, sistema nervoso, braços, tronco ou pernas) e põe ou tira o implante dela.
+- O primeiro implante faz de você um **Ciber-humano**. Tirando o último, você volta a ser humano. Um vampiro não pode receber implantes, e o sangue de vampiro é rejeitado por um Ciber-humano.
+- **5 implantes** (feitos na bancada):
+  - **Ótica Cibernética**: enxerga no escuro e mostra o nome, a vida e a distância da criatura que você olha, até 32 blocos.
+  - **Acelerador Neural** (inspirado no Sandevistan): na tecla **B**, o mundo em volta fica em câmera lenta por 6 s. As criaturas e as flechas quase param, enquanto você corre e bate mais rápido e deixa rastros coloridos de você mesmo. A tela fica esverdeada com bordas coloridas. Recarrega em 30 s.
+  - **Braços Hidráulicos**: +3 de dano e mineração 30% mais rápida.
+  - **Placas Subdérmicas**: +5 de armadura e +2 de resistência.
+  - **Tendões Reforçados**: pulos mais altos e 5 blocos a mais de queda sem dano.
+- A aba **Raça** do F6 mostra os implantes de um Ciber-humano e o tempo de recarga do acelerador.
+
+### Reencarnação
+- Nova aba **Reencarnação** no F6, com a roda do renascimento girando e almas subindo pela página.
+- **Pontos de reencarnação:** 3 por chefe derrotado pela primeira vez no mundo e 1 a cada 50 monstros.
+- **Selar na alma:** gaste os pontos para levar para o próximo mundo a raça, as magias, os níveis de magia, os níveis de combate, as habilidades de combate e até 3 itens especiais. Os itens são o Grimório, a Espada Ancestral, o Colar de Gema de Druída, a Mochila de Tentáculos, o Escudo do Guardião, a Mochila com Bateria, a Fada, as Asas de Morcego, a Pena Celestial, o Gancho, os Óculos Etéreos e o Processador da Saf.
+- **Despertar:** em outro mundo, a aba mostra as "Memórias de outra vida". Ao despertá-las, tudo volta, uma vez por mundo.
+- Comando `/ots reincarnation points set|add <quantidade>`.
+
+### Bestiário
+- A aba de itens não mostra mais o que **não dá para conseguir no sobrevivência**: ovos geradores, blocos de estrutura (Altar das Dunas, Selo das Areias, Vidro Reforçado, Leitor de Cartão), Chip do Criativo, Suborno do Poder e Visão Raio X.
+
+---
+
 ## [1.41.1] - 2026-11-05
 
 ### Holograma da Saf

@@ -1,0 +1,297 @@
+package com.marco.otherside.client.cyber;
+
+import com.marco.otherside.OtherSide;
+import com.marco.otherside.cyber.Cyber;
+import com.marco.otherside.cyber.Implant;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import javax.annotation.Nullable;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+
+/**
+ * The client side of the cyber-human: the implants as the server told them (the local player's and, for the
+ * after-images, everyone's accelerator), the race key running the Neural Accelerator, and its looks: while it runs the
+ * player leaves a trail of coloured after-images (green to yellow to magenta), the screen takes a green tint with
+ * coloured edges, and the view widens a little. The Cyber Optics show the name and health of the creature looked at.
+ */
+public final class CyberClient {
+
+    public static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "cyber");
+
+    /** One after-image: where and how the player stood, and when it was left. */
+    private record Ghost(Vec3 pos, float bodyYaw, float headYaw, float pitch, float limbPos, float limbSpeed, float attack,
+                         float age, boolean crouching, int index, float born) {
+    }
+
+    private static final Map<Integer, Cyber.Sync> STATES = new HashMap<>();
+    private static final Map<Integer, Deque<Ghost>> GHOSTS = new HashMap<>();
+    private static final int[] TRAIL = {0x40FF90, 0x9CFF3A, 0xFFE83A, 0xFF7A3A, 0xFF3AA8, 0xB43AFF, 0x3AD8FF};
+    private static final int GHOST_LIFE = 14;
+    @Nullable
+    private static Cyber.Sync local;
+    /** Ticks the local accelerator has run (the flash and the HUD), and the counter of after-images left. */
+    private static int localRun;
+    private static int ghostCount;
+
+    private CyberClient() {
+    }
+
+    public static void init() {
+        Cyber.clientSync = sync -> {
+            Minecraft mc = Minecraft.getInstance();
+            STATES.put(sync.entity(), sync);
+            if (mc.player != null && sync.entity() == mc.player.getId()) {
+                if (sync.active() > 0 && (local == null || local.active() == 0)) {
+                    localRun = 0;
+                }
+                local = sync;
+            }
+        };
+    }
+
+    @Nullable
+    public static Cyber.Sync state() {
+        return local;
+    }
+
+    public static boolean has(Implant implant) {
+        return local != null && local.has(implant);
+    }
+
+    /** The race key, for a cyber-human: the Neural Accelerator. */
+    public static void accelerate() {
+        PacketDistributor.sendToServer(new Cyber.Action(Cyber.Action.ACCELERATE, 0, net.minecraft.core.BlockPos.ZERO));
+    }
+
+    private static boolean running(Player player) {
+        Cyber.Sync sync = STATES.get(player.getId());
+        return sync != null && sync.active() > 0;
+    }
+
+    public static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) {
+            STATES.clear();
+            GHOSTS.clear();
+            local = null;
+            return;
+        }
+        if (mc.isPaused()) {
+            return;
+        }
+        // the accelerators count down here between the server's syncs
+        for (Map.Entry<Integer, Cyber.Sync> e : STATES.entrySet()) {
+            Cyber.Sync s = e.getValue();
+            if (s.active() > 0 || s.cooldown() > 0) {
+                e.setValue(new Cyber.Sync(s.entity(), s.implants(), Math.max(0, s.active() - 1), Math.max(0, s.cooldown() - 1)));
+            }
+        }
+        local = STATES.get(mc.player.getId());
+        if (local != null && local.active() > 0) {
+            localRun++;
+        }
+        float now = mc.level.getGameTime();
+        for (Player player : mc.level.players()) {
+            if (running(player) && player.tickCount % 2 == 0 && !player.isInvisible()) {
+                Deque<Ghost> trail = GHOSTS.computeIfAbsent(player.getId(), k -> new ArrayDeque<>());
+                trail.addLast(new Ghost(player.position(), player.yBodyRot, player.yHeadRot, player.getXRot(), player.walkAnimation.position(),
+                        player.walkAnimation.speed(), player.getAttackAnim(0.0F), player.tickCount, player.isCrouching(), ghostCount++, now));
+            }
+        }
+        for (Iterator<Map.Entry<Integer, Deque<Ghost>>> it = GHOSTS.entrySet().iterator(); it.hasNext(); ) {
+            Deque<Ghost> trail = it.next().getValue();
+            while (!trail.isEmpty() && now - trail.peekFirst().born > GHOST_LIFE) {
+                trail.pollFirst();
+            }
+            if (trail.isEmpty()) {
+                it.remove();
+            }
+        }
+    }
+
+    /** The after-images, drawn after the entities: the player's own model, tinted and fading. */
+    public static void onRenderLevel(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || GHOSTS.isEmpty()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return;
+        }
+        Vec3 cam = event.getCamera().getPosition();
+        PoseStack pose = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        float now = mc.level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        for (Map.Entry<Integer, Deque<Ghost>> e : GHOSTS.entrySet()) {
+            Entity entity = mc.level.getEntity(e.getKey());
+            if (!(entity instanceof AbstractClientPlayer player)) {
+                continue;
+            }
+            boolean self = player == mc.player && mc.options.getCameraType().isFirstPerson();
+            if (!(mc.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) {
+                continue;
+            }
+            PlayerModel<AbstractClientPlayer> model = renderer.getModel();
+            RenderType type = RenderType.entityTranslucentEmissive(player.getSkin().texture());
+            for (Ghost ghost : e.getValue()) {
+                float life = (now - ghost.born) / GHOST_LIFE;
+                if (life >= 1.0F || self && ghost.pos.distanceToSqr(player.position()) < 1.2D) {
+                    continue;
+                }
+                int alpha = (int) ((1.0F - life) * (1.0F - life) * 150.0F);
+                if (alpha <= 4) {
+                    continue;
+                }
+                int rgb = TRAIL[Math.floorMod(ghost.index, TRAIL.length)];
+                pose.pushPose();
+                pose.translate(ghost.pos.x - cam.x, ghost.pos.y - cam.y, ghost.pos.z - cam.z);
+                pose.mulPose(Axis.YP.rotationDegrees(180.0F - ghost.bodyYaw));
+                pose.scale(-1.0F, -1.0F, 1.0F);
+                pose.scale(0.9375F, 0.9375F, 0.9375F);
+                pose.translate(0.0F, -1.501F, 0.0F);
+                model.attackTime = ghost.attack;
+                model.crouching = ghost.crouching;
+                model.riding = false;
+                model.young = false;
+                model.setupAnim(player, ghost.limbPos, ghost.limbSpeed, ghost.age, Mth.wrapDegrees(ghost.headYaw - ghost.bodyYaw), ghost.pitch);
+                model.renderToBuffer(pose, buffers.getBuffer(type), 0xF000F0, OverlayTexture.NO_OVERLAY, alpha << 24 | rgb);
+                pose.popPose();
+            }
+        }
+        buffers.endBatch();
+    }
+
+    /** The view widens a little while the accelerator runs (most at its start). */
+    public static void onFov(ComputeFovModifierEvent event) {
+        if (local != null && local.active() > 0 && event.getPlayer() == Minecraft.getInstance().player) {
+            float kick = Math.max(0.0F, 1.0F - localRun / 8.0F);
+            event.setNewFovModifier(event.getNewFovModifier() * (1.06F + 0.1F * kick));
+        }
+    }
+
+    public static void renderHud(GuiGraphics g, DeltaTracker delta) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.options.hideGui || local == null) {
+            return;
+        }
+        int w = g.guiWidth();
+        int h = g.guiHeight();
+        float partial = delta.getGameTimeDeltaPartialTick(false);
+        if (local.active() > 0) {
+            accelOverlay(g, w, h, local.active() - partial);
+        } else if (local.has(Implant.NEURAL_ACCELERATOR) && local.cooldown() > 0) {
+            String wait = Component.translatable("cyber.otherside.hud_wait", (local.cooldown() + 19) / 20).getString();
+            g.drawString(mc.font, wait, w / 2 + 96, h - 20, 0xFF60C8A0, true);
+        }
+        if (local.has(Implant.CYBER_OPTICS)) {
+            optics(g, mc, w, h, partial);
+        }
+    }
+
+    /** While the accelerator runs: a green tint, coloured bands along the edges, a flash at the start, the time left. */
+    private static void accelOverlay(GuiGraphics g, int w, int h, float left) {
+        float run = localRun;
+        float in = Mth.clamp(run / 4.0F, 0.0F, 1.0F);
+        float out = Mth.clamp(left / 10.0F, 0.0F, 1.0F);
+        float k = in * out;
+        g.fill(0, 0, w, h, (int) (28 * k) << 24 | 0x30FF80);
+        // the chromatic edges: green and magenta bands pulled apart
+        int band = Math.max(6, w / 40);
+        for (int i = 0; i < band; i++) {
+            int a = (int) ((1.0F - i / (float) band) * 90 * k);
+            g.fill(i, 0, i + 1, h, a << 24 | 0x40FF90);
+            g.fill(w - 1 - i, 0, w - i, h, a << 24 | 0xFF3AA8);
+            g.fill(0, i, w, i + 1, (a / 2) << 24 | 0x3AD8FF);
+            g.fill(0, h - 1 - i, w, h - i, (a / 2) << 24 | 0xFFE83A);
+        }
+        // scan lines drifting down
+        int offset = (int) (run * 3.0F) % 6;
+        for (int y = offset; y < h; y += 6) {
+            g.fill(0, y, w, y + 1, (int) (10 * k) << 24 | 0xFFFFFF);
+        }
+        if (run < 6.0F) {
+            int flash = (int) ((1.0F - run / 6.0F) * 140);
+            g.fill(0, 0, w, h, flash << 24 | 0xC8FFD8);
+        }
+        // the time left, a thin bar at the top
+        float frac = Mth.clamp(left / Cyber.ACCEL_TICKS, 0.0F, 1.0F);
+        int bw = Math.min(160, w / 3);
+        int bx = (w - bw) / 2;
+        g.fill(bx - 1, 9, bx + bw + 1, 13, 0x80000000);
+        g.fill(bx, 10, bx + Math.round(bw * frac), 12, 0xFF40FF90);
+        Component label = Component.translatable("item.otherside.neural_accelerator");
+        var font = Minecraft.getInstance().font;
+        g.drawString(font, label, (w - font.width(label)) / 2, 15, (int) (230 * k + 20) << 24 | 0x80FFB0, true);
+    }
+
+    /** The Cyber Optics: the creature looked at (up to 32 blocks) with its name and health, in a small yellow frame. */
+    private static void optics(GuiGraphics g, Minecraft mc, int w, int h, float partial) {
+        Entity camera = mc.getCameraEntity();
+        if (camera == null) {
+            return;
+        }
+        Vec3 eye = camera.getEyePosition(partial);
+        Vec3 look = camera.getViewVector(partial);
+        double reach = 32.0D;
+        HitResult block = camera.pick(reach, partial, false);
+        double max = block.getType() == HitResult.Type.MISS ? reach : block.getLocation().distanceTo(eye);
+        Vec3 end = eye.add(look.scale(max));
+        AABB box = camera.getBoundingBox().expandTowards(look.scale(max)).inflate(1.0D);
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(camera, eye, end, box, e -> e instanceof LivingEntity && !e.isSpectator() && e.isPickable(), max * max);
+        if (hit == null || !(hit.getEntity() instanceof LivingEntity living)) {
+            return;
+        }
+        var font = mc.font;
+        int x = w / 2 + 14;
+        int y = h / 2 - 22;
+        Component name = living.getDisplayName();
+        String hp = String.format(java.util.Locale.ROOT, "%.1f / %.0f", living.getHealth(), living.getMaxHealth());
+        String dist = String.format(java.util.Locale.ROOT, "%.1fm", Math.sqrt(hit.getLocation().distanceToSqr(eye)));
+        int bw = Math.max(70, Math.max(font.width(name), font.width(hp) + font.width(dist) + 10) + 10);
+        g.fill(x, y, x + bw, y + 30, 0x90080A0C);
+        g.fill(x, y, x + 2, y + 30, 0xFFFFE83A);
+        g.fill(x, y, x + 8, y + 1, 0xFFFFE83A);
+        g.fill(x, y + 29, x + 8, y + 30, 0xFFFFE83A);
+        g.fill(x + bw - 6, y, x + bw, y + 1, 0xFF3AD8FF);
+        g.fill(x + bw - 1, y, x + bw, y + 6, 0xFF3AD8FF);
+        g.drawString(font, name, x + 5, y + 3, 0xFFFFF4C8, false);
+        float frac = Mth.clamp(living.getHealth() / Math.max(1.0F, living.getMaxHealth()), 0.0F, 1.0F);
+        g.fill(x + 5, y + 14, x + bw - 5, y + 17, 0xFF3A1010);
+        g.fill(x + 5, y + 14, x + 5 + Math.round((bw - 10) * frac), y + 17, frac > 0.5F ? 0xFF40FF90 : frac > 0.25F ? 0xFFFFE83A : 0xFFFF4040);
+        g.pose().pushPose();
+        g.pose().translate(x + 5, y + 20, 0.0F);
+        g.pose().scale(0.75F, 0.75F, 1.0F);
+        g.drawString(font, hp, 0, 0, 0xFFCFE8FF, false);
+        g.drawString(font, dist, (int) ((bw - 10) / 0.75F) - font.width(dist), 0, 0xFF8FB8C8, false);
+        g.pose().popPose();
+    }
+}

@@ -168,6 +168,14 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobeClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobePanel::onRenderBackground);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobePanel::onRenderPost);
+        // 1.42.0: the cyber-human (the Surgery Table, the implants, the Neural Accelerator) and the reincarnation
+        com.marco.otherside.client.cyber.CyberClient.init();
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cyber.CyberClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cyber.CyberClient::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cyber.CyberClient::onFov);
+        com.marco.otherside.cyber.SurgeryTableBlock.clientOpen = pos -> net.minecraft.client.Minecraft.getInstance()
+                .setScreen(new com.marco.otherside.client.cyber.SurgeryScreen(pos));
+        com.marco.otherside.client.reincarnation.ReincarnationClient.init();
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobePanel::onMousePressed);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobePanel::onMouseReleased);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatAnimator::onRenderHand);
@@ -366,6 +374,7 @@ public class OtherSideClient {
     private void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(com.marco.otherside.energy.Energy.ITEM_CABLE.get(), com.marco.otherside.client.energy.ItemCableRenderer::new);
         event.registerBlockEntityRenderer(OtherSide.HOLO_PROJECTOR_ENTITY.get(), com.marco.otherside.client.computer.HologramRenderer::new);
+        event.registerBlockEntityRenderer(OtherSide.SURGERY_TABLE_ENTITY.get(), com.marco.otherside.client.cyber.SurgeryTableRenderer::new);
         event.registerEntityRenderer(OtherSide.STONE_MIMIC.get(), com.marco.otherside.client.renderer.StoneMimicRenderer::new);
         event.registerBlockEntityRenderer(com.marco.otherside.energy.Energy.WIRE_CONNECTOR.get(), com.marco.otherside.client.energy.WireRenderer::new);
         event.registerEntityRenderer(OtherSide.DUNE_GUARDIAN.get(), DuneGuardianRenderer::new);
@@ -419,6 +428,8 @@ public class OtherSideClient {
                 com.marco.otherside.client.accessory.ElectricClient::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.injury.InjuryClient.LAYER,
                 com.marco.otherside.client.injury.InjuryClient::renderHud);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, com.marco.otherside.client.cyber.CyberClient.LAYER,
+                com.marco.otherside.client.cyber.CyberClient::renderHud);
     }
 
     private void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {

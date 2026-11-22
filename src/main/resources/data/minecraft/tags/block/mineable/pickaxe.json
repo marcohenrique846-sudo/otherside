@@ -13,6 +13,7 @@
     "otherside:wifi_router",
     "otherside:map_tracker",
     "otherside:data_server",
-    "otherside:holo_projector"
+    "otherside:holo_projector",
+    "otherside:surgery_table"
   ]
 }

@@ -68,15 +68,16 @@ public class MagicScreen extends Screen {
     /** The tab strip's height, and the sub-tab row's. */
     private static final int STRIP = 22;
     private static final int SUB = 18;
-    private static final int TABS = 5;
+    private static final int TABS = 6;
     private static final int TAB_MAGIC = 0;
     private static final int TAB_BESTIARY = 1;
     private static final int TAB_MISSIONS = 2;
     private static final int TAB_COMBAT = 3;
     private static final int TAB_RACE = 4;
-    private static final String[] TAB_KEYS = {"magic", "bestiary", "missions", "combat", "race"};
+    private static final int TAB_SOUL = 5;
+    private static final String[] TAB_KEYS = {"magic", "bestiary", "missions", "combat", "race", "reincarnation"};
     /** The sub-tabs of each tab (none for the missions and the race). */
-    private static final String[][] SUB_KEYS = {{"shop", "spells"}, {"met", "defeated", "items"}, {}, {"skills", "weapons"}, {}};
+    private static final String[][] SUB_KEYS = {{"shop", "spells"}, {"met", "defeated", "items"}, {}, {"skills", "weapons"}, {}, {}};
     private static final int SUB_SHOP = 0;
     private static final int SUB_SPELLS = 1;
     private static final int SUB_MET = 0;
@@ -435,6 +436,9 @@ public class MagicScreen extends Screen {
         if (button == 0 && tab == TAB_COMBAT && mouseY > this.contentTop() && com.marco.otherside.client.combat.CombatPage.click(mouseX, mouseY)) {
             return true;
         }
+        if (button == 0 && tab == TAB_SOUL && mouseY > this.contentTop() && com.marco.otherside.client.reincarnation.ReincarnationPage.click(mouseX, mouseY)) {
+            return true;
+        }
         if (button == 0 && tab == TAB_RACE && mouseY > this.contentTop() && com.marco.otherside.client.race.RacePage.click(mouseX, mouseY)) {
             return true;
         }
@@ -490,7 +494,7 @@ public class MagicScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        boolean cards = tab == TAB_BESTIARY || tab == TAB_COMBAT || tab == TAB_RACE || tab == TAB_MAGIC && sub[TAB_MAGIC] == SUB_SPELLS;
+        boolean cards = tab == TAB_BESTIARY || tab == TAB_COMBAT || tab == TAB_RACE || tab == TAB_SOUL || tab == TAB_MAGIC && sub[TAB_MAGIC] == SUB_SPELLS;
         if (scrollY != 0.0D && cards && mouseY > this.contentTop()) {
             int room = this.height - this.contentTop() - 20;
             this.scroll = Mth.clamp(this.scroll - (int) Math.signum(scrollY) * 36, 0, Math.max(0, this.contentHeight - room));
@@ -671,6 +675,7 @@ public class MagicScreen extends Screen {
             case TAB_MISSIONS -> this.mapBackground(g);
             case TAB_COMBAT -> com.marco.otherside.client.combat.CombatPage.background(g, this.width, this.height, STRIP, this.header, SUB, MARGIN);
             case TAB_RACE -> com.marco.otherside.client.race.RacePage.background(g, this.width, this.height, STRIP, this.header, MARGIN);
+            case TAB_SOUL -> com.marco.otherside.client.reincarnation.ReincarnationPage.background(g, this.width, this.height, STRIP, this.header, MARGIN);
             default -> this.magicBackground(g);
         }
     }
@@ -810,6 +815,11 @@ public class MagicScreen extends Screen {
                 this.contentHeight = com.marco.otherside.client.race.RacePage.render(g, this.font, this.width, this.height,
                         this.contentTop(), this.scroll, MARGIN, mouseX, mouseY, Util.getMillis() - this.shownAt);
             }
+            case TAB_SOUL -> {
+                com.marco.otherside.client.reincarnation.ReincarnationPage.header(g, this.font, this.width, STRIP, this.toolbar, MARGIN);
+                this.contentHeight = com.marco.otherside.client.reincarnation.ReincarnationPage.render(g, this.font, this.width, this.height,
+                        this.contentTop(), this.scroll, MARGIN, mouseX, mouseY, Util.getMillis() - this.shownAt);
+            }
             default -> this.renderMagic(g, mouseX, mouseY);
         }
     }
@@ -867,7 +877,8 @@ public class MagicScreen extends Screen {
     /** The colour of the open tab: the same as its page's band. */
     private static int tabColor(int which) {
         return which == TAB_BESTIARY ? BOOK_BAND : which == TAB_MISSIONS ? MAP_BAND : which == TAB_COMBAT ? com.marco.otherside.client.combat.CombatPage.BAND
-                : which == TAB_RACE ? com.marco.otherside.client.race.RacePage.BAND : MAGIC_BAND;
+                : which == TAB_RACE ? com.marco.otherside.client.race.RacePage.BAND
+                : which == TAB_SOUL ? com.marco.otherside.client.reincarnation.ReincarnationPage.BAND : MAGIC_BAND;
     }
 
     /** Each tab's icon (the race's is the Vampire Blood). */
@@ -877,6 +888,7 @@ public class MagicScreen extends Screen {
             case TAB_BESTIARY -> Items.BOOK;
             case TAB_MISSIONS -> Items.FILLED_MAP;
             case TAB_COMBAT -> Items.IRON_SWORD;
+            case TAB_SOUL -> com.marco.otherside.OtherSide.SOUL.get();
             default -> com.marco.otherside.OtherSide.VAMPIRE_BLOOD.get();
         };
     }
@@ -1231,7 +1243,7 @@ public class MagicScreen extends Screen {
         this.text(g, title.getString(), MARGIN + 4, y, 0xFFE8D4A8, false, big ? 2.0F : 1.5F);
         var met = Bestiary.client;
         long defeated = met.values().stream().filter(n -> n > 0).count();
-        int items = Bestiary.clientItems.size();
+        long items = modItems().stream().filter(item -> Bestiary.clientItems.contains(BuiltInRegistries.ITEM.getKey(item))).count();
         String line = Component.translatable("screen.otherside.magic.bestiary_count", met.size(), defeated, items, modItems().size()).getString();
         this.text(g, line, MARGIN + 4, y + (big ? 22 : 16), 0xFF8A7E6C, false, 1.0F);
     }
@@ -1358,13 +1370,12 @@ public class MagicScreen extends Screen {
     @Nullable
     private static List<Item> modItems;
 
-    /** The mod's items, in the order they were registered (not the creative tab's section markers). */
+    /** The mod's items that can be had in survival, in the order they were registered ({@link Bestiary#survivalItem}). */
     private static List<Item> modItems() {
         if (modItems == null) {
             List<Item> items = new ArrayList<>();
             for (Item item : BuiltInRegistries.ITEM) {
-                ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-                if (id.getNamespace().equals(OtherSide.MODID) && item != OtherSide.SECTION_MARKER.get()) {
+                if (Bestiary.survivalItem(item)) {
                     items.add(item);
                 }
             }

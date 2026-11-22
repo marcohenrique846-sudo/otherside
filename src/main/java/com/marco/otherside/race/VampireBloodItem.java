@@ -41,6 +41,10 @@ public class VampireBloodItem extends Item {
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         if (entity instanceof ServerPlayer player) {
+            if (Races.of(player).race() == Race.CYBER) {
+                Races.drink(player); // refused: the goblet is not spent
+                return stack;
+            }
             Races.drink(player);
         }
         if (!(entity instanceof Player player) || !player.getAbilities().instabuild) {

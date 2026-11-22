@@ -33,7 +33,8 @@ import java.util.function.BiConsumer;
  * {@code /ots}, the mod's command (operators): {@code /ots magic ...} (the Magic XP, the mana, the practice, the
  * cooldowns: {@link Magic#command()}), {@code /ots combat ...} (the combat mode: on or off, the Combat Points, the
  * skills learned or forgotten, the stamina and the fury filled, monsters armed to fight in combos) and
- * {@code /ots race ...} (the race: human or vampire, the Blood, the gifts unlocked).
+ * {@code /ots race ...} (the race: human, vampire or cyber-human, the Blood, the gifts unlocked) and
+ * {@code /ots reincarnation points ...} (the reincarnation points).
  */
 public final class OtsCommand {
 
@@ -50,7 +51,37 @@ public final class OtsCommand {
         event.getDispatcher().register(Commands.literal("ots").requires(source -> source.hasPermission(2))
                 .then(Magic.command())
                 .then(combat())
-                .then(race()));
+                .then(race())
+                .then(reincarnation()));
+    }
+
+    /** {@code /ots reincarnation points set|add <amount> [targets]} (since 1.42.0). */
+    public static LiteralArgumentBuilder<CommandSourceStack> reincarnation() {
+        return Commands.literal("reincarnation")
+                .then(Commands.literal("points")
+                        .then(Commands.literal("set").then(soulPoints(false)))
+                        .then(Commands.literal("add").then(soulPoints(true))));
+    }
+
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Integer> soulPoints(boolean add) {
+        java.util.function.BiFunction<CommandContext<CommandSourceStack>, Collection<ServerPlayer>, Integer> run = (c, players) -> {
+            int amount = IntegerArgumentType.getInteger(c, "amount");
+            for (ServerPlayer player : players) {
+                var data = com.marco.otherside.reincarnation.Reincarnation.of(player);
+                if (add) {
+                    data.addPoints(amount);
+                } else {
+                    data.setPoints(amount);
+                }
+                com.marco.otherside.reincarnation.Reincarnation.syncNow(player);
+                c.getSource().sendSuccess(() -> Component.translatable("commands.otherside.reincarnation.points", player.getDisplayName(), data.points()), true);
+            }
+            return players.size();
+        };
+        return Commands.argument("amount", IntegerArgumentType.integer(add ? -100000 : 0, 100000))
+                .executes(c -> run.apply(c, List.of(c.getSource().getPlayerOrException())))
+                .then(Commands.argument("targets", EntityArgument.players())
+                        .executes(c -> run.apply(c, EntityArgument.getPlayers(c, "targets"))));
     }
 
     /** {@code /ots combat ...}. */

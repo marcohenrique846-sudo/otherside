@@ -237,6 +237,18 @@ public final class Bestiary {
         return BOSSES.contains(id);
     }
 
+    /** Items only the creative menu gives (spawn eggs, structure blocks, the Creative Chip...): left out of the bestiary. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> CREATIVE_ONLY =
+            net.minecraft.tags.ItemTags.create(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "creative_only"));
+
+    /** Whether the bestiary's Items page shows {@code item}: a mod item that can be had in survival (since 1.42.0). */
+    public static boolean survivalItem(net.minecraft.world.item.Item item) {
+        return BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(OtherSide.MODID)
+                && !(item instanceof net.minecraft.world.item.SpawnEggItem)
+                && !item.builtInRegistryHolder().is(CREATIVE_ONLY)
+                && item != OtherSide.SECTION_MARKER.get();
+    }
+
     /**
      * Whether the bestiary page of the creature {@code id} is open in full (its numbers, what it is about, its updates):
      * only once one has been defeated; met but not defeated, the page shows just its picture, its name and what kind of
@@ -259,7 +271,7 @@ public final class Bestiary {
                 var stack = inventory.getItem(i);
                 if (!stack.isEmpty()) {
                     ResourceLocation item = BuiltInRegistries.ITEM.getKey(stack.getItem());
-                    if (item.getNamespace().equals(OtherSide.MODID) && !stack.is(OtherSide.SECTION_MARKER.get())) {
+                    if (survivalItem(stack.getItem())) {
                         data.find(item);
                     }
                 }

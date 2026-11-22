@@ -35,8 +35,8 @@ import java.util.Map;
 public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity> {
 
     private static final Map<String, ResourceLocation> TEXTURES = new HashMap<>();
-    /** Her height in blocks (the sprite is 1:2; up to the top cap) and where she stands (the top of the lens). */
-    private static final float HEIGHT = 1.5F;
+    /** Her height in blocks (the sprite is 1:2; since 1.42.0 two and a half blocks) and where she stands (the top of the lens). */
+    public static final float HEIGHT = 2.5F;
     private static final float FLOOR = 5.0F / 16.0F;
     /** Horizontal slices the picture is drawn in (they slide apart when she glitches). */
     private static final int SLICES = 24;
@@ -172,6 +172,6 @@ public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity
     @Override
     public AABB getRenderBoundingBox(HologramBlockEntity projector) {
         BlockPos p = projector.getBlockPos();
-        return new AABB(p.getX() - 0.5D, p.getY(), p.getZ() - 0.5D, p.getX() + 1.5D, p.getY() + 2.5D, p.getZ() + 1.5D);
+        return new AABB(p.getX() - 1.0D, p.getY(), p.getZ() - 1.0D, p.getX() + 2.0D, p.getY() + 3.0D, p.getZ() + 2.0D);
     }
 }

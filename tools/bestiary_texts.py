@@ -486,6 +486,29 @@ DATA[(I, 'holo_projector')][2].append(('1.41.0', 'A Saf agora aparece como uma i
 DATA[(I, 'longsword')][2].append(('1.41.0', 'Os monstros armados cercam o alvo, rodeiam, aproveitam brechas e desviam de alguns golpes.',
                                    'Armed monsters surround their target, circle, take openings and dodge some blows.'))
 
+# 1.42.0: the cyber-human race (the Surgery Table and the implants); the projector is only its base
+DATA[(I, 'surgery_table')] = (
+  'Uma mesa de ferro com dois braços robóticos em volta. Clique nela para a cirurgia: a visão entra no seu corpo, que vira ossos e nervos, e você põe ou tira implantes (um por parte do corpo). O primeiro implante faz de você um Ciber-humano.',
+  'An iron table with two robotic arms around it. Click it for the surgery: the view goes into your body, which turns to bones and nerves, and you put implants in or take them out (one per part of the body). The first implant makes you a Cyber-human.',
+  [('1.42.0', 'Chegou com a raça Ciber-humano.', 'Came with the Cyber-human race.')])
+IMPLANTS = [
+  ('cyber_optics', 'Um implante para os olhos: enxerga no escuro e mostra o nome, a vida e a distância da criatura que você olha.',
+   'An implant for the eyes: sees in the dark and shows the name, health and distance of the creature you look at.'),
+  ('neural_accelerator', 'Um implante para o sistema nervoso. Com a tecla B, por 6 segundos o mundo em volta fica em câmera lenta (criaturas e flechas quase param) enquanto você corre e bate mais rápido, deixando rastros coloridos para trás. Recarrega em 30 segundos.',
+   'An implant for the nervous system. With the B key, for 6 seconds the world around slows down (creatures and arrows nearly stop) while you run and strike faster, leaving coloured trails behind. Recharges in 30 seconds.'),
+  ('hydraulic_arms', 'Implantes para os braços: golpes mais fortes (+3 de dano) e mineração 30% mais rápida.',
+   'Implants for the arms: stronger blows (+3 damage) and 30% faster mining.'),
+  ('subdermal_plating', 'Placas por baixo da pele do tronco: +5 de armadura e +2 de resistência que nunca saem.',
+   'Plates under the skin of the torso: +5 armor and +2 toughness that never come off.'),
+  ('reinforced_tendons', 'Tendões de cabo e mola para as pernas: pulos mais altos e quedas mais suaves.',
+   'Cable-and-spring tendons for the legs: higher jumps and softer falls.'),
+]
+for item, pt, en in IMPLANTS:
+    DATA[(I, item)] = (pt + ' Instale na Mesa de Cirurgia Mecânica.', en + ' Install it at the Mechanical Surgery Table.',
+                       [('1.42.0', 'Chegou com a raça Ciber-humano.', 'Came with the Cyber-human race.')])
+DATA[(I, 'holo_projector')][2].append(('1.42.0', 'Agora o projetor é só a base com a lente (sem colunas nem tampa), e a Saf aparece com dois blocos e meio de altura.',
+                                        'The projector is now only the base with its lens (no posts or top cap), and Saf appears two and a half blocks tall.'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -499,7 +522,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22',
 }
 
 

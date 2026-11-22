@@ -5,14 +5,94 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.41.1
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.41.1.jar` (gerado 2026-11-05)
+- **Versão:** 1.42.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.42.0.jar` (gerado 2026-11-22)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 193/193 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — 199/199 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-22 ("##1.42.0", com print do projetor riscado) **concluído**: "Tite esse negocios em volta do bloco dela e aumente o tamanho do holograma para 2 blocos e meio. E leia os arquivos do Obsidian do que tem que adicionar no mod". O cofre do Obsidian está em `F:\Coisas Do Obsidian\Cofre1`. Em `Mods/Otherside/Adicionar.canvas` havia três cartões: a raça Cyber-human (implantes, mesa de cirurgia com braços robóticos, Sandevistan, animação de zoom no corpo com ossos e nervos), o sistema de Reencarnação, e tirar do bestiário os itens que não se conseguem no sobrevivência. Os três foram feitos. `Otherside ideias.canvas` ainda tem o "Mob/Boss Simples" (um livro voador com dentes e língua): **não feito**. O Mímico de Pedra já existia.
+- **Projetor:** `HologramBlock` agora é só a base (`BASE` 0–5 px). A metade de cima (`HALF=upper`) ficou para os mundos antigos: modelo vazio, sem forma, some no `updateShape` e no `serverTick` (`dropOldTop`). `HologramBlockEntity.linked` procura só a partir da base. O item virou `BlockItem` (o `DoubleHighBlockItem` apagava o bloco de cima). `HologramRenderer.HEIGHT` = 2,5, caixa de render 3 blocos. Modelos e ícone em `tools/holo_projector_base.py` (a `projector()` do `race_holo_assets.py` não roda mais).
+- **Bestiário:** `Bestiary.survivalItem` deixa de fora os `SpawnEggItem`, a tag `otherside:creative_only` e o marcador de seção. É usado pela lista de itens do `MagicScreen` (e pela contagem do cabeçalho) e por quais itens carregados contam como achados.
+- **Ciber-humano (pacote novo `cyber/`):**
+  - `Race.CYBER`. `Implant` traz 5 implantes, um por `Part` (EYES, NERVES, ARMS, TORSO, LEGS). Itens: `ImplantItem`, `OtherSide.CYBER_OPTICS` e os demais.
+  - `CyberData`, anexo `otherside:cyber` com `copyOnDeath`: máscara de implantes, `active` (não salvo) e `cooldown`.
+  - `Cyber.install(player, slot)`:
+    - recusa vampiro;
+    - gasta 1 item;
+    - vira CYBER com `Races.setRace`.
+  - `Cyber.remove`: devolve o item; sem implantes, volta a HUMAN.
+  - `Action` (INSTALL/REMOVE com a posição da mesa, checada por `atTable` a 6 blocos; ACCELERATE).
+  - `Sync` vai ao próprio jogador e a quem está a até 128 blocos com o canal (mock players não têm o canal).
+  - Efeitos por modificadores a cada 10 ticks (`apply`):
+    - braços: +3 de dano, +30% de `BLOCK_BREAK_SPEED`;
+    - placas: +5 de armadura, +2 de resistência;
+    - tendões: +0,1 de pulo, +5 em `SAFE_FALL_DISTANCE`;
+    - acelerador ativo: +60% de velocidade (total), +100% de velocidade de ataque;
+    - ótica: visão noturna.
+  - Acelerador (tecla B da raça, `RaceClient` → `CyberClient.accelerate`): 120 ticks, espera de 600. `slowAround` age num raio de 20 blocos:
+    - criaturas: lentidão 6, fadiga, fraqueza e velocidade ×0,4;
+    - projéteis de outros: velocidade original guardada no `persistentData`, ×0,15 e sem gravidade; voltam ao normal no `LevelTickEvent` (`SLOWED`).
+  - `Races.drink` recusa um CYBER, e a taça não é gasta.
+  - `SurgeryTableBlock`:
+    - virada para a direção de quem coloca;
+    - pernas 2x4 nas bordas (por causa do teste da planta);
+    - BE só para a animação.
+  - Cliente:
+    - `SurgeryTableRenderer`: 2 braços com base, braço, antebraço e ferramenta (agulha ou garra de 3 dedos), em duas passadas, uma para o metal e outra para as pontas que brilham. `busy` sobe enquanto o `SurgeryScreen` está aberto para aquela mesa.
+    - `SurgeryScreen`:
+      - zoom de 950 ms com `InventoryScreen.renderEntityInInventory`, o jogador virado para a frente;
+      - scan de 800 ms: abaixo da linha o modelo, acima o raio-X, com tesoura;
+      - raio-X desenhado nas coordenadas do modelo (px do modelo, pés em 24): contorno, crânio, coluna, costelas, bacia, braços e pernas, nervos (`nerves()`) com pulsos, coração batendo e os implantes instalados desenhados por cima;
+      - etiquetas com linhas até o corpo;
+      - painel à direita: instalar o primeiro implante da parte no inventário, ou remover;
+      - "operação" de 1,5 s com faíscas.
+    - `CyberClient`:
+      - estados de todos e contagem regressiva local;
+      - pós-imagens: a cada 2 ticks durante o acelerador, uma pose guardada, desenhada no `RenderLevelStageEvent.AFTER_ENTITIES` com o `PlayerModel` do próprio renderer, `entityTranslucentEmissive` da skin e cor do rastro (verde → amarelo → magenta → ciano), por 14 ticks;
+      - HUD: tinta verde, bordas cromáticas, linhas, flash, barra do tempo e recarga;
+      - painel da ótica: pick próprio a 32 blocos;
+      - FOV maior no começo.
+  - Aba Raça (`RacePage.cyber`) mostra os 5 implantes. Tecla `key.otherside.bat_form` renomeada para "Poder da raça".
+- **Reencarnação (pacote novo `reincarnation/`):**
+  - `Memory`, com o custo de cada memória:
+    - RACE: 8;
+    - SPELLS: 6;
+    - MAGIC: 5;
+    - COMBAT_POINTS: 4;
+    - COMBAT_SKILLS: 5;
+    - ITEM: 4.
+  - `ReincarnationData`, anexo `otherside:reincarnation` com `copyOnDeath`, por mundo: pontos, monstros (`kills`), `awakened` e os chefes já contados.
+  - `SoulArchive`: arquivo fora dos mundos, em `<pasta do jogo>/otherside/reincarnation/<uuid>.dat` (NBT comprimido). Guarda as memórias (NBT de cada uma), até 3 itens e `sealedIn` (o id do mundo).
+  - `Reincarnation.worldId`: SavedData `otherside_world_id` com um UUID aleatório no Overworld.
+  - Pontos: chefe de `Bestiary.BOSSES` dá 3 na 1ª vez por mundo; cada 50 `Enemy` dá 1.
+  - `seal`/`sealItem`: tiram uma "foto" de cada memória.
+    - RACE: NBT de `RaceData` + `CyberData`.
+    - SPELLS: `Levels` do `MagicData`.
+    - MAGIC: `MaxMana`, `Xp`, `Practice` e `Growth`.
+    - COMBAT_POINTS: `points`.
+    - COMBAT_SKILLS: `learned`, `dodge` e `passive*`, ignorando o Rolamento, que todo mundo tem.
+    - O selamento é recusado se o arquivo tem memórias de outro mundo ainda não despertadas.
+  - `awaken` só funciona em outro mundo e uma vez por mundo. Faz merge no NBT atual: os pontos de combate são somados e o resto substituído. Devolve os itens e apaga o arquivo.
+  - Cliente: `ReincarnationClient` e `ReincarnationPage`, a aba 6 do `MagicScreen` (`TAB_SOUL`, ícone da Alma).
+  - Comando `/ots reincarnation points set|add`.
+- **Assets/textos:**
+  - `tools/cyber_assets.py`: texturas da mesa, do braço, do brilho e dos 5 implantes; modelos; receitas; loot; tag de picareta; 84 textos.
+  - Tags `otherside:creative_only` e `otherside:reincarnation_items`.
+  - Bestiário: a mesa e os 5 implantes (1.42.0 = 2026-11-22) e a história nova do projetor.
+- **GameTests:** novos `testProjectorIsOnlyTheBase`, `testBestiaryOnlySurvivalItems`, `testCyberImplants`, `testNeuralAccelerator`, `testReincarnation` e `testReincarnationPoints`. `testHologramNeedsServerAndSaf` agora confere que a metade de cima antiga some.
+- **Verificado:** build OK, 199/199 GameTests e testes unitários.
+- **Não verificado no cliente do jogo:**
+  - a Saf de 2,5 blocos no projetor sem colunas;
+  - a mesa e os braços animados;
+  - a tela de cirurgia (zoom, scan, raio-X, etiquetas, instalar e remover);
+  - as pós-imagens e o HUD do acelerador;
+  - o painel da ótica;
+  - a aba Reencarnação;
+  - selar num mundo e despertar em outro de verdade.
 
 Pedido de 2026-11-05 ("##1.41.1", com print do projetor no jogo) **concluído**: "Saf ta rebaixada, arrume isso, e tire esses negocios em volta do bloco". No print ela aparecia fraca, azulada e agachada (pose `crouch`), dentro de um "tubo" formado pelo cone, anéis e linhas de varredura.
 - `client/computer/HologramRenderer`: tirados o cone (`cone`), os anéis (`ring`), as linhas de varredura e a aura (2ª imagem a 1,045×); tom da Saf de (150,235,255) para (215,245,255), alfa 0,82 → 0,95, cintilação menor; altura 1,55 → 1,5 (até a tampa).
@@ -49,7 +129,8 @@ Pedido de 2026-11-04 ("1.40.2") **concluído**: "Adicione um item novo, Sangue d
   - `VampireBloodItem`: beber em 40 ticks, gasta a taça fora do criativo.
   - Forma de Morcego: `Morph.becomeFree` (novo: `Data.free`, salvo; sem colar, sem mana, sem a mensagem de fim) em `otherside:red_bat` por 200 ticks, depois 600 de espera. Tecla B (`client/race/RaceClient`).
   - F6: 5ª aba `TAB_RACE` em `MagicScreen` (`tabIcon(i)` no lugar de `TAB_ICONS`); página em `client/race/RacePage` (lua, morcegos, batimento, gotas; humano: taça e prévia; vampiro: cartas com Aprender e estouro).
-  - `/ots race set <human|vampire>`, `blood set|add`, `learn <dom>|all`, todos com `[targets]`.
+  - `/ots reincarnation points set|add <n> [targets]` (pontos de reencarnação).
+  - `/ots race set <human|vampire|cyber>`, `blood set|add`, `learn <dom>|all`, todos com `[targets]`.
 - **Holograma da Saf:**
   - `computer/DataServerBlock` (LED verde) e `computer/HologramBlock` (2 de altura, HALF/FACING/ACTIVE, `DoubleHighBlockItem`; colisão e modelo com colunas 2x4: colunas 2x2 ficariam com o canto interno na diagonal e o shader do vento balançaria, ver `testNoBlockModelSwaysLikeAPlant`).
   - `HologramBlockEntity.linked`: BFS por `EnergyNetwork.neighbours`/linhas das duas metades até um Servidor de Dados, e do servidor (passando por outros servidores) até um Computador com `system() == SAF` (só o processador; não precisa estar ligado). Checa a cada 20 ticks e acende as duas metades.
@@ -1784,5 +1865,6 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-04 | 1.40.2 | Sangue de Vampiro (raça vampiro, dons com Sangue, Forma de Morcego no B) e aba Raça no F6; Servidor de Dados + Projetor Holográfico com a Saf em holograma, roupa nova, diálogos e voz nova; choque de lâminas no combate; HUD do combate embaixo; painel do inventário relicário; Mímico de Pedra; música da Dimensão Espiritual |
 | 2026-11-05 | 1.41.0 | Ferimentos por parte do corpo e Bandagem; monstros com estratégia e esquivas; quebrar/colocar bloco no modo combate; guarda-roupa com sub-armadura e armadura cosmética; holograma 2D da Saf com a voz antiga; fim do espelho da Dimensão Espiritual |
 | 2026-11-05 | 1.41.1 | Holograma da Saf nítido, de pé e sem o cone/anéis/linhas em volta |
+| 2026-11-22 | 1.42.0 | Projetor só com a base (Saf de 2,5 blocos); raça Ciber-humano (Mesa de Cirurgia, 5 implantes, Acelerador Neural); Reencarnação (pontos, selar na alma, despertar em outro mundo); bestiário sem itens só do criativo |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

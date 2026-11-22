@@ -168,6 +168,12 @@ public final class Races {
     public static void drink(ServerPlayer player) {
         RaceData data = of(player);
         ServerLevel level = player.serverLevel();
+        if (data.race == Race.CYBER) {
+            // the implants' metal rejects the blood
+            player.displayClientMessage(Component.translatable("race.otherside.cyber_rejects_blood").withStyle(ChatFormatting.AQUA), true);
+            level.playSound(null, player, SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 0.6F, 1.4F);
+            return;
+        }
         if (data.race == Race.VAMPIRE) {
             data.addBlood(BLOOD_PER_DRINK);
             player.displayClientMessage(Component.translatable("race.otherside.more_blood", BLOOD_PER_DRINK).withStyle(ChatFormatting.DARK_RED), true);

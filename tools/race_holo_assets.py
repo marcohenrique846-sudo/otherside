@@ -512,7 +512,7 @@ if __name__ == '__main__':
     vanilla = sys.argv[1] if len(sys.argv) > 1 else None
     vampire_blood()
     data_server()
-    projector()
+    # projector(): since 1.42.0 tools/holo_projector_base.py (only the base)
     if vanilla:
         stone = Image.open(os.path.join(vanilla, 'assets/minecraft/textures/block/stone.png')).convert('RGBA')
         cobble = Image.open(os.path.join(vanilla, 'assets/minecraft/textures/block/cobblestone.png')).convert('RGBA')

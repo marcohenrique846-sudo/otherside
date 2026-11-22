@@ -1,0 +1,448 @@
+package com.marco.otherside.cyber;
+
+import com.marco.otherside.OtherSide;
+import com.marco.otherside.race.Race;
+import com.marco.otherside.race.Races;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Holder;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.joml.Vector3f;
+
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+/**
+ * The cyber-human race (since 1.42.0). At the Surgery Table a player puts implants in their body, one per part: the first
+ * one makes them a cyber-human (a vampire's blood rejects the metal: they must be human), taking the last one out makes
+ * them human again. The implants work all the time (optics, arms, plating, tendons) but the Neural Accelerator, which
+ * runs on the race key (B): for {@link #ACCEL_TICKS} the world around slows down (creatures crawl, arrows hang in the
+ * air) while the player moves and strikes faster, leaving coloured after-images behind (client).
+ */
+public final class Cyber {
+
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, OtherSide.MODID);
+    public static final Supplier<AttachmentType<CyberData>> DATA = ATTACHMENTS.register("cyber",
+            () -> AttachmentType.serializable(CyberData::new).copyOnDeath().build());
+
+    /** The Neural Accelerator: how long it runs, the wait after it, how far it reaches and how slow the world gets. */
+    public static final int ACCEL_TICKS = 120;
+    public static final int ACCEL_COOLDOWN = 600;
+    public static final double ACCEL_RANGE = 20.0D;
+    public static final double SLOW = 0.15D;
+    /** How far from the Surgery Table the player may be. */
+    public static final double TABLE_REACH = 6.0D;
+
+    public static final float ARMS_DAMAGE = 3.0F;
+    public static final float ARMS_MINING = 0.3F;
+    public static final float PLATING_ARMOR = 5.0F;
+    public static final float PLATING_TOUGHNESS = 2.0F;
+    public static final float TENDONS_JUMP = 0.1F;
+    public static final float TENDONS_FALL = 5.0F;
+    public static final float ACCEL_SPEED = 0.6F;
+    public static final float ACCEL_ATTACK = 1.0F;
+
+    private static final ResourceLocation ARMS_DAMAGE_ID = id("cyber_arms_damage");
+    private static final ResourceLocation ARMS_MINING_ID = id("cyber_arms_mining");
+    private static final ResourceLocation PLATING_ARMOR_ID = id("cyber_plating_armor");
+    private static final ResourceLocation PLATING_TOUGHNESS_ID = id("cyber_plating_toughness");
+    private static final ResourceLocation TENDONS_JUMP_ID = id("cyber_tendons_jump");
+    private static final ResourceLocation TENDONS_FALL_ID = id("cyber_tendons_fall");
+    private static final ResourceLocation ACCEL_SPEED_ID = id("cyber_accel_speed");
+    private static final ResourceLocation ACCEL_ATTACK_ID = id("cyber_accel_attack");
+
+    /** Projectiles held up by an accelerator, with the game time their slowing lasts until. */
+    private static final Set<Projectile> SLOWED = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final String SLOW_TAG = "otherside_accel_slow";
+
+    public static Consumer<Sync> clientSync = p -> {
+    };
+
+    private Cyber() {
+    }
+
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, path);
+    }
+
+    /** Server to clients: a player's implants (bits by ordinal), the accelerator's ticks left and its wait. */
+    public record Sync(int entity, int implants, int active, int cooldown) implements CustomPacketPayload {
+        public static final Type<Sync> TYPE = new Type<>(id("cyber_sync"));
+        public static final StreamCodec<FriendlyByteBuf, Sync> CODEC = CustomPacketPayload.codec((p, buf) -> {
+            buf.writeVarInt(p.entity);
+            buf.writeVarInt(p.implants);
+            buf.writeVarInt(p.active);
+            buf.writeVarInt(p.cooldown);
+        }, buf -> new Sync(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+
+        public boolean has(Implant implant) {
+            return (this.implants & implant.bit()) != 0;
+        }
+
+        @Override
+        public Type<Sync> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Client to server: put in the implant in inventory slot {@code value} ({@link #INSTALL}) or take implant
+     * {@code value} out ({@link #REMOVE}) at the table at {@code table}; or run the accelerator ({@link #ACCELERATE}).
+     */
+    public record Action(int action, int value, BlockPos table) implements CustomPacketPayload {
+        public static final int INSTALL = 0;
+        public static final int REMOVE = 1;
+        public static final int ACCELERATE = 2;
+        public static final Type<Action> TYPE = new Type<>(id("cyber_action"));
+        public static final StreamCodec<FriendlyByteBuf, Action> CODEC = CustomPacketPayload.codec((p, buf) -> {
+            buf.writeVarInt(p.action);
+            buf.writeVarInt(p.value);
+            buf.writeBlockPos(p.table);
+        }, buf -> new Action(buf.readVarInt(), buf.readVarInt(), buf.readBlockPos()));
+
+        @Override
+        public Type<Action> type() {
+            return TYPE;
+        }
+    }
+
+    public static void register(IEventBus modBus) {
+        ATTACHMENTS.register(modBus);
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> {
+            var registrar = event.registrar("1");
+            registrar.playToClient(Sync.TYPE, Sync.CODEC, (p, c) -> clientSync.accept(p));
+            registrar.playToServer(Action.TYPE, Action.CODEC, Cyber::handleAction);
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
+            if (e.getEntity() instanceof ServerPlayer player) {
+                tick(player);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
+            if (!e.getLevel().isClientSide) {
+                releaseProjectiles(e.getLevel().getGameTime());
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> of(e.getEntity()).dirty = true);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> of(e.getEntity()).dirty = true);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> of(e.getEntity()).dirty = true);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.StartTracking e) -> {
+            if (e.getTarget() instanceof ServerPlayer seen && e.getEntity() instanceof ServerPlayer watcher
+                    && watcher.connection != null && watcher.connection.hasChannel(Sync.TYPE)) {
+                PacketDistributor.sendToPlayer(watcher, sync(seen));
+            }
+        });
+    }
+
+    public static CyberData of(Player player) {
+        return player.getData(DATA);
+    }
+
+    private static void handleAction(Action action, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player)) {
+            return;
+        }
+        switch (action.action) {
+            case Action.INSTALL -> {
+                if (atTable(player, action.table)) {
+                    install(player, action.value);
+                }
+            }
+            case Action.REMOVE -> {
+                if (atTable(player, action.table)) {
+                    remove(player, Implant.byIndex(action.value));
+                }
+            }
+            case Action.ACCELERATE -> accelerate(player);
+            default -> {
+            }
+        }
+    }
+
+    /** Whether {@code player} stands near the Surgery Table at {@code pos}. */
+    public static boolean atTable(Player player, BlockPos pos) {
+        return player.level().isLoaded(pos) && player.level().getBlockState(pos).is(OtherSide.SURGERY_TABLE.get())
+                && player.distanceToSqr(Vec3.atCenterOf(pos)) <= TABLE_REACH * TABLE_REACH;
+    }
+
+    /**
+     * Puts in the implant held in inventory slot {@code slot}: one is spent, the one already in that part (if any) comes
+     * back to the inventory. A vampire cannot; a human becomes a cyber-human.
+     */
+    public static boolean install(ServerPlayer player, int slot) {
+        if (slot < 0 || slot >= player.getInventory().getContainerSize()) {
+            return false;
+        }
+        ItemStack stack = player.getInventory().getItem(slot);
+        if (!(stack.getItem() instanceof ImplantItem item)) {
+            return false;
+        }
+        if (Races.of(player).race() == Race.VAMPIRE) {
+            player.displayClientMessage(Component.translatable("cyber.otherside.vampire_rejects").withStyle(ChatFormatting.DARK_RED), true);
+            return false;
+        }
+        Implant implant = item.implant;
+        CyberData data = of(player);
+        if (data.has(implant)) {
+            player.displayClientMessage(Component.translatable("cyber.otherside.already").withStyle(ChatFormatting.YELLOW), true);
+            return false;
+        }
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+        boolean first = !data.any();
+        data.set(implant, true);
+        if (Races.of(player).race() != Race.CYBER) {
+            Races.setRace(player, Race.CYBER);
+        }
+        apply(player, data);
+        ServerLevel level = player.serverLevel();
+        level.playSound(null, player, SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.4F, 1.8F);
+        level.playSound(null, player, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.7F, 1.6F);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1.0D, player.getZ(), 30, 0.3D, 0.6D, 0.3D, 0.1D);
+        player.displayClientMessage(Component.translatable(first ? "cyber.otherside.became" : "cyber.otherside.installed",
+                Component.translatable("item.otherside." + implant.key())).withStyle(ChatFormatting.AQUA), !first);
+        syncNow(player);
+        return true;
+    }
+
+    /** Takes implant {@code implant} out (back to the inventory); without any left the player is human again. */
+    public static boolean remove(ServerPlayer player, Implant implant) {
+        CyberData data = of(player);
+        if (!data.has(implant)) {
+            return false;
+        }
+        data.set(implant, false);
+        if (implant == Implant.NEURAL_ACCELERATOR) {
+            data.active = 0;
+        }
+        ItemStack back = new ItemStack(item(implant));
+        if (!player.getInventory().add(back)) {
+            player.drop(back, false);
+        }
+        if (!data.any() && Races.of(player).race() == Race.CYBER) {
+            Races.setRace(player, Race.HUMAN);
+            player.displayClientMessage(Component.translatable("cyber.otherside.human_again").withStyle(ChatFormatting.GRAY), false);
+        }
+        apply(player, data);
+        player.level().playSound(null, player, SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 0.7F, 1.4F);
+        syncNow(player);
+        return true;
+    }
+
+    public static net.minecraft.world.item.Item item(Implant implant) {
+        return switch (implant) {
+            case CYBER_OPTICS -> OtherSide.CYBER_OPTICS.get();
+            case NEURAL_ACCELERATOR -> OtherSide.NEURAL_ACCELERATOR.get();
+            case HYDRAULIC_ARMS -> OtherSide.HYDRAULIC_ARMS.get();
+            case SUBDERMAL_PLATING -> OtherSide.SUBDERMAL_PLATING.get();
+            case REINFORCED_TENDONS -> OtherSide.REINFORCED_TENDONS.get();
+        };
+    }
+
+    /** The Neural Accelerator (key B): the world slows down for {@link #ACCEL_TICKS}. */
+    public static boolean accelerate(ServerPlayer player) {
+        CyberData data = of(player);
+        if (!data.has(Implant.NEURAL_ACCELERATOR) || Races.of(player).race() != Race.CYBER) {
+            return false;
+        }
+        if (data.active > 0) {
+            return false;
+        }
+        if (data.cooldown > 0) {
+            player.displayClientMessage(Component.translatable("cyber.otherside.accel_wait", (data.cooldown + 19) / 20).withStyle(ChatFormatting.AQUA), true);
+            return false;
+        }
+        data.active = ACCEL_TICKS;
+        data.cooldown = ACCEL_TICKS + ACCEL_COOLDOWN;
+        data.dirty = true;
+        ServerLevel level = player.serverLevel();
+        level.playSound(null, player, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 0.5F);
+        level.playSound(null, player, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.0F, 0.6F);
+        level.sendParticles(new DustParticleOptions(new Vector3f(0.3F, 1.0F, 0.5F), 1.0F), player.getX(), player.getY() + 1.0D, player.getZ(), 40, 0.4D, 0.8D, 0.4D, 0.0D);
+        apply(player, data);
+        syncNow(player);
+        return true;
+    }
+
+    /** Whether {@code entity} is a player whose accelerator is running (they are not slowed by others). */
+    public static boolean accelerating(Entity entity) {
+        return entity instanceof Player player && of(player).active > 0;
+    }
+
+    static void tick(ServerPlayer player) {
+        CyberData data = of(player);
+        if (data.cooldown > 0) {
+            data.cooldown--;
+            if (data.cooldown == 0 || data.cooldown % 20 == 0) {
+                data.dirty = true;
+            }
+        }
+        if (data.active > 0) {
+            data.active--;
+            slowAround(player);
+            if (data.active == 0) {
+                data.dirty = true;
+                player.level().playSound(null, player, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.8F, 0.7F);
+                apply(player, data);
+            }
+        }
+        if (player.tickCount % 10 == 0) {
+            apply(player, data);
+        }
+        if (data.has(Implant.CYBER_OPTICS) && player.tickCount % 40 == 0) {
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 300, 0, true, false, true));
+        }
+        if (data.dirty) {
+            syncNow(player);
+        }
+    }
+
+    /** The world around an accelerating player: creatures crawl, projectiles hang in the air. */
+    public static void slowAround(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        AABB box = player.getBoundingBox().inflate(ACCEL_RANGE);
+        long now = level.getGameTime();
+        for (Entity entity : level.getEntities(player, box)) {
+            if (accelerating(entity)) {
+                continue;
+            }
+            if (entity instanceof LivingEntity living) {
+                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 4, 5, true, false, false));
+                living.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 4, 3, true, false, false));
+                living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 4, 1, true, false, false));
+                Vec3 v = living.getDeltaMovement();
+                living.setDeltaMovement(v.x * 0.4D, v.y > 0.0D ? v.y * 0.6D : v.y * 0.4D, v.z * 0.4D);
+            } else if (entity instanceof Projectile projectile && projectile.getOwner() != player) {
+                slow(projectile, now);
+            }
+        }
+    }
+
+    private static void slow(Projectile projectile, long now) {
+        CompoundTag tag = projectile.getPersistentData();
+        CompoundTag slow = tag.getCompound(SLOW_TAG);
+        if (slow.isEmpty()) {
+            Vec3 v = projectile.getDeltaMovement();
+            slow.putDouble("x", v.x);
+            slow.putDouble("y", v.y);
+            slow.putDouble("z", v.z);
+            slow.putBoolean("gravity", !projectile.isNoGravity());
+            projectile.setNoGravity(true);
+            SLOWED.add(projectile);
+        }
+        slow.putLong("until", now + 1);
+        tag.put(SLOW_TAG, slow);
+        projectile.setDeltaMovement(slow.getDouble("x") * SLOW, slow.getDouble("y") * SLOW, slow.getDouble("z") * SLOW);
+        projectile.hurtMarked = true;
+    }
+
+    /** Projectiles no accelerator holds any more fly on at their old speed. */
+    private static void releaseProjectiles(long now) {
+        if (SLOWED.isEmpty()) {
+            return;
+        }
+        SLOWED.removeIf(projectile -> {
+            if (projectile.isRemoved()) {
+                return true;
+            }
+            CompoundTag slow = projectile.getPersistentData().getCompound(SLOW_TAG);
+            if (slow.isEmpty() || slow.getLong("until") >= now) {
+                return slow.isEmpty();
+            }
+            projectile.setDeltaMovement(slow.getDouble("x"), slow.getDouble("y"), slow.getDouble("z"));
+            projectile.setNoGravity(!slow.getBoolean("gravity"));
+            projectile.hurtMarked = true;
+            projectile.getPersistentData().remove(SLOW_TAG);
+            return true;
+        });
+    }
+
+    /** The implants' lasting effects as attribute modifiers (taken off when the implant is out). */
+    public static void apply(Player player, CyberData data) {
+        boolean cyber = Races.of(player).race() == Race.CYBER;
+        boolean arms = cyber && data.has(Implant.HYDRAULIC_ARMS);
+        boolean plating = cyber && data.has(Implant.SUBDERMAL_PLATING);
+        boolean tendons = cyber && data.has(Implant.REINFORCED_TENDONS);
+        boolean accel = cyber && data.active > 0;
+        set(player, Attributes.ATTACK_DAMAGE, ARMS_DAMAGE_ID, arms ? ARMS_DAMAGE : 0.0F, AttributeModifier.Operation.ADD_VALUE);
+        set(player, Attributes.BLOCK_BREAK_SPEED, ARMS_MINING_ID, arms ? ARMS_MINING : 0.0F, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        set(player, Attributes.ARMOR, PLATING_ARMOR_ID, plating ? PLATING_ARMOR : 0.0F, AttributeModifier.Operation.ADD_VALUE);
+        set(player, Attributes.ARMOR_TOUGHNESS, PLATING_TOUGHNESS_ID, plating ? PLATING_TOUGHNESS : 0.0F, AttributeModifier.Operation.ADD_VALUE);
+        set(player, Attributes.JUMP_STRENGTH, TENDONS_JUMP_ID, tendons ? TENDONS_JUMP : 0.0F, AttributeModifier.Operation.ADD_VALUE);
+        set(player, Attributes.SAFE_FALL_DISTANCE, TENDONS_FALL_ID, tendons ? TENDONS_FALL : 0.0F, AttributeModifier.Operation.ADD_VALUE);
+        set(player, Attributes.MOVEMENT_SPEED, ACCEL_SPEED_ID, accel ? ACCEL_SPEED : 0.0F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        set(player, Attributes.ATTACK_SPEED, ACCEL_ATTACK_ID, accel ? ACCEL_ATTACK : 0.0F, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+    }
+
+    private static void set(Player player, Holder<Attribute> which, ResourceLocation id, float amount, AttributeModifier.Operation op) {
+        AttributeInstance attribute = player.getAttribute(which);
+        if (attribute == null) {
+            return;
+        }
+        if (amount == 0.0F) {
+            attribute.removeModifier(id);
+        } else {
+            AttributeModifier now = attribute.getModifier(id);
+            if (now == null || now.amount() != amount) {
+                attribute.addOrUpdateTransientModifier(new AttributeModifier(id, amount, op));
+            }
+        }
+    }
+
+    static Sync sync(ServerPlayer player) {
+        CyberData data = of(player);
+        return new Sync(player.getId(), data.implants, data.active, data.cooldown);
+    }
+
+    /** Sends the player's implants to them and to everyone who sees them. */
+    public static void syncNow(ServerPlayer player) {
+        CyberData data = of(player);
+        data.dirty = false;
+        Sync sync = sync(player);
+        // to the player and everyone near enough to see them (only those whose game has the mod's channel)
+        for (ServerPlayer other : player.serverLevel().players()) {
+            if ((other == player || other.distanceToSqr(player) < 128.0D * 128.0D) && other.connection != null && other.connection.hasChannel(Sync.TYPE)) {
+                PacketDistributor.sendToPlayer(other, sync);
+            }
+        }
+    }
+}

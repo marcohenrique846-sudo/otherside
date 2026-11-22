@@ -77,6 +77,8 @@ entre as contas do Claude.
   entrada vêm de `tools/bestiary_texts.py`: acrescente a entrada (ou a mudança, com a data da versão em
   `DATES`) no `DATA` e rode `python tools/bestiary_texts.py` na raiz (escreve os lang e o `HISTORY` do `Additions`). Chefe novo: `Bestiary.BOSSES` e, se for missão,
   `Missions.ALL`.
+- Desde a 1.42.0 a Reencarnação guarda a "alma" do jogador **fora dos mundos**, em `<pasta do jogo>/otherside/reincarnation/<uuid>.dat`
+  (`reincarnation/SoulArchive`); cada mundo tem um id próprio (SavedData `otherside_world_id`).
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

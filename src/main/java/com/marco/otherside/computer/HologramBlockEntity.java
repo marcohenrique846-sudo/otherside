@@ -41,6 +41,7 @@ public class HologramBlockEntity extends BlockEntity {
         if ((level.getGameTime() + pos.asLong()) % CHECK != 0) {
             return;
         }
+        HologramBlock.dropOldTop(level, pos);
         boolean on = linked(level, pos);
         if (on != state.getValue(HologramBlock.ACTIVE)) {
             HologramBlock.setActive(level, pos, on);
@@ -54,8 +55,7 @@ public class HologramBlockEntity extends BlockEntity {
      */
     public static boolean linked(Level level, BlockPos base) {
         List<BlockPos> servers = new ArrayList<>();
-        // the projector's two halves both touch the network
-        search(level, List.of(base, base.above()), state -> state.getBlock() instanceof DataServerBlock, servers, false);
+        search(level, List.of(base), state -> state.getBlock() instanceof DataServerBlock, servers, false);
         if (servers.isEmpty()) {
             return false;
         }

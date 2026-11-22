@@ -895,6 +895,34 @@ public class OtherSide {
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.saf_castle"))
     );
 
+    // 1.42.0: the cyber-human race: the Surgery Table and the implants (cyber.Cyber)
+    public static final DeferredBlock<com.marco.otherside.cyber.SurgeryTableBlock> SURGERY_TABLE = BLOCKS.registerBlock(
+            "surgery_table",
+            com.marco.otherside.cyber.SurgeryTableBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(3.5F, 6.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+    );
+    public static final DeferredItem<BlockItem> SURGERY_TABLE_ITEM = ITEMS.register(
+            "surgery_table", () -> new BlockItem(SURGERY_TABLE.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
+    @SuppressWarnings("DataFlowIssue")
+    public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<com.marco.otherside.cyber.SurgeryTableBlock.SurgeryTableBlockEntity>> SURGERY_TABLE_ENTITY =
+            BLOCK_ENTITIES.register("surgery_table", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(
+                    com.marco.otherside.cyber.SurgeryTableBlock.SurgeryTableBlockEntity::new, SURGERY_TABLE.get()).build(null));
+    public static final DeferredItem<com.marco.otherside.cyber.ImplantItem> CYBER_OPTICS = implant("cyber_optics", com.marco.otherside.cyber.Implant.CYBER_OPTICS, Rarity.UNCOMMON);
+    public static final DeferredItem<com.marco.otherside.cyber.ImplantItem> NEURAL_ACCELERATOR = implant("neural_accelerator", com.marco.otherside.cyber.Implant.NEURAL_ACCELERATOR, Rarity.EPIC);
+    public static final DeferredItem<com.marco.otherside.cyber.ImplantItem> HYDRAULIC_ARMS = implant("hydraulic_arms", com.marco.otherside.cyber.Implant.HYDRAULIC_ARMS, Rarity.UNCOMMON);
+    public static final DeferredItem<com.marco.otherside.cyber.ImplantItem> SUBDERMAL_PLATING = implant("subdermal_plating", com.marco.otherside.cyber.Implant.SUBDERMAL_PLATING, Rarity.UNCOMMON);
+    public static final DeferredItem<com.marco.otherside.cyber.ImplantItem> REINFORCED_TENDONS = implant("reinforced_tendons", com.marco.otherside.cyber.Implant.REINFORCED_TENDONS, Rarity.UNCOMMON);
+
+    private static DeferredItem<com.marco.otherside.cyber.ImplantItem> implant(String name, com.marco.otherside.cyber.Implant implant, Rarity rarity) {
+        return ITEMS.register(name, () -> new com.marco.otherside.cyber.ImplantItem(implant, new Item.Properties().stacksTo(1).rarity(rarity)));
+    }
+
     // 1.41.0: the Bandage (wounds of the combat mode); the sub-armors are in armor.SubArmor
     public static final DeferredItem<com.marco.otherside.injury.BandageItem> BANDAGE = ITEMS.register(
             "bandage",
@@ -932,8 +960,9 @@ public class OtherSide {
                     .lightLevel(state -> state.getValue(com.marco.otherside.computer.HologramBlock.ACTIVE) ? 10 : 2)
                     .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
     );
-    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> HOLO_PROJECTOR_ITEM = ITEMS.register(
-            "holo_projector", () -> new net.minecraft.world.item.DoubleHighBlockItem(HOLO_PROJECTOR.get(), new Item.Properties().rarity(Rarity.RARE)));
+    // since 1.42.0 a plain block item: the projector is only its base (a DoubleHighBlockItem would clear the block above)
+    public static final DeferredItem<BlockItem> HOLO_PROJECTOR_ITEM = ITEMS.register(
+            "holo_projector", () -> new BlockItem(HOLO_PROJECTOR.get(), new Item.Properties().rarity(Rarity.RARE)));
 
     @SuppressWarnings("DataFlowIssue")
     public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<com.marco.otherside.computer.HologramBlockEntity>> HOLO_PROJECTOR_ENTITY =
@@ -993,6 +1022,11 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(SAF_PROCESSOR.get()),
                             () -> new net.minecraft.world.item.ItemStack(VAMPIRE_BLOOD.get()),
                             () -> new net.minecraft.world.item.ItemStack(BANDAGE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(CYBER_OPTICS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(NEURAL_ACCELERATOR.get()),
+                            () -> new net.minecraft.world.item.ItemStack(HYDRAULIC_ARMS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SUBDERMAL_PLATING.get()),
+                            () -> new net.minecraft.world.item.ItemStack(REINFORCED_TENDONS.get()),
                             () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.PADDED_CAP.get()),
                             () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.GAMBESON.get()),
                             () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.PADDED_TROUSERS.get()),
@@ -1042,6 +1076,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(MAP_TRACKER_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(DATA_SERVER_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(HOLO_PROJECTOR_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SURGERY_TABLE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(ITEM_CABLE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(ELECTRIC_FURNACE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(FURNACE_COOLER_ITEM.get()),
@@ -1083,6 +1118,8 @@ public class OtherSide {
         com.marco.otherside.race.Races.register(modEventBus);
         com.marco.otherside.injury.Injuries.register(modEventBus);
         com.marco.otherside.armor.Wardrobes.register(modEventBus);
+        com.marco.otherside.cyber.Cyber.register(modEventBus);
+        com.marco.otherside.reincarnation.Reincarnation.register(modEventBus);
         com.marco.otherside.command.OtsCommand.register();
         com.marco.otherside.world.WaterParticles.register(modEventBus);
         SpiritDimension.register();

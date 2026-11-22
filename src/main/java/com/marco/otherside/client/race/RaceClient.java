@@ -71,6 +71,8 @@ public final class RaceClient {
         while (BAT_KEY.consumeClick()) {
             if (race() == Race.VAMPIRE) {
                 PacketDistributor.sendToServer(new Races.Action(Races.Action.BAT, 0));
+            } else if (race() == Race.CYBER) {
+                com.marco.otherside.client.cyber.CyberClient.accelerate();
             }
         }
     }
