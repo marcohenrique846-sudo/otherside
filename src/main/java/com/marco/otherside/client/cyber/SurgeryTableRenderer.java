@@ -18,16 +18,20 @@ import net.minecraft.world.phys.AABB;
 import org.joml.Matrix4f;
 
 /**
- * The Surgery Table's two robotic arms, one at each back corner: a turning base, an upper arm, a forearm and a tool (a
- * needle on one, a claw on the other). Idle they sway slowly; while the local player operates at this table
- * ({@link SurgeryScreen}) they move quickly over the table and the tools glow.
+ * The Surgery Table's two robotic arms, on the posts at its sides (since 1.44.0, when the table became a ripperdoc's
+ * reclined chair): a turning base, an upper arm, a forearm and a tool (a needle on one, a claw on the other). Idle
+ * they sway slowly; while the local player operates at this table ({@link SurgeryScreen}) they move quickly over the
+ * chair and the tools glow. Beside the headrest stands a monitor on a stalk, its screen glowing with a pulse line.
  */
 public class SurgeryTableRenderer implements BlockEntityRenderer<SurgeryTableBlock.SurgeryTableBlockEntity> {
 
     private static final ResourceLocation METAL = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/block/surgery_arm.png");
     private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/block/surgery_glow.png");
     private static final float PX = 1.0F / 16.0F;
-    private static final float TOP = 13.0F * PX;
+    /** The tops of the arms' posts (the block model's), and how far out at the sides they stand. */
+    private static final float TOP = 15.0F * PX;
+    private static final float POST = 9.0F;
+    private static final ResourceLocation SCREEN = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/block/surgery_chair_screen.png");
 
     public SurgeryTableRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -57,6 +61,7 @@ public class SurgeryTableRenderer implements BlockEntityRenderer<SurgeryTableBlo
                 this.arm(pose, pass == 0 ? vc : null, pass == 1 ? vc : null, side, t, busy, light);
             }
         }
+        this.monitor(pose, buffers, t, busy, light);
         pose.popPose();
     }
 
@@ -64,16 +69,17 @@ public class SurgeryTableRenderer implements BlockEntityRenderer<SurgeryTableBlo
     private void arm(PoseStack pose, VertexConsumer metal, VertexConsumer glow, int side, float t, float busy, int light) {
         float phase = side * 1.7F;
         float fast = busy * Mth.sin(t * 0.45F + phase);
-        float yaw = side * 35.0F + Mth.sin(t * 0.03F + phase) * 18.0F + busy * (side * -20.0F + Mth.sin(t * 0.33F + phase) * 30.0F);
+        // turned in toward the chair, swaying round it (faster while operating)
+        float yaw = -side * 90.0F + Mth.sin(t * 0.03F + phase) * 18.0F + busy * Mth.sin(t * 0.33F + phase) * 30.0F;
         float shoulder = -25.0F + Mth.sin(t * 0.05F + phase) * 8.0F + busy * (-25.0F + fast * 18.0F);
         float elbow = 75.0F + Mth.sin(t * 0.07F + phase) * 10.0F + busy * (35.0F + Mth.cos(t * 0.5F + phase) * 20.0F);
         float wrist = 30.0F + busy * Mth.sin(t * 0.8F + phase) * 25.0F;
 
         pose.pushPose();
-        pose.translate(side * 6.0F * PX, TOP, 6.0F * PX);
+        pose.translate(side * POST * PX, TOP, 0.0F);
         // the base: a squat block that turns
         box(pose, metal, -2.5F, 0.0F, -2.5F, 2.5F, 2.0F, 2.5F, light);
-        pose.mulPose(Axis.YP.rotationDegrees(yaw + 180.0F));
+        pose.mulPose(Axis.YP.rotationDegrees(yaw));
         pose.translate(0.0F, 2.0F * PX, 0.0F);
         box(pose, metal, -1.5F, 0.0F, -1.5F, 1.5F, 2.0F, 1.5F, light);
         // the upper arm
@@ -110,6 +116,28 @@ public class SurgeryTableRenderer implements BlockEntityRenderer<SurgeryTableBlo
         int a = (int) (g * 255.0F);
         float tip = side < 0 ? 5.0F : 4.2F;
         glowBox(pose, glow, -0.55F, tip - 0.3F, -0.55F, 0.55F, tip + 0.8F, 0.55F, side < 0 ? 0x40FFD0 : 0xFF5050, a);
+        pose.popPose();
+    }
+
+    /**
+     * The monitor beside the headrest (the head is toward +z here): a stalk from the floor, a casing turned to the
+     * chair, and its screen, lit and flickering a little (brighter while operating).
+     */
+    private void monitor(PoseStack pose, MultiBufferSource buffers, float t, float busy, int light) {
+        pose.pushPose();
+        pose.translate(-11.0F * PX, 0.0F, 5.0F * PX);
+        VertexConsumer metal = buffers.getBuffer(RenderType.entityCutout(METAL));
+        box(pose, metal, -1.5F, 0.0F, -1.5F, 1.5F, 1.0F, 1.5F, light);
+        box(pose, metal, -0.5F, 1.0F, -0.5F, 0.5F, 17.0F, 0.5F, light);
+        pose.translate(0.0F, 17.0F * PX, 0.0F);
+        // turned toward the chair and tilted down at it
+        pose.mulPose(Axis.YP.rotationDegrees(-35.0F));
+        pose.mulPose(Axis.ZP.rotationDegrees(-12.0F));
+        box(pose, metal, -0.75F, -2.5F, -3.5F, 0.75F, 2.5F, 3.5F, light);
+        float flicker = 0.85F + 0.1F * Mth.sin(t * 0.7F) + 0.05F * busy;
+        int a = (int) (Mth.clamp(flicker, 0.0F, 1.0F) * 255.0F);
+        quads(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(SCREEN)), 0.76F * PX, -2.1F * PX, -3.1F * PX, 0.8F * PX, 2.1F * PX, 3.1F * PX,
+                0xFFFFFF, a, 0xF000F0);
         pose.popPose();
     }
 
@@ -154,6 +182,6 @@ public class SurgeryTableRenderer implements BlockEntityRenderer<SurgeryTableBlo
     @Override
     public AABB getRenderBoundingBox(SurgeryTableBlock.SurgeryTableBlockEntity table) {
         var p = table.getBlockPos();
-        return new AABB(p.getX() - 1.0D, p.getY(), p.getZ() - 1.0D, p.getX() + 2.0D, p.getY() + 2.5D, p.getZ() + 2.0D);
+        return new AABB(p.getX() - 1.5D, p.getY(), p.getZ() - 1.5D, p.getX() + 2.5D, p.getY() + 3.0D, p.getZ() + 2.5D);
     }
 }

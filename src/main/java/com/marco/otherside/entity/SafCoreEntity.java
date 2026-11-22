@@ -157,7 +157,10 @@ public class SafCoreEntity extends SafEntity {
     public static final int DYING_TICKS = 60;
     /** The bridge falls in this long after the fight starts (after her opening taunt). */
     public static final int BRIDGE_DELAY = 50;
-    private static final int TAUNT_EVERY = 320;
+    /** A taunt now and then while she fights (1.44.0: far less often; she talked the whole fight). */
+    private static final int TAUNT_EVERY = 900;
+    /** Her lines that are only chatter (taunts, naming her attacks, gloating) wait this long after the last one. */
+    private static final int CHATTER_GAP = 600;
     private static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(1.0F, 0.15F, 0.1F), 1.6F);
     private static final DustParticleOptions ORANGE = new DustParticleOptions(new Vector3f(1.0F, 0.45F, 0.05F), 1.4F);
 
@@ -185,6 +188,8 @@ public class SafCoreEntity extends SafEntity {
     private int attackStep;
     private int tauntTimer;
     private int emptyTicks;
+    /** When she last chattered (tickCount), so she does not talk the whole fight. */
+    private int lastChatter = -CHATTER_GAP;
     private int shieldTimer;
     private int volleyLeft;
     private int volleyTimer;
@@ -416,9 +421,9 @@ public class SafCoreEntity extends SafEntity {
                     this.collapseBridge(level);
                 }
                 this.fight(level, target, inside);
-                if (--this.tauntTimer <= 0 && !this.isTalking()) {
+                if (--this.tauntTimer <= 0) {
                     this.tauntTimer = TAUNT_EVERY;
-                    this.say("boss_taunt" + (1 + this.random.nextInt(4)));
+                    this.chatter("boss_taunt" + (1 + this.random.nextInt(4)));
                 }
                 if (this.tickCount % 5 == 0) {
                     level.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY() + 1.5D, this.getZ(), 2, 1.6D, 1.0D, 0.4D, 0.05D);
@@ -532,7 +537,7 @@ public class SafCoreEntity extends SafEntity {
         attack.putInt("s", this.random.nextBoolean() ? 1 : -1);
         attack.putInt("d", this.halfway ? SWEEP_TICKS_HALF : SWEEP_TICKS);
         this.entityData.set(ATTACK, attack);
-        this.say("boss_sweep");
+        this.chatter("boss_sweep");
         level.playSound(null, this.getX(), this.floorY() + 1.0D, this.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.5F, 1.8F);
     }
 
@@ -543,7 +548,7 @@ public class SafCoreEntity extends SafEntity {
         attack.putLong("t", level.getGameTime());
         attack.putInt("n", this.halfway ? 3 : 2);
         this.entityData.set(ATTACK, attack);
-        this.say("boss_pulse");
+        this.chatter("boss_pulse");
         level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 1.2F, 1.4F);
     }
 
@@ -888,6 +893,19 @@ public class SafCoreEntity extends SafEntity {
         return (float) -(Mth.atan2(dir.y, Math.sqrt(dir.x * dir.x + dir.z * dir.z)) * Mth.RAD_TO_DEG);
     }
 
+    /**
+     * A line that is only chatter (a taunt, naming an attack, gloating): said only when she is quiet and has not
+     * chattered for {@link #CHATTER_GAP} ticks. The lines that tell the fight's story (start, halfway, overload,
+     * recovering, the bridge, shutting down) always play.
+     */
+    private void chatter(String node) {
+        if (this.isTalking() || this.tickCount - this.lastChatter < CHATTER_GAP) {
+            return;
+        }
+        this.lastChatter = this.tickCount;
+        this.say(node);
+    }
+
     /** Her arms are always there, hanging from the ceiling: made again when missing (they are not saved). */
     private void tickArms(ServerLevel level) {
         for (int i = 0; i < 2; i++) {
@@ -955,9 +973,9 @@ public class SafCoreEntity extends SafEntity {
                 return new Rest(at, yaw, 22.0F + Mth.sin(t * 0.06F + phase) * 5.0F, pose, 0.09D, 0.78D);
             }
             case STATE_STUNNED, STATE_DYING, STATE_DEAD -> {
-                // dropped on the floor beside her, limp (bouncing a little as it lands)
-                Vec3 at = floorMiddle.add(right.scale(5.0D)).add(forward.scale(1.2D));
-                return new Rest(at, yaw + side * 20.0F, 62.0F, SafArmEntity.POSE_LIMP, 0.12D, 0.68D);
+                // dropped on the floor beside her, lying limp along it (its hand on the floor, bouncing a little as it lands)
+                Vec3 at = floorMiddle.add(right.scale(5.0D)).add(forward.scale(2.2D));
+                return new Rest(at, yaw + side * 20.0F, 24.0F, SafArmEntity.POSE_LIMP, 0.12D, 0.68D);
             }
             default -> {
                 // asleep: hanging down by her sides, swaying slowly
@@ -1362,8 +1380,8 @@ public class SafCoreEntity extends SafEntity {
         level.broadcastEntityEvent(arm, SafArmEntity.EVENT_IMPACT);
         player.hurt(this.armDamage(level, arm), GRAB_DAMAGE);
         level.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.HOSTILE, 1.2F, 0.7F);
-        if (!this.isTalking()) {
-            this.say("boss_taunt" + (1 + this.random.nextInt(4)));
+        if (this.random.nextInt(3) == 0) {
+            this.chatter("boss_taunt" + (1 + this.random.nextInt(4)));
         }
     }
 
@@ -1549,8 +1567,8 @@ public class SafCoreEntity extends SafEntity {
             // dazed and within reach: hit like any creature (the weapon and the swing's charge, as Minecraft deals them)
             boolean big = amount >= BIG_HIT;
             this.hitFeedback(level, this.position().add(0.0D, 1.5D, 0.0D), big);
-            if (big && !this.isTalking()) {
-                this.say("boss_crit");
+            if (big) {
+                this.chatter("boss_crit");
             }
             this.damage(level, amount);
             return true;
@@ -1558,8 +1576,8 @@ public class SafCoreEntity extends SafEntity {
         if (this.getState() == STATE_FIGHT && source.getEntity() instanceof Player) {
             // her screen is out of reach and shielded: the hit glances off
             level.playSound(null, this.getX(), this.getY() + 1.5D, this.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 0.8F, 1.4F);
-            if (!this.isTalking() && this.random.nextInt(3) == 0) {
-                this.say("boss_immune");
+            if (this.random.nextInt(4) == 0) {
+                this.chatter("boss_immune");
             }
         }
         return false;

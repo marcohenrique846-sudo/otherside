@@ -6,6 +6,35 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.44.0] - 2026-11-22
+
+### Nova dimensão: Castelo no Vazio
+- **Chave do Vazio** (alma sólida, olho de ender e barra de ferro, em coluna na bancada): use para ir a uma **ilha flutuando no vazio** com um **castelo gótico enorme**. Use a chave lá dentro para voltar exatamente para onde estava.
+- O castelo é **gerado a partir da semente do mundo**: cada mundo tem o seu. Mudam o número de vãos da nave, a altura das torres e das agulhas, as cores dos vitrais e dos tecidos, e o lado do claustro e da biblioteca.
+- **O que tem nele:**
+  - **Nave** comprida, com pilares altos, arcos pontudos, abóbada com nervuras e fechos dourados, lustres pendurados, tapeçarias, velas e um tapete até o altar. Naves laterais com lanternas e arcobotantes por fora, com pináculos.
+  - **Fachada** com portal fundo, rosácea de vitral e duas **torres quadradas** com campanário, escadas por dentro e agulhas.
+  - **Transepto** com rosáceas nas pontas e, no cruzamento, uma **cúpula de cobre** com lanterna, uma agulha bem alta e um anel de lanternas pendurado.
+  - **Abside** com um trono num estrado, fogueiras de alma e baús.
+  - **Claustro**: galerias em volta de um pátio com fonte, azaleias e postes, com uma torre redonda de telhado de cobre em cada canto.
+  - **Biblioteca** de dois andares (estantes, sacada, escadas, mesas com velas, púlpito, baús) que termina numa torre redonda alta.
+  - **Praça** com obeliscos e um caminho iluminado até o **círculo de chegada**. Ilhotas flutuam em volta da ilha.
+- Céu cinzento de fim de tarde, cinza branca no ar. Esqueletos, errantes e endermen aparecem no escuro.
+
+### Acelerador Neural
+- Agora **o próprio tempo fica mais lento** a até 20 blocos: as criaturas vivem um tick a cada quatro e as flechas ficam paradas no ar. Quem também tem o acelerador não é afetado.
+- Você fica **bem mais rápido** enquanto ele está ligado.
+- **Ícone de recarga** no canto da tela: verde enquanto está ligado, cinza com os segundos que faltam enquanto recarrega e ciano com a tecla quando está pronto (pisca e pula quando volta).
+- **Marca nas costas:** na Mesa de Cirurgia dá para mostrar ou esconder uma coluna de metal nas costas, com luzes verdes que pulsam enquanto o acelerador está ligado. Some sob um peitoral.
+
+### Mesa de Cirurgia
+- **Refeita como uma cadeira reclinada de cirurgião**: estofado azul-claro em gomos, pedestal de metal com grade de ventilação, apoio de pernas, braços laterais e um **monitor** com batimentos. Os braços robóticos ficam em colunas dos dois lados.
+
+### Saf
+- **Os braços não entram mais no chão** quando descem: o punho e a mão param no chão, e caídos (com ela tonta ou desligada) ficam deitados por cima dele.
+- **Ela fala bem menos durante a luta**: as provocações vêm bem mais espaçadas e nunca uma logo depois da outra. As falas da história continuam.
+- **Holograma:** o desenho dela não fica mais esticado para os lados.
+
 ## [1.43.0] - 2026-11-22
 
 ### Luta da Saf

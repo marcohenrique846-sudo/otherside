@@ -20,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
@@ -61,6 +62,9 @@ public final class CyberClient {
     /** Ticks the local accelerator has run (the flash and the HUD), and the counter of after-images left. */
     private static int localRun;
     private static int ghostCount;
+    /** Ticks since the accelerator came back ready (the icon flashes), and whether it was waiting last tick. */
+    private static int readyFor = 100;
+    private static boolean wasWaiting;
 
     private CyberClient() {
     }
@@ -76,6 +80,17 @@ public final class CyberClient {
                 local = sync;
             }
         };
+        Cyber.clientImplants = player -> {
+            Cyber.Sync sync = STATES.get(player.getId());
+            return sync == null ? 0 : sync.implants();
+        };
+        Cyber.clientRunning = CyberClient::running;
+    }
+
+    /** What the client knows of {@code player}'s implants (null: none told). */
+    @Nullable
+    public static Cyber.Sync stateOf(Player player) {
+        return STATES.get(player.getId());
     }
 
     @Nullable
@@ -119,6 +134,9 @@ public final class CyberClient {
         if (local != null && local.active() > 0) {
             localRun++;
         }
+        boolean waiting = local != null && local.cooldown() > 0;
+        readyFor = wasWaiting && !waiting ? 0 : readyFor + 1;
+        wasWaiting = waiting;
         float now = mc.level.getGameTime();
         for (Player player : mc.level.players()) {
             if (running(player) && player.tickCount % 2 == 0 && !player.isInvisible()) {
@@ -208,9 +226,9 @@ public final class CyberClient {
         float partial = delta.getGameTimeDeltaPartialTick(false);
         if (local.active() > 0) {
             accelOverlay(g, w, h, local.active() - partial);
-        } else if (local.has(Implant.NEURAL_ACCELERATOR) && local.cooldown() > 0) {
-            String wait = Component.translatable("cyber.otherside.hud_wait", (local.cooldown() + 19) / 20).getString();
-            g.drawString(mc.font, wait, w / 2 + 96, h - 20, 0xFF60C8A0, true);
+        }
+        if (local.has(Implant.NEURAL_ACCELERATOR)) {
+            accelIcon(g, mc, w, h, partial);
         }
         if (local.has(Implant.CYBER_OPTICS)) {
             optics(g, mc, w, h, partial);
@@ -251,6 +269,63 @@ public final class CyberClient {
         Component label = Component.translatable("item.otherside.neural_accelerator");
         var font = Minecraft.getInstance().font;
         g.drawString(font, label, (w - font.width(label)) / 2, 15, (int) (230 * k + 20) << 24 | 0x80FFB0, true);
+    }
+
+    /**
+     * The accelerator's icon in the bottom-right corner (1.44.0): running, it drains green from the top; recharging, it
+     * is grey under a shadow that draws back as it fills, with the seconds left; ready, it lights up (with a flash and a
+     * small bounce the moment it comes back) and shows its key.
+     */
+    private static void accelIcon(GuiGraphics g, Minecraft mc, int w, int h, float partial) {
+        int size = 24;
+        int x = w - size - 6;
+        int y = h - size - 6;
+        int active = local.active();
+        int cooldown = local.cooldown();
+        boolean ready = active == 0 && cooldown == 0;
+        // the bounce when it comes back: up quickly, past its place and settling (ease out with overshoot)
+        float t = (readyFor + partial) / 8.0F;
+        float lift = t < 1.0F ? Mth.sin(t * Mth.PI) * 3.0F * (1.0F - t * 0.5F) : 0.0F;
+        g.pose().pushPose();
+        g.pose().translate(0.0F, -lift, 0.0F);
+        g.fill(x, y, x + size, y + size, 0xC0080A0C);
+        int edge = active > 0 ? 0xFF40FF90 : ready ? 0xFF3AD8FF : 0xFF3A4A50;
+        g.renderOutline(x, y, size, size, edge);
+        g.renderItem(new ItemStack(OtherSide.NEURAL_ACCELERATOR.get()), x + 4, y + 4);
+        var font = mc.font;
+        if (active > 0) {
+            // running: what is left of it, a green bar draining down the frame
+            float frac = Mth.clamp((active - partial) / Cyber.ACCEL_TICKS, 0.0F, 1.0F);
+            int fill = Math.round((size - 2) * (1.0F - frac));
+            g.fill(x + 1, y + 1, x + size - 1, y + 1 + fill, 0x80000000);
+            g.fill(x + size - 3, y + 1 + fill, x + size - 1, y + size - 1, 0xFF40FF90);
+        } else if (cooldown > 0) {
+            // recharging: the shadow draws back from the bottom up as it fills
+            float frac = Mth.clamp((cooldown - partial) / Cyber.ACCEL_COOLDOWN, 0.0F, 1.0F);
+            int cover = Math.round((size - 2) * frac);
+            g.fill(x + 1, y + 1, x + size - 1, y + 1 + cover, 0xB0000000);
+            String secs = String.valueOf((cooldown + 19) / 20);
+            g.drawString(font, secs, x + (size - font.width(secs)) / 2, y + (size - 8) / 2, 0xFFB8D8E0, true);
+        } else {
+            // ready: its key, and a flash the moment it came back
+            String key = keyName();
+            g.pose().pushPose();
+            g.pose().translate(x + size - 2 - font.width(key) * 0.75F, y + size - 8, 200.0F);
+            g.pose().scale(0.75F, 0.75F, 1.0F);
+            g.drawString(font, key, 0, 0, 0xFF3AD8FF, true);
+            g.pose().popPose();
+            if (readyFor < 10) {
+                int a = (int) ((1.0F - (readyFor + partial) / 10.0F) * 160.0F);
+                g.fill(x - 2, y - 2, x + size + 2, y + size + 2, Math.max(0, a) << 24 | 0x80FFB0);
+            }
+        }
+        g.pose().popPose();
+    }
+
+    /** The race key's name, as bound. */
+    private static String keyName() {
+        var mapping = com.marco.otherside.client.race.RaceClient.BAT_KEY;
+        return mapping == null ? "B" : mapping.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT);
     }
 
     /** The Cyber Optics: the creature looked at (up to 32 blocks) with its name and health, in a small yellow frame. */

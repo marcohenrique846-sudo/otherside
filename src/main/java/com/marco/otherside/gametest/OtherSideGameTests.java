@@ -2945,6 +2945,115 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    private static boolean castleSolid(net.minecraft.world.level.block.state.BlockState s) {
+        return s != null && !s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()
+                && s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).max(net.minecraft.core.Direction.Axis.Y) > 0.5D;
+    }
+
+    private static boolean castleOpen(net.minecraft.world.level.block.state.BlockState s) {
+        return s == null || s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()
+                || s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).max(net.minecraft.core.Direction.Axis.Y) < 0.1D;
+    }
+
+    /** A player can walk from (x, z) step by step to the next, on a floor, with room for their head (1.44.0). */
+    private static void castleWalk(GameTestHelper helper, com.marco.otherside.worldgen.castle.CastlePlan plan, String what, int[][] steps) {
+        int f = com.marco.otherside.worldgen.castle.CastlePlan.F;
+        for (int[] st : steps) {
+            int x = st[0];
+            int z = st[1];
+            helper.assertTrue(castleSolid(plan.blockAt(x, f - 1, z)), what + ": a floor at " + x + ", " + z + " (seed " + plan.seed() + ")");
+            helper.assertTrue(castleOpen(plan.blockAt(x, f, z)) && castleOpen(plan.blockAt(x, f + 1, z)),
+                    what + ": room to pass at " + x + ", " + z + " (" + plan.blockAt(x, f, z) + " / " + plan.blockAt(x, f + 1, z) + ", seed " + plan.seed() + ")");
+        }
+    }
+
+    private static int[][] castleLine(int xa, int za, int xb, int zb) {
+        int n = Math.max(Math.abs(xb - xa), Math.abs(zb - za));
+        int[][] out = new int[n + 1][];
+        for (int i = 0; i <= n; i++) {
+            out[i] = new int[]{xa + Integer.signum(xb - xa) * Math.min(i, Math.abs(xb - xa)), za + Integer.signum(zb - za) * Math.min(i, Math.abs(zb - za))};
+        }
+        return out;
+    }
+
+    /**
+     * 1.44.0: the Void Castle, for several world seeds: the same seed lays the same castle, other seeds others; from where
+     * travellers arrive one walks up the way, across the plaza, through the portal and down the nave to the apse, into
+     * both front towers, the cloister and the library (and its tower); the chests stand free on a floor.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testVoidCastleIsWalkable(GameTestHelper helper) {
+        java.util.Set<String> shapes = new java.util.HashSet<>();
+        int f = com.marco.otherside.worldgen.castle.CastlePlan.F;
+        for (long seed : new long[]{1L, 42L, -7L, 123456789L, 9001L}) {
+            var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(seed);
+            shapes.add(plan.bays + "/" + plan.towerH + "/" + plan.cloisterSide + "/" + plan.xT);
+            var arrival = com.marco.otherside.worldgen.castle.CastlePlan.ARRIVAL;
+            castleWalk(helper, plan, "Up the way and down the nave", castleLine(0, arrival.getZ(), 0, plan.zN + 2));
+            // the nave is tall, its vault high over the floor
+            for (int k = 0; k < 18; k++) {
+                helper.assertTrue(castleOpen(plan.blockAt(0, f + k, plan.zS - 5)), "The nave is tall (" + k + ")");
+            }
+            for (int side = -1; side <= 1; side += 2) {
+                castleWalk(helper, plan, "Into the front tower", castleLine(0, plan.zS - 3, side * 20, plan.zS - 3));
+            }
+            int c = plan.cloisterSide;
+            castleWalk(helper, plan, "Through the transept into the cloister", castleLine(0, plan.zc, c * (plan.xT + 4), plan.zc));
+            castleWalk(helper, plan, "Through the library into its tower", castleLine(0, plan.zc + 1, -c * (plan.xT + 35), plan.zc + 1));
+            for (var chest : plan.chests()) {
+                var p = chest.pos();
+                helper.assertTrue(castleOpen(plan.blockAt(p.getX(), p.getY(), p.getZ())) && castleSolid(plan.blockAt(p.getX(), p.getY() - 1, p.getZ())),
+                        "A chest stands free on a floor at " + p + " (seed " + seed + ")");
+            }
+            helper.assertTrue(plan.chests().size() >= 6, "Chests: " + plan.chests().size());
+        }
+        // asked again, the first seed gives back the same castle
+        var first = com.marco.otherside.worldgen.castle.CastlePlan.of(1L);
+        helper.assertTrue(shapes.contains(first.bays + "/" + first.towerH + "/" + first.cloisterSide + "/" + first.xT), "The same seed, the same castle");
+        helper.assertTrue(shapes.size() >= 3, "Other seeds, other castles: " + shapes);
+        helper.succeed();
+    }
+
+    /** 1.44.0: everything in the Void Castle that hangs hangs from something, and every ladder leans on a wall. */
+    @GameTest(template = "empty3x3", timeoutTicks = 400)
+    public static void testVoidCastleNothingFloats(GameTestHelper helper) {
+        var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(42L);
+        int y0 = com.marco.otherside.worldgen.castle.CastlePlan.F;
+        int y1 = y0 + 70;
+        int hanging = 0;
+        int ladders = 0;
+        for (int x = -90; x <= 90; x++) {
+            for (int z = plan.zN - 22; z <= plan.zS + 30; z++) {
+                var col = plan.column(x, z, y0, y1);
+                for (int i = 0; i < col.length; i++) {
+                    var s = col[i];
+                    if (s == null) {
+                        continue;
+                    }
+                    if (s.hasProperty(net.minecraft.world.level.block.LanternBlock.HANGING) && s.getValue(net.minecraft.world.level.block.LanternBlock.HANGING)) {
+                        hanging++;
+                        int j = i + 1;
+                        while (j < col.length && col[j] != null && col[j].is(Blocks.CHAIN)
+                                && col[j].getValue(net.minecraft.world.level.block.ChainBlock.AXIS) == net.minecraft.core.Direction.Axis.Y) {
+                            j++;
+                        }
+                        var above = j < col.length ? col[j] : null;
+                        helper.assertTrue(above != null && !above.isAir(), "A lantern hangs from something at " + x + ", " + (y0 + i) + ", " + z + " (above it: " + above + ")");
+                    }
+                    if (s.is(Blocks.LADDER)) {
+                        ladders++;
+                        var back = s.getValue(net.minecraft.world.level.block.LadderBlock.FACING).getOpposite();
+                        var wall = plan.blockAt(x + back.getStepX(), y0 + i, z + back.getStepZ());
+                        helper.assertTrue(castleSolid(wall), "A ladder leans on a wall at " + x + ", " + (y0 + i) + ", " + z + " (behind: " + wall + ")");
+                    }
+                }
+            }
+        }
+        helper.assertTrue(hanging > 40, "Lanterns hang round the castle: " + hanging);
+        helper.assertTrue(ladders > 20, "Ladders up the towers: " + ladders);
+        helper.succeed();
+    }
+
     /** Every creature and item of the mod knows the update it came in (shown in the bestiary). */
     @GameTest(template = "empty3x3")
     public static void testEverythingHasItsUpdate(GameTestHelper helper) {
@@ -4716,7 +4825,9 @@ public class OtherSideGameTests {
             var stuck = java.util.Arrays.stream(core.arms()).filter(a -> a.pose() == com.marco.otherside.entity.SafArmEntity.POSE_STUCK).findFirst();
             helper.assertTrue(stuck.isPresent(), "A fist stuck in the floor");
             var arm = stuck.get();
-            helper.assertTrue(Math.abs(arm.getY() - core.floorY()) < 0.3D, "On the floor, at " + arm.getY() + " / " + core.floorY());
+            // its hand on the floor, its knuckles a little into it (1.44.0: not the whole hand through it)
+            double lowest = arm.getY() - com.marco.otherside.entity.SafArmEntity.reachBelow(arm.getXRot());
+            helper.assertTrue(lowest > core.floorY() - 0.5D && lowest < core.floorY() + 0.3D, "On the floor, its hand down to " + lowest + " / " + core.floorY());
             helper.assertTrue(player.getHealth() <= player.getMaxHealth() - com.marco.otherside.entity.SafCoreEntity.SMASH_DAMAGE + 0.5F,
                     "Smashed: health " + player.getHealth() + " player " + player.position() + " fist " + arm.position() + " inv " + player.invulnerableTime);
             float before = core.getHealth();
@@ -4725,6 +4836,36 @@ public class OtherSideGameTests {
                     "It hurts her, less: " + core.getHealth());
             var other = core.arms()[0] == arm ? core.arms()[1] : core.arms()[0];
             helper.assertFalse(other.hurt(helper.getLevel().damageSources().playerAttack(player), 10.0F), "The other arm, poised: the blow glances off");
+            helper.succeed();
+        });
+    }
+
+    /** Dazed, her arms drop and lie on the floor, their hands on it and not through it (1.44.0). */
+    @GameTest(template = "flat17", timeoutTicks = 300, batch = "saf_floor")
+    public static void testSafArmsLieOnTheFloor(GameTestHelper helper) {
+        var core = safArena(helper);
+        var player = safArmsVictim(helper, core, new BlockPos(5, 2, 12));
+        int start = com.marco.otherside.entity.SafEntity.BOOT_TICKS + 10;
+        helper.runAfterDelay(start, () -> {
+            core.fireAt(helper.getLevel(), helper.absoluteVec(new Vec3(2.5D, 2.0D, 2.5D)));
+            core.strike(helper.getLevel(), helper.absoluteVec(new Vec3(10.5D, 2.0D, 8.5D)));
+            helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_STUNNED, "Dazed");
+        });
+        for (int k = 20; k <= 80; k += 10) {
+            int at = k;
+            helper.runAfterDelay(start + k, () -> {
+                for (var arm : core.arms()) {
+                    helper.assertTrue(arm != null && arm.isAlive(), "Her arm is there");
+                    double lowest = arm.getY() - com.marco.otherside.entity.SafArmEntity.reachBelow(arm.getXRot());
+                    helper.assertTrue(lowest >= core.floorY() - 0.01D, "Tick " + at + ": its hand is not in the floor (" + lowest + " / " + core.floorY() + ")");
+                }
+            });
+        }
+        helper.runAfterDelay(start + 90, () -> {
+            for (var arm : core.arms()) {
+                helper.assertTrue(arm.getY() < core.floorY() + 2.0D, "Lying on the floor: " + arm.getY() + " / " + core.floorY());
+            }
+            helper.assertTrue(player.isAlive(), "Nothing hurt the player");
             helper.succeed();
         });
     }
@@ -5212,6 +5353,47 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /**
+     * 1.44.0: the Neural Accelerator slows time itself around (a creature lives one tick in four; arrows hang), but not
+     * for another player who carries one; the player is faster; its mark on the back is shown at the Surgery Table.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 80)
+    public static void testNeuralAcceleratorSlowsTime(GameTestHelper helper) {
+        BlockPos tablePos = new BlockPos(4, 2, 4);
+        helper.setBlock(tablePos, OtherSide.SURGERY_TABLE.get());
+        var player = mockPlayerAt(helper, new BlockPos(5, 2, 4));
+        player.setGameMode(GameType.SURVIVAL);
+        player.getInventory().setItem(0, new ItemStack(OtherSide.NEURAL_ACCELERATOR.get()));
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.install(player, 0), "Put in");
+        var other = mockPlayerAt(helper, new BlockPos(7, 2, 7));
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(9, 2, 9));
+        double speed = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.accelerate(player), "Runs");
+        helper.assertTrue(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > speed * 1.9D, "Twice as fast");
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.inSlowField(zombie), "The creature is in the slowed time");
+        helper.assertFalse(com.marco.otherside.cyber.Cyber.inSlowField(player), "Not the one accelerating");
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.inSlowField(other), "Another player is slowed");
+        // another player with an accelerator of their own is spared
+        other.getInventory().setItem(0, new ItemStack(OtherSide.NEURAL_ACCELERATOR.get()));
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.install(other, 0), "The other puts one in");
+        helper.assertFalse(com.marco.otherside.cyber.Cyber.inSlowField(other), "Spared: they carry one too");
+        // a creature falling through the slowed time: in 20 ticks it falls as far as in 5
+        var faller = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(11, 14, 11));
+        double top = faller.getY();
+        helper.runAfterDelay(20, () -> {
+            double fell = top - faller.getY();
+            helper.assertTrue(fell > 0.05D && fell < 2.0D, "It falls slowly: " + fell + " blocks in 20 ticks");
+            // the mark on the back
+            helper.assertTrue(com.marco.otherside.cyber.Cyber.showSpine(player, true), "The mark shown");
+            helper.assertTrue(com.marco.otherside.cyber.Cyber.of(player).spine(), "Kept");
+            com.marco.otherside.cyber.Cyber.remove(player, com.marco.otherside.cyber.Implant.NEURAL_ACCELERATOR);
+            helper.assertFalse(com.marco.otherside.cyber.Cyber.of(player).spine(), "Gone with the accelerator");
+            helper.assertFalse(com.marco.otherside.cyber.Cyber.showSpine(player, true), "No accelerator: no mark");
+            com.marco.otherside.race.Races.setRace(other, com.marco.otherside.race.Race.HUMAN);
+            helper.succeed();
+        });
+    }
+
     /** The Neural Accelerator slows the creatures and the arrows around, and cannot run twice at once. */
     @GameTest(template = "flat17", timeoutTicks = 60)
     public static void testNeuralAccelerator(GameTestHelper helper) {
@@ -5233,7 +5415,7 @@ public class OtherSideGameTests {
         helper.assertTrue(data.active() == com.marco.otherside.cyber.Cyber.ACCEL_TICKS, "For its time");
         helper.assertFalse(com.marco.otherside.cyber.Cyber.accelerate(player), "Not twice at once");
         com.marco.otherside.cyber.Cyber.slowAround(player);
-        helper.assertTrue(zombie.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "The creatures crawl");
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.inSlowField(zombie), "The creatures crawl (time is slow for them)");
         helper.assertTrue(arrow.getDeltaMovement().length() < 0.2D && arrow.isNoGravity(), "The arrow hangs in the air");
         com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.HUMAN);
         helper.succeed();

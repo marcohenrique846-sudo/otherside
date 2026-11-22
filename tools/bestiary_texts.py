@@ -509,6 +509,16 @@ for item, pt, en in IMPLANTS:
 DATA[(I, 'holo_projector')][2].append(('1.42.0', 'Agora o projetor é só a base com a lente (sem colunas nem tampa), e a Saf aparece com dois blocos e meio de altura.',
                                         'The projector is now only the base with its lens (no posts or top cap), and Saf appears two and a half blocks tall.'))
 
+# 1.44.0: the Void Castle and its key; the accelerator slows time itself; the table remade as a ripperdoc's chair
+DATA[(I, 'void_key')] = (
+  'Uma chave de alma e olho de ender. Usada, leva você a uma ilha no vazio onde está um castelo gótico enorme, gerado a partir da semente do mundo (nave com abóbadas, cúpula de cobre, claustro, biblioteca, torres). Usada lá dentro, traz você de volta para onde estava.',
+  'A key of soul and ender eye. Used, it takes you to an island in the void with a huge gothic castle, laid out from the world\'s seed (a vaulted nave, a copper dome, a cloister, a library, towers). Used inside, it brings you back to where you were.',
+  [('1.44.0', 'Chegou com o Castelo no Vazio.', 'Came with the Void Castle.')])
+DATA[(I, 'neural_accelerator')][2].append(('1.44.0', 'Agora o tempo em si fica mais lento a até 20 blocos (menos para quem também tem o acelerador), você fica bem mais rápido, um ícone mostra a recarga e a mesa pode mostrar a marca da coluna de metal nas costas.',
+                                           'Time itself now slows within 20 blocks (except for others who carry one too), you get much faster, an icon shows the recharge and the table can show the metal spine\'s mark on the back.'))
+DATA[(I, 'surgery_table')][2].append(('1.44.0', 'Refeita como uma cadeira reclinada de cirurgião, estofada em azul-claro, com monitor e os braços robóticos.',
+                                      'Remade as a reclined surgeon\'s chair, padded in pale blue, with a monitor and the robotic arms.'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -522,7 +532,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22',
 }
 
 

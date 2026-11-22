@@ -89,6 +89,7 @@ public class OtherSideClient {
         modEventBus.addListener(XRayMonocleLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.renderer.EtherealGogglesLayer::addLayers);
         modEventBus.addListener(BatWingsLayer::addLayers);
+        modEventBus.addListener(com.marco.otherside.client.cyber.SpineMarkLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.renderer.ElectricAuraLayer::addLayers);
         // 1.41.0: wounds drawn on the body, the sub-armor under the armor
         modEventBus.addListener(com.marco.otherside.client.injury.InjuryLayer::addLayers);
@@ -335,6 +336,9 @@ public class OtherSideClient {
         }
         if (BatWingsDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(BatWingsDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.VoidCastleDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.VoidCastleDemo::onClientTick);
         }
         if (PitProbe.enabled()) {
             NeoForge.EVENT_BUS.addListener(PitProbe::onClientTick);

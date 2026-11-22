@@ -20,7 +20,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -54,8 +53,12 @@ import java.util.function.Supplier;
  * The cyber-human race (since 1.42.0). At the Surgery Table a player puts implants in their body, one per part: the first
  * one makes them a cyber-human (a vampire's blood rejects the metal: they must be human), taking the last one out makes
  * them human again. The implants work all the time (optics, arms, plating, tendons) but the Neural Accelerator, which
- * runs on the race key (B): for {@link #ACCEL_TICKS} the world around slows down (creatures crawl, arrows hang in the
- * air) while the player moves and strikes faster, leaving coloured after-images behind (client).
+ * runs on the race key (B): for {@link #ACCEL_TICKS} the world around slows down while the player moves and strikes
+ * faster, leaving coloured after-images behind (client). Since 1.44.0 the slowing is time itself within
+ * {@link #ACCEL_RANGE}: every creature, item and falling block there lives only one tick in {@link #TIME_STEP}
+ * (on the server and on the clients alike), arrows hang in the air, and other players are weighed down; only the ones
+ * who carry an accelerator of their own are spared. The mark of the accelerator (a spine of metal down the back) can be
+ * shown or hidden at the Surgery Table.
  */
 public final class Cyber {
 
@@ -77,7 +80,9 @@ public final class Cyber {
     public static final float PLATING_TOUGHNESS = 2.0F;
     public static final float TENDONS_JUMP = 0.1F;
     public static final float TENDONS_FALL = 5.0F;
-    public static final float ACCEL_SPEED = 0.6F;
+    public static final float ACCEL_SPEED = 1.0F;
+    /** In the slowed field, everything but players and arrows lives one tick in this many (1.44.0). */
+    public static final int TIME_STEP = 4;
     public static final float ACCEL_ATTACK = 1.0F;
 
     private static final ResourceLocation ARMS_DAMAGE_ID = id("cyber_arms_damage");
@@ -95,6 +100,9 @@ public final class Cyber {
 
     public static Consumer<Sync> clientSync = p -> {
     };
+    /** Set by the client: what it knows of a player's implants (the bits of {@link Sync#implants}) and accelerator. */
+    public static java.util.function.ToIntFunction<Player> clientImplants = p -> 0;
+    public static java.util.function.Predicate<Player> clientRunning = p -> false;
 
     private Cyber() {
     }
@@ -113,8 +121,15 @@ public final class Cyber {
             buf.writeVarInt(p.cooldown);
         }, buf -> new Sync(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
 
+        /** Over the implants' bits in {@link #implants}: the accelerator's mark shows on the back. */
+        public static final int SPINE = 1 << 16;
+
         public boolean has(Implant implant) {
             return (this.implants & implant.bit()) != 0;
+        }
+
+        public boolean spine() {
+            return (this.implants & SPINE) != 0;
         }
 
         @Override
@@ -131,6 +146,8 @@ public final class Cyber {
         public static final int INSTALL = 0;
         public static final int REMOVE = 1;
         public static final int ACCELERATE = 2;
+        /** Since 1.44.0: shows ({@code value} 1) or hides (0) the accelerator's mark on the back. */
+        public static final int SPINE_MARK = 3;
         public static final Type<Action> TYPE = new Type<>(id("cyber_action"));
         public static final StreamCodec<FriendlyByteBuf, Action> CODEC = CustomPacketPayload.codec((p, buf) -> {
             buf.writeVarInt(p.action);
@@ -156,6 +173,7 @@ public final class Cyber {
                 tick(player);
             }
         });
+        NeoForge.EVENT_BUS.addListener(Cyber::onEntityTick);
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (!e.getLevel().isClientSide) {
                 releaseProjectiles(e.getLevel().getGameTime());
@@ -192,6 +210,11 @@ public final class Cyber {
                 }
             }
             case Action.ACCELERATE -> accelerate(player);
+            case Action.SPINE_MARK -> {
+                if (atTable(player, action.table)) {
+                    showSpine(player, action.value != 0);
+                }
+            }
             default -> {
             }
         }
@@ -253,6 +276,7 @@ public final class Cyber {
         data.set(implant, false);
         if (implant == Implant.NEURAL_ACCELERATOR) {
             data.active = 0;
+            data.spine = false;
         }
         ItemStack back = new ItemStack(item(implant));
         if (!player.getInventory().add(back)) {
@@ -303,9 +327,63 @@ public final class Cyber {
         return true;
     }
 
-    /** Whether {@code entity} is a player whose accelerator is running (they are not slowed by others). */
+    /** Whether {@code entity} is a player whose accelerator is running. */
     public static boolean accelerating(Entity entity) {
-        return entity instanceof Player player && of(player).active > 0;
+        if (!(entity instanceof Player player)) {
+            return false;
+        }
+        return player.level().isClientSide ? clientRunning.test(player) : of(player).active > 0;
+    }
+
+    /** Whether {@code entity} is a player who carries an accelerator: no one else's slows them (1.44.0). */
+    public static boolean spared(Entity entity) {
+        if (!(entity instanceof Player player)) {
+            return false;
+        }
+        if (player.level().isClientSide) {
+            return (clientImplants.applyAsInt(player) & Implant.NEURAL_ACCELERATOR.bit()) != 0;
+        }
+        return of(player).has(Implant.NEURAL_ACCELERATOR) && Races.of(player).race() == Race.CYBER;
+    }
+
+    /** Whether {@code entity} stands where an accelerator (not its own) has slowed time down. */
+    public static boolean inSlowField(Entity entity) {
+        if (spared(entity)) {
+            return false;
+        }
+        for (Player player : entity.level().players()) {
+            if (player != entity && accelerating(player) && player.distanceToSqr(entity) <= ACCEL_RANGE * ACCEL_RANGE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Time slowed down: in an accelerator's field everything but players and the arrows (which hang in the air on their
+     * own, see {@link #slowAround}) skips three ticks in four. It runs the same on the server and on the clients, so the
+     * creatures move in a stutter of stop-motion, the world as the one accelerating sees it.
+     */
+    private static void onEntityTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event) {
+        Entity entity = event.getEntity();
+        if (entity instanceof Player || entity instanceof Projectile || entity.level().players().isEmpty()) {
+            return;
+        }
+        if (entity.level().getGameTime() % TIME_STEP != 0 && inSlowField(entity)) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Shows or hides the accelerator's mark on the back (only with an accelerator in). */
+    public static boolean showSpine(ServerPlayer player, boolean show) {
+        CyberData data = of(player);
+        if (show && !data.has(Implant.NEURAL_ACCELERATOR)) {
+            return false;
+        }
+        data.setSpine(show);
+        player.level().playSound(null, player, show ? SoundEvents.ANVIL_USE : SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 0.4F, 1.9F);
+        syncNow(player);
+        return true;
     }
 
     static void tick(ServerPlayer player) {
@@ -336,16 +414,17 @@ public final class Cyber {
         }
     }
 
-    /** The world around an accelerating player: creatures crawl, projectiles hang in the air. */
+    /** Around an accelerating player: other players are weighed down, projectiles hang in the air (creatures: onEntityTick). */
     public static void slowAround(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         AABB box = player.getBoundingBox().inflate(ACCEL_RANGE);
         long now = level.getGameTime();
         for (Entity entity : level.getEntities(player, box)) {
-            if (accelerating(entity)) {
+            if (spared(entity)) {
                 continue;
             }
-            if (entity instanceof LivingEntity living) {
+            // creatures need nothing here: time itself is slow for them (onEntityTick); other players are weighed down
+            if (entity instanceof Player living) {
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 4, 5, true, false, false));
                 living.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 4, 3, true, false, false));
                 living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 4, 1, true, false, false));
@@ -430,7 +509,7 @@ public final class Cyber {
 
     static Sync sync(ServerPlayer player) {
         CyberData data = of(player);
-        return new Sync(player.getId(), data.implants, data.active, data.cooldown);
+        return new Sync(player.getId(), data.implants | (data.spine ? Sync.SPINE : 0), data.active, data.cooldown);
     }
 
     /** Sends the player's implants to them and to everyone who sees them. */

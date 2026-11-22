@@ -37,6 +37,8 @@ public class SafArmEntity extends Entity {
     public static final int POSE_LIMP = 5;
     /** How far its shoulder is behind its fist (blocks, as drawn). */
     public static final double LENGTH = 4.7D;
+    /** How deep a fist stuck after a smash sits in the floor (just its knuckles). */
+    private static final double STUCK_SINK = 0.3D;
     /** Sent to the clients when it hits (a smash, a clap, a grab): their screens shake. */
     public static final byte EVENT_IMPACT = 60;
     /** Set by the client: what an impact does there. */
@@ -153,10 +155,29 @@ public class SafArmEntity extends Entity {
         if (this.arrived) {
             return; // it got there: it stays until it is told something else
         }
-        this.goal = at;
         this.goalYaw = yaw;
         this.goalPitch = pitch;
+        // it dives to the floor, not through it
+        this.goal = new Vec3(at.x, Math.max(at.y, this.lowest(pitch)), at.z);
         this.dive = acceleration;
+    }
+
+    /**
+     * How far the drawn arm reaches below its position when it points {@code pitch} degrees down: its hand and
+     * fingers hang under the fist's middle more the steeper it points (measured on the model, 1.5 times its size).
+     */
+    public static double reachBelow(float pitch) {
+        float p = Mth.clamp(pitch, 0.0F, 62.0F);
+        return 0.04D + 1.28D * Mth.sin(p / 62.0F * Mth.HALF_PI);
+    }
+
+    /** The lowest its position may go pointing {@code pitch} down: the arena's floor under its hand. */
+    private double lowest(float pitch) {
+        SafCoreEntity core = this.core();
+        if (core == null) {
+            return -Double.MAX_VALUE;
+        }
+        return core.floorY() + reachBelow(pitch) - (this.pose() == POSE_STUCK ? STUCK_SINK : 0.0D);
     }
 
     /** Whether its dive got there (it stopped dead on the goal). */
@@ -236,6 +257,19 @@ public class SafArmEntity extends Entity {
         this.pitchSpeed = (float) (this.pitchSpeed * this.damping + (this.goalPitch - this.getXRot()) * this.stiffness * 0.8D);
         this.setYRot(Mth.wrapDegrees(this.getYRot() + this.yawSpeed));
         this.setXRot(Mth.clamp(this.getXRot() + this.pitchSpeed, -89.0F, 89.0F));
+        this.keepAboveFloor();
+    }
+
+    /** Its hand never sinks into the floor: dropped on it, it lands with a little bounce and settles. */
+    private void keepAboveFloor() {
+        double lowest = this.lowest(this.getXRot());
+        if (this.getY() < lowest) {
+            this.setPos(this.getX(), lowest, this.getZ());
+            if (this.velocity.y < 0.0D) {
+                // metal: a small bounce (follow-through), then the spring settles it
+                this.velocity = new Vec3(this.velocity.x * 0.6D, -this.velocity.y * 0.2D, this.velocity.z * 0.6D);
+            }
+        }
     }
 
     private void clientTick() {

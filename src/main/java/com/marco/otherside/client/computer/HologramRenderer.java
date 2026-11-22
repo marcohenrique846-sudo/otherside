@@ -130,7 +130,9 @@ public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity
         PoseStack.Pose last = pose.last();
         Matrix4f m = last.pose();
         float h = HEIGHT * scale;
-        float w = h * 0.5F;
+        // half her width: the sprite is 1:2, so she is a quarter of her height to each side (1.44.0: was half, which
+        // drew her twice as wide as she is)
+        float w = h * 0.25F;
         float base = (HEIGHT - h) * 0.5F * 0.0F;
         int a = Mth.clamp((int) (alpha * 255.0F), 0, 255);
         float top = grow; // fraction of her shown

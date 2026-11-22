@@ -1,0 +1,10 @@
+{
+  "type": "otherside:void_castle",
+  "generator": {
+    "type": "otherside:void_castle",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "otherside:void_castle"
+    }
+  }
+}

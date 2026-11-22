@@ -570,6 +570,19 @@ public class SurgeryScreen extends Screen {
             ty += 14;
             this.button(g, x + 8, ty, w - 16, Component.translatable("cyber.otherside.remove").getString(), RED, mouseX, mouseY, !busy,
                     () -> this.send(Cyber.Action.REMOVE, implant.ordinal(), null));
+            if (implant == Implant.NEURAL_ACCELERATOR) {
+                // since 1.44.0: its mark on the back (the spine of metal), shown or hidden
+                boolean shown = state.spine();
+                ty += 22;
+                for (FormattedCharSequence line : this.font.split(Component.translatable("cyber.otherside.spine_mark.desc"), w - 16)) {
+                    g.drawString(this.font, line, x + 8, ty, 0xFF7A9AA8, false);
+                    ty += 10;
+                }
+                ty += 4;
+                String label = Component.translatable(shown ? "cyber.otherside.spine_mark.hide" : "cyber.otherside.spine_mark.show").getString();
+                this.button(g, x + 8, ty, w - 16, label, shown ? YELLOW : 0xFF40FF90, mouseX, mouseY, !busy,
+                        () -> this.send(Cyber.Action.SPINE_MARK, shown ? 0 : 1, null));
+            }
             return;
         }
         g.drawString(this.font, Component.translatable("cyber.otherside.in_inventory"), x + 8, ty, 0xFF7A9AA8, false);

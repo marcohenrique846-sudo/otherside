@@ -5,14 +5,65 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.43.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.43.0.jar` (gerado 2026-11-22)
+- **Versão:** 1.44.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.44.0.jar` (gerado 2026-11-22)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 202/202 GameTests e testes unitários passando (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.44.0: +6 GameTests do castelo, acelerador, marca e braços) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-22 ("1.44.0") **concluído**: "Os braços estão entrando no chão quando abaixam arrume isso. Diminua as vezes que ela debocha do player, ela não para de falar a batalha toda. Leia os arquivos do obsidian para adicionar ao Mod". O cofre do Obsidian é `F:\Coisas Do Obsidian\Cofre1`. O canvas `Mods/Otherside/Adicionar.canvas` pede quatro coisas:
+1. Acelerador Neural: mundo lento a 20 blocos, jogador mais rápido, ícone de recarga, marca de coluna nas costas.
+2. Mesa de Cirurgia como cadeira de ripperdoc.
+3. Holograma da Saf sem esticar.
+4. Dimensão nova: ilha no vazio com um castelo gótico procedural enorme.
+
+**Saf:**
+- **Braços no chão:** `SafArmEntity.reachBelow(xRot)` dá quanto a mão desce abaixo da base do punho. Os alvos dos braços ficam acima de `floorY + reachBelow`. Caído, o braço fica deitado ao longo do chão (`forward.scale(2.2)`).
+- **Menos falas:** `TAUNT_EVERY` passou de 320 para 900. As falas que são só provocação passam por `chatter(node)`: taunts, nomes de ataque, crítico e imune. `chatter` só fala se ela está quieta e já se passaram `CHATTER_GAP` (600 ticks) desde a última. As falas da história continuam com `say`: início, metade, sobrecarga e morte.
+- **Holograma:** em `HologramRenderer`, a meia-largura passou de `h * 0.5` para `h * 0.25`, porque o sprite é 1:2.
+
+**Acelerador Neural (`cyber/Cyber`, `cyber/CyberData`, `client/cyber/CyberClient`):**
+- Ligado, ele desacelera o tempo num raio de 20 blocos: quem não é poupado vive 1 tick a cada `TIME_STEP` (4), e as flechas ficam paradas no ar. `spared(entity)` = jogador ciborgue com o acelerador.
+- Velocidade extra: `ACCEL_SPEED`.
+- Ícone de recarga no HUD: verde quando ligado, cinza com os segundos que faltam, ciano com a tecla quando está pronto (pisca e pula ao voltar).
+- **Marca nas costas:**
+  - na Mesa, `Action.SPINE_MARK` liga e desliga o bit `Sync.SPINE`;
+  - `client/cyber/SpineMarkLayer` desenha `textures/entity/cyber_spine.png` e as luzes `cyber_spine_seams.png`, que pulsam com o acelerador ligado;
+  - some sob um peitoral.
+
+**Mesa de Cirurgia:**
+- `models/block/surgery_table.json` foi refeito como cadeira reclinada de ripperdoc (`tools/surgery_chair_assets.py`), com as texturas `surgery_chair_{frame,grille,pad,screen}`.
+- `SurgeryTableRenderer` e `SurgeryTableBlock` foram ajustados para a cadeira. O botão da marca fica em `SurgeryScreen`.
+
+**Castelo no Vazio (dimensão `otherside:void_castle`):**
+- `worldgen/castle/CastlePlan`:
+  - o castelo é uma lista de `Piece` (caixa + função bloco-por-posição), em fases `mass` → `carve` → `mass2` → `carve2` → `detail`; vale a última peça não nula;
+  - `CastlePlan.of(seed)` guarda o último plano em cache;
+  - escolhas por semente: `bays`, `zN`/`zS`/`zc`, `xT`, altura das torres e agulhas, agulha do cruzamento, lado do claustro;
+  - partes: ilha (raio ~108 com ruído) e ilhotas, nave com naves laterais, fachada, torres da frente, transepto, cruzamento com cúpula de cobre, abside com trono, arcobotantes, claustro com 4 torres redondas, biblioteca de 2 andares com torre, praça e círculo de chegada (`ARRIVAL` 0,64,76).
+- `worldgen/castle/VoidCastleGenerator`:
+  - `fillFromNoise` chama `plan.fill(chunk)`: blocos, heightmaps, pós-processamento de muros, cercas e líquidos, e NBT DUMMY de block entity;
+  - `applyBiomeDecoration` põe os baús com loot table;
+  - `getBaseHeight` e `getBaseColumn` usam `plan.column`;
+  - a semente vem de `randomState.getOrCreateRandomFactory(otherside:void_castle)`.
+- `world/VoidCastle`: registra o gerador. `travel(player)` entra (guarda a volta em `otherside_void_return`) e sai.
+- `item/VoidKeyItem` (`OtherSide.VOID_KEY`): receita alma sólida + olho de ender + ferro.
+- `tools/void_castle_assets.py` gera o sprite, o modelo, a receita, `dimension`, `dimension_type`, o bioma e o lang.
+
+**Testes:**
+- `testVoidCastleIsWalkable`, com 5 sementes. Anda da chegada até a abside, até as duas torres, até o claustro e pela biblioteca até a torre dela. Confere que os baús ficam livres sobre piso, que a mesma semente gera o mesmo castelo e que sementes diferentes geram castelos diferentes.
+- `testVoidCastleNothingFloats`: toda lanterna pendurada se apoia em algo e toda escada tem parede atrás.
+- `testSafArmsLieOnTheFloor`: a mão nunca fica abaixo do piso.
+- Testes do acelerador, da marca e do holograma.
+- Os testes acharam três problemas, já corrigidos:
+  - uma fogueira de alma no caminho, agora nas diagonais do círculo;
+  - as lanternas da abside paravam 1 bloco antes do teto, e a corrente agora vai até F+28;
+  - o teste da Saf não baixava o escudo antes do golpe.
+
+**Demo:** `./gradlew runClient -PcutsceneDemo=castle` (`client/cutscene/VoidCastleDemo`) tira 15 prints `run/screenshots/castle_*.png`: chegada, aéreas, de baixo da ilha, nave, cúpula, abside, transepto, biblioteca, claustro e torre.
 
 Pedido de 2026-11-22 ("1.43.0") **concluído**: "adicione esse braços a boss fight da Saf. Aumente os detalhes da arena. Adicione ataques/habilidades usando os braços. Adicione cabos saindo do monitor da Saf na boss fight. Retire aquele tipo de dano (estilo undertale), e deixe o padrão do minecraft." O braço foi modelado na mesma sessão no Blockbench, pelo MCP do Blockbench: fios até o teto, textura de metal 128×128 com dobras escuras e oclusão de sombra calculada por raycast. O usuário pediu que toda animação use a skill `principios-animacao` (12 princípios); ela foi usada nos braços.
 
@@ -1783,6 +1834,7 @@ Ferramentas de verificação no cliente (abrem o mundo "New World"):
 - `./gradlew runClient -PcutsceneDemo=energy` -> Painel Solar (mundo, tela, Chip do Criativo), Mochila com Bateria nas costas, Forma de Energia de costas, de frente e voando no limite de 10 blocos, HUD da bateria.
 - `./gradlew runClient -PcutsceneDemo=portal` -> templo do Guardião, portal fechado e aberto com a chave, travessia para a Espiritual, Força das Almas e as raízes animadas.
 - `./gradlew runClient -PcutsceneDemo=magic` -> Casa Abandonada, leitura do Livro de Magia, HUD de mana/XP de Magia, Grimório e duas magias.
+- `./gradlew runClient -PcutsceneDemo=castle` -> vai ao Castelo no Vazio e tira 15 prints `run/screenshots/castle_*.png`.
 - `./gradlew runClient -PcutsceneDemo=bats` -> conta morcegos e morcegos vermelhos no mundo carregado por 2 minutos (log `[bat probe]`).
 - `./gradlew runClient -PcutsceneDemo=guardian_intro` / `nightmare_intro` -> a cutscene de entrada do Guardião do Portal / do Bone Nightmare.
 - `./gradlew runClient -PcutsceneDemo=spirit` -> constrói um pilar no Overworld, corta um rasgo com a Otherside, entra na Dimensão Espiritual (o pilar está lá), volta e desfaz tudo; fotos `spirit_*.png`.
@@ -1828,6 +1880,7 @@ Para recriar os OGGs do tema (precisa de `pip install numpy imageio-ffmpeg`):
 | Flesh Rat (mutação) | `entity/FleshRatEntity.java`, `blockbench/flesh_rat.bbmodel` |
 | Laboratório de Carne + cartão de acesso | `block/CageGlassBlock.java`, `block/KeycardReaderBlock.java`, `AssetGenerator.buildLab()` (src/test) |
 | Castelo da Saf (estrutura, porão com arena) + Saf (IA, conversa, música) + Servidor, Monitor e Porta de Vidro | `entity/SafEntity.java`, `entity/SafDialogue.java`, `client/SafChat.java`, `client/SafChatScreen.java`, `client/sound/SafMusic.java`, `client/renderer/SafRenderer.java`, `block/MonitorBlock.java`, `block/GlassDoorBlock.java`, `worldgen/LevelledJigsawStructure.java`, `AssetGenerator.buildSafCastle/buildSafBasement`, `tools/SafAssets.java` (testes) |
+| Castelo no Vazio (dimensão `otherside:void_castle`) + Chave do Vazio | `worldgen/castle/CastlePlan.java`, `worldgen/castle/VoidCastleGenerator.java`, `worldgen/castle/Piece.java`, `world/VoidCastle.java`, `item/VoidKeyItem.java`, `tools/void_castle_assets.py`, demo `client/cutscene/VoidCastleDemo.java` |
 | Little Angel (boss) + Pena Celestial + arena de nuvens no céu | `entity/LittleAngelEntity.java`, `client/model/LittleAngelModel.java`, `client/renderer/LittleAngelRenderer.java`, `block/HeavenlyCloudBlock.java`, `item/CelestialFeatherItem.java`, `tools/LittleAngelAssets.java` (testes) |
 | Lâmina Ancestral (boss) + Templo de Pedra (arena: `src/test/resources/structures/ancestral_prison.nbt`) + luzes da arena + tema musical | `entity/AncientBladeEntity.java`, `client/model/AncientBladeModel.java`, `client/BladeArena.java`, `client/sound/*`, `AssetGenerator.buildTemple()` |
 | Cutscenes de entrada dos bosses | `client/cutscene/*`, `entity/BossIntro.java`, `META-INF/accesstransformer.cfg` |
@@ -1935,5 +1988,6 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-05 | 1.41.1 | Holograma da Saf nítido, de pé e sem o cone/anéis/linhas em volta |
 | 2026-11-22 | 1.42.0 | Projetor só com a base (Saf de 2,5 blocos); raça Ciber-humano (Mesa de Cirurgia, 5 implantes, Acelerador Neural); Reencarnação (pontos, selar na alma, despertar em outro mundo); bestiário sem itens só do criativo |
 | 2026-11-22 | 1.43.0 | Braços mecânicos da Saf na luta (soco no chão, palmas, agarrão; punho preso pode ser golpeado) com cabos até o teto; cabos saindo do monitor; dano padrão do Minecraft no lugar da barra estilo Undertale; arena com trilhas de cobre, telas, conduítes, vigas, lanternas e cachoeiras de lava |
+| 2026-11-22 | 1.44.0 | Castelo no Vazio (nova dimensão: ilha com castelo gótico procedural pela semente, Chave do Vazio); Acelerador Neural desacelera o mundo a 20 blocos, deixa mais rápido, ícone de recarga e marca de coluna nas costas; Mesa de Cirurgia virou cadeira de ripperdoc; braços da Saf não entram mais no chão; Saf provoca bem menos; holograma sem esticar |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

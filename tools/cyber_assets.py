@@ -342,6 +342,9 @@ def lang():
 if __name__ == '__main__':
     table_textures()
     table_models()
+    # 1.44.0: the table is a ripperdoc's chair now (its model and textures there)
+    import surgery_chair_assets
+    surgery_chair_assets.main()
     implant_icons()
     data()
     lang()

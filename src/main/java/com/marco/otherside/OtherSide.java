@@ -661,6 +661,15 @@ public class OtherSide {
                     .fireResistant())
     );
 
+    // 1.44.0: the Void Key takes its holder to the Void Castle and back
+    public static final DeferredItem<com.marco.otherside.item.VoidKeyItem> VOID_KEY = ITEMS.register(
+            "void_key",
+            () -> new com.marco.otherside.item.VoidKeyItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC)
+                    .fireResistant())
+    );
+
     // Soul: dropped by every mob of the Spirit Dimension; 2 iron + 5 souls make the Otherside scissors
     public static final DeferredItem<Item> SOUL = ITEMS.register("soul", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)) {
         @Override
@@ -1013,6 +1022,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(MAGIC_BOOK.get()),
                             () -> new net.minecraft.world.item.ItemStack(GRIMOIRE.get()),
                             () -> new net.minecraft.world.item.ItemStack(PORTAL_KEY.get()),
+                            () -> new net.minecraft.world.item.ItemStack(VOID_KEY.get()),
                             () -> new net.minecraft.world.item.ItemStack(XRAY_MONOCLE.get()),
                             () -> new net.minecraft.world.item.ItemStack(DRUID_NECKLACE.get()),
                             () -> new net.minecraft.world.item.ItemStack(FAIRY.get()),
@@ -1130,6 +1140,7 @@ public class OtherSide {
         com.marco.otherside.armor.Wardrobes.register(modEventBus);
         com.marco.otherside.cyber.Cyber.register(modEventBus);
         com.marco.otherside.reincarnation.Reincarnation.register(modEventBus);
+        com.marco.otherside.world.VoidCastle.register(modEventBus);
         com.marco.otherside.command.OtsCommand.register();
         com.marco.otherside.world.WaterParticles.register(modEventBus);
         SpiritDimension.register();
