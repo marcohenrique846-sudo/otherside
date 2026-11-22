@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * The Void Castle's world (1.44.0): nothing but the void, an island and its castle laid from {@link CastlePlan} (the
+ * The Void Castle's world (1.44.0; a warren of rooms on a cracked, spiked island since 1.45.0): nothing but the void, an island and its castle laid from {@link CastlePlan} (the
  * same plan for the same world seed), and the chests put in when the chunks are decorated.
  */
 public class VoidCastleGenerator extends ChunkGenerator {
@@ -131,6 +131,6 @@ public class VoidCastleGenerator extends ChunkGenerator {
     @Override
     public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {
         CastlePlan plan = plan(random);
-        info.add("Void Castle: " + plan.bays + " bays, towers " + plan.towerH + ", cloister " + (plan.cloisterSide > 0 ? "east" : "west"));
+        info.add("Void Castle: " + plan.rooms().size() + " rooms, " + plan.highest() + " storeys, " + plan.spikes() + " spikes");
     }
 }

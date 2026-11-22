@@ -209,7 +209,7 @@ public final class Additions {
             Map.entry("item:hydraulic_arms", List.of("1.42.0")),
             Map.entry("item:subdermal_plating", List.of("1.42.0")),
             Map.entry("item:reinforced_tendons", List.of("1.42.0")),
-            Map.entry("item:void_key", List.of("1.44.0")));
+            Map.entry("item:void_key", List.of("1.44.0", "1.45.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
@@ -278,7 +278,8 @@ public final class Additions {
             Map.entry("1.40.2", "2026-11-04"),
             Map.entry("1.41.0", "2026-11-05"),
             Map.entry("1.42.0", "2026-11-22"),
-            Map.entry("1.44.0", "2026-11-22"));
+            Map.entry("1.44.0", "2026-11-22"),
+            Map.entry("1.45.0", "2026-11-22"));
 
     private Additions() {
     }

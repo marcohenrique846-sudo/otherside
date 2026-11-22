@@ -5,14 +5,78 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.44.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.44.0.jar` (gerado 2026-11-22)
+- **Versão:** 1.45.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.45.0.jar` (gerado 2026-11-22)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — GameTests e testes unitários passando (1.44.0: +6 GameTests do castelo, acelerador, marca e braços) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.45.0: 207 GameTests; castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-22 ("1.45.0") **concluído**: "Deixe bem maior o castelo. E em vez de fazer ele sendo uma construção pronta, faz ele sendo varios quadradinhos com salas, corredores apertados, corredores grandes, salas de jantar, quartos, etc. Faz sendo tipo uma favela, um monte de quadrado de salas juntas. Mude a Ilha também, deixe ela feita por pedra com detalhes, com rachaduras e espinhos."
+
+**`worldgen/castle/CastlePlan` foi reescrito:**
+- **Grade:** células de `C` = 6 blocos (linha de parede a cada 6, 5 de sala), andares de `H` = 6 (piso a cada 6, 5 de ar). Tem `N` = 36 células por lado, de `X0` = `Z0` = -111 até `ZGATE` = 105, e até `KMAX` = 16 andares.
+- **Alturas:** `heights()` dá a altura de cada coluna. O contorno é um blob em volta de (`IC`, `JC`), mais alto no meio (9 a 11 andares), com ruído e 12 a 19 torres de +3 a +7. O salão e a avenida são forçados.
+- **Salas:**
+  - `packRooms()` monta dois cômodos fixos: o salão (`HALL`, 5×4 células, 2 andares, `rooms[0]`) e a avenida (`AVENUE`, 1×17, 2 andares, `rooms[1]`).
+  - Depois enche cada andar com retângulos aleatórios: 1×1, 2×1, 1×(3..6), 2×2, 3×2, 3×3 ou 2×(4..6).
+  - `kindFor` escolhe o tipo pela forma.
+  - `grid[k][j][i]` guarda o id da sala.
+- **Portas:**
+  - `doors()` usa union-find e uma árvore geradora por andar, mais 14% de portas extras.
+  - Só há porta entre salas que começam naquele andar (`k0`).
+  - A porta avenida–salão é forçada.
+  - Portas de 1 de largura se um lado é pequeno, senão de 3.
+  - A casa na frente de cada porta fica em `reserved`.
+- **Escadas de mão:**
+  - `ladders()` faz Kruskal global sobre os pares sala de baixo / sala de cima.
+  - Há 4 posições por célula (`LADDER_SPOTS`): um poste de apoio e a escada, que atravessa o piso de cima (o buraco).
+  - Uma passagem apertada embaixo só recebe escada em último caso e vira `CORRIDOR`.
+  - Em sala comprida de 1 célula a escada fica encostada na parede lateral; na avenida, só assim.
+  - O portão e as portas laterais reservam o lugar antes das escadas (senão um poste caía na frente do portão).
+- **Blocos:** `warrenAt` calcula tudo na hora, sem lista de peças por sala.
+  - O `decor` (mapa pos → bloco) vem primeiro.
+  - Depois vêm célula, linha de parede e canto.
+  - **Pisos:** o piso de cada sala depende do tipo. Onde não há sala em cima, vira telhado (`Palette.roof`).
+  - **Paredes:**
+    - usam a `Palette` da sala de menor id;
+    - as janelas variam por tipo, com vitral alto nas salas altas;
+    - há faixas (`band`) em cada piso;
+    - os cantos ganham poste (`post`);
+    - os cantos internos de salão, galeria, capela e biblioteca viram pilares.
+  - **Terraços:** na borda dos terraços sai parapeito (ly1) e ameias (ly2).
+  - **Passagens apertadas (`NARROW`):**
+    - pedra com caminho de 1 bloco que ondula (`narrowPath`) e ramais até cada porta ou escada;
+    - teto em ly4.
+- **Móveis:** `furnish` segue o tipo de sala.
+  - A borda junto à parede recebe móveis.
+  - A 2ª faixa fica sempre livre.
+  - O miolo (`core`) leva mesas, bancos e estantes.
+  - `flows()` confere com BFS se portas e escadas continuam ligadas. Se não, tira os móveis do miolo.
+  - Lanterna pendurada no centro de cada célula, lustres nas salas altas.
+  - Baús em `rm.chests`.
+- **Telhados (`roofs`):** torre pontuda (`spire`, de ardósia ou cobre, com para-raios) nos picos locais e chaminés de tijolo com fogueira. O beiral não invade vizinho mais alto.
+- **Ilha (`island`):**
+  - **Forma:** raio por volta de 176, só pedra. `surface` é plano perto do castelo e no caminho, e acidentado no resto.
+  - **Rachaduras:** `crack` usa as bordas de Voronoi (células de 20), mais fundas e largas perto da borda. O fundo é de pedra-negra, basalto e obsidiana chorona.
+  - **Superfície:** espeleotemas, lajes e muretas soltas.
+  - **Espinhos:** `spike` faz cones de pedra escura, inclinados para fora na borda, com espeleotema na ponta. São 70 a 100 em cima e 80 a 110 embaixo.
+  - **Ilhotas:** com cone pontudo embaixo.
+- **Desempenho:** `index` guarda as peças por chunk, e `fill`, `blockAt` e `column` só olham as do chunk.
+- **Testes:**
+  - `testVoidCastleIsWalkable` (3 sementes):
+    - pelo menos 400 salas, 9 andares ou mais e todos os 12 tipos;
+    - caminho da chegada ao portão e ao trono;
+    - BFS de blocos a partir do portão (andar, cair, subir e descer escadas) alcança todas as salas;
+    - passagens apertadas estreitas e baixas;
+    - baús sobre piso;
+    - mesma semente gera o mesmo castelo.
+  - `testVoidCastleNothingFloats`: lanternas penduradas, escadas encostadas e camas inteiras.
+  - `testVoidCastleIslandIsCrackedStone`: sem grama, com rachaduras e espinhos.
+- **Demo:** `-PcutsceneDemo=castle` tira 21 prints: chegada, portão, aéreas, telhados, longe, de baixo, borda, rachaduras, avenida, salão e uma sala de cada tipo. Apague `run/saves/New World/dimensions/otherside/void_castle` antes, senão aparecem os chunks antigos. Numa semente de teste saíram 1105 salas, 14 andares, 125 escadas e 196 espinhos.
+- **Dimensão:** `bed_works` agora é true. Chave do Vazio com texto novo e histórico 1.45.0.
 
 Pedido de 2026-11-22 ("1.44.0") **concluído**: "Os braços estão entrando no chão quando abaixam arrume isso. Diminua as vezes que ela debocha do player, ela não para de falar a batalha toda. Leia os arquivos do obsidian para adicionar ao Mod". O cofre do Obsidian é `F:\Coisas Do Obsidian\Cofre1`. O canvas `Mods/Otherside/Adicionar.canvas` pede quatro coisas:
 1. Acelerador Neural: mundo lento a 20 blocos, jogador mais rápido, ícone de recarga, marca de coluna nas costas.
@@ -1834,7 +1898,7 @@ Ferramentas de verificação no cliente (abrem o mundo "New World"):
 - `./gradlew runClient -PcutsceneDemo=energy` -> Painel Solar (mundo, tela, Chip do Criativo), Mochila com Bateria nas costas, Forma de Energia de costas, de frente e voando no limite de 10 blocos, HUD da bateria.
 - `./gradlew runClient -PcutsceneDemo=portal` -> templo do Guardião, portal fechado e aberto com a chave, travessia para a Espiritual, Força das Almas e as raízes animadas.
 - `./gradlew runClient -PcutsceneDemo=magic` -> Casa Abandonada, leitura do Livro de Magia, HUD de mana/XP de Magia, Grimório e duas magias.
-- `./gradlew runClient -PcutsceneDemo=castle` -> vai ao Castelo no Vazio e tira 15 prints `run/screenshots/castle_*.png`.
+- `./gradlew runClient -PcutsceneDemo=castle` -> vai ao Castelo no Vazio e tira 21 prints `run/screenshots/castle_*.png` (apague antes `run/saves/New World/dimensions/otherside/void_castle` se o castelo mudou).
 - `./gradlew runClient -PcutsceneDemo=bats` -> conta morcegos e morcegos vermelhos no mundo carregado por 2 minutos (log `[bat probe]`).
 - `./gradlew runClient -PcutsceneDemo=guardian_intro` / `nightmare_intro` -> a cutscene de entrada do Guardião do Portal / do Bone Nightmare.
 - `./gradlew runClient -PcutsceneDemo=spirit` -> constrói um pilar no Overworld, corta um rasgo com a Otherside, entra na Dimensão Espiritual (o pilar está lá), volta e desfaz tudo; fotos `spirit_*.png`.
@@ -1988,6 +2052,7 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-05 | 1.41.1 | Holograma da Saf nítido, de pé e sem o cone/anéis/linhas em volta |
 | 2026-11-22 | 1.42.0 | Projetor só com a base (Saf de 2,5 blocos); raça Ciber-humano (Mesa de Cirurgia, 5 implantes, Acelerador Neural); Reencarnação (pontos, selar na alma, despertar em outro mundo); bestiário sem itens só do criativo |
 | 2026-11-22 | 1.43.0 | Braços mecânicos da Saf na luta (soco no chão, palmas, agarrão; punho preso pode ser golpeado) com cabos até o teto; cabos saindo do monitor; dano padrão do Minecraft no lugar da barra estilo Undertale; arena com trilhas de cobre, telas, conduítes, vigas, lanternas e cachoeiras de lava |
+| 2026-11-22 | 1.45.0 | Castelo no Vazio refeito como favela de salas (mais de mil salas de 10 tipos em até ~14 andares, portas, escadas de mão, avenida até o grande salão com trono, telhados com torres e chaminés; todas as salas alcançáveis); ilha de pedra com rachaduras e espinhos em cima e embaixo; camas funcionam na dimensão |
 | 2026-11-22 | 1.44.0 | Castelo no Vazio (nova dimensão: ilha com castelo gótico procedural pela semente, Chave do Vazio); Acelerador Neural desacelera o mundo a 20 blocos, deixa mais rápido, ícone de recarga e marca de coluna nas costas; Mesa de Cirurgia virou cadeira de ripperdoc; braços da Saf não entram mais no chão; Saf provoca bem menos; holograma sem esticar |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

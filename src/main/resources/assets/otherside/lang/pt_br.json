@@ -1066,6 +1066,11 @@
   "cyber.otherside.spine_mark.desc": "A marca do acelerador: uma coluna de metal nas costas, com luzes verdes (some sob um peitoral).",
   "cyber.otherside.spine_mark.show": "Mostrar a marca nas costas",
   "cyber.otherside.spine_mark.hide": "Esconder a marca nas costas",
+  "item.otherside.void_key": "Chave do Vazio",
+  "item.otherside.void_key.desc": "Use para ir ao Castelo no Vazio; use lá para voltar",
+  "message.otherside.void_key.arrive": "O Castelo no Vazio",
+  "message.otherside.void_key.back": "De volta",
+  "dimension.otherside.void_castle": "Castelo no Vazio",
   "about.otherside.creature.dune_guardian": "O primeiro chefe do mod: um colosso de arenito que dorme no Santuário das Dunas, no deserto. Desperta quando um Núcleo das Dunas é posto no altar e luta com rochas, tempestades de areia e Servos das Areias.",
   "history.otherside.creature.dune_guardian.1.1.0": "Chegou como chefe de um pequeno templo de arenito, invocado no Altar das Dunas.",
   "history.otherside.creature.dune_guardian.1.2.0": "Refeito por inteiro: Santuário das Dunas com cofre selado, modelo novo, rochas, Chamado das Areias e revanche com um Núcleo das Dunas.",
@@ -1381,11 +1386,7 @@
   "history.otherside.item.subdermal_plating.1.42.0": "Chegou com a raça Ciber-humano.",
   "about.otherside.item.reinforced_tendons": "Tendões de cabo e mola para as pernas: pulos mais altos e quedas mais suaves. Instale na Mesa de Cirurgia Mecânica.",
   "history.otherside.item.reinforced_tendons.1.42.0": "Chegou com a raça Ciber-humano.",
-  "about.otherside.item.void_key": "Uma chave de alma e olho de ender. Usada, leva você a uma ilha no vazio onde está um castelo gótico enorme, gerado a partir da semente do mundo (nave com abóbadas, cúpula de cobre, claustro, biblioteca, torres). Usada lá dentro, traz você de volta para onde estava.",
+  "about.otherside.item.void_key": "Uma chave de alma e olho de ender. Usada, leva você a uma ilha de pedra rachada e cheia de espinhos no vazio, onde está um castelo enorme feito de centenas de salas empilhadas (quartos, cozinhas, salas de jantar, bibliotecas, capelas, corredores largos e passagens apertadas), gerado a partir da semente do mundo. Usada lá dentro, traz você de volta para onde estava.",
   "history.otherside.item.void_key.1.44.0": "Chegou com o Castelo no Vazio.",
-  "item.otherside.void_key": "Chave do Vazio",
-  "item.otherside.void_key.desc": "Use para ir ao Castelo no Vazio; use lá para voltar",
-  "message.otherside.void_key.arrive": "O Castelo no Vazio",
-  "message.otherside.void_key.back": "De volta",
-  "dimension.otherside.void_castle": "Castelo no Vazio"
+  "history.otherside.item.void_key.1.45.0": "O castelo ficou muito maior e virou um amontoado de salas, como uma favela, e a ilha agora é de pedra, com rachaduras e espinhos."
 }

@@ -57,7 +57,7 @@ def data():
         'generator': {'type': 'otherside:void_castle',
                       'biome_source': {'type': 'minecraft:fixed', 'biome': 'otherside:void_castle'}}})
     save_json(os.path.join(DATA, 'dimension_type/void_castle.json'), {
-        'ultrawarm': False, 'natural': False, 'piglin_safe': False, 'respawn_anchor_works': False, 'bed_works': False,
+        'ultrawarm': False, 'natural': False, 'piglin_safe': False, 'respawn_anchor_works': False, 'bed_works': True,
         'has_raids': False, 'has_skylight': True, 'has_ceiling': False, 'coordinate_scale': 1.0, 'ambient_light': 0.0,
         'fixed_time': 12900, 'logical_height': 320, 'effects': 'minecraft:overworld',
         'infiniburn': '#minecraft:infiniburn_overworld', 'min_y': 0, 'height': 320,

@@ -2976,54 +2976,163 @@ public class OtherSideGameTests {
         return out;
     }
 
+    private static boolean castlePassable(net.minecraft.world.level.block.state.BlockState s) {
+        return castleOpen(s) || s.is(Blocks.LADDER);
+    }
+
+    private static boolean isLadder(net.minecraft.world.level.block.state.BlockState s) {
+        return s != null && s.is(Blocks.LADDER);
+    }
+
     /**
-     * 1.44.0: the Void Castle, for several world seeds: the same seed lays the same castle, other seeds others; from where
-     * travellers arrive one walks up the way, across the plaza, through the portal and down the nave to the apse, into
-     * both front towers, the cloister and the library (and its tower); the chests stand free on a floor.
+     * Every place a player could stand in the Void Castle from {@code start}, walking, dropping and climbing ladders
+     * (1.45.0). Feet positions, packed.
      */
-    @GameTest(template = "empty3x3")
+    private static java.util.Set<Long> castleReach(com.marco.otherside.worldgen.castle.CastlePlan plan, BlockPos start) {
+        int x0 = com.marco.otherside.worldgen.castle.CastlePlan.X0 - 3;
+        int x1 = com.marco.otherside.worldgen.castle.CastlePlan.X0 + com.marco.otherside.worldgen.castle.CastlePlan.N * com.marco.otherside.worldgen.castle.CastlePlan.C + 3;
+        int yMin = com.marco.otherside.worldgen.castle.CastlePlan.F - 1;
+        int yMax = com.marco.otherside.worldgen.castle.CastlePlan.F + com.marco.otherside.worldgen.castle.CastlePlan.KMAX * com.marco.otherside.worldgen.castle.CastlePlan.H;
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+        seen.add(start.asLong());
+        queue.add(start);
+        int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!queue.isEmpty()) {
+            BlockPos p = queue.poll();
+            int x = p.getX();
+            int y = p.getY();
+            int z = p.getZ();
+            java.util.List<BlockPos> next = new java.util.ArrayList<>();
+            for (int[] st : steps) {
+                int nx = x + st[0];
+                int nz = z + st[1];
+                if (nx < x0 || nx > x1 || nz < x0 || nz > x1) {
+                    continue;
+                }
+                if (!castlePassable(plan.blockAt(nx, y, nz)) || !castlePassable(plan.blockAt(nx, y + 1, nz))) {
+                    continue;
+                }
+                int ny = y;
+                // drop until there is something to stand on (or a ladder to hold)
+                while (ny > yMin && !castleSolid(plan.blockAt(nx, ny - 1, nz)) && !isLadder(plan.blockAt(nx, ny, nz))
+                        && !isLadder(plan.blockAt(nx, ny - 1, nz)) && castlePassable(plan.blockAt(nx, ny - 1, nz))) {
+                    ny--;
+                }
+                next.add(new BlockPos(nx, ny, nz));
+            }
+            boolean onLadder = isLadder(plan.blockAt(x, y, z));
+            if (onLadder && y + 2 <= yMax && castlePassable(plan.blockAt(x, y + 1, z)) && castlePassable(plan.blockAt(x, y + 2, z))) {
+                next.add(new BlockPos(x, y + 1, z));
+            }
+            if ((onLadder || isLadder(plan.blockAt(x, y - 1, z))) && y - 1 >= yMin && castlePassable(plan.blockAt(x, y - 1, z))) {
+                next.add(new BlockPos(x, y - 1, z));
+            }
+            for (BlockPos n : next) {
+                if (seen.add(n.asLong())) {
+                    queue.add(n);
+                }
+            }
+        }
+        return seen;
+    }
+
+    /**
+     * 1.45.0: the Void Castle, for several world seeds, is a warren of hundreds of rooms on many storeys, of every kind;
+     * from where travellers arrive one walks up the way, through the gate and down the avenue to the throne of the great
+     * hall; and from the gate every room of the castle can be reached, through doors and up and down ladders. The tight
+     * passages are tight. The chests stand free on a floor. The same seed lays the same castle, other seeds others.
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 1200)
     public static void testVoidCastleIsWalkable(GameTestHelper helper) {
         java.util.Set<String> shapes = new java.util.HashSet<>();
         int f = com.marco.otherside.worldgen.castle.CastlePlan.F;
-        for (long seed : new long[]{1L, 42L, -7L, 123456789L, 9001L}) {
+        int zGate = com.marco.otherside.worldgen.castle.CastlePlan.ZGATE;
+        for (long seed : new long[]{1L, 42L, -7L}) {
             var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(seed);
-            shapes.add(plan.bays + "/" + plan.towerH + "/" + plan.cloisterSide + "/" + plan.xT);
+            shapes.add(plan.signature());
+            helper.assertTrue(plan.rooms().size() >= 400, "A castle of hundreds of rooms: " + plan.rooms().size() + " (seed " + seed + ")");
+            helper.assertTrue(plan.highest() >= 9, "Many storeys high: " + plan.highest());
+            var kinds = plan.kinds();
+            helper.assertTrue(kinds.size() == com.marco.otherside.worldgen.castle.CastlePlan.Kind.values().length, "Rooms of every kind: " + kinds);
             var arrival = com.marco.otherside.worldgen.castle.CastlePlan.ARRIVAL;
-            castleWalk(helper, plan, "Up the way and down the nave", castleLine(0, arrival.getZ(), 0, plan.zN + 2));
-            // the nave is tall, its vault high over the floor
-            for (int k = 0; k < 18; k++) {
-                helper.assertTrue(castleOpen(plan.blockAt(0, f + k, plan.zS - 5)), "The nave is tall (" + k + ")");
+            var hall = plan.hall();
+            castleWalk(helper, plan, "Up the way to the gate", castleLine(0, arrival.getZ(), 0, zGate + 1));
+            castleWalk(helper, plan, "Down the avenue to the throne", castleLine(0, zGate, 0, hall.z0() + 1));
+            for (int k = 0; k < 9; k++) {
+                helper.assertTrue(castleOpen(plan.blockAt(0, f + k, hall.z1() - 4)), "The great hall is tall (" + k + ")");
             }
-            for (int side = -1; side <= 1; side += 2) {
-                castleWalk(helper, plan, "Into the front tower", castleLine(0, plan.zS - 3, side * 20, plan.zS - 3));
+            var reach = castleReach(plan, new BlockPos(0, f, zGate - 1));
+            int lost = 0;
+            String first = null;
+            for (var rm : plan.rooms()) {
+                int y = rm.floorY() + 1;
+                boolean found = false;
+                for (int x = rm.x0(); x <= rm.x1() && !found; x++) {
+                    for (int z = rm.z0(); z <= rm.z1() && !found; z++) {
+                        found = reach.contains(BlockPos.asLong(x, y, z));
+                    }
+                }
+                if (!found) {
+                    lost++;
+                    if (first == null) {
+                        first = rm.kind() + " at " + rm.x0() + "," + y + "," + rm.z0() + " (storey " + rm.k0 + ")";
+                    }
+                }
             }
-            int c = plan.cloisterSide;
-            castleWalk(helper, plan, "Through the transept into the cloister", castleLine(0, plan.zc, c * (plan.xT + 4), plan.zc));
-            castleWalk(helper, plan, "Through the library into its tower", castleLine(0, plan.zc + 1, -c * (plan.xT + 35), plan.zc + 1));
+            helper.assertTrue(lost == 0, lost + " rooms can't be reached from the gate, the first " + first + " (seed " + seed + ")");
+            for (var rm : plan.rooms()) {
+                if (rm.kind() != com.marco.otherside.worldgen.castle.CastlePlan.Kind.NARROW) {
+                    continue;
+                }
+                // a tight passage: across it, mostly a block or two of room (wider only where a door or ladder comes in), and a low roof
+                boolean alongX = rm.x1() - rm.x0() >= rm.z1() - rm.z0();
+                int t0 = alongX ? rm.x0() : rm.z0();
+                int t1 = alongX ? rm.x1() : rm.z1();
+                int tight = 0;
+                for (int t = t0; t <= t1; t++) {
+                    int open = 0;
+                    for (int a = 0; a < 5; a++) {
+                        int x = alongX ? t : rm.x0() + a;
+                        int z = alongX ? rm.z0() + a : t;
+                        if (castleOpen(plan.blockAt(x, rm.floorY() + 1, z)) && castleOpen(plan.blockAt(x, rm.floorY() + 2, z))) {
+                            open++;
+                        }
+                        helper.assertTrue(!castleOpen(plan.blockAt(x, rm.floorY() + 4, z)), "A tight passage is low at " + x + "," + z);
+                    }
+                    helper.assertTrue(open >= 1, "A tight passage goes through at " + t + " (" + rm.x0() + "," + rm.z0() + ")");
+                    if (open <= 2) {
+                        tight++;
+                    }
+                }
+                helper.assertTrue(tight * 10 >= (t1 - t0 + 1) * 6, "A tight passage is tight: " + tight + " of " + (t1 - t0 + 1) + " at " + rm.x0() + "," + rm.z0());
+            }
             for (var chest : plan.chests()) {
                 var p = chest.pos();
                 helper.assertTrue(castleOpen(plan.blockAt(p.getX(), p.getY(), p.getZ())) && castleSolid(plan.blockAt(p.getX(), p.getY() - 1, p.getZ())),
                         "A chest stands free on a floor at " + p + " (seed " + seed + ")");
             }
-            helper.assertTrue(plan.chests().size() >= 6, "Chests: " + plan.chests().size());
+            helper.assertTrue(plan.chests().size() >= 60, "Chests: " + plan.chests().size());
         }
         // asked again, the first seed gives back the same castle
-        var first = com.marco.otherside.worldgen.castle.CastlePlan.of(1L);
-        helper.assertTrue(shapes.contains(first.bays + "/" + first.towerH + "/" + first.cloisterSide + "/" + first.xT), "The same seed, the same castle");
-        helper.assertTrue(shapes.size() >= 3, "Other seeds, other castles: " + shapes);
+        var again = com.marco.otherside.worldgen.castle.CastlePlan.of(1L);
+        helper.assertTrue(shapes.contains(again.signature()), "The same seed, the same castle");
+        helper.assertTrue(shapes.size() == 3, "Other seeds, other castles: " + shapes);
         helper.succeed();
     }
 
-    /** 1.44.0: everything in the Void Castle that hangs hangs from something, and every ladder leans on a wall. */
-    @GameTest(template = "empty3x3", timeoutTicks = 400)
+    /** 1.44.0: everything in the Void Castle that hangs hangs from something, every ladder leans on a wall, every bed is whole. */
+    @GameTest(template = "empty3x3", timeoutTicks = 1200)
     public static void testVoidCastleNothingFloats(GameTestHelper helper) {
         var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(42L);
         int y0 = com.marco.otherside.worldgen.castle.CastlePlan.F;
-        int y1 = y0 + 70;
+        int y1 = y0 + com.marco.otherside.worldgen.castle.CastlePlan.KMAX * com.marco.otherside.worldgen.castle.CastlePlan.H + 4;
+        int a = com.marco.otherside.worldgen.castle.CastlePlan.X0;
+        int b = a + com.marco.otherside.worldgen.castle.CastlePlan.N * com.marco.otherside.worldgen.castle.CastlePlan.C;
         int hanging = 0;
         int ladders = 0;
-        for (int x = -90; x <= 90; x++) {
-            for (int z = plan.zN - 22; z <= plan.zS + 30; z++) {
+        for (int x = a; x <= b; x++) {
+            for (int z = a; z <= b; z++) {
                 var col = plan.column(x, z, y0, y1);
                 for (int i = 0; i < col.length; i++) {
                     var s = col[i];
@@ -3046,11 +3155,67 @@ public class OtherSideGameTests {
                         var wall = plan.blockAt(x + back.getStepX(), y0 + i, z + back.getStepZ());
                         helper.assertTrue(castleSolid(wall), "A ladder leans on a wall at " + x + ", " + (y0 + i) + ", " + z + " (behind: " + wall + ")");
                     }
+                    if (s.getBlock() instanceof net.minecraft.world.level.block.BedBlock) {
+                        var part = s.getValue(net.minecraft.world.level.block.BedBlock.PART);
+                        var dir = s.getValue(net.minecraft.world.level.block.BedBlock.FACING);
+                        var other = part == net.minecraft.world.level.block.state.properties.BedPart.FOOT ? dir : dir.getOpposite();
+                        var o = plan.blockAt(x + other.getStepX(), y0 + i, z + other.getStepZ());
+                        helper.assertTrue(o != null && o.getBlock() == s.getBlock() && o.getValue(net.minecraft.world.level.block.BedBlock.PART) != part,
+                                "A whole bed at " + x + ", " + (y0 + i) + ", " + z);
+                    }
                 }
             }
         }
-        helper.assertTrue(hanging > 40, "Lanterns hang round the castle: " + hanging);
-        helper.assertTrue(ladders > 20, "Ladders up the towers: " + ladders);
+        helper.assertTrue(hanging > 300, "Lanterns hang all through the castle: " + hanging);
+        helper.assertTrue(ladders > 300, "Ladders between the storeys: " + ladders);
+        helper.succeed();
+    }
+
+    /**
+     * 1.45.0: the Void Castle's island is bare stone, no grass on it, broken by cracks running down into it, spikes
+     * standing up out of it and hanging under it.
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 600)
+    public static void testVoidCastleIslandIsCrackedStone(GameTestHelper helper) {
+        var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(-7L);
+        int ground = com.marco.otherside.worldgen.castle.CastlePlan.GROUND;
+        int grass = 0;
+        int cracks = 0;
+        int tall = 0;
+        int columns = 0;
+        for (int x = -170; x <= 170; x += 2) {
+            for (int z = -170; z <= 170; z += 2) {
+                var col = plan.column(x, z, 0, ground + 50);
+                int top = -1;
+                for (int i = col.length - 1; i >= 0; i--) {
+                    if (col[i] != null && !col[i].isAir()) {
+                        top = i;
+                        break;
+                    }
+                }
+                if (top < 0) {
+                    continue;
+                }
+                columns++;
+                var s = col[top];
+                if (s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.SHORT_GRASS) || s.is(Blocks.DIRT)) {
+                    grass++;
+                }
+                boolean castle = x >= com.marco.otherside.worldgen.castle.CastlePlan.X0 && z >= com.marco.otherside.worldgen.castle.CastlePlan.Z0 && plan.storeys((x - com.marco.otherside.worldgen.castle.CastlePlan.X0) / com.marco.otherside.worldgen.castle.CastlePlan.C, (z - com.marco.otherside.worldgen.castle.CastlePlan.Z0) / com.marco.otherside.worldgen.castle.CastlePlan.C) > 0;
+                if (top < ground - 3 && Math.sqrt(x * x + z * z) < 140 && !castle) {
+                    cracks++;
+                }
+                if (top > ground + 8 && !castle && (s.is(Blocks.POINTED_DRIPSTONE) || s.is(Blocks.BASALT) || s.is(Blocks.BLACKSTONE)
+                        || s.is(Blocks.DEEPSLATE) || s.is(Blocks.TUFF))) {
+                    tall++;
+                }
+            }
+        }
+        helper.assertTrue(columns > 15000, "A big island: " + columns);
+        helper.assertTrue(grass == 0, "No grass on the stone island: " + grass);
+        helper.assertTrue(cracks > 300, "Cracks run down into it: " + cracks);
+        helper.assertTrue(tall > 60, "Spikes stand up out of it: " + tall);
+        helper.assertTrue(plan.spikes() > 140, "Spikes up and under: " + plan.spikes());
         helper.succeed();
     }
 

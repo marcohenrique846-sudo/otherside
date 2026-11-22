@@ -6,6 +6,36 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.45.0] - 2026-11-22
+
+### Castelo no Vazio refeito
+- O castelo ficou **muito maior** e deixou de ser uma catedral pronta: agora é um **amontoado de salas empilhadas, como uma favela**. São mais de mil salas em até uns 14 andares, mais altas no meio e mais baixas nas bordas, com torres soltas furando os telhados.
+- Cada sala tem seu tipo, sua pedra e seus móveis, e as paredes viram uma colcha de retalhos (tijolos de ardósia, pedra-negra, tijolos de pedra com musgo, tufo, pedregulho, madeira).
+- **Tipos de sala:**
+  - **quartos** com cama, criado-mudo com vela e tapete;
+  - **dormitórios** com fileiras de camas;
+  - **cozinhas** com fornos, defumadores, caldeirão e bancada;
+  - **depósitos** com barris, feno e teias nos cantos;
+  - **salas de jantar** com mesa comprida, cadeiras e velas;
+  - **bibliotecas** com estantes e púlpitos;
+  - **capelas** com altar, bancos e vitrais;
+  - **galerias** com colunas;
+  - **corredores largos** com tapete e postes com lanternas;
+  - **passagens apertadas**: um bloco de largura, sinuosas, de teto baixo, iluminadas por lanternas de alma.
+- Do **portão** sai uma **avenida alta** com vitrais até o **grande salão**, no meio do castelo, com pilares, mesas compridas, lustres e o **trono**.
+- As salas de um andar se ligam por portas. Para subir e descer, há **escadas de mão** em poços. **Dá para chegar a todas as salas a partir do portão.**
+- Os telhados são terraços com ameias, chaminés soltando fumaça e torres de telhado pontudo (algumas de cobre).
+- Há mais de cem baús espalhados pelos quartos, depósitos, cozinhas, bibliotecas, capelas e pelo grande salão.
+- As camas da dimensão agora funcionam (antes explodiriam).
+
+### A ilha
+- Agora é toda de **pedra**, sem grama:
+  - pedra, andesito, tufo, ardósia, pedregulho e cascalho;
+  - pedrinhas e pontinhas de espeleotema soltas por cima.
+- **Rachaduras** cortam a ilha numa rede de fendas, mais fundas e largas perto da borda. No fundo há pedra-negra, basalto e um brilho de obsidiana chorona aqui e ali.
+- **Espinhos** de pedra escura saem do chão, alguns inclinados para fora na borda e alguns bem altos. Embaixo da ilha pendem espinhos compridos.
+- As ilhotas em volta viraram rochas pontudas por baixo.
+
 ## [1.44.0] - 2026-11-22
 
 ### Nova dimensão: Castelo no Vazio

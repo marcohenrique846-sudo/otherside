@@ -79,7 +79,7 @@ entre as contas do Claude.
   `Missions.ALL`.
 - Desde a 1.42.0 a Reencarnação guarda a "alma" do jogador **fora dos mundos**, em `<pasta do jogo>/otherside/reincarnation/<uuid>.dat`
   (`reincarnation/SoulArchive`); cada mundo tem um id próprio (SavedData `otherside_world_id`).
-- Desde a 1.44.0 há a dimensão **Castelo no Vazio** (`otherside:void_castle`): gerador próprio `worldgen/castle/VoidCastleGenerator`, castelo montado por `CastlePlan` a partir da semente; JSONs e assets em `tools/void_castle_assets.py`.
+- Desde a 1.44.0 há a dimensão **Castelo no Vazio** (`otherside:void_castle`): gerador próprio `worldgen/castle/VoidCastleGenerator`, castelo montado por `CastlePlan` a partir da semente (desde a 1.45.0 uma grade de salas empilhadas, ver `LOGS.md`); JSONs e assets em `tools/void_castle_assets.py`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

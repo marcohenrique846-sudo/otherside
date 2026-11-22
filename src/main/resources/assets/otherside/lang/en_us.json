@@ -1066,6 +1066,11 @@
   "cyber.otherside.spine_mark.desc": "The accelerator's mark: a spine of metal down the back, with green lights (hidden under a chestplate).",
   "cyber.otherside.spine_mark.show": "Show the mark on the back",
   "cyber.otherside.spine_mark.hide": "Hide the mark on the back",
+  "item.otherside.void_key": "Void Key",
+  "item.otherside.void_key.desc": "Use it to go to the Void Castle; use it there to come back",
+  "message.otherside.void_key.arrive": "The Void Castle",
+  "message.otherside.void_key.back": "Back again",
+  "dimension.otherside.void_castle": "Void Castle",
   "about.otherside.creature.dune_guardian": "The mod's first boss: a sandstone colossus asleep in the Dune Sanctuary, in the desert. It wakes when a Dune Core is placed on the altar and fights with boulders, sandstorms and Sand Servants.",
   "history.otherside.creature.dune_guardian.1.1.0": "Came as the boss of a small sandstone temple, summoned at the Dune Altar.",
   "history.otherside.creature.dune_guardian.1.2.0": "Remade from scratch: the Dune Sanctuary with a sealed vault, a new model, boulders, Call of the Sands and a rematch with a Dune Core.",
@@ -1381,11 +1386,7 @@
   "history.otherside.item.subdermal_plating.1.42.0": "Came with the Cyber-human race.",
   "about.otherside.item.reinforced_tendons": "Cable-and-spring tendons for the legs: higher jumps and softer falls. Install it at the Mechanical Surgery Table.",
   "history.otherside.item.reinforced_tendons.1.42.0": "Came with the Cyber-human race.",
-  "about.otherside.item.void_key": "A key of soul and ender eye. Used, it takes you to an island in the void with a huge gothic castle, laid out from the world's seed (a vaulted nave, a copper dome, a cloister, a library, towers). Used inside, it brings you back to where you were.",
+  "about.otherside.item.void_key": "A key of soul and ender eye. Used, it takes you to an island of cracked, spiked stone in the void, with a huge castle of hundreds of rooms piled on one another (bedrooms, kitchens, dining rooms, libraries, chapels, wide corridors and tight passages), laid out from the world's seed. Used inside, it brings you back to where you were.",
   "history.otherside.item.void_key.1.44.0": "Came with the Void Castle.",
-  "item.otherside.void_key": "Void Key",
-  "item.otherside.void_key.desc": "Use it to go to the Void Castle; use it there to come back",
-  "message.otherside.void_key.arrive": "The Void Castle",
-  "message.otherside.void_key.back": "Back again",
-  "dimension.otherside.void_castle": "Void Castle"
+  "history.otherside.item.void_key.1.45.0": "The castle grew far bigger and became a heap of rooms, like a favela, and the island is now stone, with cracks and spikes."
 }

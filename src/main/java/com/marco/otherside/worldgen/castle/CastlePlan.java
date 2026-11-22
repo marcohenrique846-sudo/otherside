@@ -2,91 +2,190 @@ package com.marco.otherside.worldgen.castle;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CandleBlock;
-import net.minecraft.world.level.block.ChainBlock;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.DripstoneThickness;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.core.Direction.Axis;
 
 import javax.annotation.Nullable;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 /**
- * The Void Castle (1.44.0): an island floating in the void with a huge gothic castle on it, laid out from the world's
- * seed. A nave of seven to nine bays with tall pillars, pointed arches and a ribbed vault (its chandeliers hanging from
- * the ribs), side aisles under lean-to roofs, flying buttresses with pinnacles; a west front with a deep portal, a rose
- * window and two square towers with spires; a transept crossed under a copper dome with a lantern and a needle spire;
- * an apse with a throne on a dais; on one side a cloister (galleries round a courtyard with a fountain, a round tower at
- * each corner), on the other a two-storey library ending in a round tower; and a plaza and a lamp-lit way down to where
- * travellers arrive. Small islets float around. The seed picks the bays, the heights, the spires, the glass and the
- * cloth, and which side the cloister and the library stand.
+ * The Void Castle (1.45.0): an island of cracked, spiked stone floating in the void, and on it a castle grown like a
+ * favela, hundreds of rooms piled on one another, laid out from the world's seed.
  *
- * <p>The plan is a list of {@link Piece}s laid in order (built solid, carved, then furnished); a chunk only lays the
- * pieces that reach into it, so the castle, however big, is generated chunk by chunk like any terrain.</p>
+ * <p>The castle stands on a grid of cells ({@link #C} blocks, a wall line between each) and storeys ({@link #H}
+ * blocks, a floor between each), highest in the middle and falling towards the edge, with lone towers sticking up.
+ * Each storey is packed with rooms of one to many cells, each its own kind (bedrooms, dormitories, kitchens, store
+ * rooms, dining rooms, libraries, chapels, pillared galleries, wide corridors and tight winding passages) and its own
+ * stone, so the walls are a patchwork. The rooms of a storey open into one another through doors, the storeys are
+ * joined by ladders in shafts, and every room can be walked to from the gate. A tall avenue runs from the gate to a
+ * great hall with a throne in the middle; the roofs are terraces with parapets, chimneys and pointed spires.</p>
+ *
+ * <p>The plan is a list of {@link Piece}s laid in order; a chunk only lays the pieces that reach into it (kept in an
+ * index by chunk), so the castle, however big, is generated chunk by chunk like any terrain.</p>
  */
 public final class CastlePlan {
 
-    /** The island's grass, and the level of the castle's floor blocks. */
+    /** The island's top, and the level of the castle's ground floor blocks. */
     public static final int GROUND = 63;
-    /** The first air over the floor. */
+    /** The first air over the ground floor. */
     public static final int F = 64;
-    /** Where travellers arrive (and stand), on a ring at the end of the way to the castle. */
-    public static final BlockPos ARRIVAL = new BlockPos(0, F, 76);
-    private static final int BAY = 8;
+    /** A cell: a wall line every C blocks, C - 1 blocks of room between. */
+    public static final int C = 6;
+    /** A storey: a floor every H blocks, H - 1 blocks of air between. */
+    public static final int H = 6;
+    /** Cells on a side of the grid. */
+    public static final int N = 36;
+    /** The most storeys a column can have. */
+    public static final int KMAX = 16;
+    /** The grid's west (and north) wall line. */
+    public static final int X0 = -(N * C) / 2 - 3;
+    public static final int Z0 = X0;
+    /** The column of the avenue and the middle of the great hall. */
+    public static final int IC = N / 2;
+    public static final int JC = N / 2 - 1;
+    /** The grid's south wall line, where the gate opens. */
+    public static final int ZGATE = Z0 + N * C;
+    /** Where travellers arrive (and stand), on a ring at the end of the way to the gate. */
+    public static final BlockPos ARRIVAL = new BlockPos(0, F, ZGATE + 34);
+
+    public enum Kind {
+        BEDROOM, QUARTERS, KITCHEN, STORAGE, DINING, LIBRARY, CHAPEL, GALLERY, CORRIDOR, NARROW, HALL, AVENUE
+    }
 
     public record Chest(BlockPos pos, Direction facing, ResourceKey<LootTable> loot) {
+    }
+
+    /** A room: a box of cells on one storey (two for the hall and the avenue), its kind, its stone and its cloth. */
+    public static final class Room {
+        public final int id;
+        public final int i0;
+        public final int j0;
+        public final int i1;
+        public final int j1;
+        public final int k0;
+        public final int k1;
+        Kind kind;
+        final int palette;
+        final int cloth;
+        final Set<Long> reserved = new HashSet<>();
+        final Set<Long> open = new HashSet<>();
+        final List<Long> middle = new ArrayList<>();
+        final List<Chest> chests = new ArrayList<>();
+
+        Room(int id, int i0, int j0, int i1, int j1, int k0, int k1, Kind kind, int palette, int cloth) {
+            this.id = id;
+            this.i0 = i0;
+            this.j0 = j0;
+            this.i1 = i1;
+            this.j1 = j1;
+            this.k0 = k0;
+            this.k1 = k1;
+            this.kind = kind;
+            this.palette = palette;
+            this.cloth = cloth;
+        }
+
+        public Kind kind() {
+            return this.kind;
+        }
+
+        /** The room's inside, wall to wall (x0..x1, z0..z1). */
+        public int x0() {
+            return X0 + this.i0 * C + 1;
+        }
+
+        public int x1() {
+            return X0 + (this.i1 + 1) * C - 1;
+        }
+
+        public int z0() {
+            return Z0 + this.j0 * C + 1;
+        }
+
+        public int z1() {
+            return Z0 + (this.j1 + 1) * C - 1;
+        }
+
+        /** The floor's blocks (the first air is one above). */
+        public int floorY() {
+            return F - 1 + this.k0 * H;
+        }
+
+        /** The ceiling's blocks. */
+        public int ceilY() {
+            return F - 1 + (this.k1 + 1) * H;
+        }
+
+        public boolean tall() {
+            return this.k1 > this.k0;
+        }
+
+        public int cells() {
+            return (this.i1 - this.i0 + 1) * (this.j1 - this.j0 + 1);
+        }
+
+        boolean inside(int x, int z) {
+            return x >= this.x0() && x <= this.x1() && z >= this.z0() && z <= this.z1();
+        }
     }
 
     private static volatile CastlePlan cached;
 
     private final long seed;
     private final List<Piece> pieces = new ArrayList<>();
+    private final Map<Long, List<Piece>> index = new HashMap<>();
     private final List<Chest> chests = new ArrayList<>();
-    // the seed's choices
-    public final int bays;
-    public final int zN;
-    public final int zS;
-    public final int zc;
-    public final int xT;
-    public final int towerH;
-    public final int spireH;
-    public final int crossSpire;
-    /** The side (+1 east, -1 west) of the cloister; the library stands on the other. */
-    public final int cloisterSide;
+    private final List<Room> rooms = new ArrayList<>();
+    private final int[][] h = new int[N][N];
+    private final int[] grid = new int[KMAX * N * N];
+    private final Map<Long, BlockState> decor = new HashMap<>();
     private final BlockState glassA;
     private final BlockState glassB;
-    private final BlockState carpet;
-    private final BlockState wool;
-    private final BlockState woolTrim;
     private final double p1;
     private final double p2;
     private final double p3;
-
-    // the phases: built solid, carved, the late solids (towers over the galleries), their insides, the furnishing
-    private final List<Piece> mass = new ArrayList<>();
-    private final List<Piece> carve = new ArrayList<>();
-    private final List<Piece> mass2 = new ArrayList<>();
-    private final List<Piece> carve2 = new ArrayList<>();
-    private final List<Piece> detail = new ArrayList<>();
+    private int spikes;
+    private int ladders;
+    private int doors;
+    private int highest;
 
     public static CastlePlan of(long seed) {
         CastlePlan plan = cached;
@@ -100,16 +199,6 @@ public final class CastlePlan {
     private CastlePlan(long seed) {
         this.seed = seed;
         Random r = new Random(seed ^ 0x5EEDCA57L);
-        this.bays = 7 + r.nextInt(3);
-        int length = this.bays * BAY;
-        this.zN = -length / 2;
-        this.zS = this.zN + length;
-        this.zc = this.zN + 16;
-        this.xT = 32 + r.nextInt(5);
-        this.towerH = 72 + r.nextInt(16);
-        this.spireH = 26 + r.nextInt(12);
-        this.crossSpire = 52 + r.nextInt(24);
-        this.cloisterSide = r.nextBoolean() ? 1 : -1;
         BlockState[] glass = {Blocks.PURPLE_STAINED_GLASS.defaultBlockState(), Blocks.MAGENTA_STAINED_GLASS.defaultBlockState(),
                 Blocks.BLUE_STAINED_GLASS.defaultBlockState(), Blocks.CYAN_STAINED_GLASS.defaultBlockState(),
                 Blocks.YELLOW_STAINED_GLASS.defaultBlockState(), Blocks.RED_STAINED_GLASS.defaultBlockState(),
@@ -117,35 +206,39 @@ public final class CastlePlan {
         int a = r.nextInt(glass.length);
         this.glassA = glass[a];
         this.glassB = glass[(a + 1 + r.nextInt(glass.length - 1)) % glass.length];
-        Block[][] cloth = {{Blocks.RED_CARPET, Blocks.RED_WOOL, Blocks.YELLOW_WOOL}, {Blocks.PURPLE_CARPET, Blocks.PURPLE_WOOL, Blocks.YELLOW_WOOL},
-                {Blocks.BLUE_CARPET, Blocks.BLUE_WOOL, Blocks.LIGHT_GRAY_WOOL}, {Blocks.BLACK_CARPET, Blocks.BLACK_WOOL, Blocks.RED_WOOL},
-                {Blocks.GREEN_CARPET, Blocks.GREEN_WOOL, Blocks.YELLOW_WOOL}};
-        Block[] c = cloth[r.nextInt(cloth.length)];
-        this.carpet = c[0].defaultBlockState();
-        this.wool = c[1].defaultBlockState();
-        this.woolTrim = c[2].defaultBlockState();
         this.p1 = r.nextDouble() * Math.PI * 2.0D;
         this.p2 = r.nextDouble() * Math.PI * 2.0D;
         this.p3 = r.nextDouble() * Math.PI * 2.0D;
+        java.util.Arrays.fill(this.grid, -1);
+
+        this.heights(r);
+        this.packRooms(r);
+        UnionFind uf = new UnionFind(this.rooms.size());
+        this.doors(r, uf);
+        this.gateAndSideDoors(r);
+        this.ladders(r, uf);
+        for (Room rm : this.rooms) {
+            if (rm.kind == Kind.NARROW) {
+                this.narrowPath(rm, r);
+            }
+        }
+        for (Room rm : this.rooms) {
+            this.furnish(rm, r);
+            this.chests.addAll(rm.chests);
+        }
 
         this.island(r);
-        this.nave();
-        this.facade();
-        for (int s = -1; s <= 1; s += 2) {
-            this.frontTower(s);
-        }
-        this.transept();
-        this.crossing();
-        this.apse();
-        this.buttresses();
-        this.cloister(this.cloisterSide);
-        this.library(-this.cloisterSide);
+        this.add(X0 - 1, F - 1, Z0 - 1, X0 + N * C + 1, F - 1 + KMAX * H + 3, Z0 + N * C + 1, this::warrenAt);
+        this.roofs(r);
         this.plaza();
-        this.pieces.addAll(this.mass);
-        this.pieces.addAll(this.carve);
-        this.pieces.addAll(this.mass2);
-        this.pieces.addAll(this.carve2);
-        this.pieces.addAll(this.detail);
+
+        for (Piece p : this.pieces) {
+            for (int cx = p.x0() >> 4; cx <= p.x1() >> 4; cx++) {
+                for (int cz = p.z0() >> 4; cz <= p.z1() >> 4; cz++) {
+                    this.index.computeIfAbsent(ChunkPos.asLong(cx, cz), k -> new ArrayList<>()).add(p);
+                }
+            }
+        }
     }
 
     public long seed() {
@@ -160,15 +253,75 @@ public final class CastlePlan {
         return this.chests;
     }
 
+    public List<Room> rooms() {
+        return this.rooms;
+    }
+
+    /** The great hall in the middle (the throne at its north end). */
+    public Room hall() {
+        return this.rooms.get(0);
+    }
+
+    /** The avenue from the gate to the hall. */
+    public Room avenue() {
+        return this.rooms.get(1);
+    }
+
+    /** The storeys of the highest column. */
+    public int highest() {
+        return this.highest;
+    }
+
+    public int spikes() {
+        return this.spikes;
+    }
+
+    public int ladders() {
+        return this.ladders;
+    }
+
+    public int doors() {
+        return this.doors;
+    }
+
+    /** Storeys over a cell (0: no castle there). */
+    public int storeys(int i, int j) {
+        return i < 0 || j < 0 || i >= N || j >= N ? 0 : this.h[i][j];
+    }
+
+    /** A short mark of this castle's shape, the same for the same seed. */
+    public String signature() {
+        int sum = 0;
+        for (int[] row : this.h) {
+            for (int v : row) {
+                sum = sum * 31 + v;
+            }
+        }
+        return this.rooms.size() + "/" + this.highest + "/" + sum;
+    }
+
+    public Map<Kind, Integer> kinds() {
+        Map<Kind, Integer> out = new EnumMap<>(Kind.class);
+        for (Room rm : this.rooms) {
+            out.merge(rm.kind, 1, Integer::sum);
+        }
+        return out;
+    }
+
     // ---------------------------------------------------------------------
     // Laying it down
     // ---------------------------------------------------------------------
 
+    private List<Piece> near(int x, int z) {
+        return this.index.getOrDefault(ChunkPos.asLong(x >> 4, z >> 4), List.of());
+    }
+
     /** What the plan puts at a place (the last piece there that says something), or null: the void. */
     @Nullable
     public BlockState blockAt(int x, int y, int z) {
-        for (int i = this.pieces.size() - 1; i >= 0; i--) {
-            Piece p = this.pieces.get(i);
+        List<Piece> here = this.near(x, z);
+        for (int i = here.size() - 1; i >= 0; i--) {
+            Piece p = here.get(i);
             if (p.contains(x, y, z)) {
                 BlockState s = p.fill().at(x, y, z);
                 if (s != null) {
@@ -182,7 +335,7 @@ public final class CastlePlan {
     /** What the plan puts in a column from {@code y0} to {@code y1} (null: the void), quicker than asking block by block. */
     public BlockState[] column(int x, int z, int y0, int y1) {
         List<Piece> here = new ArrayList<>();
-        for (Piece p : this.pieces) {
+        for (Piece p : this.near(x, z)) {
             if (x >= p.x0() && x <= p.x1() && z >= p.z0() && z <= p.z1()) {
                 here.add(p);
             }
@@ -203,7 +356,7 @@ public final class CastlePlan {
         return out;
     }
 
-    /** Lays every piece that reaches into {@code chunk}. Walls, fences, chains and water are marked to settle afterwards. */
+    /** Lays every piece that reaches into {@code chunk}. Walls, fences, bars and water are marked to settle afterwards. */
     public void fill(ChunkAccess chunk) {
         ChunkPos cp = chunk.getPos();
         int xa = cp.getMinBlockX();
@@ -215,10 +368,7 @@ public final class CastlePlan {
         Heightmap ocean = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
         Heightmap surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (Piece p : this.pieces) {
-            if (!p.meets(xa, za, xb, zb)) {
-                continue;
-            }
+        for (Piece p : this.index.getOrDefault(cp.toLong(), List.of())) {
             int x0 = Math.max(p.x0(), xa);
             int x1 = Math.min(p.x1(), xb);
             int z0 = Math.max(p.z0(), za);
@@ -255,6 +405,10 @@ public final class CastlePlan {
         }
     }
 
+    private void add(int xa, int ya, int za, int xb, int yb, int zb, Piece.Fill fill) {
+        this.pieces.add(Piece.of(xa, ya, za, xb, yb, zb, fill));
+    }
+
     // ---------------------------------------------------------------------
     // Materials
     // ---------------------------------------------------------------------
@@ -263,7 +417,6 @@ public final class CastlePlan {
     private static final BlockState BRICKS = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
     private static final BlockState CRACKED = Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState();
     private static final BlockState TILES = Blocks.DEEPSLATE_TILES.defaultBlockState();
-    private static final BlockState CRACKED_TILES = Blocks.CRACKED_DEEPSLATE_TILES.defaultBlockState();
     private static final BlockState POLISHED = Blocks.POLISHED_DEEPSLATE.defaultBlockState();
     private static final BlockState CHISELED = Blocks.CHISELED_DEEPSLATE.defaultBlockState();
     private static final BlockState BLACK_BRICKS = Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
@@ -272,21 +425,45 @@ public final class CastlePlan {
     private static final BlockState GILDED = Blocks.GILDED_BLACKSTONE.defaultBlockState();
     private static final BlockState BLACK_WALL = Blocks.POLISHED_BLACKSTONE_WALL.defaultBlockState();
     private static final BlockState COPPER = Blocks.OXIDIZED_CUT_COPPER.defaultBlockState();
-    private static final BlockState COPPER2 = Blocks.WEATHERED_CUT_COPPER.defaultBlockState();
     private static final BlockState ROD = Blocks.LIGHTNING_ROD.defaultBlockState();
     private static final BlockState CHAIN = Blocks.CHAIN.defaultBlockState();
-    private static final BlockState CHAIN_X = Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Axis.X);
-    private static final BlockState CHAIN_Z = Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Axis.Z);
     private static final BlockState LANTERN = Blocks.LANTERN.defaultBlockState();
     private static final BlockState LANTERN_HANGING = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
     private static final BlockState SOUL_HANGING = Blocks.SOUL_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
     private static final BlockState SOUL_LANTERN = Blocks.SOUL_LANTERN.defaultBlockState();
     private static final BlockState BOOKS = Blocks.BOOKSHELF.defaultBlockState();
-    private static final BlockState PLANKS = Blocks.DARK_OAK_PLANKS.defaultBlockState();
-    private static final BlockState FENCE = Blocks.DARK_OAK_FENCE.defaultBlockState();
     private static final BlockState TABLE = Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-    private static final BlockState WATER = Blocks.WATER.defaultBlockState();
-    private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState();
+    private static final BlockState BARS = Blocks.IRON_BARS.defaultBlockState();
+    private static final BlockState STONE = Blocks.STONE.defaultBlockState();
+
+    /** A room's stone: its walls (mostly the first, some of the other two), the posts at its corners, the band at each floor, its roof. */
+    private record Palette(BlockState wall, BlockState wall2, BlockState wall3, BlockState post, BlockState band, BlockState roof) {
+        BlockState at(int x, int y, int z) {
+            double v = hash(x, y, z);
+            return v < 0.08D ? this.wall2 : v < 0.14D ? this.wall3 : this.wall;
+        }
+    }
+
+    private static final Palette[] PALETTES = {
+            new Palette(BRICKS, CRACKED, TILES, BLACK, POLISHED, TILES),
+            new Palette(BLACK_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), BLACK, BLACK_CHISELED, POLISHED,
+                    Blocks.BLACKSTONE.defaultBlockState()),
+            new Palette(Blocks.STONE_BRICKS.defaultBlockState(), Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
+                    Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), POLISHED, Blocks.POLISHED_ANDESITE.defaultBlockState(),
+                    Blocks.COBBLED_DEEPSLATE.defaultBlockState()),
+            new Palette(Blocks.TUFF_BRICKS.defaultBlockState(), Blocks.POLISHED_TUFF.defaultBlockState(), Blocks.CHISELED_TUFF_BRICKS.defaultBlockState(),
+                    POLISHED, Blocks.CHISELED_TUFF.defaultBlockState(), Blocks.TUFF.defaultBlockState()),
+            new Palette(Blocks.COBBLED_DEEPSLATE.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(),
+                    BLACK, POLISHED, TILES),
+            new Palette(Blocks.SPRUCE_PLANKS.defaultBlockState(), Blocks.DARK_OAK_PLANKS.defaultBlockState(),
+                    Blocks.STRIPPED_DARK_OAK_WOOD.defaultBlockState(), Blocks.DARK_OAK_LOG.defaultBlockState(), POLISHED, TILES),
+    };
+    private static final int[] PALETTE_WEIGHT = {30, 18, 16, 14, 12, 10};
+
+    private static final Block[][] CLOTH = {
+            {Blocks.RED_BED, Blocks.RED_CARPET}, {Blocks.PURPLE_BED, Blocks.PURPLE_CARPET}, {Blocks.BLUE_BED, Blocks.BLUE_CARPET},
+            {Blocks.GREEN_BED, Blocks.GREEN_CARPET}, {Blocks.BROWN_BED, Blocks.BROWN_CARPET}, {Blocks.GRAY_BED, Blocks.GRAY_CARPET},
+            {Blocks.CYAN_BED, Blocks.CYAN_CARPET}, {Blocks.BLACK_BED, Blocks.BLACK_CARPET}};
 
     private static BlockState candles(int n) {
         return Blocks.CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES, n).setValue(CandleBlock.LIT, true);
@@ -296,28 +473,25 @@ public final class CastlePlan {
         return Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, facing);
     }
 
+    private static BlockState chair(Direction back) {
+        return Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, back);
+    }
+
+    private static BlockState dripstone(Direction tip) {
+        return Blocks.POINTED_DRIPSTONE.defaultBlockState().setValue(PointedDripstoneBlock.TIP_DIRECTION, tip)
+                .setValue(PointedDripstoneBlock.THICKNESS, DripstoneThickness.TIP);
+    }
+
     /** A number in [0, 1) for a place, always the same. */
     static double hash(int x, int y, int z) {
-        long h = x * 3129871L ^ z * 116129781L ^ y * 9180193L;
-        h = h * h * 42317861L + h * 11L;
-        h ^= h >>> 29;
-        return ((h >>> 16) & 0xFFFFFF) / (double) 0x1000000;
+        long v = x * 3129871L ^ z * 116129781L ^ y * 9180193L;
+        v = v * v * 42317861L + v * 11L;
+        v ^= v >>> 29;
+        return ((v >>> 16) & 0xFFFFFF) / (double) 0x1000000;
     }
 
-    /** The castle's stone: deepslate bricks, some cracked, some tiles, a band of polished deepslate every nine rows, dark at the foot. */
-    private static BlockState stone(int x, int y, int z) {
-        if (y <= F) {
-            return BLACK_BRICKS;
-        }
-        if (Math.floorMod(y - F, 9) == 0) {
-            return POLISHED;
-        }
-        double h = hash(x, y, z);
-        return h < 0.07D ? CRACKED : h < 0.12D ? TILES : BRICKS;
-    }
-
-    private static BlockState roof(int x, int y, int z) {
-        return hash(x, y, z) < 0.08D ? CRACKED_TILES : TILES;
+    private static double wave(double x, double z) {
+        return Math.sin(x * 0.11D + Math.cos(z * 0.07D) * 2.0D) * 0.5D + Math.sin(z * 0.13D - x * 0.05D) * 0.5D;
     }
 
     /** Stained glass in leaded rows: mostly the first colour, every third row and the tips the second. */
@@ -325,1031 +499,1589 @@ public final class CastlePlan {
         return Math.floorMod(y, 3) == 0 || Math.floorMod(u + y, 5) == 0 ? this.glassB : this.glassA;
     }
 
-    /** Whether a lancet window {@code 2 * half} wide, centred at {@code d} 0, takes row {@code y} (pointed above {@code top}). */
-    private static boolean lancet(double d, double half, int y, int bottom, int top) {
-        if (d > half || y < bottom) {
+    private static long key(int x, int y, int z) {
+        return BlockPos.asLong(x, y, z);
+    }
+
+    private static long tile(int x, int z) {
+        return BlockPos.asLong(x, 0, z);
+    }
+
+    private static boolean passable(@Nullable BlockState s) {
+        return s == null || s.isAir() || s.is(Blocks.LADDER)
+                || s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()
+                || s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).max(Axis.Y) < 0.1D;
+    }
+
+    private static ResourceKey<LootTable> loot(String path) {
+        return ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.withDefaultNamespace(path));
+    }
+
+    // ---------------------------------------------------------------------
+    // The grid: how many storeys each cell has, and the rooms on them
+    // ---------------------------------------------------------------------
+
+    private int room(int i, int j, int k) {
+        if (i < 0 || j < 0 || i >= N || j >= N || k < 0 || k >= KMAX) {
+            return -1;
+        }
+        return this.grid[(k * N + j) * N + i];
+    }
+
+    private void heights(Random r) {
+        int maxH = 9 + r.nextInt(3);
+        for (int i = 0; i < N; i++) {
+            for (int j = 0; j < N; j++) {
+                double dx = i - IC;
+                double dz = j - JC;
+                double d = Math.sqrt(dx * dx + dz * dz);
+                double a = Math.atan2(dz, dx);
+                double rad = 13.0D + 2.4D * Math.sin(3.0D * a + this.p1) + 1.4D * Math.sin(5.0D * a + this.p2) + 0.8D * Math.sin(9.0D * a + this.p3);
+                if (d > rad) {
+                    continue;
+                }
+                double e = d / rad;
+                double base = 1.0D + (maxH - 1) * Math.pow(1.0D - e, 0.85D);
+                double noise = 1.4D * Math.sin(i * 0.8D + this.p2) * Math.cos(j * 0.7D + this.p3) + (hash(i, 7, j) - 0.5D) * 2.2D;
+                this.h[i][j] = Math.max(1, Math.min(KMAX - 4, (int) Math.round(base + noise)));
+            }
+        }
+        // lone towers sticking up out of the roofs
+        int towers = 12 + r.nextInt(8);
+        for (int t = 0; t < towers; t++) {
+            int i = r.nextInt(N);
+            int j = r.nextInt(N);
+            if (this.h[i][j] > 0) {
+                this.h[i][j] = Math.min(KMAX - 1, this.h[i][j] + 3 + r.nextInt(5));
+            }
+        }
+        // the great hall and the avenue to it, and the gatehouse over the gate
+        for (int i = IC - 2; i <= IC + 2; i++) {
+            for (int j = JC - 2; j <= JC + 1; j++) {
+                this.h[i][j] = Math.max(this.h[i][j], 3);
+            }
+        }
+        for (int j = JC + 2; j < N; j++) {
+            this.h[IC][j] = Math.max(this.h[IC][j], 2);
+        }
+        this.h[IC][N - 1] = Math.max(this.h[IC][N - 1], 4);
+        for (int[] row : this.h) {
+            for (int v : row) {
+                this.highest = Math.max(this.highest, v);
+            }
+        }
+    }
+
+    private Room addRoom(int i0, int j0, int i1, int j1, int k0, int k1, Kind kind, Random r) {
+        int w = r.nextInt(100);
+        int pal = 0;
+        while (w >= PALETTE_WEIGHT[pal]) {
+            w -= PALETTE_WEIGHT[pal];
+            pal++;
+        }
+        Room rm = new Room(this.rooms.size(), i0, j0, i1, j1, k0, k1, kind, pal, r.nextInt(CLOTH.length));
+        this.rooms.add(rm);
+        for (int k = k0; k <= k1; k++) {
+            for (int i = i0; i <= i1; i++) {
+                for (int j = j0; j <= j1; j++) {
+                    this.grid[(k * N + j) * N + i] = rm.id;
+                }
+            }
+        }
+        return rm;
+    }
+
+    private boolean fits(int i0, int j0, int w, int d, int k) {
+        if (i0 < 0 || j0 < 0 || i0 + w > N || j0 + d > N) {
             return false;
         }
-        int tip = (int) Math.round((half - d) * 1.3D);
-        return y <= top + tip;
-    }
-
-    private void add(int xa, int ya, int za, int xb, int yb, int zb, Piece.Fill fill, List<Piece> phase) {
-        phase.add(Piece.of(xa, ya, za, xb, yb, zb, fill));
-    }
-
-    /** A piece in a frame mirrored on x by {@code m} (1: as written, -1: mirrored): the fill sees the frame's x. */
-    private void addM(int m, int lxa, int ya, int za, int lxb, int yb, int zb, Piece.Fill fill, List<Piece> phase) {
-        phase.add(Piece.of(m * lxa, ya, za, m * lxb, yb, zb, (x, y, z) -> fill.at(m * x, y, z)));
-    }
-
-    /** A direction drawn in a mirrored frame, as it is in the world. */
-    private static Direction mirror(int m, Direction d) {
-        return m < 0 && d.getAxis() == Axis.X ? d.getOpposite() : d;
-    }
-
-    // ---------------------------------------------------------------------
-    // The island
-    // ---------------------------------------------------------------------
-
-    private double rim(double angle) {
-        return 108.0D + 9.0D * Math.sin(3.0D * angle + this.p1) + 5.0D * Math.sin(7.0D * angle + this.p2) + 2.5D * Math.sin(13.0D * angle + this.p3);
-    }
-
-    private static double wave(double x, double z) {
-        return Math.sin(x * 0.11D + Math.cos(z * 0.07D) * 2.0D) * 0.5D + Math.sin(z * 0.13D - x * 0.05D) * 0.5D;
-    }
-
-    private void island(Random r) {
-        // the island: flat round the castle, dropping a little at its rim, its underside a rough cone of stone
-        this.add(-130, 0, -130, 130, GROUND + 1, 130, (x, y, z) -> {
-            double d = Math.sqrt((double) x * x + (double) z * z);
-            double rim = this.rim(Math.atan2(z, x));
-            if (d > rim) {
-                return null;
-            }
-            double e = d / rim;
-            int top = GROUND - (int) Math.round(Math.max(0.0D, e - 0.88D) * 25.0D);
-            double depth = 10.0D + 52.0D * Math.pow(Math.max(0.0D, 1.0D - e * e), 0.75D) + 5.0D * wave(x, z);
-            int bottom = (int) Math.round(GROUND - depth);
-            double h = hash(x, y, z);
-            if (y > top) {
-                if (y == top + 1 && d > 24.0D && h < 0.14D) {
-                    return h < 0.02D ? Blocks.FERN.defaultBlockState() : Blocks.SHORT_GRASS.defaultBlockState();
+        for (int i = i0; i < i0 + w; i++) {
+            for (int j = j0; j < j0 + d; j++) {
+                if (k >= this.h[i][j] || this.room(i, j, k) >= 0) {
+                    return false;
                 }
-                return null;
             }
-            if (y < bottom) {
-                // roots hanging under it
-                return y == bottom - 1 && h < 0.06D ? Blocks.HANGING_ROOTS.defaultBlockState() : null;
+        }
+        return true;
+    }
+
+    private static Kind pick(Random r, Object... weighted) {
+        double total = 0.0D;
+        for (int n = 1; n < weighted.length; n += 2) {
+            total += (Double) weighted[n];
+        }
+        double v = r.nextDouble() * total;
+        for (int n = 0; n < weighted.length; n += 2) {
+            v -= (Double) weighted[n + 1];
+            if (v < 0.0D) {
+                return (Kind) weighted[n];
             }
-            if (y == top) {
-                return e > 0.97D || h < 0.04D ? Blocks.MOSS_BLOCK.defaultBlockState() : GRASS;
-            }
-            if (y >= top - 3) {
-                return y == bottom ? Blocks.ROOTED_DIRT.defaultBlockState() : Blocks.DIRT.defaultBlockState();
-            }
-            if (y <= bottom + 1) {
-                return h < 0.5D ? Blocks.ROOTED_DIRT.defaultBlockState() : Blocks.TUFF.defaultBlockState();
-            }
-            boolean deep = y < 34;
-            if (h < 0.006D) {
-                return deep ? Blocks.DEEPSLATE_IRON_ORE.defaultBlockState() : Blocks.IRON_ORE.defaultBlockState();
-            }
-            if (h < 0.014D) {
-                return deep ? Blocks.DEEPSLATE_COAL_ORE.defaultBlockState() : Blocks.COAL_ORE.defaultBlockState();
-            }
-            double patch = wave(x * 0.7D + y, z * 0.7D - y);
-            if (patch > 0.75D) {
-                return Blocks.TUFF.defaultBlockState();
-            }
-            if (patch < -0.8D) {
-                return Blocks.ANDESITE.defaultBlockState();
-            }
-            return deep ? Blocks.DEEPSLATE.defaultBlockState() : Blocks.STONE.defaultBlockState();
-        }, this.mass);
-        // islets floating round it
-        int count = 10 + r.nextInt(8);
-        for (int i = 0; i < count; i++) {
-            double a = r.nextDouble() * Math.PI * 2.0D;
-            double dist = 136.0D + r.nextDouble() * 28.0D;
-            int cx = (int) Math.round(Math.cos(a) * dist);
-            int cz = (int) Math.round(Math.sin(a) * dist);
-            int cy = 40 + r.nextInt(50);
-            int rad = 3 + r.nextInt(5);
-            this.add(cx - rad, cy - rad * 2, cz - rad, cx + rad, cy + rad, cz + rad, (x, y, z) -> {
-                double dx = x - cx;
-                double dz = z - cz;
-                double dy = y - cy;
-                double k = dy > 0 ? rad * 0.45D : rad * 1.7D;
-                double v = (dx * dx + dz * dz) / (rad * rad) + dy * dy / (k * k);
-                if (v > 1.0D - hash(x, y, z) * 0.15D) {
-                    return null;
+        }
+        return (Kind) weighted[0];
+    }
+
+    private static Kind kindFor(int w, int d, Random r) {
+        int lo = Math.min(w, d);
+        int hi = Math.max(w, d);
+        if (hi == 1) {
+            return pick(r, Kind.BEDROOM, 0.4D, Kind.STORAGE, 0.3D, Kind.KITCHEN, 0.3D);
+        }
+        if (lo == 1 && hi == 2) {
+            return pick(r, Kind.QUARTERS, 0.35D, Kind.KITCHEN, 0.15D, Kind.STORAGE, 0.1D, Kind.NARROW, 0.2D, Kind.CORRIDOR, 0.2D);
+        }
+        if (lo == 1) {
+            return pick(r, Kind.NARROW, 0.5D, Kind.CORRIDOR, 0.5D);
+        }
+        if (hi == 2) {
+            return pick(r, Kind.DINING, 0.3D, Kind.LIBRARY, 0.3D, Kind.CHAPEL, 0.15D, Kind.QUARTERS, 0.25D);
+        }
+        return pick(r, Kind.GALLERY, 0.35D, Kind.DINING, 0.22D, Kind.LIBRARY, 0.25D, Kind.CHAPEL, 0.18D);
+    }
+
+    private void packRooms(Random r) {
+        this.addRoom(IC - 2, JC - 2, IC + 2, JC + 1, 0, 1, Kind.HALL, r);
+        this.addRoom(IC, JC + 2, IC, N - 1, 0, 1, Kind.AVENUE, r);
+        List<int[]> cells = new ArrayList<>();
+        for (int k = 0; k < KMAX; k++) {
+            cells.clear();
+            for (int i = 0; i < N; i++) {
+                for (int j = 0; j < N; j++) {
+                    if (k < this.h[i][j] && this.room(i, j, k) < 0) {
+                        cells.add(new int[]{i, j});
+                    }
                 }
-                double above = dy + 1 > 0 ? rad * 0.45D : rad * 1.7D;
-                boolean top = (dx * dx + dz * dz) / (rad * rad) + (dy + 1) * (dy + 1) / (above * above) > 1.0D;
-                return top ? GRASS : dy > -2 ? Blocks.DIRT.defaultBlockState() : hash(x, y, z) < 0.2D ? Blocks.TUFF.defaultBlockState() : Blocks.STONE.defaultBlockState();
-            }, this.mass);
+            }
+            Collections.shuffle(cells, r);
+            for (int[] c : cells) {
+                if (this.room(c[0], c[1], k) >= 0) {
+                    continue;
+                }
+                double s = r.nextDouble();
+                int a;
+                int b;
+                if (s < 0.26D) {
+                    a = 1;
+                    b = 1;
+                } else if (s < 0.46D) {
+                    a = 2;
+                    b = 1;
+                } else if (s < 0.68D) {
+                    a = 3 + r.nextInt(4);
+                    b = 1;
+                } else if (s < 0.82D) {
+                    a = 2;
+                    b = 2;
+                } else if (s < 0.90D) {
+                    a = 3;
+                    b = 2;
+                } else if (s < 0.95D) {
+                    a = 3;
+                    b = 3;
+                } else {
+                    a = 4 + r.nextInt(3);
+                    b = 2;
+                }
+                if (r.nextBoolean()) {
+                    int t = a;
+                    a = b;
+                    b = t;
+                }
+                boolean done = false;
+                for (int w = a; w >= 1 && !done; w--) {
+                    for (int d = b; d >= 1 && !done; d--) {
+                        int[][] anchors = {{c[0], c[1]}, {c[0] - w + 1, c[1]}, {c[0], c[1] - d + 1}, {c[0] - w + 1, c[1] - d + 1}};
+                        for (int[] an : anchors) {
+                            if (this.fits(an[0], an[1], w, d, k)) {
+                                this.addRoom(an[0], an[1], an[0] + w - 1, an[1] + d - 1, k, k, kindFor(w, d, r), r);
+                                done = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
     // ---------------------------------------------------------------------
-    // The nave and its aisles
+    // Doors within a storey, ladders between them
     // ---------------------------------------------------------------------
 
-    /** The nave's vault: the first solid block over the middle of the nave at {@code x}. */
-    private static double naveVault(int x) {
-        return F + 21 + 9.0D * Math.sqrt(Math.max(0.0D, 1.0D - (x / 8.0D) * (x / 8.0D)));
-    }
+    private static final class UnionFind {
+        final int[] parent;
 
-    private boolean inTransept(int z, int margin) {
-        return z >= this.zc - 8 - margin && z <= this.zc + 8 + margin;
-    }
-
-    private void nave() {
-        int zN = this.zN;
-        int zS = this.zS;
-        // the aisles' walls, with lancet windows in each bay (glass outside, a reveal inside)
-        this.add(-16, F - 1, zN, 16, F + 15, zS, (x, y, z) -> {
-            int ax = Math.abs(x);
-            int u = Math.floorMod(z - zN, BAY);
-            if (ax >= 15 && z < zS - 8 && !this.inTransept(z, 1) && lancet(Math.abs(u - 4.5D), 2.0D, y, F + 3, F + 10)) {
-                return ax == 16 ? this.glass(u, y) : AIR;
+        UnionFind(int n) {
+            this.parent = new int[n];
+            for (int i = 0; i < n; i++) {
+                this.parent[i] = i;
             }
-            return stone(x, y, z);
-        }, this.mass);
-        // the clerestory above the arcade, its tall windows over the aisle roofs
-        this.add(-10, F + 16, zN, 10, F + 34, zS, (x, y, z) -> {
-            int ax = Math.abs(x);
-            int u = Math.floorMod(z - zN, BAY);
-            if (ax >= 9 && !this.inTransept(z, 1) && z < zS - 2 && lancet(Math.abs(u - 4.5D), 2.0D, y, F + 19, F + 27)) {
-                return ax == 10 ? this.glass(u, y) : AIR;
-            }
-            return stone(x, y, z);
-        }, this.mass);
-        // the nave's roof: steep, its ridge capped, a crest of little posts along it
-        this.add(-12, F + 35, zN, 12, F + 48, zS, (x, y, z) -> {
-            int k = y - (F + 35);
-            int ax = Math.abs(x);
-            if (k > 12 - ax) {
-                return k == 13 - ax && ax == 0 && Math.floorMod(z, 2) == 0 ? BLACK_WALL : null;
-            }
-            if (k == 12 - ax) {
-                return ax == 0 ? BLACK_BRICKS : roof(x, y, z);
-            }
-            return ax == 12 ? BLACK_BRICKS : roof(x, y, z);
-        }, this.mass);
-        // the aisles' lean-to roofs
-        this.add(-16, F + 16, zN, 16, F + 21, zS, (x, y, z) -> {
-            int ax = Math.abs(x);
-            return ax >= 11 && y - (F + 16) <= 16 - ax ? roof(x, y, z) : null;
-        }, this.mass);
-        // inside: the nave under its vault, the aisles, the arcade between them
-        this.add(-7, F, zN + 1, 7, F + 30, zS - 1, (x, y, z) -> y < naveVault(x) ? AIR : null, this.carve);
-        this.add(-14, F, zN + 1, 14, F + 13, zS - 1, (x, y, z) -> {
-            int ax = Math.abs(x);
-            if (ax < 11) {
-                return null;
-            }
-            double t = (ax - 12.5D) / 2.6D;
-            return y < F + 10 + 3.5D * Math.sqrt(Math.max(0.0D, 1.0D - t * t)) ? AIR : null;
-        }, this.carve);
-        this.add(-10, F, zN + 1, 10, F + 14, zS - 1, (x, y, z) -> {
-            int ax = Math.abs(x);
-            if (ax < 8) {
-                return null;
-            }
-            int u = Math.floorMod(z - zN, BAY);
-            if (u <= 1 && !this.inTransept(z, 0)) {
-                return null;
-            }
-            double d = Math.abs(u - 4.5D);
-            return y < F + 9 + Math.round((3.0D - Math.min(3.0D, d)) * 1.6D) ? AIR : null;
-        }, this.carve);
-        // doors from the aisles into the front towers
-        for (int s = -1; s <= 1; s += 2) {
-            this.add(s * 15, F, zS - 4, s * 18, F + 4, zS - 2, (x, y, z) -> AIR, this.carve);
         }
-        // the floors: the nave's in a checker, the aisles' in tiles, a runner of carpet down the middle
-        this.add(-15, F - 1, zN + 1, 15, F - 1, zS - 1, (x, y, z) -> {
-            int ax = Math.abs(x);
-            if (ax > 7) {
-                return ax == 15 ? BLACK_BRICKS : TILES;
+
+        int find(int a) {
+            while (this.parent[a] != a) {
+                this.parent[a] = this.parent[this.parent[a]];
+                a = this.parent[a];
             }
-            if (ax == 2) {
-                return BLACK_CHISELED;
+            return a;
+        }
+
+        boolean union(int a, int b) {
+            int ra = this.find(a);
+            int rb = this.find(b);
+            if (ra == rb) {
+                return false;
             }
-            return (x + z & 1) == 0 ? POLISHED : BLACK;
-        }, this.detail);
-        this.add(-1, F, zN + 2, 1, F, zS - 1, (x, y, z) -> this.inTransept(z, 0) ? null : this.carpet, this.detail);
-        for (int k = 1; k < this.bays; k++) {
-            int zb = zN + k * BAY;
-            if (this.inTransept(zb, 1)) {
+            this.parent[ra] = rb;
+            return true;
+        }
+    }
+
+    private static boolean small(Kind k) {
+        return k == Kind.BEDROOM || k == Kind.QUARTERS || k == Kind.KITCHEN || k == Kind.STORAGE || k == Kind.NARROW;
+    }
+
+    private void doors(Random r, UnionFind uf) {
+        Map<Long, List<int[]>> edges = new LinkedHashMap<>();
+        for (int k = 0; k < KMAX; k++) {
+            for (int i = 0; i < N; i++) {
+                for (int j = 0; j < N; j++) {
+                    int a = this.room(i, j, k);
+                    if (a < 0 || this.rooms.get(a).k0 != k) {
+                        continue;
+                    }
+                    for (int dir = 0; dir < 2; dir++) {
+                        int b = dir == 0 ? this.room(i + 1, j, k) : this.room(i, j + 1, k);
+                        if (b < 0 || b == a || this.rooms.get(b).k0 != k) {
+                            continue;
+                        }
+                        long pair = ((long) Math.min(a, b) << 32) | Math.max(a, b);
+                        edges.computeIfAbsent(pair, p -> new ArrayList<>()).add(new int[]{k, i, j, dir});
+                    }
+                }
+            }
+        }
+        // the avenue opens into the great hall
+        long main = ((long) 0 << 32) | 1;
+        int[] gate = edges.remove(main).get(0);
+        this.door(gate[0], gate[1], gate[2], gate[3], this.hall(), this.avenue());
+        uf.union(0, 1);
+        List<List<int[]>> pairs = new ArrayList<>(edges.values());
+        Collections.shuffle(pairs, r);
+        for (List<int[]> pair : pairs) {
+            int[] e = pair.get(r.nextInt(pair.size()));
+            int a = this.room(e[1], e[2], e[0]);
+            int b = e[3] == 0 ? this.room(e[1] + 1, e[2], e[0]) : this.room(e[1], e[2] + 1, e[0]);
+            if (uf.union(a, b) || r.nextFloat() < 0.14F) {
+                this.door(e[0], e[1], e[2], e[3], this.rooms.get(a), this.rooms.get(b));
+            }
+        }
+    }
+
+    /** A door in the wall east of (dir 0) or south of (dir 1) cell (i, j) on storey k, from room a to room b. */
+    private void door(int k, int i, int j, int dir, Room a, Room b) {
+        boolean narrow = small(a.kind) || small(b.kind);
+        int u0 = narrow ? 3 : 2;
+        int u1 = narrow ? 3 : 4;
+        int top = narrow ? 2 : 3;
+        int y0 = F + k * H;
+        for (int u = u0; u <= u1; u++) {
+            int x;
+            int z;
+            if (dir == 0) {
+                x = X0 + (i + 1) * C;
+                z = Z0 + j * C + u;
+                a.reserved.add(tile(x - 1, z));
+                b.reserved.add(tile(x + 1, z));
+            } else {
+                x = X0 + i * C + u;
+                z = Z0 + (j + 1) * C;
+                a.reserved.add(tile(x, z - 1));
+                b.reserved.add(tile(x, z + 1));
+            }
+            for (int y = y0; y <= y0 + top; y++) {
+                this.decor.put(key(x, y, z), AIR);
+            }
+        }
+        this.doors++;
+    }
+
+    /** Ways a ladder can stand in a cell: the post it leans on and the ladder, in the cell's own coordinates (1..5), facing away. */
+    private static final int[][] LADDER_SPOTS = {{3, 1, 3, 2}, {3, 5, 3, 4}, {1, 3, 2, 3}, {5, 3, 4, 3}};
+    private static final Direction[] LADDER_FACING = {Direction.SOUTH, Direction.NORTH, Direction.EAST, Direction.WEST};
+
+    private void ladders(Random r, UnionFind uf) {
+        List<int[]> cand = new ArrayList<>();
+        for (Room up : this.rooms) {
+            if (up.k0 == 0) {
                 continue;
             }
-            for (int s = -1; s <= 1; s += 2) {
-                // a pillar: a dark plinth, a shaft, a carved capital; and its shaft on, up to the vault
-                this.add(s * 8, F, zb, s * 10, F + 14, zb + 1, (x, y, z) -> y == F ? BLACK_BRICKS : y == F + 1 ? BLACK
-                        : y >= F + 12 ? CHISELED : POLISHED, this.detail);
-                this.add(s * 8, F + 15, zb, s * 8, F + 24, zb + 1, (x, y, z) -> POLISHED, this.detail);
-                // candles at its foot, and a hanging of cloth on its face
-                this.add(s * 7, F, zb, s * 7, F, zb + 1, (x, y, z) -> candles(2 + Math.floorMod(z, 2)), this.detail);
-                this.add(s * 7, F + 3, zb, s * 7, F + 10, zb + 1, (x, y, z) -> y == F + 3 || y == F + 10 ? this.woolTrim : this.wool, this.detail);
+            for (int i = up.i0; i <= up.i1; i++) {
+                for (int j = up.j0; j <= up.j1; j++) {
+                    int low = this.room(i, j, up.k0 - 1);
+                    if (low >= 0 && low != up.id) {
+                        cand.add(new int[]{low, up.id, i, j});
+                    }
+                }
             }
         }
-        // the ribs of the vault: across at each pillar, along its crown, and diagonally in each bay, with gilded bosses
-        this.add(-7, F + 20, zN + 1, 7, F + 31, zS - 1, (x, y, z) -> {
-            if (this.inTransept(z, 0) || y != (int) Math.ceil(naveVault(x))) {
-                return null;
-            }
-            int u = Math.floorMod(z - zN, BAY);
-            boolean boss = x == 0 && (u == 4 || u == 5);
-            boolean rib = u <= 1 || x == 0 || Math.abs(Math.abs(x) / 7.0D - Math.abs(u - 4.5D) / 3.5D) < 0.16D;
-            return boss ? GILDED : rib ? BLACK_BRICKS : null;
-        }, this.detail);
-        // a chandelier in each bay, hung from the crown of the vault; a lantern in each bay of the aisles
-        for (int k = 0; k < this.bays; k++) {
-            int cz = zN + k * BAY + 4;
-            if (this.inTransept(cz, 2) || cz > zS - 3) {
-                continue;
-            }
-            this.chandelier(0, cz, F + 18, F + 29, false);
-            for (int s = -1; s <= 1; s += 2) {
-                int x = s * 12;
-                this.add(x, F + 9, cz, x, F + 13, cz, (xx, y, zz) -> y == F + 9 ? LANTERN_HANGING : CHAIN, this.detail);
+        Collections.shuffle(cand, r);
+        // a tight passage can't take a ladder's post; climb out of it only when nothing else will do (it widens)
+        cand.sort((p, q) -> Boolean.compare(this.rooms.get(p[0]).kind == Kind.NARROW, this.rooms.get(q[0]).kind == Kind.NARROW));
+        for (int[] c : cand) {
+            Room low = this.rooms.get(c[0]);
+            Room up = this.rooms.get(c[1]);
+            if (uf.find(low.id) != uf.find(up.id) || r.nextFloat() < 0.03F) {
+                if (this.ladder(low, up, c[2], c[3], r)) {
+                    uf.union(low.id, up.id);
+                }
             }
         }
     }
 
-    /** A chandelier: a hub on a chain from {@code top}, four arms of chain with lanterns, a soul lantern under the hub. */
-    private void chandelier(int cx, int cz, int low, int top, boolean soul) {
-        this.add(cx - 2, low, cz - 2, cx + 2, top, cz + 2, (x, y, z) -> {
-            int dx = x - cx;
-            int dz = z - cz;
-            int arm = low + 2;
-            if (dx == 0 && dz == 0) {
-                return y > arm ? CHAIN : y == arm ? BLACK_CHISELED : y == arm - 1 ? CHAIN : y == low ? SOUL_HANGING : null;
+    private boolean ladder(Room low, Room up, int i, int j, Random r) {
+        // in a long room one cell wide the ladder goes against a side wall, out of the way down the middle
+        int[] order;
+        if (low.i0 == low.i1 && low.j1 > low.j0) {
+            order = low.kind == Kind.AVENUE ? new int[]{2, 3} : new int[]{2, 3, 0, 1};
+        } else if (low.j0 == low.j1 && low.i1 > low.i0) {
+            order = new int[]{0, 1, 2, 3};
+        } else {
+            order = new int[]{0, 1, 2, 3};
+        }
+        int start = r.nextInt(2);
+        for (int n = 0; n < order.length; n++) {
+            int s = n < 2 && order.length > 2 || order.length == 2 ? order[(start + n) % 2] : order[n];
+            int[] spot = LADDER_SPOTS[s];
+            int px = X0 + i * C + spot[0];
+            int pz = Z0 + j * C + spot[1];
+            int lx = X0 + i * C + spot[2];
+            int lz = Z0 + j * C + spot[3];
+            if (low.reserved.contains(tile(px, pz)) || low.reserved.contains(tile(lx, lz)) || up.reserved.contains(tile(lx, lz))) {
+                continue;
             }
-            if (dx != 0 && dz != 0) {
-                return null;
+            if (low.kind == Kind.NARROW) {
+                low.kind = Kind.CORRIDOR;
             }
-            int d = Math.abs(dx) + Math.abs(dz);
-            if (y == arm) {
-                return dx != 0 ? CHAIN_X : CHAIN_Z;
+            BlockState post = PALETTES[low.palette].post;
+            for (int y = low.floorY() + 1; y < up.floorY(); y++) {
+                this.decor.put(key(px, y, pz), post);
+                this.decor.put(key(lx, y, lz), ladder(LADDER_FACING[s]));
             }
-            if (d == 2 && y == arm - 1) {
-                return CHAIN;
+            // through the floor above, leaning on it
+            this.decor.put(key(lx, up.floorY(), lz), ladder(LADDER_FACING[s]));
+            low.reserved.add(tile(px, pz));
+            low.reserved.add(tile(lx, lz));
+            up.reserved.add(tile(lx, lz));
+            this.ladders++;
+            return true;
+        }
+        return false;
+    }
+
+    private void gateAndSideDoors(Random r) {
+        Room avenue = this.avenue();
+        for (int x = -1; x <= 1; x++) {
+            for (int y = F; y <= F + 3; y++) {
+                this.decor.put(key(x, y, ZGATE), AIR);
             }
-            if (d == 2 && y == low) {
-                return soul ? SOUL_HANGING : LANTERN_HANGING;
+            this.decor.put(key(x, F + 4, ZGATE), BARS);
+            avenue.reserved.add(tile(x, ZGATE - 1));
+        }
+        // a few small doors out onto the island from the ground floor
+        List<int[]> out = new ArrayList<>();
+        for (int i = 0; i < N; i++) {
+            for (int j = 0; j < N; j++) {
+                int a = this.room(i, j, 0);
+                if (a < 2) {
+                    continue;
+                }
+                if (this.room(i + 1, j, 0) < 0) {
+                    out.add(new int[]{i, j, 0, 1});
+                }
+                if (this.room(i - 1, j, 0) < 0) {
+                    out.add(new int[]{i, j, 0, -1});
+                }
+                if (this.room(i, j + 1, 0) < 0) {
+                    out.add(new int[]{i, j, 1, 1});
+                }
+                if (this.room(i, j - 1, 0) < 0) {
+                    out.add(new int[]{i, j, 1, -1});
+                }
             }
+        }
+        Collections.shuffle(out, r);
+        for (int n = 0; n < Math.min(8, out.size()); n++) {
+            int[] o = out.get(n);
+            Room rm = this.rooms.get(this.room(o[0], o[1], 0));
+            int x;
+            int z;
+            int fx;
+            int fz;
+            if (o[2] == 0) {
+                x = X0 + (o[3] > 0 ? o[0] + 1 : o[0]) * C;
+                z = Z0 + o[1] * C + 3;
+                fx = x - o[3];
+                fz = z;
+            } else {
+                x = X0 + o[0] * C + 3;
+                z = Z0 + (o[3] > 0 ? o[1] + 1 : o[1]) * C;
+                fx = x;
+                fz = z - o[3];
+            }
+            if (rm.reserved.contains(tile(fx, fz))) {
+                continue;
+            }
+            for (int y = F; y <= F + 2; y++) {
+                this.decor.put(key(x, y, z), AIR);
+            }
+            rm.reserved.add(tile(fx, fz));
+            this.doors++;
+        }
+    }
+
+    /** A tight passage's way: one block wide, wandering a little, with a branch to each door and ladder. */
+    private void narrowPath(Room rm, Random r) {
+        boolean alongX = rm.i1 - rm.i0 >= rm.j1 - rm.j0;
+        int t0 = alongX ? rm.x0() : rm.z0();
+        int t1 = alongX ? rm.x1() : rm.z1();
+        int across0 = alongX ? rm.z0() : rm.x0();
+        int[] at = new int[t1 - t0 + 1];
+        int o = 2;
+        for (int t = t0; t <= t1; t++) {
+            int prev = o;
+            if (r.nextFloat() < 0.18F) {
+                o = Math.max(1, Math.min(3, o + (r.nextBoolean() ? 1 : -1)));
+            }
+            at[t - t0] = o;
+            rm.open.add(alongX ? tile(t, across0 + o) : tile(across0 + o, t));
+            rm.open.add(alongX ? tile(t, across0 + prev) : tile(across0 + prev, t));
+        }
+        for (long res : rm.reserved) {
+            int x = BlockPos.getX(res);
+            int z = BlockPos.getZ(res);
+            int t = alongX ? x : z;
+            int a = (alongX ? z : x) - across0;
+            int to = at[Math.max(0, Math.min(at.length - 1, t - t0))];
+            for (int s = Math.min(a, to); s <= Math.max(a, to); s++) {
+                rm.open.add(alongX ? tile(t, across0 + s) : tile(across0 + s, t));
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // The castle's blocks
+    // ---------------------------------------------------------------------
+
+    @Nullable
+    private BlockState warrenAt(int x, int y, int z) {
+        BlockState d = this.decor.get(key(x, y, z));
+        if (d != null) {
+            return d;
+        }
+        int gx = x - X0;
+        int gz = z - Z0;
+        int gy = y - (F - 1);
+        if (gx < 0 || gz < 0 || gy < 0 || gx > N * C || gz > N * C) {
             return null;
-        }, this.detail);
+        }
+        int k = gy / H;
+        int ly = gy % H;
+        if (k > KMAX) {
+            return null;
+        }
+        int i = gx / C;
+        int j = gz / C;
+        int li = gx % C;
+        int lj = gz % C;
+        if (li != 0 && lj != 0) {
+            return this.cellAt(i, j, k, ly, x, y, z);
+        }
+        if (li == 0 && lj != 0) {
+            return this.lineAt(i - 1, j, i, j, k, ly, lj, x, y, z);
+        }
+        if (li != 0) {
+            return this.lineAt(i, j - 1, i, j, k, ly, li, x, y, z);
+        }
+        return this.cornerAt(i, j, k, ly, x, y, z);
+    }
+
+    private BlockState cellAt(int i, int j, int k, int ly, int x, int y, int z) {
+        int a = this.room(i, j, k);
+        if (ly == 0) {
+            int b = this.room(i, j, k - 1);
+            if (a >= 0 && a == b) {
+                return this.roomAir(this.rooms.get(a), x, y, z);
+            }
+            if (a >= 0) {
+                return this.floor(this.rooms.get(a), x, z);
+            }
+            return b >= 0 ? PALETTES[this.rooms.get(b).palette].roof : null;
+        }
+        return a < 0 ? null : this.roomAir(this.rooms.get(a), x, y, z);
+    }
+
+    private static int owner(int... ids) {
+        int best = -1;
+        for (int id : ids) {
+            if (id >= 0 && (best < 0 || id < best)) {
+                best = id;
+            }
+        }
+        return best;
+    }
+
+    @Nullable
+    private BlockState lineAt(int ai, int aj, int bi, int bj, int k, int ly, int u, int x, int y, int z) {
+        int a = this.room(ai, aj, k);
+        int b = this.room(bi, bj, k);
+        if (ly == 0) {
+            int a1 = this.room(ai, aj, k - 1);
+            int b1 = this.room(bi, bj, k - 1);
+            if (a >= 0 && a == b && a == a1 && a == b1) {
+                return this.roomAir(this.rooms.get(a), x, y, z);
+            }
+            if (a >= 0 && a == b) {
+                return this.floor(this.rooms.get(a), x, z);
+            }
+            int o = owner(a, b, a1, b1);
+            if (o < 0) {
+                return null;
+            }
+            // a tall room's windows run on past its middle floor
+            int tall = a >= 0 && a == a1 && b < 0 && b1 < 0 ? a : b >= 0 && b == b1 && a < 0 && a1 < 0 ? b : -1;
+            if (tall >= 0) {
+                BlockState w = this.window(this.rooms.get(tall), u, y);
+                if (w != null) {
+                    return w;
+                }
+            }
+            return PALETTES[this.rooms.get(o).palette].band;
+        }
+        if (a >= 0 && a == b) {
+            return this.roomAir(this.rooms.get(a), x, y, z);
+        }
+        if (a < 0 && b < 0) {
+            // the edge of a roof: a parapet with merlons
+            int a1 = this.room(ai, aj, k - 1);
+            int b1 = this.room(bi, bj, k - 1);
+            if (a1 >= 0 == b1 >= 0) {
+                return null;
+            }
+            Palette p = PALETTES[this.rooms.get(Math.max(a1, b1)).palette];
+            if (ly == 1) {
+                return p.band;
+            }
+            return ly == 2 && (u & 1) == 1 ? p.at(x, y, z) : null;
+        }
+        Room o = this.rooms.get(owner(a, b));
+        if (a < 0 || b < 0) {
+            BlockState w = this.window(o, u, y);
+            if (w != null) {
+                return w;
+            }
+        }
+        return PALETTES[o.palette].at(x, y, z);
+    }
+
+    @Nullable
+    private BlockState cornerAt(int i, int j, int k, int ly, int x, int y, int z) {
+        int r00 = this.room(i - 1, j - 1, k);
+        int r10 = this.room(i, j - 1, k);
+        int r01 = this.room(i - 1, j, k);
+        int r11 = this.room(i, j, k);
+        boolean same = r00 >= 0 && r00 == r10 && r00 == r01 && r00 == r11;
+        if (ly == 0) {
+            int l00 = this.room(i - 1, j - 1, k - 1);
+            int l10 = this.room(i, j - 1, k - 1);
+            int l01 = this.room(i - 1, j, k - 1);
+            int l11 = this.room(i, j, k - 1);
+            if (same && r00 == l00 && r00 == l10 && r00 == l01 && r00 == l11) {
+                return this.roomAir(this.rooms.get(r00), x, y, z);
+            }
+            if (same) {
+                return this.floor(this.rooms.get(r00), x, z);
+            }
+            int o = owner(r00, r10, r01, r11, l00, l10, l01, l11);
+            return o < 0 ? null : PALETTES[this.rooms.get(o).palette].band;
+        }
+        if (same) {
+            return this.roomAir(this.rooms.get(r00), x, y, z);
+        }
+        int o = owner(r00, r10, r01, r11);
+        if (o < 0) {
+            int l00 = this.room(i - 1, j - 1, k - 1);
+            int l10 = this.room(i, j - 1, k - 1);
+            int l01 = this.room(i - 1, j, k - 1);
+            int l11 = this.room(i, j, k - 1);
+            int roofs = (l00 >= 0 ? 1 : 0) + (l10 >= 0 ? 1 : 0) + (l01 >= 0 ? 1 : 0) + (l11 >= 0 ? 1 : 0);
+            if (roofs == 0 || roofs == 4 || ly > 2) {
+                return null;
+            }
+            Palette p = PALETTES[this.rooms.get(owner(l00, l10, l01, l11)).palette];
+            return ly == 1 ? p.band : p.at(x, y, z);
+        }
+        return PALETTES[this.rooms.get(o).palette].post;
+    }
+
+    /** Inside a room: air, but a tight passage's rock and a hall's pillars. */
+    private BlockState roomAir(Room rm, int x, int y, int z) {
+        if (rm.kind == Kind.NARROW) {
+            int ly = y - rm.floorY();
+            return ly >= 4 || !rm.open.contains(tile(x, z)) ? PALETTES[rm.palette].at(x, y, z) : AIR;
+        }
+        if (this.pillar(rm, x, z)) {
+            return PALETTES[rm.palette].post;
+        }
+        return AIR;
+    }
+
+    /** Big rooms keep a pillar where four of their cells meet. */
+    private boolean pillar(Room rm, int x, int z) {
+        if (!(rm.kind == Kind.HALL || rm.kind == Kind.GALLERY || rm.kind == Kind.CHAPEL || rm.kind == Kind.LIBRARY)) {
+            return false;
+        }
+        int gx = x - X0;
+        int gz = z - Z0;
+        if (gx % C != 0 || gz % C != 0) {
+            return false;
+        }
+        int i = gx / C;
+        int j = gz / C;
+        return i > rm.i0 && i <= rm.i1 && j > rm.j0 && j <= rm.j1;
+    }
+
+    private BlockState floor(Room rm, int x, int z) {
+        boolean check = (x + z & 1) == 0;
+        return switch (rm.kind) {
+            case BEDROOM, QUARTERS -> Blocks.SPRUCE_PLANKS.defaultBlockState();
+            case LIBRARY -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
+            case KITCHEN -> check ? Blocks.POLISHED_ANDESITE.defaultBlockState() : POLISHED;
+            case STORAGE -> hash(x, 1, z) < 0.3D ? Blocks.COBBLESTONE.defaultBlockState() : Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+            case DINING -> check ? POLISHED : BLACK;
+            case CHAPEL -> x == (rm.x0() + rm.x1()) / 2 ? BLACK_CHISELED : BLACK;
+            case HALL, AVENUE -> hash(x, 2, z) < 0.03D ? GILDED : check ? POLISHED : BLACK;
+            case GALLERY, CORRIDOR -> TILES;
+            case NARROW -> PALETTES[rm.palette].at(x, F - 1, z);
+        };
+    }
+
+    @Nullable
+    private BlockState window(Room rm, int u, int y) {
+        int ry = y - rm.floorY();
+        int tall = rm.ceilY() - rm.floorY() - 1;
+        return switch (rm.kind) {
+            case HALL, AVENUE, CHAPEL, GALLERY -> u >= 2 && u <= 4 && ry >= 2 && ry <= tall - (u == 3 ? 1 : 2) ? this.glass(u, y) : null;
+            case NARROW -> u == 3 && ry == 2 ? BARS : null;
+            case STORAGE, KITCHEN -> u == 3 && (ry == 2 || ry == 3) ? BARS : null;
+            default -> u == 3 && (ry == 2 || ry == 3) ? this.glassA : null;
+        };
     }
 
     // ---------------------------------------------------------------------
-    // The west front and its towers
+    // Furnishing the rooms
     // ---------------------------------------------------------------------
 
-    private void facade() {
-        int zS = this.zS;
-        this.add(-16, F - 1, zS, 16, F + 49, zS + 2, (x, y, z) -> {
-            int ax = Math.abs(x);
-            int k = y - (F + 35);
-            if (k > 14 - ax) {
-                return k == 15 - ax && ax == 0 ? ROD : null;
-            }
-            boolean outer = z == zS + 2;
-            // the portal, pointed and deep, its arches in bands
-            if (ax <= 3 && y < F + 9 + Math.round((3.5D - ax) * 1.2D)) {
-                return AIR;
-            }
-            if (outer && ax <= 5 && y < F + 12 + Math.round((5.5D - ax) * 1.1D)) {
-                return ((ax + y) & 1) == 0 ? BLACK_BRICKS : CHISELED;
-            }
-            // the rose window
-            double dy = y - (F + 26);
-            double rr = Math.sqrt(x * x + dy * dy);
-            if (rr <= 7.5D) {
-                if (!outer) {
-                    return rr <= 6.5D ? AIR : stone(x, y, z);
+    private boolean free(Room rm, int x, int z) {
+        return rm.inside(x, z) && !rm.reserved.contains(tile(x, z)) && !this.pillar(rm, x, z)
+                && !this.decor.containsKey(key(x, rm.floorY() + 1, z));
+    }
+
+    private boolean ring(Room rm, int x, int z) {
+        return x == rm.x0() || x == rm.x1() || z == rm.z0() || z == rm.z1();
+    }
+
+    /** Away from the walls by two: where things may stand in the middle of a room, leaving a free walk round it. */
+    private boolean core(Room rm, int x, int z) {
+        return x >= rm.x0() + 2 && x <= rm.x1() - 2 && z >= rm.z0() + 2 && z <= rm.z1() - 2;
+    }
+
+    private static Direction inward(Room rm, int x, int z) {
+        if (z == rm.z0()) {
+            return Direction.SOUTH;
+        }
+        if (z == rm.z1()) {
+            return Direction.NORTH;
+        }
+        return x == rm.x0() ? Direction.EAST : Direction.WEST;
+    }
+
+    /** The tiles along the walls, round the room. */
+    private List<int[]> ringTiles(Room rm) {
+        List<int[]> out = new ArrayList<>();
+        for (int x = rm.x0(); x <= rm.x1(); x++) {
+            out.add(new int[]{x, rm.z0()});
+        }
+        for (int z = rm.z0() + 1; z <= rm.z1(); z++) {
+            out.add(new int[]{rm.x1(), z});
+        }
+        for (int x = rm.x1() - 1; x >= rm.x0(); x--) {
+            out.add(new int[]{x, rm.z1()});
+        }
+        for (int z = rm.z1() - 1; z > rm.z0(); z--) {
+            out.add(new int[]{rm.x0(), z});
+        }
+        return out;
+    }
+
+    private void put(Room rm, int x, int y, int z, BlockState s, boolean middle) {
+        long k = key(x, y, z);
+        this.decor.put(k, s);
+        if (middle) {
+            rm.middle.add(k);
+        }
+    }
+
+    private void chest(Room rm, int x, int z, String loot) {
+        this.decor.put(key(x, rm.floorY() + 1, z), AIR);
+        rm.chests.add(new Chest(new BlockPos(x, rm.floorY() + 1, z), inward(rm, x, z), loot(loot)));
+    }
+
+    private void furnish(Room rm, Random r) {
+        int y = rm.floorY() + 1;
+        int top = rm.ceilY() - 1;
+        if (rm.kind == Kind.NARROW) {
+            for (long t : rm.open) {
+                int x = BlockPos.getX(t);
+                int z = BlockPos.getZ(t);
+                if (!rm.reserved.contains(t) && Math.floorMod(x + z, 4) == 0) {
+                    this.put(rm, x, y + 2, z, SOUL_HANGING, false);
                 }
-                if (rr > 6.5D) {
-                    return CHISELED;
-                }
-                if (rr < 1.5D) {
-                    return this.glassB;
-                }
-                double a = Math.atan2(dy, x);
-                if (Math.abs(Math.sin(6.0D * a)) < 0.22D || Math.abs(rr - 4.0D) < 0.45D) {
-                    return BLACK;
-                }
-                return rr < 4.0D ? this.glassB : this.glassA;
             }
-            // a gallery of niches over the portal
-            if (outer && ax >= 6 && ax <= 14 && y >= F + 15 && y <= F + 17 && ax % 3 == 1) {
-                return AIR;
+            return;
+        }
+        // light: a lantern in the middle of each cell, chandeliers in the tall rooms
+        for (int i = rm.i0; i <= rm.i1; i++) {
+            for (int j = rm.j0; j <= rm.j1; j++) {
+                int cx = X0 + i * C + 3;
+                int cz = Z0 + j * C + 3;
+                if (rm.tall()) {
+                    this.put(rm, cx, top, cz, CHAIN, false);
+                    this.put(rm, cx, top - 1, cz, CHAIN, false);
+                    this.put(rm, cx, top - 2, cz, rm.kind == Kind.AVENUE ? SOUL_HANGING : LANTERN_HANGING, false);
+                } else {
+                    this.put(rm, cx, top, cz, rm.kind == Kind.STORAGE || rm.kind == Kind.CHAPEL ? SOUL_HANGING : LANTERN_HANGING, false);
+                }
             }
-            if (k >= 0 && k == 14 - ax) {
+        }
+        switch (rm.kind) {
+            case BEDROOM -> this.bedroom(rm, r);
+            case QUARTERS -> this.quarters(rm, r);
+            case KITCHEN -> this.kitchen(rm, r);
+            case STORAGE -> this.storage(rm, r);
+            case DINING -> this.dining(rm, r);
+            case LIBRARY -> this.library(rm, r);
+            case CHAPEL -> this.chapel(rm, r);
+            case HALL -> this.greatHall(rm, r);
+            case GALLERY, CORRIDOR, AVENUE -> this.corridor(rm, r);
+            default -> {
+            }
+        }
+        if (!this.flows(rm)) {
+            for (long k : rm.middle) {
+                this.decor.remove(k);
+            }
+            rm.middle.clear();
+        }
+    }
+
+    private boolean walkable(Room rm, int x, int y, int z) {
+        if (!rm.inside(x, z) || this.pillar(rm, x, z)) {
+            return false;
+        }
+        return passable(this.decor.get(key(x, y, z))) && passable(this.decor.get(key(x, y + 1, z)));
+    }
+
+    /** Whether every door and ladder of a room can still be walked to from the others, round its furniture. */
+    private boolean flows(Room rm) {
+        int y = rm.floorY() + 1;
+        List<long[]> need = new ArrayList<>();
+        for (long t : rm.reserved) {
+            int x = BlockPos.getX(t);
+            int z = BlockPos.getZ(t);
+            if (this.walkable(rm, x, y, z)) {
+                need.add(new long[]{x, z});
+            }
+        }
+        if (need.size() < 2) {
+            return true;
+        }
+        Set<Long> seen = new HashSet<>();
+        ArrayDeque<long[]> queue = new ArrayDeque<>();
+        queue.add(need.get(0));
+        seen.add(tile((int) need.get(0)[0], (int) need.get(0)[1]));
+        int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!queue.isEmpty()) {
+            long[] p = queue.poll();
+            for (int[] s : steps) {
+                int nx = (int) p[0] + s[0];
+                int nz = (int) p[1] + s[1];
+                if (this.walkable(rm, nx, y, nz) && seen.add(tile(nx, nz))) {
+                    queue.add(new long[]{nx, nz});
+                }
+            }
+        }
+        for (long[] n : need) {
+            if (!seen.contains(tile((int) n[0], (int) n[1]))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void carpet(Room rm, boolean ringToo) {
+        BlockState c = CLOTH[rm.cloth][1].defaultBlockState();
+        int y = rm.floorY() + 1;
+        for (int x = rm.x0(); x <= rm.x1(); x++) {
+            for (int z = rm.z0(); z <= rm.z1(); z++) {
+                if ((ringToo || !this.ring(rm, x, z)) && this.free(rm, x, z)) {
+                    this.put(rm, x, y, z, c, false);
+                }
+            }
+        }
+    }
+
+    private boolean bed(Room rm, List<int[]> side, int idx, Direction toHead) {
+        if (idx < 0 || idx + 1 >= side.size()) {
+            return false;
+        }
+        int[] p = side.get(idx);
+        int[] q = side.get(idx + 1);
+        if (!this.free(rm, p[0], p[1]) || !this.free(rm, q[0], q[1])) {
+            return false;
+        }
+        int y = rm.floorY() + 1;
+        BlockState bed = CLOTH[rm.cloth][0].defaultBlockState().setValue(BedBlock.FACING, toHead);
+        this.put(rm, p[0], y, p[1], bed.setValue(BedBlock.PART, BedPart.FOOT), false);
+        this.put(rm, q[0], y, q[1], bed.setValue(BedBlock.PART, BedPart.HEAD), false);
+        return true;
+    }
+
+    /** One side of a room's walls as a row of tiles, and the way along it. */
+    private List<int[]> side(Room rm, int s) {
+        List<int[]> out = new ArrayList<>();
+        switch (s) {
+            case 0 -> {
+                for (int x = rm.x0(); x <= rm.x1(); x++) {
+                    out.add(new int[]{x, rm.z0()});
+                }
+            }
+            case 1 -> {
+                for (int x = rm.x0(); x <= rm.x1(); x++) {
+                    out.add(new int[]{x, rm.z1()});
+                }
+            }
+            case 2 -> {
+                for (int z = rm.z0(); z <= rm.z1(); z++) {
+                    out.add(new int[]{rm.x0(), z});
+                }
+            }
+            default -> {
+                for (int z = rm.z0(); z <= rm.z1(); z++) {
+                    out.add(new int[]{rm.x1(), z});
+                }
+            }
+        }
+        return out;
+    }
+
+    private static Direction along(int s) {
+        return s < 2 ? Direction.EAST : Direction.SOUTH;
+    }
+
+    private void bedroom(Room rm, Random r) {
+        int y = rm.floorY() + 1;
+        int first = r.nextInt(4);
+        boolean slept = false;
+        for (int n = 0; n < 4 && !slept; n++) {
+            int s = (first + n) % 4;
+            List<int[]> side = this.side(rm, s);
+            int start = r.nextBoolean() ? 0 : side.size() - 2;
+            if (this.bed(rm, side, start, along(s))) {
+                slept = true;
+                int[] night = start == 0 ? side.get(2) : side.get(side.size() - 3);
+                if (this.free(rm, night[0], night[1])) {
+                    this.put(rm, night[0], y, night[1], TABLE, false);
+                    this.put(rm, night[0], y + 1, night[1], candles(1 + r.nextInt(3)), false);
+                }
+            }
+        }
+        List<int[]> ring = this.ringTiles(rm);
+        Collections.shuffle(ring, r);
+        int things = 0;
+        boolean chest = r.nextFloat() < 0.35F;
+        for (int[] t : ring) {
+            if (things >= 3 || !this.free(rm, t[0], t[1])) {
+                continue;
+            }
+            if (chest) {
+                this.chest(rm, t[0], t[1], "chests/simple_dungeon");
+                chest = false;
+            } else {
+                BlockState[] stuff = {BOOKS, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP),
+                        Blocks.POTTED_WITHER_ROSE.defaultBlockState(), Blocks.CRAFTING_TABLE.defaultBlockState()};
+                this.put(rm, t[0], y, t[1], stuff[r.nextInt(stuff.length)], false);
+            }
+            things++;
+        }
+        this.carpet(rm, false);
+    }
+
+    private void quarters(Room rm, Random r) {
+        boolean alongX = rm.x1() - rm.x0() >= rm.z1() - rm.z0();
+        int y = rm.floorY() + 1;
+        for (int s : alongX ? new int[]{0, 1} : new int[]{2, 3}) {
+            List<int[]> side = this.side(rm, s);
+            for (int idx = 0; idx + 1 < side.size(); idx += 3) {
+                if (this.bed(rm, side, idx, along(s)) && idx + 2 < side.size()) {
+                    int[] gap = side.get(idx + 2);
+                    if (this.free(rm, gap[0], gap[1]) && r.nextFloat() < 0.3F) {
+                        this.chest(rm, gap[0], gap[1], "chests/simple_dungeon");
+                    } else if (this.free(rm, gap[0], gap[1]) && r.nextBoolean()) {
+                        this.put(rm, gap[0], y, gap[1], TABLE, false);
+                        this.put(rm, gap[0], y + 1, gap[1], candles(1), false);
+                    }
+                }
+            }
+        }
+        this.carpet(rm, false);
+    }
+
+    private void kitchen(Room rm, Random r) {
+        int y = rm.floorY() + 1;
+        boolean chest = r.nextFloat() < 0.25F;
+        for (int[] t : this.ringTiles(rm)) {
+            if (!this.free(rm, t[0], t[1]) || r.nextFloat() > 0.55F) {
+                continue;
+            }
+            Direction in = inward(rm, t[0], t[1]);
+            if (chest) {
+                this.chest(rm, t[0], t[1], "chests/village/village_butcher");
+                chest = false;
+                continue;
+            }
+            BlockState s = switch (r.nextInt(7)) {
+                case 0, 1 -> Blocks.FURNACE.defaultBlockState().setValue(AbstractFurnaceBlock.FACING, in).setValue(AbstractFurnaceBlock.LIT, r.nextBoolean());
+                case 2 -> Blocks.SMOKER.defaultBlockState().setValue(AbstractFurnaceBlock.FACING, in).setValue(AbstractFurnaceBlock.LIT, true);
+                case 3 -> Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3);
+                case 4 -> Blocks.CRAFTING_TABLE.defaultBlockState();
+                default -> Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP);
+            };
+            this.put(rm, t[0], y, t[1], s, false);
+        }
+        for (int x = rm.x0(); x <= rm.x1(); x++) {
+            for (int z = rm.z0(); z <= rm.z1(); z++) {
+                if (this.core(rm, x, z) && rm.cells() > 1 && this.free(rm, x, z) && (x + z & 3) != 0) {
+                    this.put(rm, x, y, z, TABLE, true);
+                }
+            }
+        }
+    }
+
+    private void storage(Room rm, Random r) {
+        int y = rm.floorY() + 1;
+        int top = rm.ceilY() - 1;
+        for (int[] t : this.ringTiles(rm)) {
+            if (!this.free(rm, t[0], t[1]) || r.nextFloat() > 0.75F) {
+                continue;
+            }
+            float v = r.nextFloat();
+            if (v < 0.18F) {
+                this.chest(rm, t[0], t[1], "chests/stronghold_crossing");
+            } else if (v < 0.7F) {
+                BlockState barrel = Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP);
+                this.put(rm, t[0], y, t[1], barrel, false);
+                if (r.nextBoolean()) {
+                    this.put(rm, t[0], y + 1, t[1], barrel, false);
+                }
+            } else {
+                this.put(rm, t[0], y, t[1], Blocks.HAY_BLOCK.defaultBlockState(), false);
+            }
+        }
+        // cobwebs in the corners under the ceiling
+        for (int[] c : new int[][]{{rm.x0(), rm.z0()}, {rm.x1(), rm.z0()}, {rm.x0(), rm.z1()}, {rm.x1(), rm.z1()}}) {
+            if (r.nextBoolean() && !rm.reserved.contains(tile(c[0], c[1]))) {
+                this.put(rm, c[0], top, c[1], Blocks.COBWEB.defaultBlockState(), false);
+            }
+        }
+    }
+
+    private void dining(Room rm, Random r) {
+        int y = rm.floorY() + 1;
+        boolean alongX = rm.x1() - rm.x0() >= rm.z1() - rm.z0();
+        int lo0 = alongX ? rm.z0() : rm.x0();
+        int lo1 = alongX ? rm.z1() : rm.x1();
+        int t0 = (alongX ? rm.x0() : rm.z0()) + 3;
+        int t1 = (alongX ? rm.x1() : rm.z1()) - 3;
+        int[] rows = lo1 - lo0 >= 16 ? new int[]{lo0 + 5, lo1 - 5} : new int[]{(lo0 + lo1) / 2};
+        for (int row : rows) {
+            for (int t = t0; t <= t1; t++) {
+                int x = alongX ? t : row;
+                int z = alongX ? row : t;
+                if (!this.free(rm, x, z)) {
+                    continue;
+                }
+                this.put(rm, x, y, z, TABLE, true);
+                if (Math.floorMod(t - t0, 3) == 1) {
+                    this.put(rm, x, y + 1, z, candles(2 + r.nextInt(3)), true);
+                }
+                if (Math.floorMod(t - t0, 2) == 0) {
+                    for (int side = -1; side <= 1; side += 2) {
+                        int cx = alongX ? x : x + side;
+                        int cz = alongX ? z + side : z;
+                        Direction back = alongX ? (side < 0 ? Direction.NORTH : Direction.SOUTH) : (side < 0 ? Direction.WEST : Direction.EAST);
+                        if (this.free(rm, cx, cz)) {
+                            this.put(rm, cx, y, cz, chair(back), true);
+                        }
+                    }
+                }
+            }
+        }
+        for (int[] t : this.ringTiles(rm)) {
+            if (this.free(rm, t[0], t[1]) && r.nextFloat() < 0.2F) {
+                this.put(rm, t[0], y, t[1], r.nextBoolean() ? Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP) : TABLE, false);
+            }
+        }
+    }
+
+    private void library(Room rm, Random r) {
+        int y = rm.floorY() + 1;
+        int n = 0;
+        for (int[] t : this.ringTiles(rm)) {
+            if (!this.free(rm, t[0], t[1])) {
+                continue;
+            }
+            if (n++ % 7 == 3) {
+                this.put(rm, t[0], y, t[1], Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, inward(rm, t[0], t[1])), false);
+                continue;
+            }
+            for (int dy = 0; dy < 3; dy++) {
+                this.put(rm, t[0], y + dy, t[1], BOOKS, false);
+            }
+        }
+        if (rm.cells() >= 4) {
+            boolean alongX = rm.x1() - rm.x0() >= rm.z1() - rm.z0();
+            int lo0 = (alongX ? rm.z0() : rm.x0()) + 3;
+            int lo1 = (alongX ? rm.z1() : rm.x1()) - 3;
+            int t0 = (alongX ? rm.x0() : rm.z0()) + 3;
+            int t1 = (alongX ? rm.x1() : rm.z1()) - 3;
+            int mid = (t0 + t1) / 2;
+            for (int row = lo0; row <= lo1; row += 4) {
+                for (int t = t0; t <= t1; t++) {
+                    if (Math.abs(t - mid) <= 1) {
+                        continue;
+                    }
+                    int x = alongX ? t : row;
+                    int z = alongX ? row : t;
+                    if (this.free(rm, x, z)) {
+                        this.put(rm, x, y, z, BOOKS, true);
+                        this.put(rm, x, y + 1, z, BOOKS, true);
+                        if (Math.floorMod(t, 5) == 0) {
+                            this.put(rm, x, y + 2, z, candles(1 + r.nextInt(2)), true);
+                        }
+                    }
+                }
+            }
+        }
+        if (r.nextFloat() < 0.4F) {
+            for (int[] t : this.ringTiles(rm)) {
+                BlockState s = this.decor.get(key(t[0], y, t[1]));
+                if (s == BOOKS && !rm.reserved.contains(tile(t[0], t[1]))) {
+                    for (int dy = 0; dy < 3; dy++) {
+                        this.decor.remove(key(t[0], y + dy, t[1]));
+                    }
+                    this.chest(rm, t[0], t[1], "chests/stronghold_library");
+                    break;
+                }
+            }
+        }
+    }
+
+    private void chapel(Room rm, Random r) {
+        int y = rm.floorY() + 1;
+        int cx = (rm.x0() + rm.x1()) / 2;
+        // the altar against the north wall, candles on it, gilded stone either side
+        for (int x = cx - 1; x <= cx + 1; x++) {
+            if (this.free(rm, x, rm.z0())) {
+                this.put(rm, x, y, rm.z0(), BLACK_CHISELED, false);
+                this.put(rm, x, y + 1, rm.z0(), candles(x == cx ? 4 : 2), false);
+            }
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            int x = cx + s * 3;
+            if (this.free(rm, x, rm.z0())) {
+                this.put(rm, x, y, rm.z0(), GILDED, false);
+                this.put(rm, x, y + 1, rm.z0(), SOUL_LANTERN, false);
+            }
+        }
+        // pews facing it, an aisle down the middle
+        for (int z = rm.z0() + 3; z <= rm.z1() - 2; z += 2) {
+            for (int x = rm.x0() + 2; x <= rm.x1() - 2; x++) {
+                if (Math.abs(x - cx) > 1 && this.free(rm, x, z)) {
+                    this.put(rm, x, y, z, chair(Direction.SOUTH), true);
+                }
+            }
+        }
+        if (r.nextFloat() < 0.5F) {
+            for (int[] t : this.ringTiles(rm)) {
+                if (t[1] != rm.z0() && this.free(rm, t[0], t[1])) {
+                    this.chest(rm, t[0], t[1], "chests/stronghold_corridor");
+                    break;
+                }
+            }
+        }
+    }
+
+    private void greatHall(Room rm, Random r) {
+        int y = rm.floorY() + 1;
+        // the throne on a step against the north wall, gilded stone and candles beside it
+        this.put(rm, 0, y, rm.z0(), Blocks.POLISHED_BLACKSTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH), false);
+        this.put(rm, 0, y + 1, rm.z0(), BLACK_WALL, false);
+        for (int s = -1; s <= 1; s += 2) {
+            this.put(rm, s, y, rm.z0(), GILDED, false);
+            this.put(rm, s, y + 1, rm.z0(), candles(4), false);
+            this.put(rm, s * 2, y, rm.z0(), GILDED, false);
+            this.put(rm, s * 2, y + 1, rm.z0(), SOUL_LANTERN, false);
+            this.chest(rm, s * 4, rm.z0(), "chests/ancient_city");
+        }
+        // a runner from the door to the throne
+        BlockState carpet = CLOTH[rm.cloth][1].defaultBlockState();
+        for (int z = rm.z0() + 1; z <= rm.z1(); z++) {
+            for (int x = -1; x <= 1; x++) {
+                if (!this.decor.containsKey(key(x, y, z))) {
+                    this.put(rm, x, y, z, carpet, false);
+                }
+            }
+        }
+        // long tables down both sides, benches along them
+        for (int s = -1; s <= 1; s += 2) {
+            int tx = s * 8;
+            for (int z = rm.z0() + 4; z <= rm.z1() - 4; z++) {
+                if (!this.free(rm, tx, z)) {
+                    continue;
+                }
+                this.put(rm, tx, y, z, TABLE, true);
+                if (Math.floorMod(z, 3) == 0) {
+                    this.put(rm, tx, y + 1, z, candles(3), true);
+                }
+                for (int b = -1; b <= 1; b += 2) {
+                    if (this.free(rm, tx + b, z)) {
+                        this.put(rm, tx + b, y, z, chair(b < 0 ? Direction.WEST : Direction.EAST), true);
+                    }
+                }
+            }
+        }
+    }
+
+    private void corridor(Room rm, Random r) {
+        int y = rm.floorY() + 1;
+        boolean alongX = rm.x1() - rm.x0() >= rm.z1() - rm.z0();
+        int mid = alongX ? (rm.z0() + rm.z1()) / 2 : (rm.x0() + rm.x1()) / 2;
+        int halfWidth = rm.kind == Kind.GALLERY ? 0 : 1;
+        BlockState carpet = CLOTH[rm.cloth][1].defaultBlockState();
+        int t0 = alongX ? rm.x0() : rm.z0();
+        int t1 = alongX ? rm.x1() : rm.z1();
+        List<Integer> runners = new ArrayList<>();
+        if (rm.kind == Kind.GALLERY) {
+            int lo = alongX ? rm.z0() : rm.x0();
+            int hi = alongX ? rm.z1() : rm.x1();
+            for (int a = lo + 2; a <= hi - 2; a += 6) {
+                runners.add(a);
+            }
+        } else {
+            runners.add(mid);
+        }
+        for (int run : runners) {
+            for (int t = t0; t <= t1; t++) {
+                for (int w = -halfWidth; w <= halfWidth; w++) {
+                    int x = alongX ? t : run + w;
+                    int z = alongX ? run + w : t;
+                    if (rm.inside(x, z) && !this.decor.containsKey(key(x, y, z)) && !this.pillar(rm, x, z)) {
+                        this.put(rm, x, y, z, carpet, false);
+                    }
+                }
+            }
+        }
+        // posts with lanterns along the walls
+        BlockState lamp = rm.kind == Kind.AVENUE ? SOUL_LANTERN : LANTERN;
+        for (int[] t : this.ringTiles(rm)) {
+            int along = alongX ? t[0] : t[1];
+            boolean wallSide = alongX ? t[1] == rm.z0() || t[1] == rm.z1() : t[0] == rm.x0() || t[0] == rm.x1();
+            if (wallSide && Math.floorMod(along - t0, 5) == 2 && this.free(rm, t[0], t[1])) {
+                this.put(rm, t[0], y, t[1], BLACK_WALL, false);
+                this.put(rm, t[0], y + 1, t[1], lamp, false);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // The roofs: spires on the towers, chimneys smoking
+    // ---------------------------------------------------------------------
+
+    private void roofs(Random r) {
+        for (int i = 0; i < N; i++) {
+            for (int j = 0; j < N; j++) {
+                int hh = this.h[i][j];
+                if (hh == 0) {
+                    continue;
+                }
+                int topY = F - 1 + hh * H;
+                boolean peak = hh >= 3 && hh > this.storeys(i + 1, j) && hh > this.storeys(i - 1, j)
+                        && hh > this.storeys(i, j + 1) && hh > this.storeys(i, j - 1);
+                if (peak && (i == IC && j == N - 1 || r.nextFloat() < 0.75F)) {
+                    this.spire(i, j, topY, r);
+                } else if (r.nextFloat() < 0.08F) {
+                    int x = X0 + i * C + 2;
+                    int z = Z0 + j * C + 4;
+                    this.decor.put(key(x, topY + 1, z), Blocks.BRICKS.defaultBlockState());
+                    this.decor.put(key(x, topY + 2, z), Blocks.BRICKS.defaultBlockState());
+                    this.decor.put(key(x, topY + 3, z), Blocks.CAMPFIRE.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    private void spire(int i, int j, int topY, Random r) {
+        int cx = X0 + i * C + 3;
+        int cz = Z0 + j * C + 3;
+        int steep = 2 + r.nextInt(2);
+        boolean copper = r.nextFloat() < 0.25F;
+        int tip = 4 * steep + 2;
+        this.add(cx - 4, topY + 1, cz - 4, cx + 4, topY + tip, cz + 4, (x, y, z) -> {
+            int t = y - topY;
+            int m = Math.max(Math.abs(x - cx), Math.abs(z - cz));
+            if (t == 1) {
+                // the eave: out over the lower roofs beside it, but not into a taller neighbour on the diagonal
+                if (m == 4) {
+                    for (int dx = 0; dx <= 1; dx++) {
+                        for (int dz = 0; dz <= 1; dz++) {
+                            if (this.storeys(Math.floorDiv(x - X0 - dx, C), Math.floorDiv(z - Z0 - dz, C)) > this.h[i][j]) {
+                                return null;
+                            }
+                        }
+                    }
+                }
                 return BLACK_BRICKS;
             }
-            return stone(x, y, z);
-        }, this.mass);
-        // the doorway's floor and the arch's inner face
-        this.add(-3, F - 1, zS - 1, 3, F - 1, zS + 2, (x, y, z) -> BLACK_BRICKS, this.detail);
-        // lanterns on either side of the portal
-        for (int s = -1; s <= 1; s += 2) {
-            this.add(s * 7, F, zS + 3, s * 7, F + 3, zS + 3, (x, y, z) -> y == F ? BLACK_BRICKS : y < F + 3 ? BLACK_WALL : LANTERN, this.detail);
-        }
-    }
-
-    /** A square tower at the west front, on side {@code s}: windows up it, a belfry, a parapet and a spire with pinnacles. */
-    private void frontTower(int s) {
-        int cx = s * 23;
-        int cz = this.zS;
-        int top = F + this.towerH;
-        this.add(cx - 6, F - 1, cz - 6, cx + 6, top, cz + 6, (x, y, z) -> {
-            int lx = x - cx;
-            int lz = z - cz;
-            boolean ring = Math.abs(lx) == 6 || Math.abs(lz) == 6;
-            if (y == top) {
-                return ring && ((lx + lz) & 1) == 0 ? BLACK_BRICKS : null;
-            }
-            if (Math.abs(lx) == 6 && Math.abs(lz) == 6) {
-                return BLACK_BRICKS;
-            }
-            if (ring) {
-                int t = Math.abs(lx) == 6 ? lz : lx;
-                // the belfry: tall openings near the top, a mullion down their middle
-                if (y >= top - 16 && y <= top - 4 && Math.abs(t) <= 2) {
-                    return t == 0 ? POLISHED : AIR;
-                }
-                int level = Math.floorMod(y - F, 14);
-                if (Math.abs(t) <= 1 && y > F + 4 && y < top - 18 && lancet(Math.abs(t), 1.5D, level, 4, 9)) {
-                    return this.glass(t, y);
-                }
-            }
-            return stone(x, y, z);
-        }, this.mass);
-        // inside: floors every fourteen blocks, a ladder up the west wall
-        this.add(cx - 5, F, cz - 5, cx + 5, top - 1, cz + 5, (x, y, z) -> {
-            int lx = x - cx;
-            int lz = z - cz;
-            if (Math.abs(lx) == 5 || Math.abs(lz) == 5) {
-                return null;
-            }
-            if (lx == -4 && lz == 0) {
-                return ladder(Direction.EAST);
-            }
-            if (y == top - 1 || (y > F && Math.floorMod(y - F + 1, 14) == 0)) {
-                return POLISHED;
-            }
-            return AIR;
-        }, this.carve);
-        // the spire: an octagon narrowing to a point, ribbed at its corners
-        int base = top;
-        int height = this.spireH;
-        this.add(cx - 5, base, cz - 5, cx + 5, base + height + 1, cz + 5, (x, y, z) -> {
-            int lx = x - cx;
-            int lz = z - cz;
-            double t = (y - base) / (double) height;
-            if (t > 1.0D) {
-                return lx == 0 && lz == 0 ? ROD : null;
-            }
-            double rr = 4.5D * (1.0D - t);
-            int ax = Math.abs(lx);
-            int az = Math.abs(lz);
-            boolean in = Math.max(ax, az) <= rr && ax + az <= rr * 1.42D;
-            if (!in) {
-                return null;
-            }
-            boolean inner = Math.max(ax, az) <= rr - 1.2D && ax + az <= (rr - 1.2D) * 1.42D;
-            if (inner && y > base) {
-                return null;
-            }
-            return ax == az || lx == 0 || lz == 0 ? BLACK_BRICKS : roof(x, y, z);
-        }, this.mass2);
-        // pinnacles at the corners of the parapet
-        for (int px = -1; px <= 1; px += 2) {
-            for (int pz = -1; pz <= 1; pz += 2) {
-                int x0 = cx + px * 5;
-                int z0 = cz + pz * 5;
-                this.add(x0, top, z0, x0, top + 6, z0, (x, y, z) -> y < top + 4 ? BLACK_BRICKS : y < top + 6 ? BLACK_WALL : ROD, this.mass2);
-            }
-        }
-    }
-
-    // ---------------------------------------------------------------------
-    // The transept, the crossing and the apse
-    // ---------------------------------------------------------------------
-
-    private void transept() {
-        int zc = this.zc;
-        int xT = this.xT;
-        this.add(-xT, F - 1, zc - 8, xT, F + 34, zc + 8, (x, y, z) -> {
-            int ax = Math.abs(x);
-            int lz = z - zc;
-            int alz = Math.abs(lz);
-            // windows down its long sides (past the aisles)
-            if (alz >= 7 && ax > 18 && ax < xT - 2 && lancet(Math.abs(Math.floorMod(x, BAY) - 3.5D), 2.0D, y, F + 4, F + 23)) {
-                return alz == 8 ? this.glass(x, y) : AIR;
-            }
-            // its end walls: a smaller rose high up
-            if (ax >= xT - 1) {
-                double dy = y - (F + 23);
-                double rr = Math.sqrt(lz * lz + dy * dy);
-                if (rr <= 5.5D) {
-                    if (ax == xT - 1) {
-                        return rr > 4.5D ? stone(x, y, z) : AIR;
-                    }
-                    if (rr > 4.5D) {
-                        return CHISELED;
-                    }
-                    double a = Math.atan2(dy, lz);
-                    return Math.abs(Math.sin(4.0D * a)) < 0.25D ? BLACK : rr < 2.0D ? this.glassB : this.glassA;
-                }
-            }
-            return stone(x, y, z);
-        }, this.mass);
-        this.add(-xT, F + 35, zc - 10, xT, F + 46, zc + 10, (x, y, z) -> {
-            int k = y - (F + 35);
-            int alz = Math.abs(z - zc);
-            if (k > 10 - alz) {
-                return null;
-            }
-            if (k == 10 - alz) {
-                return alz == 0 ? BLACK_BRICKS : roof(x, y, z);
-            }
-            return alz == 10 || Math.abs(x) == xT ? BLACK_BRICKS : roof(x, y, z);
-        }, this.mass);
-        this.add(-xT + 2, F, zc - 6, xT - 2, F + 30, zc + 6, (x, y, z) -> {
-            double t = (z - zc) / 8.0D;
-            return y < F + 21 + 9.0D * Math.sqrt(Math.max(0.0D, 1.0D - t * t)) ? AIR : null;
-        }, this.carve);
-        this.add(-xT + 1, F - 1, zc - 7, xT - 1, F - 1, zc + 7, (x, y, z) -> {
-            int ax = Math.abs(x);
-            if (ax > 9 || Math.abs(z - zc) > 7) {
-                return (x + z & 1) == 0 ? POLISHED : BLACK;
-            }
-            return null;
-        }, this.detail);
-        // ribs and bosses of the transept's vault
-        this.add(-xT + 2, F + 20, zc - 6, xT - 2, F + 31, zc + 6, (x, y, z) -> {
-            if (Math.abs(x) <= 8) {
-                return null;
-            }
-            double t = (z - zc) / 8.0D;
-            int surface = (int) Math.ceil(F + 21 + 9.0D * Math.sqrt(Math.max(0.0D, 1.0D - t * t)));
-            if (y != surface) {
-                return null;
-            }
-            int u = Math.floorMod(x, BAY);
-            int lz = z - zc;
-            boolean boss = lz == 0 && (u == 4 || u == 3);
-            boolean rib = u <= 1 || lz == 0 || Math.abs(Math.abs(lz) / 7.0D - Math.abs(u - 3.5D) / 3.5D) < 0.16D;
-            return boss ? GILDED : rib ? BLACK_BRICKS : null;
-        }, this.detail);
-        for (int s = -1; s <= 1; s += 2) {
-            for (int cx = 16; cx < xT - 3; cx += 8) {
-                this.chandelier(s * cx, zc, F + 18, F + 29, false);
-            }
-            // the doors to the wings at its ends
-            int sx = s;
-            this.add(s * (xT - 2), F, zc - 2, s * (xT + 1), F + 7, zc + 2, (x, y, z) ->
-                    y < F + 5 + Math.round((2.5D - Math.abs(z - this.zc)) * 1.2D) ? AIR : null, this.carve2);
-            this.add(s * (xT - 2), F - 1, zc - 2, s * (xT + 1), F - 1, zc + 2, (x, y, z) -> BLACK_BRICKS, this.detail);
-            if (sx == 0) {
-                return;
-            }
-        }
-    }
-
-    private void crossing() {
-        int zc = this.zc;
-        // the drum over the crossing, its windows round it; the copper dome on it, ribbed; a lantern; the needle spire
-        this.add(-10, F + 35, zc - 10, 10, F + 47, zc + 10, (x, y, z) -> {
-            double rr = Math.sqrt(x * x + (z - zc) * (z - zc));
-            if (rr > 9.5D) {
-                return null;
-            }
-            if (rr < 8.5D) {
-                return AIR;
-            }
-            double a = Math.atan2(z - zc, x);
-            if (y >= F + 38 && y <= F + 45 && Math.abs(Math.sin(4.0D * a)) > 0.45D) {
-                return this.glass((int) Math.round(a * 10.0D), y);
-            }
-            return y == F + 47 ? BLACK_BRICKS : stone(x, y, z);
-        }, this.mass2);
-        this.add(-10, F + 48, zc - 10, 10, F + 58, zc + 10, (x, y, z) -> {
-            double dy = y - (F + 47);
-            double rr = Math.sqrt(x * x + dy * dy + (z - zc) * (z - zc));
-            if (rr > 9.5D) {
-                return null;
-            }
-            if (rr < 8.5D) {
-                return AIR;
-            }
-            double a = Math.atan2(z - zc, x);
-            return Math.abs(Math.sin(4.0D * a)) < 0.12D ? BLACK_BRICKS : (hash(x, y, z) < 0.25D ? COPPER2 : COPPER);
-        }, this.mass2);
-        this.add(-3, F + 56, zc - 3, 3, F + 62, zc + 3, (x, y, z) -> {
-            double rr = Math.sqrt(x * x + (z - zc) * (z - zc));
-            if (rr > 2.5D) {
-                return null;
-            }
-            if (y == F + 62) {
-                return COPPER;
-            }
-            if (rr < 1.5D) {
-                return y == F + 56 ? BLACK : AIR;
-            }
-            return (x + z & 1) == 0 ? BLACK_BRICKS : this.glassB;
-        }, this.mass2);
-        int spire = this.crossSpire;
-        this.add(-3, F + 63, zc - 3, 3, F + 63 + spire + 1, zc + 3, (x, y, z) -> {
-            double t = (y - (F + 63)) / (double) spire;
-            int lz = z - zc;
-            if (t > 1.0D) {
-                return x == 0 && lz == 0 ? ROD : null;
-            }
-            double rr = 2.6D * (1.0D - t);
-            int ax = Math.abs(x);
-            int az = Math.abs(lz);
-            if (Math.max(ax, az) > rr || ax + az > rr * 1.42D) {
-                return t > 0.92D && x == 0 && lz == 0 ? GILDED : null;
-            }
-            return Math.floorMod(y, 8) == 0 ? COPPER : BLACK_BRICKS;
-        }, this.mass2);
-        // inside: up through the crossing into the dome
-        this.add(-8, F + 20, zc - 8, 8, F + 55, zc + 8, (x, y, z) -> {
-            double rr = Math.sqrt(x * x + (z - zc) * (z - zc));
-            if (y <= F + 47) {
-                return rr <= 7.5D ? AIR : null;
-            }
-            double dy = y - (F + 47);
-            return rr * rr + dy * dy < 8.5D * 8.5D ? AIR : null;
-        }, this.carve2);
-        // a great ring of lanterns on chains from the dome's top
-        this.add(-5, F + 22, zc - 5, 5, F + 55, zc + 5, (x, y, z) -> {
-            int lz = z - zc;
-            double rr = Math.sqrt(x * x + lz * lz);
-            if (x == 0 && lz == 0) {
-                return y > F + 24 ? CHAIN : y == F + 24 ? GILDED : y == F + 23 ? CHAIN : y == F + 22 ? SOUL_HANGING : null;
-            }
-            if (Math.abs(rr - 4.0D) < 0.5D && (x == 0 || lz == 0 || Math.abs(x) == Math.abs(lz))) {
-                if (y == F + 26) {
-                    return BLACK_WALL;
-                }
-                if (y == F + 25) {
-                    return CHAIN;
-                }
-                if (y == F + 24) {
-                    return LANTERN_HANGING;
-                }
-                if (y > F + 26 && y < F + 47 && (x == 0 || lz == 0)) {
-                    return CHAIN;
-                }
-            }
-            return null;
-        }, this.detail);
-        // the floor of the crossing: a compass of rings and rays, gilded at its heart
-        this.add(-7, F - 1, zc - 7, 7, F - 1, zc + 7, (x, y, z) -> {
-            int lz = z - zc;
-            double rr = Math.sqrt(x * x + lz * lz);
-            if (rr > 7.5D) {
-                return null;
-            }
-            if (rr < 1.0D) {
-                return GILDED;
-            }
-            if (x == 0 || lz == 0 || Math.abs(x) == Math.abs(lz)) {
-                return BLACK_CHISELED;
-            }
-            return ((int) rr & 1) == 0 ? POLISHED : BLACK;
-        }, this.detail);
-    }
-
-    private void apse() {
-        int zN = this.zN;
-        this.add(-17, F - 1, zN - 17, 17, F + 34, zN, (x, y, z) -> {
-            double rr = Math.sqrt(x * x + (double) (z - zN) * (z - zN));
-            if (rr > 16.5D) {
-                return null;
-            }
-            if (rr < 14.0D) {
-                return y == F - 1 ? ((x + z & 1) == 0 ? POLISHED : BLACK) : stone(x, y, z);
-            }
-            double a = Math.atan2(z - zN, x);
-            double sector = (a + Math.PI) / (Math.PI / 8.0D);
-            double frac = sector - Math.floor(sector);
-            if (y >= F + 4 && Math.abs(frac - 0.5D) < 0.22D && y <= F + 22 + Math.round((0.22D - Math.abs(frac - 0.5D)) * 9.0D)) {
-                return rr >= 15.5D ? this.glass((int) sector, y) : AIR;
-            }
-            return stone(x, y, z);
-        }, this.mass);
-        this.add(-18, F + 35, zN - 18, 18, F + 52, zN, (x, y, z) -> {
-            double rr = Math.sqrt(x * x + (double) (z - zN) * (z - zN));
-            int k = y - (F + 35);
-            double edge = 17.5D - k * 1.15D;
-            if (rr > edge) {
-                return null;
-            }
-            return rr > edge - 1.5D ? roof(x, y, z) : null;
-        }, this.mass);
-        this.add(-13, F, zN - 13, 13, F + 30, zN, (x, y, z) -> {
-            double rr = Math.sqrt(x * x + (double) (z - zN) * (z - zN));
-            if (rr >= 14.0D) {
-                return null;
-            }
-            double t = rr / 14.0D;
-            return y < F + 20 + 10.0D * Math.sqrt(Math.max(0.0D, 1.0D - t * t)) ? AIR : null;
-        }, this.carve);
-        // the throne on its dais, facing down the nave, braziers of soul fire by it
-        int tz = zN - 8;
-        this.add(-6, F, tz - 6, 6, F + 1, tz + 6, (x, y, z) -> {
-            double rr = Math.sqrt(x * x + (double) (z - tz) * (z - tz));
-            if (y == F) {
-                return rr < 6.0D ? BLACK : null;
-            }
-            return rr < 4.0D ? BLACK_BRICKS : null;
-        }, this.detail);
-        this.add(-2, F + 2, zN - 11, 2, F + 8, zN - 10, (x, y, z) -> {
-            int ax = Math.abs(x);
-            boolean back = z == zN - 11;
-            if (ax == 2) {
-                return y <= F + 3 ? BLACK_BRICKS : null;
-            }
-            if (back) {
-                if (y <= F + 6) {
-                    return BLACK_BRICKS;
-                }
-                return ax == 0 ? (y == F + 8 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : GILDED) : (y == F + 7 ? GILDED : null);
-            }
-            return y == F + 2 ? BLACK : null;
-        }, this.detail);
-        for (int s = -1; s <= 1; s += 2) {
-            this.add(s * 3, F + 2, tz, s * 3, F + 2, tz, (x, y, z) -> Blocks.SOUL_CAMPFIRE.defaultBlockState(), this.detail);
-            this.chests.add(new Chest(new BlockPos(s * 5, F, zN - 12), Direction.SOUTH, loot("chests/ancient_city")));
-        }
-        // soul lanterns round the apse, on chains from the vault
-        for (int i = 0; i < 7; i++) {
-            double a = Math.PI + Math.PI * (i + 0.5D) / 7.0D;
-            int lx = (int) Math.round(Math.cos(a) * 10.0D);
-            int lz = zN + (int) Math.round(Math.sin(a) * 10.0D);
-            this.add(lx, F + 12, lz, lx, F + 28, lz, (x, y, z) -> y == F + 12 ? SOUL_HANGING : CHAIN, this.detail); // up into the half-dome (F + 27 at r 10)
-        }
-    }
-
-    // ---------------------------------------------------------------------
-    // Buttresses
-    // ---------------------------------------------------------------------
-
-    private void buttresses() {
-        for (int k = 1; k < this.bays; k++) {
-            int zb = this.zN + k * BAY;
-            if (this.inTransept(zb, 3) || zb > this.zS - 9) {
-                continue;
-            }
-            for (int s = -1; s <= 1; s += 2) {
-                // the pier, its pinnacle, and the flying arch over the aisle roof to the clerestory
-                this.add(s * 17, F - 1, zb, s * 19, F + 20, zb + 1, CastlePlan::stone, this.mass2);
-                int ss = s;
-                this.add(s * 17, F + 21, zb, s * 19, F + 27, zb + 1, (x, y, z) -> {
-                    int lev = y - (F + 21);
-                    if (lev < 3) {
-                        return BLACK_BRICKS;
-                    }
-                    if (Math.abs(x) != 18 || z != zb) {
-                        return null;
-                    }
-                    return lev < 5 ? BLACK_WALL : lev == 5 ? BLACK_WALL : ROD;
-                }, this.mass2);
-                this.add(s * 11, F + 19, zb, s * 16, F + 28, zb + 1, (x, y, z) -> {
-                    int t = Math.abs(x) - 11;
-                    int crown = F + 27 - t;
-                    return y == crown || y == crown - 1 ? (ss > 0 ? POLISHED : POLISHED) : null;
-                }, this.mass2);
-            }
-        }
-    }
-
-    // ---------------------------------------------------------------------
-    // The cloister
-    // ---------------------------------------------------------------------
-
-    private void cloister(int m) {
-        int x0 = this.xT;
-        int x1 = this.xT + 36;
-        int z0 = this.zc - 18;
-        int z1 = this.zc + 18;
-        int mx = (x0 + x1) / 2;
-        int zc = this.zc;
-        // the galleries round the courtyard (outer wall with windows, inner wall an arcade), a parapet on their roof
-        this.addM(m, x0, F - 1, z0, x1, F + 13, z1, (lx, y, z) -> {
-            boolean court = lx > x0 + 8 && lx < x1 - 8 && z > z0 + 8 && z < z1 - 8;
-            if (court) {
-                return null;
-            }
-            boolean outerWall = lx == x0 || lx == x1 || z == z0 || z == z1;
-            if (y == F + 13) {
-                boolean edge = outerWall || lx == x0 + 8 || lx == x1 - 8 || z == z0 + 8 || z == z1 - 8;
-                return edge && ((lx + z) & 1) == 0 ? BLACK_BRICKS : null;
-            }
-            if (outerWall && !(lx == x0 && Math.abs(z - zc) <= 9)) {
-                int t = lx == x0 || lx == x1 ? z : lx;
-                if (lancet(Math.abs(Math.floorMod(t, 6) - 2.5D), 1.0D, y, F + 3, F + 7)) {
-                    return this.glass(t, y);
-                }
-            }
-            return stone(lx, y, z);
-        }, this.mass);
-        this.addM(m, x0 + 1, F, z0 + 1, x1 - 1, F + 9, z1 - 1, (lx, y, z) -> {
-            boolean band = lx < x0 + 8 || lx > x1 - 8 || z < z0 + 8 || z > z1 - 8;
-            boolean innerWall = (lx == x0 + 8 || lx == x1 - 8) && z >= z0 + 8 && z <= z1 - 8
-                    || (z == z0 + 8 || z == z1 - 8) && lx >= x0 + 8 && lx <= x1 - 8;
-            if (innerWall) {
-                int t = lx == x0 + 8 || lx == x1 - 8 ? z : lx;
-                int u = Math.floorMod(t, 4);
-                boolean corner = (lx == x0 + 8 || lx == x1 - 8) && (z == z0 + 8 || z == z1 - 8);
-                if (u == 0 || corner) {
-                    return POLISHED;
-                }
-                return y < F + 5 + Math.round((1.5D - Math.abs(u - 2.0D)) * 1.2D) ? AIR : null;
-            }
-            return band ? AIR : null;
-        }, this.carve);
-        // the floors of the galleries, their ribbed ceilings, their lanterns
-        this.addM(m, x0 + 1, F - 1, z0 + 1, x1 - 1, F - 1, z1 - 1, (lx, y, z) -> {
-            boolean band = lx < x0 + 8 || lx > x1 - 8 || z < z0 + 8 || z > z1 - 8;
-            return band ? ((lx + z & 1) == 0 ? POLISHED : TILES) : null;
-        }, this.detail);
-        this.addM(m, x0 + 1, F + 10, z0 + 1, x1 - 1, F + 10, z1 - 1, (lx, y, z) -> {
-            boolean band = lx < x0 + 8 || lx > x1 - 8 || z < z0 + 8 || z > z1 - 8;
-            if (!band) {
-                return null;
-            }
-            boolean ew = lx < x0 + 8 || lx > x1 - 8;
-            int t = ew ? z : lx;
-            return Math.floorMod(t, 4) == 0 ? BLACK_BRICKS : null;
-        }, this.detail);
-        for (int t = z0 + 4; t <= z1 - 4; t += 6) {
-            for (int lx : new int[]{x0 + 4, x1 - 4}) {
-                this.addM(m, lx, F + 6, t, lx, F + 9, t, (xx, y, z) -> y == F + 6 ? LANTERN_HANGING : CHAIN, this.detail);
-            }
-        }
-        for (int t = x0 + 10; t <= x1 - 10; t += 6) {
-            for (int lz : new int[]{z0 + 4, z1 - 4}) {
-                this.addM(m, t, F + 6, lz, t, F + 9, lz, (xx, y, z) -> y == F + 6 ? LANTERN_HANGING : CHAIN, this.detail);
-            }
-        }
-        // the courtyard: grass crossed by paths, a fountain in the middle, flowering bushes and lamps
-        this.addM(m, x0 + 9, GROUND, z0 + 9, x1 - 9, F + 4, z1 - 9, (lx, y, z) -> {
-            int dx = lx - mx;
-            int dz = z - zc;
-            double rr = Math.sqrt(dx * dx + dz * dz);
-            if (rr <= 3.5D) {
-                if (y == GROUND) {
-                    return BLACK_BRICKS;
-                }
-                if (y == F) {
-                    return rr > 2.5D ? BLACK : rr < 0.6D ? CHISELED : WATER;
-                }
-                if (rr < 0.6D) {
-                    return y < F + 3 ? CHISELED : y == F + 3 ? WATER : null;
-                }
-                return null;
-            }
-            if (y == GROUND) {
-                return Math.abs(dx) <= 1 || Math.abs(dz) <= 1 ? POLISHED : GRASS;
-            }
-            boolean bush = Math.abs(Math.abs(dx) - 6) <= 0 && Math.abs(Math.abs(dz) - 6) <= 0;
-            if (y == F && bush) {
-                return Blocks.FLOWERING_AZALEA.defaultBlockState();
-            }
-            boolean lamp = Math.abs(dx) == 3 && Math.abs(dz) == 3;
-            if (lamp) {
-                return y == F ? BLACK_BRICKS : y < F + 3 ? BLACK_WALL : y == F + 3 ? LANTERN : null;
-            }
-            if (y == F && hash(lx, y, z) < 0.12D && Math.abs(dx) > 1 && Math.abs(dz) > 1) {
-                return hash(lx, y + 1, z) < 0.5D ? Blocks.SHORT_GRASS.defaultBlockState() : Blocks.ALLIUM.defaultBlockState();
-            }
-            return y > GROUND ? AIR : null;
-        }, this.detail);
-        // a round tower at each corner, with a copper cone
-        int[][] corners = {{x0, z0}, {x0, z1}, {x1, z0}, {x1, z1}};
-        for (int i = 0; i < corners.length; i++) {
-            int[] c = corners[i];
-            this.roundTower(m, c[0], c[1], 5.5D, F + 30, 16, true, Math.atan2(zc - c[1], mx - c[0]));
-            if (i == 3) {
-                this.chests.add(new Chest(new BlockPos(m * (c[0] - 2), F, c[1] - 2), Direction.NORTH, loot("chests/stronghold_corridor")));
-            }
-        }
-    }
-
-    /**
-     * A round tower centred at frame-x {@code lx}, z {@code cz}: its wall with slits, floors inside every ten blocks and a
-     * ladder, and a cone on it (copper or slate) {@code cone} high.
-     */
-    private void roundTower(int m, int lx, int cz, double radius, int top, int cone, boolean copper, double door) {
-        int r = (int) Math.ceil(radius) + 1;
-        this.addM(m, lx - r, F - 1, cz - r, lx + r, top, cz + r, (x, y, z) -> {
-            double rr = Math.sqrt((x - lx) * (x - lx) + (z - cz) * (z - cz));
-            if (rr > radius) {
-                return null;
-            }
-            if (rr < radius - 1.2D) {
-                return null;
-            }
-            double a = Math.atan2(z - cz, x - lx);
-            if (Math.floorMod(y - F, 10) >= 3 && Math.floorMod(y - F, 10) <= 6 && Math.abs(Math.sin(2.0D * a)) < 0.2D && y > F + 6) {
-                return this.glassA;
-            }
-            return y == top ? BLACK_BRICKS : stone(x, y, z);
-        }, this.mass2);
-        this.addM(m, lx - r, F, cz - r, lx + r, top - 1, cz + r, (x, y, z) -> {
-            double rr = Math.sqrt((x - lx) * (x - lx) + (z - cz) * (z - cz));
-            if (rr >= radius - 1.2D) {
-                return null;
-            }
-            int ix = (int) Math.floor(radius - 1.2D);
-            if (x == lx + ix && z == cz) {
-                return ladder(mirror(m, Direction.WEST));
-            }
-            if (y == top - 1 || (y > F + 1 && Math.floorMod(y - F + 1, 10) == 0)) {
-                return y == top - 1 ? BLACK_BRICKS : POLISHED;
-            }
-            return AIR;
-        }, this.carve2);
-        if (!Double.isNaN(door)) {
-            // a pointed door in its wall, toward {@code door}
-            this.addM(m, lx - r, F, cz - r, lx + r, F + 5, cz + r, (x, y, z) -> {
-                double rr = Math.sqrt((x - lx) * (x - lx) + (z - cz) * (z - cz));
-                if (rr < radius - 1.5D || rr > radius + 0.5D) {
-                    return null;
-                }
-                double a = Math.abs(Math.atan2(Math.sin(Math.atan2(z - cz, x - lx) - door), Math.cos(Math.atan2(z - cz, x - lx) - door)));
-                double half = 1.6D / radius;
-                return a < half && y < F + 3 + Math.round((half - a) * radius * 1.2D) ? AIR : null;
-            }, this.carve2);
-        }
-        this.addM(m, lx - r - 1, top + 1, cz - r - 1, lx + r + 1, top + cone + 1, cz + r + 1, (x, y, z) -> {
-            double rr = Math.sqrt((x - lx) * (x - lx) + (z - cz) * (z - cz));
-            int k = y - (top + 1);
-            double edge = (radius + 1.0D) * (1.0D - k / (double) cone);
-            if (k > cone) {
-                return null;
-            }
-            if (rr > edge) {
-                return k == cone && x == lx && z == cz ? ROD : null;
-            }
-            if (rr < edge - 1.3D && k > 0) {
+            if (t == tip) {
+                return m == 0 ? ROD : null;
+            }
+            int hw = 3 - (t - 2) / steep;
+            if (m > hw) {
                 return null;
             }
             if (copper) {
-                return hash(x, y, z) < 0.25D ? COPPER2 : COPPER;
+                return COPPER;
             }
-            return roof(x, y, z);
-        }, this.mass2);
+            return hash(x, y, z) < 0.08D ? Blocks.CRACKED_DEEPSLATE_TILES.defaultBlockState() : TILES;
+        });
     }
 
     // ---------------------------------------------------------------------
-    // The library
+    // The island: bare stone, cracked, with spikes up out of it and down under it
     // ---------------------------------------------------------------------
 
-    private void library(int m) {
-        int x0 = this.xT;
-        int x1 = this.xT + 32;
-        int z0 = this.zc - 12;
-        int z1 = this.zc + 12;
-        int zc = this.zc;
-        this.addM(m, x0, F - 1, z0, x1, F + 24, z1, (lx, y, z) -> {
-            boolean longWall = z == z0 || z == z1 || z == z0 + 1 || z == z1 - 1;
-            if (longWall && lx > x0 + 2 && lx < x1 - 2 && lancet(Math.abs(Math.floorMod(lx, 6) - 2.5D), 1.5D, y, F + 8, F + 18)) {
-                return z == z0 || z == z1 ? this.glass(lx, y) : AIR;
+    private double rim(double angle) {
+        return 176.0D + 10.0D * Math.sin(3.0D * angle + this.p1) + 6.0D * Math.sin(7.0D * angle + this.p2) + 3.0D * Math.sin(13.0D * angle + this.p3);
+    }
+
+    /** Whether the castle stands within {@code m} blocks. */
+    private boolean nearCastle(int x, int z, int m) {
+        for (int dx = -m; dx <= m; dx += m) {
+            for (int dz = -m; dz <= m; dz += m) {
+                int gx = x + dx - X0;
+                int gz = z + dz - Z0;
+                if (gx >= 0 && gz >= 0 && this.storeys(gx / C, gz / C) > 0) {
+                    return true;
+                }
             }
-            return stone(lx, y, z);
-        }, this.mass);
-        this.addM(m, x0, F + 25, z0 - 2, x1 + 1, F + 39, z1 + 2, (lx, y, z) -> {
-            int k = y - (F + 25);
-            int az = Math.abs(z - zc);
-            if (k > 14 - az) {
+        }
+        return false;
+    }
+
+    private static boolean onWay(int x, int z) {
+        return Math.abs(x) <= 16 && z >= ZGATE - 2 && z <= ARRIVAL.getZ() + 10;
+    }
+
+    /** The island's top at a column (no cracks), or MIN_VALUE off it. */
+    private int surface(int x, int z) {
+        double d = Math.sqrt((double) x * x + (double) z * z);
+        double rim = this.rim(Math.atan2(z, x));
+        if (d > rim) {
+            return Integer.MIN_VALUE;
+        }
+        int top = GROUND;
+        if (!this.nearCastle(x, z, 10) && !onWay(x, z)) {
+            top += (int) Math.round(1.6D * wave(x * 0.5D, z * 0.5D) + 0.9D * wave(x * 1.3D + 7.0D, z * 1.1D - 3.0D));
+        }
+        return onWay(x, z) ? top : top - (int) Math.round(Math.max(0.0D, d / rim - 0.9D) * 60.0D);
+    }
+
+    private int bottom(int x, int z) {
+        double d = Math.sqrt((double) x * x + (double) z * z);
+        double e = d / this.rim(Math.atan2(z, x));
+        double depth = 10.0D + 44.0D * Math.pow(Math.max(0.0D, 1.0D - e * e), 0.75D) + 4.0D * wave(x, z);
+        return Math.max(4, (int) Math.round(GROUND - depth));
+    }
+
+    /** How deep a crack runs down at a column (0: none): the edges of a field of jagged cells, deeper and wider towards the rim. */
+    private int crack(int x, int z) {
+        if (this.nearCastle(x, z, 6) || onWay(x, z)) {
+            return 0;
+        }
+        int s = 20;
+        int gx = Math.floorDiv(x, s);
+        int gz = Math.floorDiv(z, s);
+        double d1 = Double.MAX_VALUE;
+        double d2 = Double.MAX_VALUE;
+        int near = 0;
+        for (int a = -1; a <= 1; a++) {
+            for (int b = -1; b <= 1; b++) {
+                int cx = gx + a;
+                int cz = gz + b;
+                double fx = cx * s + hash(cx, 11, cz) * s;
+                double fz = cz * s + hash(cx, 23, cz) * s;
+                double dd = Math.sqrt((x - fx) * (x - fx) + (z - fz) * (z - fz));
+                if (dd < d1) {
+                    d2 = d1;
+                    d1 = dd;
+                    near = cx * 7919 + cz;
+                } else if (dd < d2) {
+                    d2 = dd;
+                }
+            }
+        }
+        double e = Math.sqrt((double) x * x + (double) z * z) / this.rim(Math.atan2(z, x));
+        double width = 1.1D + 2.2D * Math.max(0.0D, e - 0.75D);
+        if (d2 - d1 > width) {
+            return 0;
+        }
+        return 3 + (int) (hash(near, 5, 3) * 5.0D) + (int) (Math.max(0.0D, e - 0.6D) * 40.0D);
+    }
+
+    private BlockState rock(int x, int y, int z) {
+        double v = hash(x, y, z);
+        double band = wave(x * 0.3D + y * 0.8D, z * 0.3D - y * 0.5D);
+        if (v < 0.006D) {
+            return y < 40 ? Blocks.DEEPSLATE_IRON_ORE.defaultBlockState() : Blocks.IRON_ORE.defaultBlockState();
+        }
+        if (v < 0.013D) {
+            return y < 40 ? Blocks.DEEPSLATE_COAL_ORE.defaultBlockState() : Blocks.COAL_ORE.defaultBlockState();
+        }
+        if (band > 0.7D) {
+            return Blocks.TUFF.defaultBlockState();
+        }
+        if (band < -0.75D) {
+            return Blocks.ANDESITE.defaultBlockState();
+        }
+        if (y < 40 || band < -0.5D) {
+            return Blocks.DEEPSLATE.defaultBlockState();
+        }
+        return STONE;
+    }
+
+    private BlockState topRock(int x, int z) {
+        double v = hash(x, GROUND, z);
+        double patch = wave(x * 0.35D, z * 0.35D);
+        if (v < 0.05D) {
+            return Blocks.MOSSY_COBBLESTONE.defaultBlockState();
+        }
+        if (v < 0.12D) {
+            return Blocks.COBBLESTONE.defaultBlockState();
+        }
+        if (v < 0.15D) {
+            return Blocks.GRAVEL.defaultBlockState();
+        }
+        if (patch > 0.6D) {
+            return Blocks.TUFF.defaultBlockState();
+        }
+        if (patch < -0.6D) {
+            return Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+        }
+        return patch > 0.1D ? Blocks.ANDESITE.defaultBlockState() : STONE;
+    }
+
+    private void island(Random r) {
+        this.add(-200, 0, -200, 200, GROUND + 4, 200, (x, y, z) -> {
+            int top = this.surface(x, z);
+            if (top == Integer.MIN_VALUE || y > top + 1) {
                 return null;
             }
-            if (k == 14 - az) {
-                return az == 0 ? BLACK_BRICKS : roof(lx, y, z);
-            }
-            return az == 14 || lx == x1 + 1 ? BLACK_BRICKS : roof(lx, y, z);
-        }, this.mass);
-        this.addM(m, x0 + 1, F, z0 + 2, x1 - 1, F + 23, z1 - 2, (lx, y, z) -> {
-            double t = (z - zc) / 11.5D;
-            return y < F + 16 + 6.0D * Math.sqrt(Math.max(0.0D, 1.0D - t * t)) ? AIR : null;
-        }, this.carve);
-        // the floor of dark wood with a border, a runner down the middle
-        this.addM(m, x0 + 1, F - 1, z0 + 2, x1 - 1, F, z1 - 2, (lx, y, z) -> {
-            if (y == F) {
-                return Math.abs(z - zc) <= 1 && lx > x0 + 3 && lx < x1 - 3 ? this.carpet : null;
-            }
-            return lx == x0 + 1 || lx == x1 - 1 || z == z0 + 2 || z == z1 - 2 ? POLISHED : PLANKS;
-        }, this.detail);
-        // shelves: along the long walls, two tiers with a balcony between; stacks out from the walls below; ladders up
-        this.addM(m, x0 + 1, F, z0 + 2, x1 - 1, F + 13, z1 - 2, (lx, y, z) -> {
-            boolean wallSide = z == z0 + 2 || z == z1 - 2;
-            int az = Math.abs(z - zc);
-            boolean windowCol = lancet(Math.abs(Math.floorMod(lx, 6) - 2.5D), 1.5D, F + 8, F + 8, F + 18);
-            // the balcony
-            if (y == F + 6 && az >= 7) {
-                return PLANKS;
-            }
-            if (y == F + 7 && az == 7) {
-                return FENCE;
-            }
-            if (lx == x0 + 1 && az == 6 && y < F + 6) {
-                return ladder(mirror(m, Direction.EAST));
-            }
-            if (wallSide && y < F + 6 && lx > x0 + 1) {
-                return BOOKS;
-            }
-            if (wallSide && y > F + 6 && y < F + 13 && !windowCol) {
-                return BOOKS;
-            }
-            int stack = Math.floorMod(lx - x0 - 5, 5);
-            if (stack == 0 && lx > x0 + 4 && lx < x1 - 3 && az >= 7 && az <= 9 && y < F + 4) {
-                return BOOKS;
-            }
-            return null;
-        }, this.detail);
-        // reading tables down the middle with candles, a lectern at each end
-        for (int lx = x0 + 5; lx + 4 <= x1 - 5; lx += 7) {
-            for (int s = -1; s <= 1; s += 2) {
-                int tz = zc + s * 3;
-                int start = lx;
-                this.addM(m, lx, F, tz, lx + 3, F + 1, tz, (x, y, z) -> {
-                    if (y == F) {
-                        return TABLE;
-                    }
-                    return (x - start) % 3 == 1 ? candles(1 + Math.floorMod(x, 3)) : null;
-                }, this.detail);
-            }
-        }
-        this.addM(m, x0 + 3, F, zc, x0 + 3, F, zc, (x, y, z) ->
-                Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, mirror(m, Direction.EAST)), this.detail);
-        // soul lanterns on chains down the middle
-        for (int lx = x0 + 6; lx <= x1 - 4; lx += 8) {
-            this.addM(m, lx, F + 14, zc, lx, F + 21, zc, (x, y, z) -> y == F + 14 ? SOUL_HANGING : CHAIN, this.detail);
-        }
-        for (int k = 0; k < 3; k++) {
-            int lx = x0 + 7 + k * 10;
-            this.chests.add(new Chest(new BlockPos(m * lx, F, z0 + 3), Direction.SOUTH, loot("chests/stronghold_library")));
-        }
-        // the round tower at its end, with a slate spire and an open room at the top
-        int tx = x1 + 7;
-        this.roundTower(m, tx, zc, 8.5D, F + 58, 30, false, Double.NaN);
-        this.addM(m, tx - 9, F + 48, zc - 9, tx + 9, F + 55, zc + 9, (lx, y, z) -> {
-            double rr = Math.sqrt((lx - tx) * (lx - tx) + (z - zc) * (z - zc));
-            if (rr > 8.5D || rr < 7.0D) {
+            int bot = this.bottom(x, z);
+            if (y < bot) {
                 return null;
             }
-            double a = Math.atan2(z - zc, lx - tx);
-            return Math.abs(Math.sin(4.0D * a)) > 0.38D && y < F + 54 ? AIR : null;
-        }, this.carve2);
-        this.addM(m, x1 - 2, F, zc - 2, x1 + 1, F + 7, zc + 2, (lx, y, z) ->
-                y < F + 5 + Math.round((2.5D - Math.abs(z - this.zc)) * 1.2D) ? AIR : null, this.carve2);
+            int c = this.crack(x, z);
+            if (c > 0 && y > top - c) {
+                return null;
+            }
+            if (y == top + 1) {
+                // loose stones and little spikes on the bare rock
+                double v = hash(x, y, z);
+                if (this.nearCastle(x, z, 6) || onWay(x, z)) {
+                    return null;
+                }
+                if (v < 0.012D) {
+                    return dripstone(Direction.UP);
+                }
+                if (v < 0.03D) {
+                    return Blocks.COBBLESTONE_SLAB.defaultBlockState();
+                }
+                if (v < 0.036D) {
+                    return Blocks.COBBLESTONE_WALL.defaultBlockState();
+                }
+                return null;
+            }
+            if (c > 0 && y == top - c) {
+                double v = hash(x, y, z);
+                return v < 0.08D ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : v < 0.5D ? Blocks.BLACKSTONE.defaultBlockState() : Blocks.BASALT.defaultBlockState();
+            }
+            if (y == top) {
+                // the lips of the cracks crumble
+                boolean lip = this.crack(x + 1, z) > 0 || this.crack(x - 1, z) > 0 || this.crack(x, z + 1) > 0 || this.crack(x, z - 1) > 0;
+                return lip ? (hash(x, y, z) < 0.5D ? Blocks.COBBLED_DEEPSLATE.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState()) : this.topRock(x, z);
+            }
+            if (y <= bot + 1) {
+                return hash(x, y, z) < 0.5D ? Blocks.COBBLED_DEEPSLATE.defaultBlockState() : Blocks.BLACKSTONE.defaultBlockState();
+            }
+            return this.rock(x, y, z);
+        });
+        // spikes up out of the rock, leaning out near the rim
+        int up = 70 + r.nextInt(30);
+        int tries = 0;
+        while (this.spikes < up && tries++ < up * 20) {
+            double a = r.nextDouble() * Math.PI * 2.0D;
+            double rim = this.rim(a);
+            double d = rim * (0.25D + r.nextDouble() * 0.7D);
+            int cx = (int) Math.round(Math.cos(a) * d);
+            int cz = (int) Math.round(Math.sin(a) * d);
+            if (this.nearCastle(cx, cz, 14) || onWay(cx, cz) || Math.abs(cx) <= 20 && cz > ZGATE - 10) {
+                continue;
+            }
+            int base = this.surface(cx, cz) - this.crack(cx, cz);
+            double e = d / rim;
+            int height = 8 + r.nextInt(18) + (r.nextFloat() < 0.15F ? 16 : 0);
+            double rad = 1.5D + r.nextDouble() * 3.0D;
+            double lean = e > 0.8D ? 0.15D + r.nextDouble() * 0.35D : r.nextDouble() * 0.15D;
+            double la = e > 0.8D ? a : r.nextDouble() * Math.PI * 2.0D;
+            this.spike(cx, base, cz, height, rad, Math.cos(la) * lean, Math.sin(la) * lean, 1);
+        }
+        // and spikes hanging under it, longest under the middle
+        int down = 80 + r.nextInt(30);
+        for (int n = 0; n < down; n++) {
+            double a = r.nextDouble() * Math.PI * 2.0D;
+            double d = this.rim(a) * Math.sqrt(r.nextDouble()) * 0.92D;
+            int cx = (int) Math.round(Math.cos(a) * d);
+            int cz = (int) Math.round(Math.sin(a) * d);
+            int base = this.bottom(cx, cz) + 2;
+            int length = Math.min(base - 2, 8 + r.nextInt(16) + (int) ((1.0D - d / 170.0D) * 20.0D));
+            if (length < 5) {
+                continue;
+            }
+            double rad = 1.5D + r.nextDouble() * 3.5D;
+            this.spike(cx, base, cz, length, rad, (r.nextDouble() - 0.5D) * 0.2D, (r.nextDouble() - 0.5D) * 0.2D, -1);
+        }
+        // rocky islets floating round it, spiked underneath
+        int count = 12 + r.nextInt(8);
+        for (int i = 0; i < count; i++) {
+            double a = r.nextDouble() * Math.PI * 2.0D;
+            double dist = 215.0D + r.nextDouble() * 40.0D;
+            int cx = (int) Math.round(Math.cos(a) * dist);
+            int cz = (int) Math.round(Math.sin(a) * dist);
+            int cy = 40 + r.nextInt(50);
+            int rad = 3 + r.nextInt(6);
+            this.add(cx - rad, cy - rad * 3, cz - rad, cx + rad, cy + rad, cz + rad, (x, y, z) -> {
+                double dx = x - cx;
+                double dz = z - cz;
+                double dy = y - cy;
+                double flat = (dx * dx + dz * dz) / (rad * rad);
+                double jag = hash(x, y, z) * 0.2D;
+                if (dy >= 0) {
+                    // a low dome on top
+                    double k = rad * 0.45D;
+                    return flat + dy * dy / (k * k) > 1.0D - jag ? null : this.topRock(x, z);
+                }
+                // a cone of rock hanging under it, to a point
+                double allowed = 1.0D + dy / (rad * 3.0D);
+                return allowed <= 0.0D || flat > allowed * allowed - jag ? null : this.rock(x, y, z);
+            });
+        }
+    }
+
+    /** A spike of dark stone, {@code dir} 1 up from its base, -1 down, a dripstone point at its tip. */
+    private void spike(int cx, int base, int cz, int height, double rad, double lx, double lz, int dir) {
+        int reach = (int) Math.ceil(rad + Math.max(Math.abs(lx), Math.abs(lz)) * height) + 1;
+        int ya = dir > 0 ? base - 3 : base - height - 1;
+        int yb = dir > 0 ? base + height + 1 : base + 3;
+        this.spikes++;
+        this.add(cx - reach, Math.max(1, ya), cz - reach, cx + reach, yb, cz + reach, (x, y, z) -> {
+            int t = (y - base) * dir;
+            double ox = cx + lx * Math.max(0, t);
+            double oz = cz + lz * Math.max(0, t);
+            double dx = x - ox;
+            double dz = z - oz;
+            double dd = dx * dx + dz * dz;
+            if (t < 0) {
+                // its root, sunk into the rock
+                return dd <= (rad + 0.5D) * (rad + 0.5D) ? Blocks.COBBLED_DEEPSLATE.defaultBlockState() : null;
+            }
+            boolean axis = x == (int) Math.round(ox) && z == (int) Math.round(oz);
+            if (t == height) {
+                return axis ? dripstone(dir > 0 ? Direction.UP : Direction.DOWN) : null;
+            }
+            if (t > height) {
+                return null;
+            }
+            double rr = rad * Math.pow(1.0D - t / (double) height, 1.3D);
+            if (!axis && dd > rr * rr) {
+                return null;
+            }
+            double v = hash(x, y, z);
+            return v < 0.3D ? Blocks.BLACKSTONE.defaultBlockState() : v < 0.6D ? Blocks.BASALT.defaultBlockState()
+                    : v < 0.9D ? Blocks.DEEPSLATE.defaultBlockState() : Blocks.TUFF.defaultBlockState();
+        });
     }
 
     // ---------------------------------------------------------------------
-    // The plaza and the way down to the arrival
+    // The plaza at the gate and the way down to the arrival
     // ---------------------------------------------------------------------
 
     private void plaza() {
-        int zS = this.zS;
-        int pz0 = zS + 3;
-        int pz1 = zS + 26;
-        this.add(-30, GROUND, pz0, 30, GROUND + 1, pz1, (x, y, z) -> {
-            if (y == GROUND + 1) {
+        int pz0 = ZGATE + 1;
+        int pz1 = ZGATE + 14;
+        this.add(-14, GROUND, pz0, 14, GROUND + 3, pz1, (x, y, z) -> {
+            if (y > GROUND) {
                 return AIR;
             }
             int ax = Math.abs(x);
-            if (ax == 30 || z == pz0 || z == pz1) {
+            if (ax == 14 || z == pz1) {
                 return TILES;
             }
-            if (ax <= 3) {
-                return ax == 3 ? BLACK_BRICKS : POLISHED;
+            if (ax <= 2) {
+                return ax == 2 ? BLACK_BRICKS : POLISHED;
             }
             return ((x >> 1) + (z >> 1) & 1) == 0 ? POLISHED : BRICKS;
-        }, this.detail);
-        this.add(-3, GROUND, pz1 + 1, 3, GROUND + 1, ARRIVAL.getZ() + 4, (x, y, z) -> {
-            if (y == GROUND + 1) {
+        });
+        this.add(-3, GROUND, pz1 + 1, 3, GROUND + 3, ARRIVAL.getZ() + 4, (x, y, z) -> {
+            if (y > GROUND) {
                 return AIR;
             }
             return Math.abs(x) == 3 ? TILES : POLISHED;
-        }, this.detail);
-        // obelisks on the plaza, lamps along the way
+        });
+        // braziers at the gate, lamps along the way
         for (int s = -1; s <= 1; s += 2) {
-            for (int oz : new int[]{pz0 + 7, pz0 + 17}) {
-                int ox = s * 18;
-                this.add(ox - 1, GROUND + 1, oz - 1, ox + 1, GROUND + 9, oz + 1, (x, y, z) -> {
-                    boolean mid = x == ox && z == oz;
-                    if (y == GROUND + 1) {
-                        return CHISELED;
-                    }
-                    if (!mid) {
-                        return null;
-                    }
-                    return y < GROUND + 8 ? BLACK_BRICKS : y == GROUND + 8 ? GILDED : SOUL_LANTERN;
-                }, this.detail);
-            }
-            for (int lz = pz1 + 4; lz < ARRIVAL.getZ() - 4; lz += 8) {
+            int gx = s * 4;
+            this.add(gx, GROUND + 1, pz0, gx, GROUND + 4, pz0, (x, y, z) -> y < GROUND + 3 ? BLACK_BRICKS : y == GROUND + 3 ? GILDED : SOUL_LANTERN);
+            for (int lz = pz1 + 4; lz < ARRIVAL.getZ() - 4; lz += 7) {
                 int lx = s * 5;
-                this.add(lx, GROUND + 1, lz, lx, GROUND + 4, lz, (x, y, z) -> y == GROUND + 1 ? BLACK_BRICKS : y < GROUND + 4 ? BLACK_WALL : LANTERN, this.detail);
+                this.add(lx, GROUND, lz, lx, GROUND + 4, lz, (x, y, z) -> y <= GROUND + 1 ? BLACK_BRICKS : y < GROUND + 4 ? BLACK_WALL : LANTERN);
             }
         }
-        // the arrival: a ring of carved stone, soul fires at its four points
+        // the arrival: a ring of carved stone, soul fires on its diagonals, clear of the way
         int az = ARRIVAL.getZ();
         this.add(-6, GROUND, az - 6, 6, GROUND + 1, az + 6, (x, y, z) -> {
             double rr = Math.sqrt(x * x + (z - az) * (z - az));
             if (y == GROUND + 1) {
-                boolean point = Math.abs(x) == 3 && Math.abs(z - az) == 3; // on the diagonals, clear of the way
+                boolean point = Math.abs(x) == 3 && Math.abs(z - az) == 3;
                 return point ? Blocks.SOUL_CAMPFIRE.defaultBlockState() : rr <= 4.5D ? AIR : null;
             }
             if (rr > 4.5D) {
@@ -1359,10 +2091,6 @@ public final class CastlePlan {
                 return CHISELED;
             }
             return rr < 1.0D ? GILDED : POLISHED;
-        }, this.detail);
-    }
-
-    private static ResourceKey<LootTable> loot(String path) {
-        return ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.withDefaultNamespace(path));
+        });
     }
 }

@@ -19,7 +19,8 @@ import java.util.List;
 /**
  * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=castle}): in the dev world the player (in creative,
  * flying) takes the Void Key's way to the Void Castle and is put at a round of places to see it from (the arrival, the
- * air round it, under the island, inside the nave, under the dome, in the apse, the library and the cloister).
+ * gate, the air round it, the roofs, under the island, its rim and cracks, the avenue, the great hall and a room of
+ * each kind).
  * Screenshots {@code run/screenshots/castle_*.png}; then the game quits.
  */
 public final class VoidCastleDemo {
@@ -103,27 +104,40 @@ public final class VoidCastleDemo {
             return;
         }
         CastlePlan p = VoidCastleGenerator.plan(level.getChunkSource().randomState());
-        OtherSide.LOGGER.info("[castle demo] seed {}: {} bays, nave z {}..{}, transept at {} to x {}, towers {}, cloister side {}",
-                p.seed(), p.bays, p.zN, p.zS, p.zc, p.xT, p.towerH, p.cloisterSide);
+        OtherSide.LOGGER.info("[castle demo] seed {}: {} rooms, {} storeys, {} ladders, {} doors, {} spikes, kinds {}",
+                p.seed(), p.rooms().size(), p.highest(), p.ladders(), p.doors(), p.spikes(), p.kinds());
         double f = CastlePlan.F;
         double eye = f + 1.62D;
-        int c = p.cloisterSide;
-        Vec3 heart = new Vec3(0, f + 30, p.zc + 6);
-        VIEWS.add(new View("arrival", new Vec3(0.5D, f + 1.62D, CastlePlan.ARRIVAL.getZ() + 0.5D), new Vec3(0.5D, f + 38, p.zS)));
-        VIEWS.add(new View("aerial", new Vec3(85, f + 55, p.zS + 85), heart));
-        VIEWS.add(new View("aerial_back", new Vec3(-c * 70, f + 70, p.zN - 80), heart));
-        VIEWS.add(new View("far", new Vec3(-190, f + 25, 40), new Vec3(0, f + 10, 0)));
-        VIEWS.add(new View("underside", new Vec3(60, f - 75, 120), new Vec3(0, f - 30, 0)));
-        VIEWS.add(new View("nave", new Vec3(0.5D, eye, p.zS - 3.5D), new Vec3(0.5D, f + 14, p.zN)));
-        VIEWS.add(new View("nave_up", new Vec3(0.5D, eye, p.zS - 14.5D), new Vec3(0.5D, f + 40, p.zS - 30.5D)));
-        VIEWS.add(new View("dome", new Vec3(4.5D, eye, p.zc + 4.5D), new Vec3(0.5D, f + 55, p.zc + 0.5D)));
-        VIEWS.add(new View("apse", new Vec3(0.5D, eye, p.zN + 12.5D), new Vec3(0.5D, f + 6, p.zN - 11)));
-        VIEWS.add(new View("transept", new Vec3(c * 3.5D, eye + 2, p.zc + 0.5D), new Vec3(c * p.xT, f + 12, p.zc + 0.5D)));
-        VIEWS.add(new View("library", new Vec3(-c * (p.xT + 3.5D), eye, p.zc + 0.5D), new Vec3(-c * (p.xT + 32), f + 7, p.zc + 0.5D)));
-        VIEWS.add(new View("library_balcony", new Vec3(-c * (p.xT + 4.5D), f + 8.62D, p.zc + 8.5D), new Vec3(-c * (p.xT + 22), f + 3, p.zc - 4)));
-        VIEWS.add(new View("cloister", new Vec3(c * (p.xT + 10.5D), eye + 1, p.zc - 8.5D), new Vec3(c * (p.xT + 18), f + 1, p.zc)));
-        VIEWS.add(new View("cloister_gallery", new Vec3(c * (p.xT + 3.5D), eye, p.zc - 14.5D), new Vec3(c * (p.xT + 3.5D), f + 3, p.zc + 15)));
-        VIEWS.add(new View("front_tower", new Vec3(23.5D, eye, p.zS + 0.5D), new Vec3(23.5D, f + 40, p.zS + 0.5D)));
+        double roofs = f + p.highest() * CastlePlan.H;
+        Vec3 heart = new Vec3(0, f + 25, -6);
+        CastlePlan.Room hall = p.hall();
+        VIEWS.add(new View("arrival", new Vec3(0.5D, eye, CastlePlan.ARRIVAL.getZ() + 0.5D), new Vec3(0.5D, f + 30, CastlePlan.ZGATE)));
+        VIEWS.add(new View("gate", new Vec3(0.5D, eye + 1, CastlePlan.ZGATE + 16.5D), new Vec3(0.5D, f + 12, CastlePlan.ZGATE)));
+        VIEWS.add(new View("aerial", new Vec3(150, roofs + 60, 210), heart));
+        VIEWS.add(new View("aerial_back", new Vec3(-170, roofs + 80, -160), heart));
+        VIEWS.add(new View("roofs", new Vec3(30, roofs + 12, 40), new Vec3(-20, roofs - 20, -30)));
+        VIEWS.add(new View("far", new Vec3(-300, f + 30, 80), new Vec3(0, f, 0)));
+        VIEWS.add(new View("underside", new Vec3(90, f - 110, 170), new Vec3(0, f - 50, 0)));
+        VIEWS.add(new View("island_rim", new Vec3(120, f + 14, 150), new Vec3(150, f - 5, 30)));
+        VIEWS.add(new View("cracks", new Vec3(-120, f + 30, 60), new Vec3(-150, f, 0)));
+        VIEWS.add(new View("avenue", new Vec3(0.5D, eye + 1, CastlePlan.ZGATE - 2.5D), new Vec3(0.5D, f + 5, hall.z1())));
+        VIEWS.add(new View("hall", new Vec3(0.5D, eye + 2, hall.z1() - 0.5D), new Vec3(0.5D, f + 3, hall.z0())));
+        java.util.Set<CastlePlan.Kind> shown = java.util.EnumSet.of(CastlePlan.Kind.HALL, CastlePlan.Kind.AVENUE);
+        for (CastlePlan.Room rm : p.rooms()) {
+            if (!shown.add(rm.kind())) {
+                continue;
+            }
+            double y = rm.floorY() + 1 + 1.62D;
+            if (rm.kind() == CastlePlan.Kind.NARROW) {
+                boolean alongX = rm.x1() - rm.x0() >= rm.z1() - rm.z0();
+                Vec3 a = alongX ? new Vec3(rm.x0() + 0.5D, y, rm.z0() + 2.5D) : new Vec3(rm.x0() + 2.5D, y, rm.z0() + 0.5D);
+                Vec3 b = alongX ? new Vec3(rm.x1() + 0.5D, y - 0.5D, rm.z0() + 2.5D) : new Vec3(rm.x0() + 2.5D, y - 0.5D, rm.z1() + 0.5D);
+                VIEWS.add(new View("room_narrow", a, b));
+            } else {
+                VIEWS.add(new View("room_" + rm.kind().name().toLowerCase(java.util.Locale.ROOT),
+                        new Vec3(rm.x0() + 1.5D, y + 1.2D, rm.z1() - 0.5D), new Vec3(rm.x1() + 0.5D, rm.floorY() + 1.0D, rm.z0())));
+            }
+        }
     }
 
     private static void put(ServerPlayer player, View view) {
