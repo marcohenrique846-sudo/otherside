@@ -4467,8 +4467,8 @@ public class OtherSideGameTests {
 
     /**
      * Saf's fight: a player on the platform wakes her core; she locks the shutters and cannot be hurt. Her rack is
-     * shielded until her lasers fire: then a laser next to it burns it out and dazes her, low enough to be hit, and a
-     * blow timed on the bar hits harder the closer to its middle (once in a while); beaten, she shuts down for good:
+     * shielded until her lasers fire: then a laser next to it burns it out and dazes her, low enough to be hit (with
+     * Minecraft's own damage, no bar to time); beaten, she shuts down for good:
      * the processor drops, the shutters open and the Saf upstairs goes dark too.
      */
     @GameTest(template = "flat17", timeoutTicks = 400)
@@ -4508,14 +4508,10 @@ public class OtherSideGameTests {
             float before = core.getHealth();
             helper.assertTrue(core.hurt(helper.getLevel().damageSources().playerAttack(player), 20.0F) && core.getHealth() == before - 20.0F,
                     "Dazed, she can be hit");
-            // the bar: the middle is a critical blow, the ends a weak one, off the end a miss
-            float base = com.marco.otherside.entity.SafCoreEntity.strikeBase(player);
-            float dealt = core.barStrike(player, 1.0F);
-            helper.assertTrue(Math.abs(dealt - base * 3.0F) < 0.01F && core.getHealth() == before - 20.0F - dealt, "Right in the middle: three times, " + dealt);
-            helper.assertTrue(core.barStrike(player, 1.0F) == 0.0F, "One blow at a time");
-            helper.assertTrue(com.marco.otherside.entity.SafCoreEntity.strikeMultiplier(0.0F) < 0.5F
-                    && com.marco.otherside.entity.SafCoreEntity.strikeMultiplier(0.5F) < com.marco.otherside.entity.SafCoreEntity.strikeMultiplier(0.9F)
-                    && com.marco.otherside.entity.SafCoreEntity.strikeMultiplier(-1.0F) == 0.0F, "The closer to the middle, the harder");
+            // no bar any more: every blow lands as Minecraft deals it
+            float again = core.getHealth();
+            helper.assertTrue(core.hurt(helper.getLevel().damageSources().playerAttack(player), 6.0F) && core.getHealth() == again - 6.0F,
+                    "A plain blow, as dealt");
             core.hurt(helper.getLevel().damageSources().playerAttack(player), 1000.0F);
             helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_DYING, "Beaten: shutting down");
         });
@@ -4659,12 +4655,13 @@ public class OtherSideGameTests {
         });
     }
 
-    /** Her attacks take turns: lasers, the sweeping beam, lasers, the ring of fire; the beam and the ring burn who does not jump them. */
-    @GameTest(template = "flat17", timeoutTicks = 600)
+    /** Her attacks take turns: lasers, the sweeping beam, an arm attack, lasers, the ring of fire, an arm attack. */
+    @GameTest(template = "flat17", timeoutTicks = 900, batch = "saf_turns") // alone: her arms reach the players of the tests beside it
     public static void testSafCoreAttacksTakeTurns(GameTestHelper helper) {
         var core = safArena(helper);
         var player = mockPlayerAt(helper, new BlockPos(5, 2, 12));
         player.getAbilities().invulnerable = false;
+        clearArena(helper, core, player);
         java.util.Set<Integer> seen = new java.util.HashSet<>();
         java.util.concurrent.atomic.AtomicBoolean volley = new java.util.concurrent.atomic.AtomicBoolean();
         java.util.concurrent.atomic.AtomicBoolean shieldsDropped = new java.util.concurrent.atomic.AtomicBoolean();
@@ -4674,11 +4671,111 @@ public class OtherSideGameTests {
             volley.compareAndSet(false, core.lasers().size() >= 2);
             shieldsDropped.compareAndSet(false, !core.shieldsUp());
         });
-        helper.runAfterDelay(590, () -> {
+        helper.runAfterDelay(880, () -> {
             helper.assertTrue(volley.get(), "A volley of lasers");
+            helper.assertTrue(seen.contains(com.marco.otherside.entity.SafCoreEntity.ATTACK_SMASH), "Her fist smashing the floor");
             helper.assertTrue(shieldsDropped.get(), "The shields drop while they fire");
             helper.assertTrue(seen.contains(com.marco.otherside.entity.SafCoreEntity.ATTACK_SWEEP), "The sweeping beam");
             helper.assertTrue(seen.contains(com.marco.otherside.entity.SafCoreEntity.ATTACK_PULSE), "The ring of fire");
+            helper.succeed();
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // 1.43.0: Saf's arms
+    // ---------------------------------------------------------------------
+
+    /** A player for her arms to aim at: hurtable, in the arena, the others sent away; she starts no attack of her own. */
+    private static net.minecraft.server.level.ServerPlayer safArmsVictim(GameTestHelper helper, com.marco.otherside.entity.SafCoreEntity core, BlockPos at) {
+        var player = mockPlayerAt(helper, at);
+        player.getAbilities().invulnerable = false;
+        endSpawnProtection(player);
+        clearArena(helper, core, player);
+        core.setQuiet(true);
+        return player;
+    }
+
+    /**
+     * Her two arms hang by her as soon as she is there; in the fight a fist follows the player, winds up and smashes into
+     * the floor on them; stuck there, a blow on it hurts her (less than a blow on her), and her other arm only glances.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 400, batch = "saf_smash")
+    public static void testSafArmsSmash(GameTestHelper helper) {
+        var core = safArena(helper);
+        var player = safArmsVictim(helper, core, new BlockPos(5, 2, 12));
+        int start = com.marco.otherside.entity.SafEntity.BOOT_TICKS + 15;
+        helper.runAfterDelay(start, () -> {
+            helper.assertTrue(core.getState() == com.marco.otherside.entity.SafEntity.STATE_FIGHT, "Fighting");
+            var arms = core.arms();
+            helper.assertTrue(arms[0] != null && arms[1] != null && arms[0].isAlive() && arms[1].isAlive(), "Her two arms are there");
+            helper.assertTrue(arms[0].side() == 1 && arms[1].side() == -1, "One each side");
+            player.setHealth(player.getMaxHealth());
+            core.startSmash(helper.getLevel());
+        });
+        helper.runAfterDelay(start + com.marco.otherside.entity.SafCoreEntity.SMASH_RISE + 20, () -> {
+            var stuck = java.util.Arrays.stream(core.arms()).filter(a -> a.pose() == com.marco.otherside.entity.SafArmEntity.POSE_STUCK).findFirst();
+            helper.assertTrue(stuck.isPresent(), "A fist stuck in the floor");
+            var arm = stuck.get();
+            helper.assertTrue(Math.abs(arm.getY() - core.floorY()) < 0.3D, "On the floor, at " + arm.getY() + " / " + core.floorY());
+            helper.assertTrue(player.getHealth() <= player.getMaxHealth() - com.marco.otherside.entity.SafCoreEntity.SMASH_DAMAGE + 0.5F,
+                    "Smashed: health " + player.getHealth() + " player " + player.position() + " fist " + arm.position() + " inv " + player.invulnerableTime);
+            float before = core.getHealth();
+            helper.assertTrue(arm.hurt(helper.getLevel().damageSources().playerAttack(player), 10.0F), "The stuck fist takes the blow");
+            helper.assertTrue(Math.abs(core.getHealth() - (before - 10.0F * com.marco.otherside.entity.SafCoreEntity.ARM_SHARE)) < 0.01F,
+                    "It hurts her, less: " + core.getHealth());
+            var other = core.arms()[0] == arm ? core.arms()[1] : core.arms()[0];
+            helper.assertFalse(other.hurt(helper.getLevel().damageSources().playerAttack(player), 10.0F), "The other arm, poised: the blow glances off");
+            helper.succeed();
+        });
+    }
+
+    /** Her hands open on either side of the player, wind out and clap together on them. */
+    @GameTest(template = "flat17", timeoutTicks = 400, batch = "saf_clap")
+    public static void testSafArmsClap(GameTestHelper helper) {
+        var core = safArena(helper);
+        var player = safArmsVictim(helper, core, new BlockPos(5, 2, 12));
+        int start = com.marco.otherside.entity.SafEntity.BOOT_TICKS + 15;
+        helper.runAfterDelay(start, () -> {
+            player.setHealth(player.getMaxHealth());
+            core.startClap(helper.getLevel());
+        });
+        helper.runAfterDelay(start + com.marco.otherside.entity.SafCoreEntity.CLAP_AIM - 2, () -> {
+            var arms = core.arms();
+            helper.assertTrue(arms[0].pose() == com.marco.otherside.entity.SafArmEntity.POSE_OPEN
+                    && arms[1].pose() == com.marco.otherside.entity.SafArmEntity.POSE_OPEN, "Open hands");
+            double apart = arms[0].position().distanceTo(arms[1].position());
+            helper.assertTrue(apart > 8.0D, "Spread out round the player, " + apart + " apart");
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "Not yet");
+        });
+        helper.runAfterDelay(start + com.marco.otherside.entity.SafCoreEntity.CLAP_RUSH + 20, () -> {
+            helper.assertTrue(core.attack().getLong("c") >= 0, "They clapped");
+            helper.assertTrue(player.getHealth() <= player.getMaxHealth() - com.marco.otherside.entity.SafCoreEntity.CLAP_DAMAGE + 0.5F,
+                    "Caught between them: health " + player.getHealth() + " player " + player.position() + " hands " + core.arms()[0].position() + " " + core.arms()[1].position());
+            helper.succeed();
+        });
+    }
+
+    /** An arm lunges and grabs the player, holding them up; three blows on it free them. */
+    @GameTest(template = "flat17", timeoutTicks = 400, batch = "saf_grab")
+    public static void testSafArmsGrab(GameTestHelper helper) {
+        var core = safArena(helper);
+        var player = safArmsVictim(helper, core, new BlockPos(5, 2, 12));
+        int start = com.marco.otherside.entity.SafEntity.BOOT_TICKS + 15;
+        double ground = helper.absoluteVec(new Vec3(0.0D, 2.0D, 0.0D)).y;
+        helper.runAfterDelay(start, () -> {
+            player.setHealth(player.getMaxHealth());
+            core.startGrab(helper.getLevel());
+        });
+        helper.runAfterDelay(start + com.marco.otherside.entity.SafCoreEntity.GRAB_RUSH + 20, () -> {
+            helper.assertTrue(player.getUUID().equals(core.held()), "Caught in her grip");
+            helper.assertTrue(player.getHealth() <= player.getMaxHealth() - com.marco.otherside.entity.SafCoreEntity.GRAB_DAMAGE + 0.5F,
+                    "Squeezed: health " + player.getHealth());
+            helper.assertTrue(player.getY() > ground + 1.0D, "Lifted up, at " + player.getY());
+            var arm = java.util.Arrays.stream(core.arms()).filter(a -> a.pose() == com.marco.otherside.entity.SafArmEntity.POSE_GRIP).findFirst().orElseThrow();
+            for (int i = 0; i < com.marco.otherside.entity.SafCoreEntity.GRAB_FREE_HITS; i++) {
+                arm.hurt(helper.getLevel().damageSources().playerAttack(player), 4.0F);
+            }
+            helper.assertTrue(core.held() == null, "Three blows: free");
             helper.succeed();
         });
     }
@@ -4774,7 +4871,7 @@ public class OtherSideGameTests {
         player.setHealth(player.getMaxHealth());
         player.invulnerableTime = 0;
         player.hurt(player.damageSources().mobAttack(back), 6.0F);
-        helper.assertTrue(player.getMaxHealth() - player.getHealth() >= 5.0F, "No guard from behind");
+        helper.assertTrue(player.getMaxHealth() - player.getHealth() >= 5.0F, "No guard from behind, took " + (player.getMaxHealth() - player.getHealth()) + " difficulty " + helper.getLevel().getDifficulty() + " at " + player.position() + " back " + back.position());
         helper.succeed();
     }
 

@@ -5,14 +5,82 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.42.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.42.0.jar` (gerado 2026-11-22)
+- **Versão:** 1.43.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.43.0.jar` (gerado 2026-11-22)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — 199/199 GameTests e testes unitários passando (`testAgentTentaclesPullTarget` e `testBladeRainStrikesTarget` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — 202/202 GameTests e testes unitários passando (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-22 ("1.43.0") **concluído**: "adicione esse braços a boss fight da Saf. Aumente os detalhes da arena. Adicione ataques/habilidades usando os braços. Adicione cabos saindo do monitor da Saf na boss fight. Retire aquele tipo de dano (estilo undertale), e deixe o padrão do minecraft." O braço foi modelado na mesma sessão no Blockbench, pelo MCP do Blockbench: fios até o teto, textura de metal 128×128 com dobras escuras e oclusão de sombra calculada por raycast. O usuário pediu que toda animação use a skill `principios-animacao` (12 princípios); ela foi usada nos braços.
+
+**Modelo:** `blockbench/saf_arm.bbmodel`, salvo pelo Blockbench aberto. `python tools/bbmodel_to_java.py blockbench/saf_arm.bbmodel SafArm saf_arm` gera `client/model/SafArmGeometry` e `textures/entity/saf_arm.png`. O conversor passou a aceitar modelos sem animações; o `SafArmAnimations` vazio foi apagado.
+
+**Braços (`entity/SafArmEntity`, `OtherSide.SAF_ARM`):**
+- Entidade MISC, `noSave`, `updateInterval(1)`, 1,8×1,8. A posição é a base do punho. A rotação aponta do ombro (onde entram os cabos) para o punho; `LENGTH` 4,7.
+- O núcleo cria os dois braços em `tickArms` (`arms[0]` à direita, `side` 1; `arms[1]` à esquerda, `side` -1) e os recria se sumirem. Um braço sem núcleo some em 40 ticks.
+- Movimento:
+  - `steer`: mola amortecida, com ease-in/out e uma passada do ponto. O ângulo segue mais mole que o punho (overlap).
+  - `dive`: acelera até o alvo sem desacelerar (impacto) e marca `arrived`.
+  - `impact(recoil)`: para com um tranco.
+- `POSE` sincronizado: IDLE, FIST, OPEN, GRIP, STUCK, LIMP. No cliente, `curl` (dedos) e `drag` (cabos) atrasam em relação ao braço; `anchor` (ponto do teto) segue o ombro com atraso.
+- `EVENT_IMPACT` (60) chama `SafArmEntity.onImpact`, que faz `SafFightClient.onArmImpact` tremer a tela.
+- `hurt` → `SafCoreEntity.armHit`:
+  - quem está preso, depois de `GRAB_FREE_HITS` 3 golpes, se solta;
+  - punho STUCK (ou a Saf tonta) passa `ARM_SHARE` 0,6 do dano (1,0 tonta);
+  - fora isso o golpe ricocheteia.
+- Repouso por estado (`rest`):
+  - luta: ao lado da tela, balançando com fases e velocidades diferentes, sem twinning; fecha o punho da metade da vida em diante;
+  - tonta, morrendo ou desligada: mole no chão;
+  - esperando: pendurado.
+
+**Ataques (`SafCoreEntity`):**
+- A rotação agora é `attackStep % 6`: rajada, feixe, braço, rajada, anel, braço. Os ataques de braço se revezam por `armStep % 3` (soco, palmas, agarrão). O dado `ATTACK` ganhou os tipos 3/4/5.
+- **Soco (`startSmash`/`tickSmash`):**
+  - segue o jogador a 6,5 blocos de altura até `SMASH_AIM` 20;
+  - sobe a 9 blocos e recua (antecipação) até `SMASH_RISE` 30;
+  - mergulha com aceleração 0,3;
+  - `smashImpact`: `SMASH_DAMAGE` 10 a até 1,6 bloco; onda de 5 a até 4 blocos, que pula quem está a mais de 0,55 do chão;
+  - fica STUCK por `SMASH_STUCK` 50 ticks, dando trancos;
+  - da metade em diante, 2 punhos com `SMASH_GAP` 22 entre eles.
+- **Palmas:**
+  - as mãos ficam a 6,5 blocos de cada lado do alvo, com uma linha vermelha no chão;
+  - abrem mais 1,8 (antecipação) até `CLAP_RUSH` 32;
+  - mergulham; `clap` dá `CLAP_DAMAGE` 9 a quem está a 1,4 da linha;
+  - depois quicam para trás.
+- **Agarrão:**
+  - recua com a mão aberta até `GRAB_RUSH` 20 e avança com aceleração 0,55;
+  - pegando, dá `GRAB_DAMAGE` 5, ergue 5 blocos e sacode por `GRAB_HOLD` 40;
+  - `release(thrown)` arremessa para o meio da plataforma;
+  - o jogador fica preso no punho a cada tick (`teleportTo`).
+- Sobrecarga, morte, reset e troca de ataque chamam `endArmAttack`, que solta o jogador e devolve os braços ao repouso. `setDemoAim` serve para a demo mirar num ponto.
+
+**Dano padrão:**
+- Saíram `barStrike`, `strikeMultiplier`, `strikeBase`, `STRIKE_*`, o pacote `SafFight.Strike` e a barra inteira do `SafFightClient` (cursor, alvo, dano, corte), além das chaves de lang `saf.otherside.bar_hint`, `miss` e `crit`.
+- Tonta, ela leva o dano do golpe como qualquer criatura. Um golpe ≥ `BIG_HIT` 12 dá faíscas a mais e a fala `boss_crit`.
+
+**Cabos:** `client/renderer/SafCables` desenha um tubo quadrado numa curva Bézier cúbica (saindo do soquete, pendurado do teto, puxado por balanço e arrasto), mais a presilha do teto. Textura `saf_cable.png` (borracha com faixa ciano e anel de aço), feita por `tools/saf_arm_assets.py`.
+- `SafArmRenderer`: escala 1,5 como o monitor, o esquerdo espelhado. Os 4 soquetes do modelo (`SafArmModel.SOCKETS`) vão ao teto (`home.y + ROOF` 13) acima do ombro.
+- `SafArmModel` esconde as correntes `fio_*_0` do modelo e dobra os dedos em `zRot`, um dedo depois do outro.
+- `SafRenderer.renderMonitorCables`: 6 cabos saem de trás da tela (`CABLE_SOCKETS`, z 8,2) para um anel no teto em volta da casa dela. Balançam e tremem com ela tonta.
+
+**Arena (`AssetGenerator.safArenaDetails`):**
+- 8 trilhas de cobre oxidado no chão (22,5° + k·45°, sem cortar o anel dourado), lanternas do mar nas pontas, trilha até cada servidor e base de ardósia polida 3×3 sob cada servidor.
+- Lajes de ardósia no teto: anel de raio 5 e 8 vigas, sem cobrir as lâmpadas.
+- 12 correntes com lanterna de alma a r 24.
+- Na face da parede: conduítes de cobre a h 9 e 12; telas (vidro preto e ciano com lanterna do mar atrás) em `SAF_SCREENS`; cachoeiras de lava a h 7 em `SAF_LAVA_FALLS` (135° e 225°) com magma em cima.
+- `./gradlew generateAssets` reescreveu só o `saf_castle_basement`.
+
+**Demo `saf`:** prints novas `saf_boss_smash_windup`, `saf_boss_smash`, `saf_boss_clap_open`, `saf_boss_clap`, `saf_boss_grab_windup`, `saf_boss_grab` e `saf_boss_hit` (golpe comum). Saíram `saf_boss_bar` e `saf_boss_bar_hit`.
+
+**Testes:**
+- `testSafCoreFight` sem a barra (golpe comum tira o dano exato).
+- `testSafCoreAttacksTakeTurns` agora tem 900 ticks e exige o soco.
+- Novos: `testSafArmsSmash`, `testSafArmsClap` e `testSafArmsGrab`, cada um em lote próprio.
+- **Verificado:** build OK e 202/202 GameTests passando na última rodada. O `testCombatGuardFromTheFront` é **instável**: falhou 3 de 5 vezes com esta versão e 1 de 3 no código da 1.42.0, sem mudança no combate (o jogador falso leva 2 de dano por trás, como se estivesse em guarda). Primeiro os testes da Saf atrapalhavam os vizinhos (os braços pegavam jogadores de outros testes): agora o `testSafCoreAttacksTakeTurns` roda num lote próprio. Nos testes, `isCreative()` do jogador falso é sempre verdadeiro; por isso os golpes dos braços poupam quem tem `abilities.instabuild`, não `isCreative()`. A demo `saf` foi conferida nas prints: arena nova, cabos do monitor, braços pendurados e caídos.
+- **Não verificado no jogo de verdade:** o tempo e a sensação dos golpes, os dedos fechando e o balanço dos cabos em movimento (as prints são paradas e o painel da fala cobre parte da cena).
 
 Pedido de 2026-11-22 ("##1.42.0", com print do projetor riscado) **concluído**: "Tite esse negocios em volta do bloco dela e aumente o tamanho do holograma para 2 blocos e meio. E leia os arquivos do Obsidian do que tem que adicionar no mod". O cofre do Obsidian está em `F:\Coisas Do Obsidian\Cofre1`. Em `Mods/Otherside/Adicionar.canvas` havia três cartões: a raça Cyber-human (implantes, mesa de cirurgia com braços robóticos, Sandevistan, animação de zoom no corpo com ossos e nervos), o sistema de Reencarnação, e tirar do bestiário os itens que não se conseguem no sobrevivência. Os três foram feitos. `Otherside ideias.canvas` ainda tem o "Mob/Boss Simples" (um livro voador com dentes e língua): **não feito**. O Mímico de Pedra já existia.
 - **Projetor:** `HologramBlock` agora é só a base (`BASE` 0–5 px). A metade de cima (`HALF=upper`) ficou para os mundos antigos: modelo vazio, sem forma, some no `updateShape` e no `serverTick` (`dropOldTop`). `HologramBlockEntity.linked` procura só a partir da base. O item virou `BlockItem` (o `DoubleHighBlockItem` apagava o bloco de cima). `HologramRenderer.HEIGHT` = 2,5, caixa de render 3 blocos. Modelos e ícone em `tools/holo_projector_base.py` (a `projector()` do `race_holo_assets.py` não roda mais).
@@ -1866,5 +1934,6 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-05 | 1.41.0 | Ferimentos por parte do corpo e Bandagem; monstros com estratégia e esquivas; quebrar/colocar bloco no modo combate; guarda-roupa com sub-armadura e armadura cosmética; holograma 2D da Saf com a voz antiga; fim do espelho da Dimensão Espiritual |
 | 2026-11-05 | 1.41.1 | Holograma da Saf nítido, de pé e sem o cone/anéis/linhas em volta |
 | 2026-11-22 | 1.42.0 | Projetor só com a base (Saf de 2,5 blocos); raça Ciber-humano (Mesa de Cirurgia, 5 implantes, Acelerador Neural); Reencarnação (pontos, selar na alma, despertar em outro mundo); bestiário sem itens só do criativo |
+| 2026-11-22 | 1.43.0 | Braços mecânicos da Saf na luta (soco no chão, palmas, agarrão; punho preso pode ser golpeado) com cabos até o teto; cabos saindo do monitor; dano padrão do Minecraft no lugar da barra estilo Undertale; arena com trilhas de cobre, telas, conduítes, vigas, lanternas e cachoeiras de lava |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |
 | 2026-10-27 | 1.36.0 | Chefe Saf na arena redonda com lava do porão: comportas trancam, lasers do teto, sobrecarga dos servidores dela a deixa tonta e vulnerável, desliga e dropa o Processador da Saf; falas novas (prédio da Synapse, instiga a descer, caçoa na luta) e rosto maléfico; Casa Abandonada de volta; porta de vidro gira com a estrutura |

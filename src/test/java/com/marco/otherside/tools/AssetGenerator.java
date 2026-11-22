@@ -3161,6 +3161,7 @@ public final class AssetGenerator {
                 put.accept(new int[]{cx + rack[0], y, cz + rack[1]}, "otherside:server[burnt=false]");
             }
         }
+        safArenaDetails(put, cx, cz, floor, ceiling);
         // the stairs: from the hole in the castle's floor down a walled stairwell along the east side
         int sx = SAF_STAIRS_TOP[0], sy = SAF_STAIRS_TOP[1], sz = SAF_STAIRS_TOP[2];
         int last = sz - (SAF_STAIRS - 1);
@@ -3229,6 +3230,107 @@ public final class AssetGenerator {
         core.put("Rotation", rotation);
         s.addEntity(cx + ox + 0.5D, floor + SAF_CORE_HOVER + depth, cz + oz + 0.5D, core);
         return s.build();
+    }
+
+    /** The angles (degrees) of the screens round the arena's wall, between its pilasters; at {@link #SAF_LAVA_FALLS} lava pours instead. */
+    public static final int[] SAF_SCREENS = {15, 45, 75, 105, 165, 195, 255, 285, 315, 345};
+    public static final int[] SAF_LAVA_FALLS = {135, 225};
+
+    /**
+     * 1.43.0: more to Saf's arena. Copper circuit traces in the floor (wiring her racks to the middle), deepslate beams
+     * across the ceiling, glowing screens and copper conduits round the wall, soul lanterns hanging on chains over the lava
+     * and two falls of lava pouring from the wall into the moat.
+     */
+    private static void safArenaDetails(java.util.function.BiConsumer<int[], String> put, int cx, int cz, int floor, int ceiling) {
+        String trace = "minecraft:waxed_oxidized_cut_copper";
+        // the floor: eight traces from the middle out (between the racks), and one to each rack, ending on a dark base
+        for (int k = 0; k < 8; k++) {
+            double a = Math.toRadians(22.5D + k * 45.0D);
+            for (double r = 6.0D; r <= 19.0D; r += 0.5D) {
+                if (Math.abs(r - 12.0D) < 0.6D) {
+                    continue; // the gilded ring stays whole
+                }
+                put.accept(new int[]{cx + (int) Math.round(Math.cos(a) * r), floor - 1, cz + (int) Math.round(Math.sin(a) * r)},
+                        r == 6.0D || r == 19.0D ? "minecraft:sea_lantern" : trace);
+            }
+        }
+        for (int[] rack : SAF_RACKS) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    put.accept(new int[]{cx + rack[0] + dx, floor - 1, cz + rack[1] + dz}, "minecraft:polished_deepslate");
+                }
+            }
+            double a = Math.atan2(rack[1], rack[0]);
+            for (double r = 6.0D; r <= Math.hypot(rack[0], rack[1]) - 1.5D; r += 0.5D) {
+                put.accept(new int[]{cx + (int) Math.round(Math.cos(a) * r), floor - 1, cz + (int) Math.round(Math.sin(a) * r)}, trace);
+            }
+        }
+        // the ceiling: a ring of beams round where her cables hang, and eight beams out to the wall (the lamps left clear)
+        for (int x = cx - 28; x <= cx + 28; x++) {
+            for (int z = cz - 28; z <= cz + 28; z++) {
+                double r = Math.hypot(x - cx, z - cz);
+                if (r > SAF_LAVA_RADIUS || (x - cx) % 5 == 0 && (z - cz) % 5 == 0) {
+                    continue;
+                }
+                double angle = Math.toDegrees(Math.atan2(z - cz, x - cx));
+                double off = Math.abs(((angle % 45.0D) + 45.0D) % 45.0D);
+                boolean beam = r >= 6.0D && Math.min(off, 45.0D - off) * Math.PI / 180.0D * r < 0.7D;
+                boolean ring = Math.abs(r - 5.0D) < 0.6D;
+                if (beam || ring) {
+                    put.accept(new int[]{x, ceiling, z}, "minecraft:polished_deepslate_slab[type=top,waterlogged=false]");
+                }
+            }
+        }
+        // soul lanterns on chains over the lava, each hanging its own length
+        for (int k = 0; k < 12; k++) {
+            double a = Math.toRadians(15.0D + k * 30.0D);
+            int x = cx + (int) Math.round(Math.cos(a) * 24.0D), z = cz + (int) Math.round(Math.sin(a) * 24.0D);
+            int length = 3 + k % 3 * 2;
+            for (int y = ceiling; y > ceiling - length; y--) {
+                put.accept(new int[]{x, y, z}, "minecraft:chain[axis=y,waterlogged=false]");
+            }
+            put.accept(new int[]{x, ceiling - length, z}, "minecraft:soul_lantern[hanging=true,waterlogged=false]");
+        }
+        // the wall's inner face: copper conduits all round, screens between the pilasters, lava falls
+        for (int x = cx - 29; x <= cx + 29; x++) {
+            for (int z = cz - 29; z <= cz + 29; z++) {
+                double r = Math.hypot(x - cx, z - cz);
+                if (r <= SAF_LAVA_RADIUS || r > SAF_LAVA_RADIUS + 1.2D) {
+                    continue;
+                }
+                double angle = (Math.toDegrees(Math.atan2(z - cz, x - cx)) + 360.0D) % 360.0D;
+                double turn = angle / 30.0D;
+                if (Math.abs(turn - Math.round(turn)) < 0.08D) {
+                    continue; // a pilaster
+                }
+                put.accept(new int[]{x, floor + 9, z}, "minecraft:waxed_cut_copper");
+                put.accept(new int[]{x, floor + 12, z}, "minecraft:waxed_exposed_cut_copper");
+                for (int screen : SAF_SCREENS) {
+                    if (Math.abs(angle - screen) <= 5.5D) {
+                        for (int h = 3; h <= 5; h++) {
+                            boolean edge = h != 4 || Math.abs(angle - screen) > 4.0D;
+                            put.accept(new int[]{x, floor + h, z}, edge ? "minecraft:black_stained_glass" : "minecraft:cyan_stained_glass");
+                        }
+                    }
+                }
+                for (int fall : SAF_LAVA_FALLS) {
+                    if (Math.abs(angle - fall) <= 2.0D) {
+                        put.accept(new int[]{x, floor + 7, z}, "minecraft:lava[level=0]");
+                        put.accept(new int[]{x, floor + 8, z}, "minecraft:magma_block");
+                    }
+                }
+            }
+        }
+        // behind each screen, the light that makes it glow
+        for (int screen : SAF_SCREENS) {
+            for (double da = -4.0D; da <= 4.0D; da += 1.0D) {
+                double a = Math.toRadians(screen + da);
+                int x = cx + (int) Math.round(Math.cos(a) * (SAF_LAVA_RADIUS + 1.8D)), z = cz + (int) Math.round(Math.sin(a) * (SAF_LAVA_RADIUS + 1.8D));
+                if (Math.hypot(x - cx, z - cz) > SAF_LAVA_RADIUS + 1.2D) {
+                    put.accept(new int[]{x, floor + 4, z}, "minecraft:sea_lantern");
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------

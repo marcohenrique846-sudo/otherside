@@ -22,6 +22,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -73,8 +74,22 @@ public class SafRenderer<T extends SafEntity> extends EntityRenderer<T> {
         if (glow != null) {
             this.model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(glow)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
+        Vector3f[] sockets = null;
+        Vector3f[] outs = null;
+        if (saf instanceof SafCoreEntity) {
+            Matrix4f m = pose.last().pose();
+            sockets = new Vector3f[CABLE_SOCKETS.length];
+            outs = new Vector3f[CABLE_SOCKETS.length];
+            for (int i = 0; i < sockets.length; i++) {
+                float[] c = CABLE_SOCKETS[i];
+                sockets[i] = m.transformPosition(new Vector3f(c[0] / 16.0F, c[1] / 16.0F, c[2] / 16.0F));
+                // out of the back, a little up
+                outs[i] = m.transformPosition(new Vector3f(c[0] / 16.0F, (c[1] - 0.6F) / 16.0F, (c[2] + 1.0F) / 16.0F)).sub(sockets[i]);
+            }
+        }
         pose.popPose();
         if (saf instanceof SafCoreEntity core) {
+            renderMonitorCables(core, partialTicks, t, pose, buffers, light, sockets, outs);
             renderLasers(core, partialTicks, pose, buffers);
             if (core.isFighting()) {
                 renderShields(core, partialTicks, pose, buffers);
@@ -82,6 +97,39 @@ public class SafRenderer<T extends SafEntity> extends EntityRenderer<T> {
             }
         }
         super.render(saf, entityYaw, partialTicks, pose, buffers, light);
+    }
+
+    /** Where her monitor's cables come out of its back (model pixels; the back is at z 8, the top at y -7). */
+    private static final float[][] CABLE_SOCKETS = {
+            {-15.0F, -2.0F, 8.2F}, {-6.0F, -4.5F, 8.2F}, {3.0F, -3.0F, 8.2F}, {12.0F, -4.0F, 8.2F}, {17.0F, 6.0F, 8.2F}, {-19.0F, 9.0F, 8.2F}};
+
+    /**
+     * The thick cables from the back of her monitor up into the ceiling, where they are clamped in a ring over her:
+     * they sway slowly (out of step with each other) and stretch when she drops, dazed.
+     */
+    private static void renderMonitorCables(SafCoreEntity core, float partialTicks, float t, PoseStack pose, MultiBufferSource buffers, int light,
+                                            Vector3f[] sockets, Vector3f[] outs) {
+        if (sockets == null) {
+            return;
+        }
+        double ex = Mth.lerp(partialTicks, core.xo, core.getX());
+        double ey = Mth.lerp(partialTicks, core.yo, core.getY());
+        double ez = Mth.lerp(partialTicks, core.zo, core.getZ());
+        Vec3 h = core.getHome();
+        float roof = (float) (h.y + SafCoreEntity.ROOF - ey);
+        VertexConsumer buffer = buffers.getBuffer(SafCables.renderType());
+        PoseStack.Pose last = pose.last();
+        boolean shaking = core.getState() == SafEntity.STATE_STUNNED || core.getState() == SafEntity.STATE_DYING;
+        for (int i = 0; i < sockets.length; i++) {
+            // clamped in a ring over her home, each cable to its own spot (fixed: they wind a little as she turns)
+            double a = i * Math.PI * 2.0D / sockets.length + 0.4D;
+            double r = 2.2D + (i % 2) * 1.1D;
+            Vector3f top = new Vector3f((float) (h.x + Math.cos(a) * r - ex), roof, (float) (h.z + Math.sin(a) * r - ez));
+            float sway = Mth.sin(t * 0.035F + i * 2.3F) * 0.4F + (shaking ? Mth.sin(t * 1.3F + i) * 0.25F : 0.0F);
+            Vector3f pull = new Vector3f(sway, 0.0F, Mth.cos(t * 0.03F + i * 1.7F) * 0.4F);
+            SafCables.draw(last, buffer, sockets[i], outs[i], top, pull, i % 2 == 0 ? 0.16F : 0.12F, light);
+            SafCables.clamp(last, buffer, top, 0.3F, 0.45F, light);
+        }
     }
 
     /**
@@ -187,6 +235,9 @@ public class SafRenderer<T extends SafEntity> extends EntityRenderer<T> {
                 }
             }
             return;
+        }
+        if (attack.getInt("k") != SafCoreEntity.ATTACK_PULSE) {
+            return; // her arms' attacks are drawn by the arms
         }
         VertexConsumer buffer = buffers.getBuffer(RenderType.lightning());
         Matrix4f m = pose.last().pose();

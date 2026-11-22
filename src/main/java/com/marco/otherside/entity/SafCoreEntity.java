@@ -26,6 +26,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
@@ -62,13 +63,15 @@ import java.util.WeakHashMap;
  *     <li>lasers from the ceiling, each marked on the floor for a moment before it strikes, four in a row (seven
  *     once she is down to half);</li>
  *     <li>a sweeping beam along the floor round the platform, to be jumped (three arms from half her health);</li>
- *     <li>rings of fire spreading out from the middle, to be jumped too (two, three from half).</li>
+ *     <li>rings of fire spreading out from the middle, to be jumped too (two, three from half);</li>
+ *     <li>her two mechanical arms (see {@link SafArmEntity}), hanging from the ceiling by their cables: a fist smashed
+ *     into the floor where you stand (both fists, one after the other, from half), a clap of both hands across you, or
+ *     a lunge that grabs you, lifts you and throws you (hit the arm to break free).</li>
  * </ul>
  * From half her health she also fires lasers at you while the beam or the rings are under way.
  * She cannot be hurt directly. Her server racks are shielded, except while her lasers are firing: a laser striking
- * next to an unshielded rack overloads it, she takes the blow and drops down, dazed, within reach. Then each blow is
- * timed on a bar (as in Undertale, see the client's {@code SafFightClient}): the closer to the middle, the harder it
- * hits. Beaten, she does not die like a creature: she shuts down (her screen goes dark for good, as does the Saf
+ * next to an unshielded rack overloads it, she takes the blow and drops down, dazed, within reach, and she is hit
+ * like any creature. A fist stuck in the floor after a smash can be hit too (it hurts her a little less). Beaten, she does not die like a creature: she shuts down (her screen goes dark for good, as does the Saf
  * upstairs), drops her processor, opens the shutters and the bridge comes back. With nobody left she resets.
  */
 public class SafCoreEntity extends SafEntity {
@@ -121,14 +124,39 @@ public class SafCoreEntity extends SafEntity {
     public static final int ATTACK_NONE = 0;
     public static final int ATTACK_SWEEP = 1;
     public static final int ATTACK_PULSE = 2;
+    public static final int ATTACK_SMASH = 3;
+    public static final int ATTACK_CLAP = 4;
+    public static final int ATTACK_GRAB = 5;
+    /** The arena's ceiling over her (where her arms' and her monitor's cables hang from). */
+    public static final double ROOF = 13.0D;
+    /** The smash: a fist follows you this long, rises (winding up) until this tick, then dives; stuck this long; the second fist this much later. */
+    public static final int SMASH_AIM = 20;
+    public static final int SMASH_RISE = 30;
+    public static final int SMASH_STUCK = 50;
+    public static final int SMASH_GAP = 22;
+    public static final float SMASH_DAMAGE = 10.0F;
+    public static final float SHOCK_DAMAGE = 5.0F;
+    public static final double FIST_RADIUS = 1.6D;
+    public static final double SHOCK_RADIUS = 4.0D;
+    /** The clap: the hands spread round you this long, open wider until this tick, then rush together. */
+    public static final int CLAP_AIM = 22;
+    public static final int CLAP_RUSH = 32;
+    public static final double CLAP_SPREAD = 6.5D;
+    public static final float CLAP_DAMAGE = 9.0F;
+    /** The grab: the arm winds back this long, then lunges; it holds you this long and throws you; this many blows free you. */
+    public static final int GRAB_RUSH = 20;
+    public static final int GRAB_HOLD = 40;
+    public static final float GRAB_DAMAGE = 5.0F;
+    public static final int GRAB_FREE_HITS = 3;
+    /** A blow on her stuck fist hurts her this much of it. */
+    public static final float ARM_SHARE = 0.6F;
+    /** A blow this hard on her makes her complain. */
+    public static final float BIG_HIT = 12.0F;
     /** With nobody in the arena this long, the fight is over. */
     public static final int RESET_AFTER = 100;
     public static final int DYING_TICKS = 60;
     /** The bridge falls in this long after the fight starts (after her opening taunt). */
     public static final int BRIDGE_DELAY = 50;
-    /** Blows timed on the bar: one every this many ticks per player, from this close. */
-    public static final int STRIKE_COOLDOWN = 10;
-    public static final double STRIKE_REACH = 7.0D;
     private static final int TAUNT_EVERY = 320;
     private static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(1.0F, 0.15F, 0.1F), 1.6F);
     private static final DustParticleOptions ORANGE = new DustParticleOptions(new Vector3f(1.0F, 0.45F, 0.05F), 1.4F);
@@ -164,7 +192,16 @@ public class SafCoreEntity extends SafEntity {
     private final List<Laser> lasers = new ArrayList<>();
     private final Map<BlockPos, Integer> burnt = new HashMap<>();
     private final Set<UUID> fighters = new HashSet<>();
-    private final Map<UUID, Long> lastStrike = new HashMap<>();
+    /** Her arms: [0] her right one, [1] her left one; what each is doing in an arm attack. */
+    private final SafArmEntity[] arms = new SafArmEntity[2];
+    private final boolean[] armBusy = new boolean[2];
+    private final Vec3[] armTarget = new Vec3[2];
+    private final long[] armImpact = {-1L, -1L};
+    private int armStep;
+    /** The player her grab holds, and how many blows they landed on the arm. */
+    @Nullable
+    private UUID held;
+    private int heldHits;
     private final Map<UUID, Long> lastHit = new HashMap<>();
     /** The bridge over the lava, taken away while she fights (to be put back), and its blocks still falling. */
     private final List<Map.Entry<BlockPos, BlockState>> bridge = new ArrayList<>();
@@ -172,6 +209,8 @@ public class SafCoreEntity extends SafEntity {
     private int bridgeTimer;
     /** For the demo: she starts no attack of her own. */
     private boolean quiet;
+    @Nullable
+    private Vec3 demoAim;
     private final List<FallingBlockEntity> falling = new ArrayList<>();
 
     private static final class Laser {
@@ -314,6 +353,7 @@ public class SafCoreEntity extends SafEntity {
         this.tickLasers(level);
         this.tickBurnt(level);
         this.tickBridge(level);
+        this.tickArms(level);
         if (this.shieldTimer > 0 && --this.shieldTimer == 0) {
             this.setShields(level, true);
         }
@@ -435,6 +475,7 @@ public class SafCoreEntity extends SafEntity {
             }
             if (!this.tickAttack(level, attack, inside)) {
                 this.entityData.set(ATTACK, new CompoundTag());
+                this.endArmAttack(level);
                 this.attackTimer = this.halfway ? REST_HALF : REST;
             }
             return;
@@ -455,9 +496,17 @@ public class SafCoreEntity extends SafEntity {
         if (target == null || --this.attackTimer > 0 || this.quiet) {
             return;
         }
-        switch (this.attackStep++ % 4) {
+        // lasers, beam, an arm attack, lasers, ring, an arm attack...
+        switch (this.attackStep++ % 6) {
             case 1 -> this.startSweep(level);
-            case 3 -> this.startPulse(level);
+            case 4 -> this.startPulse(level);
+            case 2, 5 -> {
+                switch (this.armStep++ % 3) {
+                    case 0 -> this.startSmash(level);
+                    case 1 -> this.startClap(level);
+                    default -> this.startGrab(level);
+                }
+            }
             default -> {
                 this.volleyLeft = this.halfway ? VOLLEY_HALF : VOLLEY;
                 this.volleyTimer = 0;
@@ -504,7 +553,17 @@ public class SafCoreEntity extends SafEntity {
         Vec3 h = this.getHome();
         double floor = this.floorY();
         int n = attack.getInt("n");
-        if (attack.getInt("k") == ATTACK_SWEEP) {
+        int kind = attack.getInt("k");
+        if (kind == ATTACK_SMASH) {
+            return this.tickSmash(level, attack, age);
+        }
+        if (kind == ATTACK_CLAP) {
+            return this.tickClap(level, attack, age);
+        }
+        if (kind == ATTACK_GRAB) {
+            return this.tickGrab(level, attack, age);
+        }
+        if (kind == ATTACK_SWEEP) {
             if (age >= SWEEP_WARNING + attack.getInt("d")) {
                 return false;
             }
@@ -767,6 +826,7 @@ public class SafCoreEntity extends SafEntity {
             this.timer = STUN_TICKS;
             this.volleyLeft = 0;
             this.entityData.set(ATTACK, new CompoundTag());
+            this.endArmAttack(level);
             this.say("boss_overload");
         }
     }
@@ -789,6 +849,590 @@ public class SafCoreEntity extends SafEntity {
         if (state.getBlock() instanceof ServerBlock && state.getValue(ServerBlock.BURNT)) {
             level.setBlock(pos, state.setValue(ServerBlock.BURNT, false), 3);
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // Her arms
+    // ---------------------------------------------------------------------
+
+    /** Her arms ([0] her right, [1] her left; either may be null until she makes them). */
+    public SafArmEntity[] arms() {
+        return this.arms;
+    }
+
+    /** The player her grab is holding, if any. */
+    @Nullable
+    public UUID held() {
+        return this.held;
+    }
+
+    private static int sideOf(int index) {
+        return index == 0 ? 1 : -1;
+    }
+
+    private Vec3 forward() {
+        return Vec3.directionFromRotation(0.0F, this.getYRot());
+    }
+
+    /** Her right, flat. */
+    private Vec3 right() {
+        Vec3 f = this.forward();
+        return new Vec3(-f.z, 0.0D, f.x);
+    }
+
+    private static float yawOf(Vec3 dir) {
+        return (float) (Mth.atan2(dir.z, dir.x) * Mth.RAD_TO_DEG) - 90.0F;
+    }
+
+    private static float pitchOf(Vec3 dir) {
+        return (float) -(Mth.atan2(dir.y, Math.sqrt(dir.x * dir.x + dir.z * dir.z)) * Mth.RAD_TO_DEG);
+    }
+
+    /** Her arms are always there, hanging from the ceiling: made again when missing (they are not saved). */
+    private void tickArms(ServerLevel level) {
+        for (int i = 0; i < 2; i++) {
+            SafArmEntity arm = this.arms[i];
+            if (arm == null || arm.isRemoved()) {
+                if (this.tickCount % 10 != i || !level.isLoaded(this.blockPosition())) {
+                    continue;
+                }
+                arm = OtherSide.SAF_ARM.get().create(level);
+                if (arm == null) {
+                    continue;
+                }
+                Rest rest = this.rest(sideOf(i));
+                arm.snap(rest.at(), rest.yaw(), rest.pitch());
+                arm.attach(this, sideOf(i));
+                level.addFreshEntity(arm);
+                this.arms[i] = arm;
+                this.armBusy[i] = false;
+            }
+            if (!this.armBusy[i]) {
+                Rest rest = this.rest(sideOf(i));
+                arm.setArmPose(rest.pose());
+                arm.steer(rest.at(), rest.yaw(), rest.pitch(), rest.stiffness(), rest.damping());
+            }
+        }
+        // the player in her grip stays in it
+        if (this.held != null) {
+            Player found = level.getPlayerByUUID(this.held);
+            SafArmEntity arm = null;
+            for (SafArmEntity a : this.arms) {
+                if (a != null && !a.isRemoved() && a.pose() == SafArmEntity.POSE_GRIP) {
+                    arm = a;
+                }
+            }
+            if (!(found instanceof ServerPlayer player) || !player.isAlive() || arm == null) {
+                this.release(level, false);
+            } else {
+                Vec3 hold = arm.fist().subtract(0.0D, 0.9D, 0.0D);
+                player.teleportTo(hold.x, hold.y, hold.z);
+                player.setDeltaMovement(Vec3.ZERO);
+                player.fallDistance = 0.0F;
+                player.hurtMarked = true;
+            }
+        }
+    }
+
+    private record Rest(Vec3 at, float yaw, float pitch, int pose, double stiffness, double damping) {
+    }
+
+    /** Where her arm on {@code side} rests now, by her state: hanging asleep, poised beside her screen, or dropped on the floor. */
+    private Rest rest(int side) {
+        float t = this.tickCount;
+        // the two arms never move as one (no twinning): other speeds and phases
+        float phase = side * 1.7F;
+        Vec3 right = this.right().scale(side);
+        Vec3 forward = this.forward();
+        Vec3 floorMiddle = new Vec3(this.getHome().x, this.floorY(), this.getHome().z);
+        float yaw = this.getYRot() - side * 10.0F;
+        switch (this.getState()) {
+            case STATE_FIGHT, STATE_BOOTING -> {
+                double bob = Mth.sin(t * (0.07F + side * 0.012F) + phase) * 0.35D;
+                double sway = Mth.sin(t * 0.05F + phase * 1.3F) * 0.3D;
+                Vec3 at = this.position().add(right.scale(4.6D + sway)).add(forward.scale(1.8D)).add(0.0D, -1.8D + bob, 0.0D);
+                int pose = this.halfway ? SafArmEntity.POSE_FIST : SafArmEntity.POSE_IDLE;
+                return new Rest(at, yaw, 22.0F + Mth.sin(t * 0.06F + phase) * 5.0F, pose, 0.09D, 0.78D);
+            }
+            case STATE_STUNNED, STATE_DYING, STATE_DEAD -> {
+                // dropped on the floor beside her, limp (bouncing a little as it lands)
+                Vec3 at = floorMiddle.add(right.scale(5.0D)).add(forward.scale(1.2D));
+                return new Rest(at, yaw + side * 20.0F, 62.0F, SafArmEntity.POSE_LIMP, 0.12D, 0.68D);
+            }
+            default -> {
+                // asleep: hanging down by her sides, swaying slowly
+                double sway = Mth.sin(t * 0.03F + phase) * 0.25D;
+                Vec3 at = this.position().add(right.scale(4.3D)).add(forward.scale(0.6D + sway)).add(0.0D, -2.6D, 0.0D);
+                return new Rest(at, yaw, 78.0F, SafArmEntity.POSE_LIMP, 0.04D, 0.86D);
+            }
+        }
+    }
+
+    /** Her arms go back to rest, letting go of whoever they held. */
+    private void endArmAttack(ServerLevel level) {
+        this.release(level, false);
+        this.armBusy[0] = false;
+        this.armBusy[1] = false;
+        this.armImpact[0] = -1L;
+        this.armImpact[1] = -1L;
+    }
+
+    private boolean armReady(int i) {
+        return this.arms[i] != null && !this.arms[i].isRemoved();
+    }
+
+    @Nullable
+    private ServerPlayer nearestIn(ServerLevel level) {
+        return this.nearest(this.playersIn(level, ARENA_RADIUS));
+    }
+
+    /** Where her arms aim: the nearest player's feet (or, in the demo, a spot she is told). */
+    @Nullable
+    private Vec3 aim(ServerLevel level) {
+        if (this.demoAim != null) {
+            return this.demoAim;
+        }
+        ServerPlayer target = this.nearestIn(level);
+        return target == null ? null : target.position();
+    }
+
+    /** For the demo: her arms aim at this spot instead of at a player (null: at players again). */
+    public void setDemoAim(@Nullable Vec3 at) {
+        this.demoAim = at;
+    }
+
+    private DamageSource armDamage(ServerLevel level, SafArmEntity arm) {
+        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.MOB_ATTACK_NO_AGGRO), arm, this);
+    }
+
+    /** A ring of red marks on the floor: where a fist is coming down. */
+    private void markFloor(ServerLevel level, Vec3 at, double radius, int points) {
+        for (int p = 0; p < points; p++) {
+            double a = p * Math.PI * 2.0D / points + level.getGameTime() * 0.05D;
+            level.sendParticles(RED, at.x + Math.cos(a) * radius, at.y + 0.1D, at.z + Math.sin(a) * radius, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        }
+    }
+
+    private static boolean spared(LivingEntity victim) {
+        return victim instanceof Player player && (player.getAbilities().instabuild || player.isSpectator());
+    }
+
+    // --- the smash ---
+
+    /** A fist (two from half her health, one after the other) follows you from above, winds up and smashes into the floor. */
+    public void startSmash(ServerLevel level) {
+        CompoundTag attack = new CompoundTag();
+        this.endArmAttack(level);
+        attack.putInt("k", ATTACK_SMASH);
+        attack.putLong("t", level.getGameTime());
+        attack.putInt("n", this.halfway ? 2 : 1);
+        attack.putInt("f", this.armStep / 3 % 2);
+        this.entityData.set(ATTACK, attack);
+        this.armImpact[0] = -1L;
+        this.armImpact[1] = -1L;
+        this.armTarget[0] = null;
+        this.armTarget[1] = null;
+        level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 1.5F, 0.5F);
+    }
+
+    private boolean tickSmash(ServerLevel level, CompoundTag attack, long age) {
+        int n = attack.getInt("n");
+        boolean going = false;
+        for (int j = 0; j < n; j++) {
+            int i = (attack.getInt("f") + j) % 2;
+            long a = age - (long) j * SMASH_GAP;
+            if (a < 0) {
+                going = true;
+                continue;
+            }
+            if (!this.armReady(i)) {
+                continue;
+            }
+            SafArmEntity arm = this.arms[i];
+            if (a < SMASH_AIM) {
+                // anticipation, first part: the fist hangs over you and follows you
+                Vec3 target = this.aim(level);
+                if (target != null) {
+                    this.armTarget[i] = this.clampToArena(new Vec3(target.x, this.floorY(), target.z));
+                }
+            }
+            if (this.armTarget[i] == null) {
+                this.armTarget[i] = new Vec3(this.getHome().x, this.floorY(), this.getHome().z);
+            }
+            Vec3 spot = this.armTarget[i];
+            Vec3 out = new Vec3(spot.x - this.getX(), 0.0D, spot.z - this.getZ());
+            float yaw = out.lengthSqr() < 0.01D ? this.getYRot() : yawOf(out);
+            if (this.armImpact[i] < 0) {
+                this.armBusy[i] = true;
+                going = true;
+                arm.setArmPose(SafArmEntity.POSE_FIST);
+                if (a < SMASH_AIM) {
+                    arm.steer(spot.add(0.0D, 6.5D, 0.0D), yaw, 80.0F, 0.14D, 0.7D);
+                    if (a % 3 == 0) {
+                        this.markFloor(level, spot, SHOCK_RADIUS, 16);
+                    }
+                } else if (a < SMASH_RISE) {
+                    // anticipation, second part: it rises higher and cocks back, the marks brighten
+                    Vec3 back = out.lengthSqr() < 0.01D ? Vec3.ZERO : out.normalize().scale(-0.8D);
+                    arm.steer(spot.add(back).add(0.0D, 9.0D, 0.0D), yaw, 68.0F, 0.16D, 0.68D);
+                    if (a == SMASH_AIM) {
+                        level.playSound(null, spot.x, spot.y + 1.0D, spot.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.0F, 0.6F);
+                    }
+                    if (a % 2 == 0) {
+                        this.markFloor(level, spot, SHOCK_RADIUS, 20);
+                        this.markFloor(level, spot, FIST_RADIUS, 10);
+                    }
+                } else {
+                    // down, faster and faster to the floor: no easing before the impact
+                    arm.dive(spot, yaw, 86.0F, 0.3D);
+                    if (arm.arrived() || a > SMASH_RISE + 30) {
+                        this.smashImpact(level, arm, spot);
+                        this.armImpact[i] = age;
+                    }
+                }
+                continue;
+            }
+            long stuck = age - this.armImpact[i];
+            if (stuck < SMASH_STUCK) {
+                // stuck in the floor, tugging to pull out (open to blows)
+                this.armBusy[i] = true;
+                going = true;
+                arm.setArmPose(SafArmEntity.POSE_STUCK);
+                boolean tug = stuck % 12 < 3;
+                arm.steer(spot.add(0.0D, tug ? 0.25D : 0.0D, 0.0D), yaw + (tug ? (this.random.nextFloat() - 0.5F) * 10.0F : 0.0F), 86.0F, 0.35D, 0.45D);
+                if (stuck % 6 == 0) {
+                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, spot.x, spot.y + 0.4D, spot.z, 4, 0.6D, 0.2D, 0.6D, 0.1D);
+                }
+                if (stuck % 12 == 0) {
+                    level.playSound(null, spot.x, spot.y + 0.5D, spot.z, SoundEvents.PISTON_CONTRACT, SoundSource.HOSTILE, 0.7F, 0.6F);
+                }
+            } else if (this.armBusy[i]) {
+                // it tears free: a kick up, then back to rest on the spring
+                this.armBusy[i] = false;
+                arm.impact(new Vec3(0.0D, 0.6D, 0.0D));
+                BlockState floor = level.getBlockState(BlockPos.containing(spot.x, spot.y - 0.5D, spot.z));
+                if (!floor.isAir()) {
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, floor), spot.x, spot.y + 0.2D, spot.z, 20, 0.6D, 0.2D, 0.6D, 0.1D);
+                }
+            }
+        }
+        return going;
+    }
+
+    /** The fist hits the floor: whoever is under it is crushed, the shock throws the ones standing round it. */
+    private void smashImpact(ServerLevel level, SafArmEntity arm, Vec3 at) {
+        arm.impact(new Vec3(0.0D, 0.12D, 0.0D));
+        level.broadcastEntityEvent(arm, SafArmEntity.EVENT_IMPACT);
+        level.playSound(null, at.x, at.y + 0.5D, at.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.4F, 0.5F);
+        level.playSound(null, at.x, at.y + 0.5D, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.0F, 1.3F);
+        BlockState floor = level.getBlockState(BlockPos.containing(at.x, at.y - 0.5D, at.z));
+        if (!floor.isAir()) {
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, floor), at.x, at.y + 0.2D, at.z, 60, 1.6D, 0.2D, 1.6D, 0.3D);
+        }
+        level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.5D, at.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        for (int k = 0; k < 24; k++) {
+            double a = k * Math.PI / 12.0D;
+            level.sendParticles(ParticleTypes.CLOUD, at.x + Math.cos(a), at.y + 0.2D, at.z + Math.sin(a), 0, Math.cos(a), 0.02D, Math.sin(a), 0.35D);
+        }
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(SHOCK_RADIUS, 3.0D, SHOCK_RADIUS))) {
+            if (spared(victim)) {
+                continue;
+            }
+            double dx = victim.getX() - at.x, dz = victim.getZ() - at.z;
+            double d = Math.sqrt(dx * dx + dz * dz);
+            if (d <= FIST_RADIUS && victim.getY() - at.y < 2.2D) {
+                victim.hurt(this.armDamage(level, arm), SMASH_DAMAGE);
+            } else if (d <= SHOCK_RADIUS && victim.getY() - at.y < JUMP_CLEAR) {
+                // the shock along the floor: jumped over, it does nothing
+                if (victim.hurt(this.armDamage(level, arm), SHOCK_DAMAGE)) {
+                    victim.push(dx / d * 0.8D, 0.45D, dz / d * 0.8D);
+                    victim.hurtMarked = true;
+                }
+            }
+        }
+    }
+
+    // --- the clap ---
+
+    /** Both hands open on either side of you, wind out wider, then clap together across where you stand. */
+    public void startClap(ServerLevel level) {
+        CompoundTag attack = new CompoundTag();
+        this.endArmAttack(level);
+        attack.putInt("k", ATTACK_CLAP);
+        attack.putLong("t", level.getGameTime());
+        attack.putLong("c", -1L);
+        this.entityData.set(ATTACK, attack);
+        this.armTarget[0] = null;
+        level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 1.5F, 0.7F);
+    }
+
+    private boolean tickClap(ServerLevel level, CompoundTag attack, long age) {
+        if (!this.armReady(0) || !this.armReady(1)) {
+            return false;
+        }
+        if (age < CLAP_AIM || this.armTarget[0] == null) {
+            Vec3 target = this.aim(level);
+            if (target != null || this.armTarget[0] == null) {
+                Vec3 at = target != null ? new Vec3(target.x, this.floorY(), target.z) : new Vec3(this.getHome().x, this.floorY(), this.getHome().z);
+                this.armTarget[0] = this.clampToArena(at);
+            }
+        }
+        Vec3 spot = this.armTarget[0];
+        Vec3 in = new Vec3(spot.x - this.getX(), 0.0D, spot.z - this.getZ());
+        Vec3 dir = in.lengthSqr() < 0.01D ? this.forward() : in.normalize();
+        Vec3 across = new Vec3(-dir.z, 0.0D, dir.x);
+        long clapped = attack.getLong("c");
+        for (int i = 0; i < 2; i++) {
+            SafArmEntity arm = this.arms[i];
+            int side = sideOf(i);
+            this.armBusy[i] = true;
+            float yaw = yawOf(across.scale(-side).add(dir.scale(0.4D)));
+            // a hair apart in height and timing: not one movement mirrored
+            double lift = 0.15D + i * 0.2D;
+            if (clapped < 0) {
+                arm.setArmPose(SafArmEntity.POSE_OPEN);
+                if (age < CLAP_AIM) {
+                    arm.steer(spot.add(across.scale(side * CLAP_SPREAD)).add(0.0D, lift, 0.0D), yaw, 12.0F, 0.12D, 0.72D);
+                } else if (age < CLAP_RUSH + i) {
+                    // anticipation: they open out wider before the clap
+                    arm.steer(spot.add(across.scale(side * (CLAP_SPREAD + 1.8D))).add(0.0D, lift + 0.3D, 0.0D), yaw, 4.0F, 0.18D, 0.65D);
+                } else {
+                    arm.dive(spot.add(across.scale(side * 0.85D)).add(0.0D, lift, 0.0D), yaw, 8.0F, 0.5D);
+                }
+            } else if (age - clapped < 14) {
+                // after the clap: they bounce apart a little and hold
+                arm.setArmPose(SafArmEntity.POSE_OPEN);
+                arm.steer(spot.add(across.scale(side * 1.6D)).add(0.0D, lift, 0.0D), yaw, 8.0F, 0.1D, 0.75D);
+            } else {
+                this.armBusy[i] = false;
+            }
+        }
+        if (age < CLAP_RUSH && age % 2 == 0) {
+            // the line they will close along
+            Vec3 a = this.arms[0].fist(), b = this.arms[1].fist();
+            for (int k = 0; k <= 12; k++) {
+                Vec3 p = a.lerp(b, k / 12.0D);
+                level.sendParticles(RED, p.x, this.floorY() + 0.1D, p.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            }
+        }
+        if (clapped < 0 && age >= CLAP_RUSH + 1 && (this.arms[0].arrived() && this.arms[1].arrived() || age > CLAP_RUSH + 16)) {
+            CompoundTag next = attack.copy();
+            next.putLong("c", age);
+            this.entityData.set(ATTACK, next);
+            this.clap(level, spot, across);
+            return true;
+        }
+        return clapped < 0 || age - clapped < 24;
+    }
+
+    private void clap(ServerLevel level, Vec3 at, Vec3 across) {
+        for (int i = 0; i < 2; i++) {
+            this.arms[i].impact(across.scale(sideOf(i) * 0.35D));
+        }
+        level.broadcastEntityEvent(this.arms[0], SafArmEntity.EVENT_IMPACT);
+        level.playSound(null, at.x, at.y + 1.0D, at.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.5F, 0.8F);
+        level.playSound(null, at.x, at.y + 1.0D, at.z, SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.HOSTILE, 1.5F, 0.6F);
+        level.sendParticles(ParticleTypes.FLASH, at.x, at.y + 1.0D, at.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 1.0D, at.z, 30, 0.3D, 0.8D, 0.3D, 0.5D);
+        level.sendParticles(ParticleTypes.CRIT, at.x, at.y + 1.0D, at.z, 20, 0.2D, 0.6D, 0.2D, 0.6D);
+        AABB box = new AABB(at.x - 2.0D, at.y - 0.5D, at.z - 2.0D, at.x + 2.0D, at.y + 2.8D, at.z + 2.0D);
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, box)) {
+            if (spared(victim)) {
+                continue;
+            }
+            // only between the hands: on the line they closed along
+            double off = Math.abs((victim.getX() - at.x) * -across.z + (victim.getZ() - at.z) * across.x);
+            if (off <= 1.4D && victim.hurt(this.armDamage(level, this.arms[0]), CLAP_DAMAGE)) {
+                victim.push(0.0D, 0.6D, 0.0D);
+                victim.hurtMarked = true;
+            }
+        }
+    }
+
+    // --- the grab ---
+
+    /** An arm pulls back, then lunges at you: caught, you are lifted, shaken and thrown ({@link #GRAB_FREE_HITS} blows on it free you). */
+    public void startGrab(ServerLevel level) {
+        CompoundTag attack = new CompoundTag();
+        this.endArmAttack(level);
+        attack.putInt("k", ATTACK_GRAB);
+        attack.putLong("t", level.getGameTime());
+        attack.putInt("f", this.armStep / 3 % 2);
+        attack.putLong("c", -1L);
+        attack.putLong("e", -1L);
+        this.entityData.set(ATTACK, attack);
+        this.armTarget[attack.getInt("f")] = null;
+        level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PISTON_CONTRACT, SoundSource.HOSTILE, 1.5F, 0.6F);
+    }
+
+    private boolean tickGrab(ServerLevel level, CompoundTag attack, long age) {
+        int i = attack.getInt("f");
+        if (!this.armReady(i)) {
+            return false;
+        }
+        SafArmEntity arm = this.arms[i];
+        int side = sideOf(i);
+        this.armBusy[i] = true;
+        long caught = attack.getLong("c"), ended = attack.getLong("e");
+        if (ended >= 0) {
+            // thrown (or missed, or broken free): back to rest
+            if (age - ended > 18) {
+                this.armBusy[i] = false;
+                return false;
+            }
+            if (arm.pose() != SafArmEntity.POSE_GRIP) {
+                arm.setArmPose(SafArmEntity.POSE_OPEN);
+            }
+            Rest rest = this.rest(side);
+            arm.steer(rest.at(), rest.yaw(), rest.pitch(), 0.08D, 0.8D);
+            return true;
+        }
+        if (caught >= 0) {
+            long holding = age - caught;
+            arm.setArmPose(SafArmEntity.POSE_GRIP);
+            Vec3 lift = this.armTarget[i].add(0.0D, 5.0D, 0.0D);
+            Vec3 out = new Vec3(lift.x - this.getX(), 0.0D, lift.z - this.getZ());
+            // up, shaking you
+            double shake = holding % 8 < 2 ? 0.3D : 0.0D;
+            arm.steer(lift.add(0.0D, shake, 0.0D), out.lengthSqr() < 0.01D ? arm.getYRot() : yawOf(out), 20.0F, 0.05D, 0.82D);
+            if (holding % 10 == 0) {
+                Vec3 fist = arm.fist();
+                level.playSound(null, fist.x, fist.y, fist.z, SoundEvents.PISTON_CONTRACT, SoundSource.HOSTILE, 0.8F, 0.8F);
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, fist.x, fist.y, fist.z, 6, 0.5D, 0.5D, 0.5D, 0.1D);
+            }
+            if (this.held == null || holding >= GRAB_HOLD) {
+                this.release(level, this.held != null);
+                CompoundTag next = attack.copy();
+                next.putLong("e", age);
+                this.entityData.set(ATTACK, next);
+            }
+            return true;
+        }
+        if (age < GRAB_RUSH) {
+            // anticipation: it draws back beside her, the open hand turned at you
+            Vec3 target = this.aim(level);
+            if (target != null) {
+                this.armTarget[i] = target;
+            } else if (this.armTarget[i] == null) {
+                this.armTarget[i] = this.position().add(this.forward().scale(8.0D)).subtract(0.0D, HOVER - 1.0D, 0.0D);
+            }
+            Vec3 back = this.position().add(this.right().scale(side * 3.2D)).add(this.forward().scale(-1.5D)).add(0.0D, 1.5D, 0.0D);
+            Vec3 at = this.armTarget[i].add(0.0D, 0.9D, 0.0D).subtract(back);
+            arm.setArmPose(SafArmEntity.POSE_OPEN);
+            arm.steer(back, yawOf(at), pitchOf(at), 0.13D, 0.7D);
+            if (age % 4 == 0) {
+                Vec3 fist = arm.fist();
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, fist.x, fist.y, fist.z, 3, 0.4D, 0.4D, 0.4D, 0.05D);
+            }
+            return true;
+        }
+        // the lunge: straight at where you were, faster and faster
+        Vec3 spot = this.armTarget[i];
+        Vec3 goal = new Vec3(spot.x, Math.max(spot.y, this.floorY()), spot.z);
+        Vec3 dir = goal.subtract(arm.position());
+        boolean still = dir.lengthSqr() < 0.01D;
+        arm.dive(goal, still ? arm.getYRot() : yawOf(dir), still ? arm.getXRot() : pitchOf(dir), 0.55D);
+        Vec3 fist = arm.fist();
+        for (ServerPlayer player : this.playersIn(level, ARENA_RADIUS)) {
+            if (player.position().add(0.0D, 0.9D, 0.0D).distanceTo(fist) <= FIST_RADIUS + 0.4D) {
+                this.grab(level, arm, player);
+                CompoundTag next = attack.copy();
+                next.putLong("c", age);
+                this.entityData.set(ATTACK, next);
+                this.armTarget[i] = player.position();
+                return true;
+            }
+        }
+        if (arm.arrived() || age > GRAB_RUSH + 25) {
+            // missed: it slams on and pulls back
+            arm.impact(still ? Vec3.ZERO : dir.normalize().scale(-0.3D));
+            level.playSound(null, fist.x, fist.y, fist.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.6F, 1.2F);
+            CompoundTag next = attack.copy();
+            next.putLong("e", age);
+            this.entityData.set(ATTACK, next);
+        }
+        return true;
+    }
+
+    private void grab(ServerLevel level, SafArmEntity arm, ServerPlayer player) {
+        this.held = player.getUUID();
+        this.heldHits = 0;
+        arm.setArmPose(SafArmEntity.POSE_GRIP);
+        arm.impact(arm.velocity().scale(0.2D));
+        level.broadcastEntityEvent(arm, SafArmEntity.EVENT_IMPACT);
+        player.hurt(this.armDamage(level, arm), GRAB_DAMAGE);
+        level.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.HOSTILE, 1.2F, 0.7F);
+        if (!this.isTalking()) {
+            this.say("boss_taunt" + (1 + this.random.nextInt(4)));
+        }
+    }
+
+    /** Lets go of the player in her grip: thrown back toward the middle of the platform, or just dropped. */
+    private void release(ServerLevel level, boolean thrown) {
+        if (this.held == null) {
+            return;
+        }
+        Player found = level.getPlayerByUUID(this.held);
+        this.held = null;
+        if (found == null) {
+            return;
+        }
+        if (thrown) {
+            Vec3 h = this.getHome();
+            Vec3 toMiddle = new Vec3(h.x - found.getX(), 0.0D, h.z - found.getZ());
+            Vec3 push = toMiddle.lengthSqr() < 1.0D ? this.forward() : toMiddle.normalize();
+            found.setDeltaMovement(push.x * 0.9D, 0.5D, push.z * 0.9D);
+            level.playSound(null, found.getX(), found.getY(), found.getZ(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.HOSTILE, 1.2F, 0.6F);
+            for (SafArmEntity arm : this.arms) {
+                if (arm != null && arm.pose() == SafArmEntity.POSE_GRIP) {
+                    // follow-through: the arm swings on after the throw
+                    arm.setArmPose(SafArmEntity.POSE_OPEN);
+                    arm.impact(new Vec3(push.x * 0.6D, 0.4D, push.z * 0.6D));
+                }
+            }
+        } else {
+            found.setDeltaMovement(0.0D, 0.1D, 0.0D);
+            for (SafArmEntity arm : this.arms) {
+                if (arm != null && arm.pose() == SafArmEntity.POSE_GRIP) {
+                    arm.setArmPose(SafArmEntity.POSE_OPEN);
+                }
+            }
+        }
+        found.hurtMarked = true;
+    }
+
+    /**
+     * A blow on one of her arms: the one holding you lets go after {@link #GRAB_FREE_HITS}; a fist stuck in the floor, or
+     * any arm while she is dazed, passes the blow on to her ({@link #ARM_SHARE} of it while she still fights); otherwise
+     * it glances off the metal.
+     */
+    public boolean armHit(ServerLevel level, SafArmEntity arm, DamageSource source, float amount) {
+        if (!(source.getEntity() instanceof LivingEntity attacker) || attacker instanceof Player p && p.getAbilities().instabuild) {
+            return false;
+        }
+        Vec3 fist = arm.fist();
+        if (this.held != null && attacker.getUUID().equals(this.held) && arm.pose() == SafArmEntity.POSE_GRIP) {
+            this.hitFeedback(level, fist, false);
+            if (++this.heldHits >= GRAB_FREE_HITS) {
+                this.release(level, false);
+                arm.impact(new Vec3(0.0D, 0.5D, 0.0D));
+                CompoundTag attack = this.attack().copy();
+                if (attack.getInt("k") == ATTACK_GRAB) {
+                    attack.putLong("e", level.getGameTime() - attack.getLong("t"));
+                    this.entityData.set(ATTACK, attack);
+                }
+            }
+            return true;
+        }
+        boolean stunned = this.getState() == STATE_STUNNED;
+        if (stunned || this.getState() == STATE_FIGHT && arm.pose() == SafArmEntity.POSE_STUCK) {
+            float dealt = stunned ? amount : amount * ARM_SHARE;
+            this.hitFeedback(level, fist, dealt >= BIG_HIT);
+            this.damage(level, dealt);
+            return true;
+        }
+        level.playSound(null, fist.x, fist.y, fist.z, SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 0.8F, 1.6F);
+        return false;
     }
 
     // ---------------------------------------------------------------------
@@ -902,7 +1546,12 @@ public class SafCoreEntity extends SafEntity {
             return true;
         }
         if (this.getState() == STATE_STUNNED && source.getEntity() instanceof LivingEntity) {
-            this.hitFeedback(level, false);
+            // dazed and within reach: hit like any creature (the weapon and the swing's charge, as Minecraft deals them)
+            boolean big = amount >= BIG_HIT;
+            this.hitFeedback(level, this.position().add(0.0D, 1.5D, 0.0D), big);
+            if (big && !this.isTalking()) {
+                this.say("boss_crit");
+            }
             this.damage(level, amount);
             return true;
         }
@@ -916,61 +1565,12 @@ public class SafCoreEntity extends SafEntity {
         return false;
     }
 
-    /** How hard a blow timed on the bar hits, for an accuracy from 0 (the bar's ends) to 1 (its middle); below 0 is a miss. */
-    public static float strikeMultiplier(float accuracy) {
-        if (accuracy < 0.0F) {
-            return 0.0F;
-        }
-        if (accuracy >= 0.92F) {
-            return 3.0F; // critical
-        }
-        return 0.4F + 2.1F * accuracy * accuracy;
-    }
-
-    /** The base of a blow: the attacker's attack damage (their weapon's). */
-    public static float strikeBase(Player player) {
-        return Math.max(1.0F, (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE));
-    }
-
-    /**
-     * A blow timed on the bar (sent by the client): while she is dazed and the player is close, it hits for their attack
-     * damage times {@link #strikeMultiplier}. Returns what it dealt (0: not allowed now, or a miss).
-     */
-    public float barStrike(ServerPlayer player, float accuracy) {
-        if (this.getState() != STATE_STUNNED || player.distanceTo(this) > STRIKE_REACH || !player.isAlive()) {
-            return 0.0F;
-        }
-        ServerLevel level = (ServerLevel) this.level();
-        long now = level.getGameTime();
-        Long last = this.lastStrike.get(player.getUUID());
-        if (last != null && now - last < STRIKE_COOLDOWN) {
-            return 0.0F;
-        }
-        this.lastStrike.put(player.getUUID(), now);
-        float multiplier = strikeMultiplier(Mth.clamp(accuracy, -1.0F, 1.0F));
-        player.swing(InteractionHand.MAIN_HAND, true);
-        if (multiplier <= 0.0F) {
-            level.playSound(null, this.getX(), this.getY() + 1.5D, this.getZ(), SoundEvents.PLAYER_ATTACK_NODAMAGE, SoundSource.PLAYERS, 1.0F, 1.0F);
-            return 0.0F;
-        }
-        float dealt = strikeBase(player) * multiplier;
-        boolean critical = multiplier >= 3.0F;
-        this.hitFeedback(level, critical);
-        if (critical && !this.isTalking()) {
-            this.say("boss_crit");
-        }
-        this.damage(level, dealt);
-        return dealt;
-    }
-
-    private void hitFeedback(ServerLevel level, boolean critical) {
-        level.playSound(null, this.getX(), this.getY() + 1.5D, this.getZ(), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.HOSTILE, 0.6F, 1.6F);
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY() + 1.5D, this.getZ(), 8, 1.0D, 0.6D, 0.3D, 0.2D);
-        if (critical) {
-            level.playSound(null, this.getX(), this.getY() + 1.5D, this.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.5F, 0.8F);
-            level.playSound(null, this.getX(), this.getY() + 1.5D, this.getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.6F, 1.8F);
-            level.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY() + 1.5D, this.getZ(), 30, 1.2D, 0.8D, 0.4D, 0.4D);
-            level.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 1.5D, this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+    private void hitFeedback(ServerLevel level, Vec3 at, boolean big) {
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.HOSTILE, 0.6F, 1.6F);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 8, 1.0D, 0.6D, 0.3D, 0.2D);
+        if (big) {
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.6F, 1.8F);
+            level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 30, 1.2D, 0.8D, 0.4D, 0.4D);
         }
     }
 
@@ -995,6 +1595,7 @@ public class SafCoreEntity extends SafEntity {
         this.syncLasers();
         this.volleyLeft = 0;
         this.entityData.set(ATTACK, new CompoundTag());
+        this.endArmAttack(level);
         this.say("boss_shutdown");
         level.playSound(null, this.getX(), this.getY() + 1.5D, this.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 2.0F, 0.5F);
     }
@@ -1026,6 +1627,8 @@ public class SafCoreEntity extends SafEntity {
         this.syncLasers();
         this.volleyLeft = 0;
         this.entityData.set(ATTACK, new CompoundTag());
+        this.endArmAttack(level);
+        this.armStep = 0;
         this.bossEvent.removeAllPlayers();
         this.bossEvent.setProgress(1.0F);
         this.setShutters(level, false);
@@ -1147,6 +1750,14 @@ public class SafCoreEntity extends SafEntity {
     @Override
     public void remove(RemovalReason reason) {
         ACTIVE.remove(this);
+        if (this.level() instanceof ServerLevel level) {
+            this.release(level, false);
+        }
+        for (SafArmEntity arm : this.arms) {
+            if (arm != null) {
+                arm.discard();
+            }
+        }
         this.bossEvent.removeAllPlayers();
         if (reason.shouldDestroy() && this.level() instanceof ServerLevel level && this.isFighting()) {
             // gone mid-fight (unloaded, she puts it all back when she loads again): let nobody stay trapped
@@ -1159,7 +1770,7 @@ public class SafCoreEntity extends SafEntity {
     @Override
     public AABB getBoundingBoxForCulling() {
         // her lasers reach all over the arena
-        return this.getBoundingBox().inflate(ARENA_RADIUS + 2.0D, HOVER + 2.0D, ARENA_RADIUS + 2.0D);
+        return this.getBoundingBox().inflate(ARENA_RADIUS + 2.0D, Math.max(HOVER, ROOF) + 2.0D, ARENA_RADIUS + 2.0D);
     }
 
     @Override

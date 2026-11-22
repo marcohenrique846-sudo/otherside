@@ -865,6 +865,16 @@ public class OtherSide {
                     .updateInterval(2)
                     .build("saf_core")
     );
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.SafArmEntity>> SAF_ARM = ENTITY_TYPES.register(
+            "saf_arm",
+            () -> EntityType.Builder.<com.marco.otherside.entity.SafArmEntity>of(com.marco.otherside.entity.SafArmEntity::new, MobCategory.MISC)
+                    .sized(1.8F, 1.8F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build("saf_arm")
+    );
 
     public static final DeferredBlock<com.marco.otherside.block.SafShutterBlock> SAF_SHUTTER = BLOCKS.registerBlock(
             "saf_shutter",

@@ -1,7 +1,6 @@
 package com.marco.otherside.client.cutscene;
 
 import com.marco.otherside.OtherSide;
-import com.marco.otherside.client.SafFightClient;
 import com.marco.otherside.client.SafChat;
 import com.marco.otherside.entity.SafEntity;
 import com.marco.otherside.worldgen.LevelledJigsawStructure;
@@ -188,25 +187,50 @@ public final class SafDemo {
                 look(server, uuid, arena(0.0D, 0.0D, -16.0D), arena(0.0D, 0.5D, 0.0D));
             }));
             case 712 -> shot(mc, "saf_boss_pulse");
+            // her arms: a fist smashed into the floor (aimed at a spot, not at the camera)
+            case 720 -> server.execute(() -> core(server).ifPresent(core -> {
+                core.setDemoAim(arena(-6.0D, 0.0D, 6.0D));
+                core.startSmash((ServerLevel) core.level());
+                look(server, uuid, arena(10.0D, 0.0D, 12.0D), arena(-6.0D, 4.0D, 6.0D));
+            }));
+            case 746 -> shot(mc, "saf_boss_smash_windup");
+            case 775 -> shot(mc, "saf_boss_smash");
+            // the clap
+            case 800 -> server.execute(() -> core(server).ifPresent(core -> {
+                core.setDemoAim(arena(-6.0D, 0.0D, -6.0D));
+                core.startClap((ServerLevel) core.level());
+                look(server, uuid, arena(9.0D, 0.0D, -14.0D), arena(-6.0D, 1.5D, -6.0D));
+            }));
+            case 826 -> shot(mc, "saf_boss_clap_open");
+            case 838 -> shot(mc, "saf_boss_clap");
+            // the grab, lunging at a spot
+            case 860 -> server.execute(() -> core(server).ifPresent(core -> {
+                core.setDemoAim(arena(7.0D, 0.0D, -9.0D));
+                core.startGrab((ServerLevel) core.level());
+                look(server, uuid, arena(14.0D, 0.0D, 4.0D), arena(3.0D, 3.0D, -5.0D));
+            }));
+            case 874 -> shot(mc, "saf_boss_grab_windup");
+            case 884 -> shot(mc, "saf_boss_grab");
             // her lasers drop the shields: one marked next to a rack
-            case 730 -> server.execute(() -> core(server).ifPresent(core -> {
+            case 920 -> server.execute(() -> core(server).ifPresent(core -> {
+                core.setDemoAim(null);
                 core.fireAt((ServerLevel) core.level(), arena(9.0D, 0.0D, 9.0D));
                 look(server, uuid, arena(17.0D, 0.0D, -6.0D), arena(9.0D, 2.0D, 9.0D));
             }));
-            case 748 -> shot(mc, "saf_boss_shields_down");
-            case 790 -> shot(mc, "saf_boss_stunned");
-            // a blow timed on the bar
-            case 795 -> server.execute(() -> core(server).ifPresent(core -> {
+            case 938 -> shot(mc, "saf_boss_shields_down");
+            // dazed: down on the floor, her arms dropped beside her
+            case 975 -> server.execute(() -> look(server, uuid, arena(9.0D, 0.0D, -2.0D), arena(0.0D, 1.5D, 0.0D)));
+            case 985 -> shot(mc, "saf_boss_stunned");
+            // a plain sword blow (Minecraft's own damage, no bar)
+            case 990 -> server.execute(() -> core(server).ifPresent(core -> {
                 look(server, uuid, arena(3.5D, 0.0D, 0.0D), arena(0.0D, 2.0D, 0.0D));
-                mc.execute(() -> SafFightClient.demoOpen(core));
+                core.hurt(server.overworld().damageSources().playerAttack(server.getPlayerList().getPlayer(uuid)), 7.0F);
             }));
-            case 805 -> shot(mc, "saf_boss_bar");
-            case 806 -> SafFightClient.demoStop();
-            case 811 -> shot(mc, "saf_boss_bar_hit");
-            case 830 -> server.execute(() -> core(server).ifPresent(core ->
+            case 993 -> shot(mc, "saf_boss_hit");
+            case 1010 -> server.execute(() -> core(server).ifPresent(core ->
                     core.hurt(server.overworld().damageSources().playerAttack(server.getPlayerList().getPlayer(uuid)), 1000.0F)));
-            case 910 -> shot(mc, "saf_boss_dead");
-            case 920 -> {
+            case 1090 -> shot(mc, "saf_boss_dead");
+            case 1100 -> {
                 OtherSide.LOGGER.info("[saf demo] done");
                 mc.stop();
             }

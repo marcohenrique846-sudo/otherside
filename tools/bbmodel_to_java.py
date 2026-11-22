@@ -113,7 +113,7 @@ INTERP = {"catmullrom": "CATMULLROM"}
 def animations_java(model):
     groups = {g["uuid"]: g["name"] for g in model["groups"]}
     out = []
-    for anim in model["animations"]:
+    for anim in model.get("animations", []):
         const = ident(anim["name"]).upper()
         builder = f"AnimationDefinition.Builder.withLength({f(anim['length'])})"
         if anim.get("loop") == "loop":
@@ -202,7 +202,7 @@ public final class {class_prefix}Animations {{
     TEXTURES.mkdir(parents=True, exist_ok=True)
     (TEXTURES / f"{texture_name}.png").write_bytes(base64.b64decode(tex.split(",", 1)[1]))
     print(f"Generated {class_prefix}Geometry, {class_prefix}Animations and {texture_name}.png "
-          f"({len(model['animations'])} animations)")
+          f"({len(model.get('animations', []))} animations)")
 
 
 if __name__ == "__main__":

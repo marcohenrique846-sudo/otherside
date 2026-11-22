@@ -6,6 +6,29 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.43.0] - 2026-11-22
+
+### Luta da Saf
+- **Braços mecânicos:** a Saf agora tem dois braços de metal (o modelo novo do Blockbench), pendurados no teto por cabos grossos. Eles ficam ao lado da tela dela, balançando sem nunca fazer o mesmo movimento ao mesmo tempo. Antes da luta, pendem dormentes. Quando ela fica tonta ou desliga, caem moles no chão.
+- **Três ataques novos com os braços**, entre os lasers, o feixe e o anel de fogo:
+  - **Soco no chão:** um punho segue você pelo alto, sobe mais um pouco para pegar impulso e desce cada vez mais rápido até bater no chão. Marcas vermelhas mostram onde ele vai cair. Quem está embaixo leva um golpe forte. A onda de choque em volta derruba quem está no chão (dá para pular). Da metade da vida em diante, os dois punhos batem, um depois do outro.
+  - **Palmas:** as duas mãos se abrem uma de cada lado de você, abrem ainda mais e batem uma na outra. Uma linha vermelha no chão mostra o caminho delas. Saia da linha!
+  - **Agarrão:** um braço recua com a mão aberta e avança em você. Se pegar, levanta você, sacode e arremessa. **Três golpes no braço** fazem ele soltar.
+- **Punho preso:** depois do soco, o punho fica preso no chão por alguns segundos, tentando se soltar. Bater nele machuca a Saf (um pouco menos do que bater nela).
+- **Dano normal do Minecraft:** saiu a barra de acerto no estilo Undertale. Com a Saf tonta, os golpes funcionam como em qualquer criatura: a arma e a carga do golpe decidem o dano.
+- **Cabos no monitor:** seis cabos grossos saem de trás da tela da Saf e sobem até o teto, balançando devagar. Os cabos dos braços seguem o braço e balançam atrás dele quando ele se mexe.
+- A tela treme com os golpes dos braços.
+
+### Arena da Saf
+- **Mais detalhes:**
+  - trilhas de circuito de cobre no chão, ligando o meio aos servidores;
+  - vigas de ardósia no teto;
+  - telas ciano brilhando na parede, entre as colunas;
+  - duas faixas de conduítes de cobre em volta da parede;
+  - lanternas de alma penduradas em correntes sobre a lava;
+  - duas cachoeiras de lava saindo da parede para o fosso.
+- As mudanças aparecem em castelos gerados depois da atualização.
+
 ## [1.42.0] - 2026-11-22
 
 ### Projetor Holográfico

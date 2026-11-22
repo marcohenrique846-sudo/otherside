@@ -234,7 +234,7 @@ public final class SafChat {
     /** The greeting as a passing panel at the bottom of the screen (above the hotbar). */
     public static void renderHud(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (greeter == null || mc.options.hideGui || mc.screen instanceof SafChatScreen || SafFightClient.isBarOpen()) {
+        if (greeter == null || mc.options.hideGui || mc.screen instanceof SafChatScreen) {
             return;
         }
         String line = text(greetingNode);

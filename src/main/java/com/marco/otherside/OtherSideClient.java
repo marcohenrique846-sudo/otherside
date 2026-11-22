@@ -244,7 +244,7 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.sound.SafMusic::onSelectMusic);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SafChat::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SafFightClient::onClientTick);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SafFightClient::onInteractionKey);
+        com.marco.otherside.entity.SafArmEntity.onImpact = com.marco.otherside.client.SafFightClient::onArmImpact;
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SafFightClient::onCameraAngles);
         com.marco.otherside.entity.SafEntity.openChat = com.marco.otherside.client.SafChat::open;
 
@@ -395,6 +395,7 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.LITTLE_ANGEL.get(), com.marco.otherside.client.renderer.LittleAngelRenderer::new);
         event.registerEntityRenderer(OtherSide.SAF.get(), com.marco.otherside.client.renderer.SafRenderer::new);
         event.registerEntityRenderer(OtherSide.SAF_CORE.get(), com.marco.otherside.client.renderer.SafRenderer::new);
+        event.registerEntityRenderer(OtherSide.SAF_ARM.get(), com.marco.otherside.client.renderer.SafArmRenderer::new);
         event.registerEntityRenderer(OtherSide.CONJURED_BLOCK.get(), ConjuredBlockRenderer::new);
         event.registerEntityRenderer(OtherSide.TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.client.renderer.TrainingDummyRenderer::new);
     }
@@ -438,6 +439,7 @@ public class OtherSideClient {
         event.registerLayerDefinition(com.marco.otherside.client.armor.SubArmorLayer.OUTER, com.marco.otherside.client.armor.SubArmorLayer::outer);
         event.registerLayerDefinition(com.marco.otherside.client.model.StoneMimicModel.LAYER_LOCATION, com.marco.otherside.client.model.StoneMimicModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.SafModel.LAYER_LOCATION, com.marco.otherside.client.model.SafModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.SafArmModel.LAYER_LOCATION, com.marco.otherside.client.model.SafArmModel::createBodyLayer);
         event.registerLayerDefinition(FleshFishModel.LAYER_LOCATION, FleshFishModel::createBodyLayer);
         event.registerLayerDefinition(FleshRatModel.LAYER_LOCATION, FleshRatModel::createBodyLayer);
         event.registerLayerDefinition(AgentB75Model.LAYER_LOCATION, AgentB75Model::createBodyLayer);
