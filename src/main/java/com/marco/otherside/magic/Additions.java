@@ -113,7 +113,8 @@ public final class Additions {
             Map.entry("hydraulic_arms", "1.42.0"),
             Map.entry("subdermal_plating", "1.42.0"),
             Map.entry("reinforced_tendons", "1.42.0"),
-            Map.entry("void_key", "1.44.0"));
+            Map.entry("void_key", "1.44.0"),
+            Map.entry("star_atlas", "1.49.0"));
 
     // generated from the bestiary texts: the updates that changed each entry (the first is when it came)
     private static final Map<String, List<String>> HISTORY = Map.ofEntries(
@@ -211,9 +212,10 @@ public final class Additions {
             Map.entry("item:hydraulic_arms", List.of("1.42.0")),
             Map.entry("item:subdermal_plating", List.of("1.42.0")),
             Map.entry("item:reinforced_tendons", List.of("1.42.0")),
-            Map.entry("item:void_key", List.of("1.44.0", "1.45.0", "1.46.0", "1.47.0", "1.48.0")),
+            Map.entry("item:void_key", List.of("1.44.0", "1.45.0", "1.46.0", "1.47.0", "1.48.0", "1.49.0")),
             Map.entry("creature:silhouette", List.of("1.47.0", "1.48.0")),
-            Map.entry("creature:void_knight", List.of("1.48.0")));
+            Map.entry("creature:void_knight", List.of("1.48.0")),
+            Map.entry("item:star_atlas", List.of("1.49.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
@@ -286,7 +288,8 @@ public final class Additions {
             Map.entry("1.45.0", "2026-11-22"),
             Map.entry("1.46.0", "2026-11-22"),
             Map.entry("1.47.0", "2026-11-23"),
-            Map.entry("1.48.0", "2026-11-23"));
+            Map.entry("1.48.0", "2026-11-23"),
+            Map.entry("1.49.0", "2026-11-23"));
 
     private Additions() {
     }

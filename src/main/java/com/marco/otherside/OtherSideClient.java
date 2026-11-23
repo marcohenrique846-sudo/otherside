@@ -277,6 +277,8 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.VoidCastleEffects::onClientTick);
         // 1.48.0: the beam of light one arrives at the Void Castle in
         com.marco.otherside.world.VoidCastle.clientArrival = com.marco.otherside.client.cutscene.ArrivalCutscene::start;
+        // 1.49.0: the Star Atlas's galaxy
+        com.marco.otherside.world.StarAtlas.clientOpen = () -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.marco.otherside.client.StarAtlasScreen());
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onComputeFov);

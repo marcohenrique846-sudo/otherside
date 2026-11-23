@@ -159,11 +159,8 @@ public class VoidCastleEffects extends DimensionSpecialEffects.OverworldEffects 
         float fogStart = RenderSystem.getShaderFogStart();
         float fogEnd = RenderSystem.getShaderFogEnd();
         RenderSystem.setShaderFogStart(Float.MAX_VALUE);
-        // drawn like the game's own clouds: through the camera's turn (the model-view stack holds none of it here)
-        var stack = RenderSystem.getModelViewStack();
-        stack.pushMatrix();
-        stack.mul(modelViewMatrix);
-        RenderSystem.applyModelViewMatrix();
+        // 1.49.0: the model-view stack already holds the camera's turn when the clouds are drawn (the level renderer pushes it
+        // before the entities and pops it after the weather); turning by it again tumbled every cloud across the sky
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -183,8 +180,6 @@ public class VoidCastleEffects extends DimensionSpecialEffects.OverworldEffects 
         if (mesh != null) {
             BufferUploader.drawWithShader(mesh);
         }
-        stack.popMatrix();
-        RenderSystem.applyModelViewMatrix();
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.setShaderFogStart(fogStart);

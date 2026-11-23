@@ -29,8 +29,8 @@ import java.util.function.Consumer;
 
 /**
  * The Void Castle (1.44.0): a dimension of nothing but the void, an island and a huge gothic castle laid out from the
- * world's seed ({@link CastlePlan}). The Void Key takes a player there, to the ring at the end of the way to the castle,
- * and back to where they left from.
+ * world's seed ({@link CastlePlan}). The Star Atlas takes a player there (1.49.0; before, the Void Key did), to the spawn on the
+ * lowland at the foot of the mountain, and the portal home beside it back to where they left from.
  */
 public final class VoidCastle {
 
@@ -61,6 +61,17 @@ public final class VoidCastle {
 
     public static boolean inCastle(Level level) {
         return level.dimension() == LEVEL;
+    }
+
+    /** The world one came to the castle from (the Overworld when it is not known). */
+    public static ResourceKey<Level> returnDimension(ServerPlayer player) {
+        CompoundTag back = player.getPersistentData().getCompound(RETURN);
+        return back.contains("dim") ? ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(back.getString("dim"))) : Level.OVERWORLD;
+    }
+
+    /** Forgets where one came to the castle from (they leave it for somewhere else). */
+    public static void forgetReturn(ServerPlayer player) {
+        player.getPersistentData().remove(RETURN);
     }
 
     /** To the castle (keeping where they were), or back from it. False when the way cannot be taken. */

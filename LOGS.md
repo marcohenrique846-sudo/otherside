@@ -5,14 +5,51 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.48.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.48.0.jar` (gerado 2026-11-23)
+- **Versão:** 1.49.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.49.0.jar` (gerado 2026-11-23)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — GameTests e testes unitários passando (1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-23 ("1.49.0") **concluído**: os nós verdes ligados a "Adicione" em `Mods/Otherside/Adicionar.canvas`. Pediam para arrumar as nuvens bugadas (imagem) e as escadas bugadas da biblioteca (imagem), adicionar o spawn do player na dimensão e tirar o portal perto do castelo, deixar a biblioteca gigante e procedural, fazer a Chave do Vazio não levar mais à dimensão e ser encontrada nos baús do castelo, e criar um item que leva a outras dimensões por um menu 3D de galáxia.
+- **Nuvens (`client/VoidCastleEffects.renderClouds`):** quando as nuvens são desenhadas, a pilha de model-view já tem a rotação da câmera: o `LevelRenderer` dá `pushMatrix` + `mul(frustumMatrix)` antes das entidades e só dá `pop` depois do clima. O `stack.mul(modelViewMatrix)` da 1.48.0 girava tudo duas vezes, e as caixas apareciam tortas e espalhadas. Tirei o push/mul/pop.
+- **Escadas da biblioteca:** a escada larga usava `step(Direction.SOUTH.getOpposite())` (virada para o norte) mas subia para o sul, então os fundos dos degraus formavam uma parede. A biblioteca foi reescrita:
+  - `CastlePlan.Flight(x, z, up, base, rise, across, width)` descreve cada lance de escada. `flight()` coloca os degraus virados para `up`, com o corpo embaixo (estantes nos lados, tábuas no meio), e anota os buracos que precisam ficar abertos na galeria de cima, nos degraus `rise-3..rise-1`, para a cabeça passar.
+  - `libraryFlights()` e `libraryBridges()` existem para os testes.
+- **Biblioteca gigante e procedural:**
+  - `LIB_I0` = IC-12, `LIB_J0` = JC-6, `LIB_W` = 9, `LIB_D` = 10, `LIB_K` = 4. As galerias ficam em `GALLERIES` = {6, 12, 18}, com `GALLERY_1` e `GALLERY_2` mantidos.
+  - Escada larga (3 ou 5 de largura, com laterais de tronco e corrimão) do fim da nave até a 1ª galeria. 1 em 3 tem outra igual na cabeceira norte.
+  - Um lance de 2 de largura na galeria leste ou oeste até cada galeria seguinte, alternando os lados e evitando portas. Tem corrimão na ponta do buraco.
+  - Pontes de 4 de largura (70% por galeria de cima) em `b = 13 + 12m`, entre os lustres, que evitam os lances.
+  - O chão dos lados da nave é dividido em trechos de 6 a 9 blocos: `shelfRows`, `shelfStacks`, `readingBay`, `bookTower` e `study`. Postes e corrimões ficam abertos onde chegam escadas e pontes.
+- **Spawn e portal:**
+  - `RETURN_PORTALS` agora tem só o portal ao lado da chegada, a 12 blocos. O da praça do portão foi retirado.
+  - A chegada virou uma praça de raio `SPAWN_R` = 8: estrela dourada no meio, anéis de pedra entalhada e pilares com lanterna de alma a cada 45°. Não há pilares no rumo da estrada nem no do portal.
+- **Chave do Vazio:**
+  - `VoidKeyItem` não tem mais `use`.
+  - A receita `recipe/void_key.json` foi apagada.
+  - `CastlePlan.loot()` agora aponta para `otherside:chests/void_castle/<nome>`. Cada uma dessas tabelas, geradas por `tools/void_castle_149_assets.py`, inclui a tabela vanilla e tem um pool com a chave: 4% a 8% nas salas comuns, 20% na biblioteca e 50% no `ancient_city` do salão.
+- **Atlas Estelar (`item/StarAtlasItem`, `world/StarAtlas`, `client/StarAtlasScreen`):**
+  - O `use` no cliente chama `StarAtlas.clientOpen`, que abre a tela.
+  - `StarAtlas.Place` define os mundos e a posição, o tamanho e a cor de cada planeta: OVERWORLD, SPIRIT, NETHER, END e VOID_CASTLE.
+  - Ao clicar, o payload `Travel(place)` vai ao servidor, que confere se o jogador segura o atlas e se não há cooldown (100 ticks) e chama `travel()`:
+    - Castelo: `VoidCastle.travel`.
+    - Saindo do castelo para o mundo de origem: também `VoidCastle.travel`. Para outro mundo: `forgetReturn`.
+    - Overworld: a cama, ou o spawn pelo heightmap. Da Dimensão Espiritual, o mesmo lugar.
+    - Dimensão Espiritual: o mesmo lugar, vindo do Overworld; de outros mundos, o spawn.
+    - Nether: `nether()` procura chão firme com 2 de ar perto de x/8 e z/8; se não achar, faz uma plataforma de obsidiana.
+    - End: `EndPlatformFeature.createEndPlatform` em `END_SPAWN_POINT`.
+  - A tela faz a própria projeção em perspectiva. Estrelas, nebulosas e órbitas são somadas com aditivo; os planetas são texturas ordenadas por profundidade.
+  - A câmera chega voando quando a tela abre. Ao escolher um planeta, voa até ele em 26 ticks com clarão branco e então envia o pacote.
+  - As texturas (`gui/star_atlas/*`, `item/star_atlas.png`) vêm de `tools/void_castle_149_assets.py`.
+- **Testes:**
+  - Novos: `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`.
+  - Atualizados: `testVoidCastleHasAGreatLibrary` (gigante, 3 galerias) e `testVoidCastleHasPortalsHome` (um portal só, nenhum no portão).
+- **Demo:** `VoidCastleDemo` ganhou as vistas `spawn`, `library_high` e `library_stair`.
+- **Não visto no cliente:** a tela da galáxia, as nuvens corrigidas, a biblioteca nova e a praça de spawn.
 
 Pedido de 2026-11-23 ("1.48.0") **concluído**: o nó roxo de `Mods/Otherside/Adicionar.canvas` no Obsidian. Pedia uma ilha maior com o castelo no alto de uma montanha (caminho dando a volta até o topo), uma cutscene de chegada com um laser azul do céu, partículas de vento próprias para o chefe, nuvens quadradas girando em volta do castelo (referência: vórtice com buraco no meio), um portal no chão de volta ao Overworld, uma biblioteca enorme e um mob cavaleiro no castelo.
 - **Montanha (`CastlePlan`):**
@@ -2124,6 +2161,7 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-05 | 1.41.1 | Holograma da Saf nítido, de pé e sem o cone/anéis/linhas em volta |
 | 2026-11-22 | 1.42.0 | Projetor só com a base (Saf de 2,5 blocos); raça Ciber-humano (Mesa de Cirurgia, 5 implantes, Acelerador Neural); Reencarnação (pontos, selar na alma, despertar em outro mundo); bestiário sem itens só do criativo |
 | 2026-11-22 | 1.43.0 | Braços mecânicos da Saf na luta (soco no chão, palmas, agarrão; punho preso pode ser golpeado) com cabos até o teto; cabos saindo do monitor; dano padrão do Minecraft no lugar da barra estilo Undertale; arena com trilhas de cobre, telas, conduítes, vigas, lanternas e cachoeiras de lava |
+| 2026-11-23 | 1.49.0 | Atlas Estelar (galáxia em 3D para viajar entre Overworld, Dimensão Espiritual, Nether, End e Castelo no Vazio); Chave do Vazio só abre o selo e vem dos baús do castelo; praça de spawn no castelo e portal do portão retirado; biblioteca gigante e procedural (4 andares, 3 galerias, trechos variados, pontes); escadas da biblioteca e nuvens corrigidas |
 | 2026-11-23 | 1.48.0 | Castelo no Vazio no topo de uma montanha numa ilha maior, com estrada em espiral até o portão; cutscene de chegada com raio de luz azul; portais de volta no chão; grande biblioteca de três andares com galerias; Cavaleiro do Vazio (escudo, cambaleia após 3 bloqueios, estocada); partículas de vento do The Silhouette; nuvens quadradas em vórtice com buraco no meio |
 | 2026-11-23 | 1.47.0 | Chefe The Silhouette (sombra de olhos brancos, controla o tempo: raios, tornado, rajada; rouba vida e embaralha a barra; 10% de teleporte por golpe; sem knockback; não morre, some e dropa) na arena circular fechada no meio do castelo, aberta pela Chave do Vazio com cutscene da tranca; cada sala com a própria parede, paredes com profundidade, escadas em caracol, fachada reta; nuvens que giram em volta do castelo |
 | 2026-11-22 | 1.46.0 | Paredes do castelo em duas camadas (casca de pedra preta por fora, parede de cada sala por dentro: pedra, tijolo, reboco ou madeira); janelas recuadas; telhados e ameias pretos; skill `construcao-minecraft` a partir de dois vídeos |

@@ -6,6 +6,26 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.49.0] - 2026-11-23
+
+### Novo item: Atlas Estelar
+- Um **atlas das estrelas** que, usado, abre uma **galáxia em 3D** girando devagar no escuro: um núcleo dourado, quatro braços de estrelas e nebulosas rosa e violeta.
+- Os mundos para onde você pode ir brilham como **planetas** na galáxia: **Overworld, Dimensão Espiritual, Nether, End e Castelo no Vazio**. O mundo onde você está fica marcado com um anel.
+- **Arraste** para girar, **role** para aproximar e passe o mouse num planeta para ver o nome. **Clique** e a câmera voa até ele, a tela clareia e você vai para lá.
+- Overworld: para a sua cama, ou para o spawn. Nether: para um lugar seguro, fora da lava. End: para a plataforma de obsidiana. Castelo no Vazio: para o spawn ao pé da montanha, dentro do raio de luz azul.
+- Receita: olho de ender em cima, fragmentos de ametista dos lados de uma bússola e alma sólida embaixo.
+
+### Chave do Vazio
+- **Não leva mais ao castelo** (agora quem leva é o Atlas Estelar) e **não pode mais ser fabricada**: só é encontrada **nos baús do Castelo no Vazio**, mais nos da biblioteca e do salão.
+- Continua abrindo a tranca do Selo do Vazio, na arena de The Silhouette.
+
+### Castelo no Vazio
+- **Spawn**: você agora aparece numa praça redonda de pedra entalhada, com uma estrela dourada no meio e pilares com lanternas de alma em volta, aberta para a estrada e para o portal de volta.
+- O **portal de volta na praça do portão foi retirado**. Ficou só o que está ao lado do spawn.
+- A **biblioteca ficou gigante** (9 por 10 salas, quatro andares, três galerias) e agora é **gerada de um jeito diferente em cada mundo**: o chão se divide em trechos com fileiras de estantes, corredores de livros, cantos de leitura com mesas, torres de livros e estudos em volta de uma mesa de encantamento. As escadas de cada galeria mudam de lugar, e às vezes há **pontes** cruzando o salão entre as galerias de cima.
+- **Escadas da biblioteca arrumadas**: os degraus estavam virados para o lado errado e formavam uma parede. Agora sobem direito, com corrimão dos lados.
+- **Nuvens arrumadas**: as nuvens quadradas apareciam tortas e espalhadas pelo céu, porque a rotação da câmera era aplicada duas vezes. Agora ficam retas, girando em volta do castelo.
+
 ## [1.48.0] - 2026-11-23
 
 ### Castelo no Vazio em cima de uma montanha

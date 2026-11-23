@@ -3472,10 +3472,21 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
-    /** 1.48.0: portals home lie in the ground, beside the arrival and before the gate: three by three, open above, framed. */
+    /**
+     * 1.48.0: a portal home lies in the ground beside the arrival: three by three, open above, framed (1.49.0: only that one,
+     * none on the plaza before the gate).
+     */
     @GameTest(template = "empty3x3", timeoutTicks = 300)
     public static void testVoidCastleHasPortalsHome(GameTestHelper helper) {
         var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(42L);
+        helper.assertTrue(com.marco.otherside.worldgen.castle.CastlePlan.RETURN_PORTALS.size() == 1, "One portal home");
+        var home = com.marco.otherside.worldgen.castle.CastlePlan.RETURN_PORTALS.get(0);
+        helper.assertTrue(home.distSqr(com.marco.otherside.worldgen.castle.CastlePlan.ARRIVAL) < 16 * 16, "The portal home is beside the spawn: " + home);
+        int z = com.marco.otherside.worldgen.castle.CastlePlan.ZGATE + 11;
+        for (int x = 6; x <= 12; x++) {
+            var ps = plan.blockAt(x, com.marco.otherside.worldgen.castle.CastlePlan.GROUND, z);
+            helper.assertTrue(ps == null || !ps.is(OtherSide.VOID_RETURN_PORTAL.get()), "No portal before the gate any more");
+        }
         for (BlockPos at : com.marco.otherside.worldgen.castle.CastlePlan.RETURN_PORTALS) {
             int portal = 0;
             for (int dx = -1; dx <= 1; dx++) {
@@ -3501,8 +3512,8 @@ public class OtherSideGameTests {
     }
 
     /**
-     * 1.48.0: a great library in the castle: one hall three storeys tall, two galleries round it reached by stairs, its walls
-     * lined with bookshelves, rows of shelves and reading tables below, a glass roof.
+     * 1.48.0: a great library in the castle (giant since 1.49.0): one hall four storeys tall, three galleries round it reached by
+     * stairs, its walls lined with bookshelves, bays of shelves, reading corners and towers of books below, a glass roof.
      */
     @GameTest(template = "empty3x3", timeoutTicks = 600)
     public static void testVoidCastleHasAGreatLibrary(GameTestHelper helper) {
@@ -3510,14 +3521,14 @@ public class OtherSideGameTests {
             var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(seed);
             var lib = plan.library();
             helper.assertTrue(lib.kind() == com.marco.otherside.worldgen.castle.CastlePlan.Kind.GRAND_LIBRARY, "The great library: " + lib.kind());
-            helper.assertTrue(lib.ceilY() - lib.floorY() >= 15, "Three storeys tall: " + (lib.ceilY() - lib.floorY()));
-            helper.assertTrue(lib.x1() - lib.x0() >= 25 && lib.z1() - lib.z0() >= 30, "Huge: " + (lib.x1() - lib.x0()) + " by " + (lib.z1() - lib.z0()));
+            helper.assertTrue(lib.ceilY() - lib.floorY() >= 23, "Four storeys tall: " + (lib.ceilY() - lib.floorY()));
+            helper.assertTrue(lib.x1() - lib.x0() >= 55 && lib.z1() - lib.z0() >= 60, "Giant: " + (lib.x1() - lib.x0()) + " by " + (lib.z1() - lib.z0()));
             int shelves = 0;
             int stairs = 0;
             int lecterns = 0;
             int glass = 0;
-            int[] galleries = new int[2];
-            int[] levels = {com.marco.otherside.worldgen.castle.CastlePlan.GALLERY_1, com.marco.otherside.worldgen.castle.CastlePlan.GALLERY_2};
+            int[] levels = com.marco.otherside.worldgen.castle.CastlePlan.GALLERIES;
+            int[] galleries = new int[levels.length];
             for (int x = lib.x0() - 1; x <= lib.x1() + 1; x++) {
                 for (int z = lib.z0() - 1; z <= lib.z1() + 1; z++) {
                     for (int y = lib.floorY(); y <= lib.ceilY() + 1; y++) {
@@ -3535,20 +3546,209 @@ public class OtherSideGameTests {
                             glass++;
                         }
                     }
-                    for (int g = 0; g < 2; g++) {
+                    for (int g = 0; g < levels.length; g++) {
                         var s = plan.blockAt(x, lib.floorY() + levels[g], z);
-                        if (s != null && s.is(net.minecraft.tags.BlockTags.PLANKS) || s.is(net.minecraft.tags.BlockTags.WOODEN_SLABS)) {
+                        if (s != null && s.is(net.minecraft.tags.BlockTags.PLANKS)) {
                             galleries[g]++;
                         }
                     }
                 }
             }
-            helper.assertTrue(shelves > 600, "Walls of books: " + shelves + " (seed " + seed + ")");
-            helper.assertTrue(stairs > 20, "Stairs up to the galleries: " + stairs);
-            helper.assertTrue(lecterns >= 1, "A lectern: " + lecterns);
-            helper.assertTrue(galleries[0] > 80 && galleries[1] > 80, "Two galleries round it: " + galleries[0] + ", " + galleries[1]);
-            helper.assertTrue(glass > 40, "A glass roof: " + glass);
+            helper.assertTrue(levels.length == 3, "Three galleries: " + levels.length);
+            helper.assertTrue(shelves > 2500, "Walls and rows of books: " + shelves + " (seed " + seed + ")");
+            helper.assertTrue(stairs > 50, "Stairs up to the galleries: " + stairs);
+            helper.assertTrue(lecterns >= 2, "Lecterns: " + lecterns);
+            for (int g = 0; g < levels.length; g++) {
+                helper.assertTrue(galleries[g] > 300, "A gallery round it at " + levels[g] + ": " + galleries[g]);
+            }
+            helper.assertTrue(glass > 200, "A glass roof: " + glass);
         }
+        helper.succeed();
+    }
+
+    /**
+     * 1.49.0: every flight of stairs in the great library can be climbed: each step faces the way up, there is room for one's
+     * head over it, one steps onto it from a floor and off it onto the gallery it climbs to. A broad one from the floor to the
+     * first gallery, and one from each gallery to the next.
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 600)
+    public static void testVoidCastleLibraryStairsCanBeClimbed(GameTestHelper helper) {
+        for (long seed : new long[]{1L, 42L, -7L, 99L}) {
+            var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(seed);
+            var lib = plan.library();
+            var flights = plan.libraryFlights();
+            int[] levels = com.marco.otherside.worldgen.castle.CastlePlan.GALLERIES;
+            java.util.Set<Integer> tops = new java.util.HashSet<>();
+            for (var f : flights) {
+                tops.add(f.base() + f.rise() - lib.floorY());
+                for (int c = 0; c < f.width(); c++) {
+                    int ax = f.x() + f.across().getStepX() * c;
+                    int az = f.z() + f.across().getStepZ() * c;
+                    for (int n = 0; n <= f.rise() + 1; n++) {
+                        int x = ax + f.up().getStepX() * (n - 1);
+                        int z = az + f.up().getStepZ() * (n - 1);
+                        String at = x + ", " + z + " (seed " + seed + ", step " + n + " of " + f + ")";
+                        if (n == 0 || n == f.rise() + 1) {
+                            int y = n == 0 ? f.base() : f.base() + f.rise();
+                            helper.assertTrue(castleSolid(plan.blockAt(x, y, z)), "A floor " + (n == 0 ? "before" : "after") + " the stair at " + at + ": " + plan.blockAt(x, y, z));
+                            helper.assertTrue(castleOpen(plan.blockAt(x, y + 1, z)) && castleOpen(plan.blockAt(x, y + 2, z)), "Room to stand " + (n == 0 ? "before" : "after") + " the stair at " + at);
+                            continue;
+                        }
+                        var s = plan.blockAt(x, f.base() + n, z);
+                        helper.assertTrue(s != null && s.getBlock() instanceof net.minecraft.world.level.block.StairBlock
+                                && s.getValue(net.minecraft.world.level.block.StairBlock.FACING) == f.up()
+                                && s.getValue(net.minecraft.world.level.block.StairBlock.HALF) == net.minecraft.world.level.block.state.properties.Half.BOTTOM,
+                                "A step facing up the stair at " + at + ": " + s);
+                        helper.assertTrue(castleOpen(plan.blockAt(x, f.base() + n + 1, z)) && castleOpen(plan.blockAt(x, f.base() + n + 2, z)),
+                                "Room for one's head over the step at " + at + ": " + plan.blockAt(x, f.base() + n + 1, z) + ", " + plan.blockAt(x, f.base() + n + 2, z));
+                    }
+                }
+            }
+            for (int level : levels) {
+                helper.assertTrue(tops.contains(level), "A stair up to the gallery at " + level + " (seed " + seed + "): " + tops);
+            }
+        }
+        helper.succeed();
+    }
+
+    /** 1.49.0: the great library is laid anew from each world's seed: its bays, stairs and bridges differ from world to world. */
+    @GameTest(template = "empty3x3", timeoutTicks = 600)
+    public static void testVoidCastleLibraryIsProcedural(GameTestHelper helper) {
+        java.util.Set<Integer> looks = new java.util.HashSet<>();
+        int bridges = 0;
+        for (long seed : new long[]{1L, 42L, -7L, 99L}) {
+            var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(seed);
+            var lib = plan.library();
+            StringBuilder b = new StringBuilder();
+            for (int x = lib.x0(); x <= lib.x1(); x += 2) {
+                for (int z = lib.z0(); z <= lib.z1(); z += 2) {
+                    for (int y = lib.floorY() + 1; y <= lib.floorY() + 8; y++) {
+                        var s = plan.blockAt(x, y, z);
+                        b.append(s == null ? '.' : (char) ('a' + Math.floorMod(s.getBlock().hashCode(), 26)));
+                    }
+                }
+            }
+            looks.add(b.toString().hashCode());
+            bridges += plan.libraryBridges();
+            // asked again, the same seed lays the same library
+            var again = com.marco.otherside.worldgen.castle.CastlePlan.of(seed).libraryFlights();
+            helper.assertTrue(again.equals(plan.libraryFlights()), "The same seed, the same library (" + seed + ")");
+        }
+        helper.assertTrue(looks.size() == 4, "Each seed its own library: " + looks.size() + " of 4");
+        helper.assertTrue(bridges > 0, "Bridges across the hall in some: " + bridges);
+        helper.succeed();
+    }
+
+    /**
+     * 1.49.0: the spawn of the Void Castle: where travellers appear, a round paved plaza with a gilded middle, pillars with
+     * soul lanterns round it, open toward the road and toward the portal home.
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 300)
+    public static void testVoidCastleHasASpawn(GameTestHelper helper) {
+        var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(42L);
+        var at = com.marco.otherside.worldgen.castle.CastlePlan.ARRIVAL;
+        helper.assertTrue(castleSolid(plan.blockAt(at.getX(), at.getY() - 1, at.getZ())) && plan.blockAt(at.getX(), at.getY() - 1, at.getZ()).is(Blocks.GILDED_BLACKSTONE),
+                "The spawn's gilded middle: " + plan.blockAt(at.getX(), at.getY() - 1, at.getZ()));
+        helper.assertTrue(castleOpen(plan.blockAt(at.getX(), at.getY(), at.getZ())) && castleOpen(plan.blockAt(at.getX(), at.getY() + 1, at.getZ())), "Room to stand on the spawn");
+        int r = com.marco.otherside.worldgen.castle.CastlePlan.SPAWN_R;
+        int paved = 0;
+        int lanterns = 0;
+        for (int x = at.getX() - r - 1; x <= at.getX() + r + 1; x++) {
+            for (int z = at.getZ() - r - 1; z <= at.getZ() + r + 1; z++) {
+                if (castleSolid(plan.blockAt(x, at.getY() - 1, z)) && (x - at.getX()) * (x - at.getX()) + (z - at.getZ()) * (z - at.getZ()) <= r * r) {
+                    paved++;
+                }
+                for (int y = at.getY(); y <= at.getY() + 5; y++) {
+                    var s = plan.blockAt(x, y, z);
+                    if (s != null && s.is(Blocks.SOUL_LANTERN)) {
+                        lanterns++;
+                    }
+                }
+            }
+        }
+        helper.assertTrue(paved > 180, "A round paved plaza: " + paved);
+        helper.assertTrue(lanterns >= 4, "Pillars with soul lanterns round it: " + lanterns);
+        helper.succeed();
+    }
+
+    /**
+     * 1.49.0: the Void Key no longer takes anyone anywhere and cannot be crafted: it lies only in the Void Castle's chests (each
+     * of them drawn from the castle's own tables, which hold it now and then).
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 300)
+    public static void testVoidKeyIsFoundInTheCastle(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        for (var holder : server.getRecipeManager().getRecipes()) {
+            helper.assertFalse(holder.value().getResultItem(level.registryAccess()).is(OtherSide.VOID_KEY.get()), "No recipe for the Void Key: " + holder.id());
+        }
+        var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(42L);
+        for (var chest : plan.chests()) {
+            helper.assertTrue(chest.loot().location().getNamespace().equals("otherside") && chest.loot().location().getPath().startsWith("chests/void_castle/"),
+                    "A chest of the castle's own: " + chest.loot().location());
+        }
+        int keys = 0;
+        var table = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("otherside", "chests/void_castle/stronghold_library")));
+        int books = 0;
+        for (int n = 0; n < 120; n++) {
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            for (var stack : table.getRandomItems(params)) {
+                if (stack.is(OtherSide.VOID_KEY.get())) {
+                    keys++;
+                } else if (stack.is(net.minecraft.world.item.Items.BOOK) || stack.is(net.minecraft.world.item.Items.PAPER) || stack.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) {
+                    books++;
+                }
+            }
+        }
+        helper.assertTrue(keys > 5 && keys < 60, "The Void Key now and then: " + keys + " in 120");
+        helper.assertTrue(books > 20, "And still the library's own loot: " + books);
+        // used, it does nothing
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(OtherSide.VOID_KEY.get()));
+        var result = OtherSide.VOID_KEY.get().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(result.getResult() == net.minecraft.world.InteractionResult.PASS, "The key takes no one anywhere: " + result.getResult());
+        helper.assertTrue(player.level() == level, "Still here");
+        helper.succeed();
+    }
+
+    /**
+     * 1.49.0: the Star Atlas knows the worlds (each its own planet), can be crafted, and brings one to a safe spot in the Nether
+     * (ground with room over it, out of lava).
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 600)
+    public static void testStarAtlasKnowsTheWorlds(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        java.util.Set<Object> seen = new java.util.HashSet<>();
+        for (var place : com.marco.otherside.world.StarAtlas.Place.values()) {
+            helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.of(place.dimension) == place, "A planet for " + place);
+            helper.assertTrue(seen.add(place.dimension), "One planet a world: " + place);
+            helper.assertTrue(place.size > 0 && Math.sqrt(place.x * place.x + place.z * place.z) > 40, "Out among the stars: " + place);
+        }
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.of(com.marco.otherside.world.VoidCastle.LEVEL) == com.marco.otherside.world.StarAtlas.Place.VOID_CASTLE,
+                "The Void Castle is in the atlas");
+        boolean recipe = false;
+        for (var holder : server.getRecipeManager().getRecipes()) {
+            recipe |= holder.value().getResultItem(level.registryAccess()).is(OtherSide.STAR_ATLAS.get());
+        }
+        helper.assertTrue(recipe, "The atlas can be crafted");
+        var nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
+        helper.assertTrue(nether != null, "A Nether to go to");
+        var dest = com.marco.otherside.world.StarAtlas.nether(nether, new BlockPos(40, 64, -30));
+        BlockPos feet = BlockPos.containing(dest);
+        helper.assertTrue(nether.getBlockState(feet.below()).isFaceSturdy(nether, feet.below(), net.minecraft.core.Direction.UP), "Ground under one in the Nether at " + feet);
+        helper.assertTrue(nether.getBlockState(feet).getCollisionShape(nether, feet).isEmpty() && nether.getBlockState(feet.above()).getCollisionShape(nether, feet.above()).isEmpty(),
+                "Room to stand in the Nether at " + feet);
+        helper.assertTrue(nether.getFluidState(feet).isEmpty(), "Out of lava at " + feet);
+        // used, it opens the galaxy (on the client) and takes no one anywhere by itself
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(OtherSide.STAR_ATLAS.get()));
+        OtherSide.STAR_ATLAS.get().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.level() == level, "The atlas only opens");
+        helper.assertFalse(com.marco.otherside.world.StarAtlas.travel(player, com.marco.otherside.world.StarAtlas.Place.of(level.dimension())), "No journey to where one is");
         helper.succeed();
     }
 

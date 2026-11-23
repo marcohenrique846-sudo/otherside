@@ -661,10 +661,19 @@ public class OtherSide {
                     .fireResistant())
     );
 
-    // 1.44.0: the Void Key takes its holder to the Void Castle and back
+    // 1.44.0: the Void Key (since 1.49.0 it only opens the Void Seal, and is found in the castle's chests)
     public static final DeferredItem<com.marco.otherside.item.VoidKeyItem> VOID_KEY = ITEMS.register(
             "void_key",
             () -> new com.marco.otherside.item.VoidKeyItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC)
+                    .fireResistant())
+    );
+
+    // 1.49.0: the Star Atlas opens a galaxy in 3D; picking a world in it takes its holder there (the Void Castle among them)
+    public static final DeferredItem<com.marco.otherside.item.StarAtlasItem> STAR_ATLAS = ITEMS.register(
+            "star_atlas",
+            () -> new com.marco.otherside.item.StarAtlasItem(new Item.Properties()
                     .stacksTo(1)
                     .rarity(Rarity.EPIC)
                     .fireResistant())
@@ -1087,6 +1096,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(GRIMOIRE.get()),
                             () -> new net.minecraft.world.item.ItemStack(PORTAL_KEY.get()),
                             () -> new net.minecraft.world.item.ItemStack(VOID_KEY.get()),
+                            () -> new net.minecraft.world.item.ItemStack(STAR_ATLAS.get()),
                             () -> new net.minecraft.world.item.ItemStack(XRAY_MONOCLE.get()),
                             () -> new net.minecraft.world.item.ItemStack(DRUID_NECKLACE.get()),
                             () -> new net.minecraft.world.item.ItemStack(FAIRY.get()),
@@ -1205,6 +1215,7 @@ public class OtherSide {
         com.marco.otherside.cyber.Cyber.register(modEventBus);
         com.marco.otherside.reincarnation.Reincarnation.register(modEventBus);
         com.marco.otherside.world.VoidCastle.register(modEventBus);
+        com.marco.otherside.world.StarAtlas.register(modEventBus);
         com.marco.otherside.world.VoidArena.register(modEventBus);
         com.marco.otherside.world.VoidKnights.register();
         com.marco.otherside.command.OtsCommand.register();

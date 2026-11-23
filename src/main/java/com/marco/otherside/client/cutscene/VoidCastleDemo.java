@@ -119,11 +119,17 @@ public final class VoidCastleDemo {
         double[] mid = CastlePlan.roadPoint(0.5D);
         VIEWS.add(new View("road", new Vec3(mid[0], CastlePlan.roadStand2(0.5D) / 2.0D + 2.6D, mid[1]),
                 new Vec3(CastlePlan.roadPoint(0.56D)[0], CastlePlan.roadStand2(0.56D) / 2.0D + 1, CastlePlan.roadPoint(0.56D)[1])));
-        var portal = CastlePlan.RETURN_PORTALS.get(1);
+        var portal = CastlePlan.RETURN_PORTALS.get(0);
         VIEWS.add(new View("portal", new Vec3(portal.getX() + 4.5D, portal.getY() + 3.5D, portal.getZ() + 4.5D), Vec3.atCenterOf(portal)));
+        // 1.49.0: the spawn's plaza from above, the giant library from its first gallery and from up under its skylight, its stair
+        VIEWS.add(new View("spawn", new Vec3(CastlePlan.ARRIVAL.getX() + 10.5D, CastlePlan.LOW + 9, CastlePlan.ARRIVAL.getZ() + 10.5D),
+                Vec3.atCenterOf(CastlePlan.ARRIVAL)));
         CastlePlan.Room lib = p.library();
-        VIEWS.add(new View("library", new Vec3(lib.x0() + 3.5D, lib.floorY() + CastlePlan.GALLERY_1 + 2.6D, lib.z1() - 1.5D),
-                new Vec3((lib.x0() + lib.x1()) / 2.0D, lib.floorY() + 3, lib.z0())));
+        double lcx = (lib.x0() + lib.x1()) / 2.0D;
+        VIEWS.add(new View("library", new Vec3(lib.x0() + 2.5D, lib.floorY() + CastlePlan.GALLERY_1 + 2.6D, lib.z1() - 2.5D),
+                new Vec3(lcx, lib.floorY() + 4, lib.z0() + 10)));
+        VIEWS.add(new View("library_high", new Vec3(lcx, lib.ceilY() - 3.5D, lib.z0() + 3.5D), new Vec3(lcx, lib.floorY(), lib.z1() - 10)));
+        VIEWS.add(new View("library_stair", new Vec3(lcx + 0.5D, lib.floorY() + 3.6D, lib.z1() - 22.5D), new Vec3(lcx + 0.5D, lib.floorY() + 6, lib.z1() - 3)));
         VIEWS.add(new View("gate", new Vec3(0.5D, eye + 1, CastlePlan.ZGATE + 16.5D), new Vec3(0.5D, f + 12, CastlePlan.ZGATE)));
         VIEWS.add(new View("aerial", new Vec3(150, roofs + 60, 210), heart));
         VIEWS.add(new View("aerial_back", new Vec3(-170, roofs + 80, -160), heart));

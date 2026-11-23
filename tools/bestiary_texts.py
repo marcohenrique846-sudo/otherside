@@ -511,8 +511,8 @@ DATA[(I, 'holo_projector')][2].append(('1.42.0', 'Agora o projetor é só a base
 
 # 1.44.0: the Void Castle and its key; the accelerator slows time itself; the table remade as a ripperdoc's chair
 DATA[(I, 'void_key')] = (
-  'Uma chave de alma e olho de ender. Usada, leva você a uma ilha de pedra rachada e cheia de espinhos no vazio, onde está um castelo enorme feito de centenas de salas empilhadas (quartos, cozinhas, salas de jantar, bibliotecas, capelas, corredores largos e passagens apertadas), gerado a partir da semente do mundo. Usada lá dentro, traz você de volta para onde estava.',
-  'A key of soul and ender eye. Used, it takes you to an island of cracked, spiked stone in the void, with a huge castle of hundreds of rooms piled on one another (bedrooms, kitchens, dining rooms, libraries, chapels, wide corridors and tight passages), laid out from the world\'s seed. Used inside, it brings you back to where you were.',
+  'Uma chave de alma e olho de ender que abre a tranca do Selo do Vazio, no fim do grande salão do Castelo no Vazio, onde fica a arena de The Silhouette. Não pode ser fabricada: só é encontrada nos baús do castelo, um castelo enorme de centenas de salas empilhadas no alto de uma montanha, numa ilha no vazio.',
+  'A key of soul and ender eye that opens the lock of the Void Seal at the end of the Void Castle\'s great hall, where The Silhouette\'s arena lies. It cannot be crafted: it is only found in the chests of the castle, a huge castle of hundreds of rooms piled up on top of a mountain on an island in the void.',
   [('1.44.0', 'Chegou com o Castelo no Vazio.', 'Came with the Void Castle.'),
    ('1.45.0', 'O castelo ficou muito maior e virou um amontoado de salas, como uma favela, e a ilha agora é de pedra, com rachaduras e espinhos.',
     'The castle grew far bigger and became a heap of rooms, like a favela, and the island is now stone, with cracks and spikes.'),
@@ -539,6 +539,14 @@ DATA[(I, 'neural_accelerator')][2].append(('1.44.0', 'Agora o tempo em si fica m
 DATA[(I, 'surgery_table')][2].append(('1.44.0', 'Refeita como uma cadeira reclinada de cirurgião, estofada em azul-claro, com monitor e os braços robóticos.',
                                       'Remade as a reclined surgeon\'s chair, padded in pale blue, with a monitor and the robotic arms.'))
 
+# 1.49.0: the Star Atlas; the key only opens the seal and lies in the castle's chests
+DATA[(I, 'void_key')][2].append(('1.49.0', 'Não leva mais ao castelo (agora quem leva é o Atlas Estelar) e não pode mais ser fabricada: só é encontrada nos baús do Castelo no Vazio. Continua abrindo a tranca do Selo do Vazio. A biblioteca do castelo ficou gigante, com quatro andares, e muda de mundo para mundo.',
+                                  'It no longer takes you to the castle (the Star Atlas does now) and can no longer be crafted: it is only found in the chests of the Void Castle. It still opens the lock of the Void Seal. The castle\'s library became giant, four storeys high, and differs from world to world.'))
+DATA[(I, 'star_atlas')] = (
+  'Um atlas das estrelas com capa de ouro. Usado, abre uma galáxia em 3D que gira devagar no escuro: os mundos para onde você pode ir brilham nela como planetas (Overworld, Dimensão Espiritual, Nether, End e o Castelo no Vazio), e o mundo onde você está fica marcado com um anel. Arraste para girar, role para aproximar e clique num planeta: a câmera voa até ele e você vai para lá. No Castelo no Vazio você chega na praça de spawn ao pé da montanha, dentro de um raio de luz azul. Descansa um pouco depois de cada viagem.',
+  'A star atlas bound in gold. Used, it opens a galaxy in 3D turning slowly in the dark: the worlds you can go to shine in it as planets (Overworld, Spirit Dimension, Nether, End and the Void Castle), and the world you are in is marked with a ring. Drag to turn it, scroll to come closer and click a planet: the camera flies into it and you go there. At the Void Castle you arrive on the spawn plaza at the foot of the mountain, in a beam of blue light. It rests a little after each journey.',
+  [('1.49.0', 'Chegou como o caminho para o Castelo no Vazio e para os outros mundos.', 'Came as the way to the Void Castle and the other worlds.')])
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -552,7 +560,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23',
 }
 
 
