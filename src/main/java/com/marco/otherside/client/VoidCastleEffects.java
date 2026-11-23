@@ -11,7 +11,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
@@ -23,30 +22,30 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * How the Void Castle looks (1.47.0): the Overworld's sky, but instead of its flat layer of clouds, great heaps of cloud
- * that wheel slowly round the castle in rings, some high over its spires and some low under the island. While The
- * Silhouette fights they darken and wheel faster, and lightning lights them from within. In the arena, motes of ash and
- * soul fire drift.
+ * How the Void Castle looks (1.47.0; square clouds in a vortex since 1.48.0): the Overworld's sky, but instead of its flat layer
+ * of clouds, blocky clouds (flat boxes, like the game's own) in spiral arms wheeling round an open eye over the castle, a thick
+ * ring of them round it; and a sparser ring low under the island. While The Silhouette fights they darken and wheel faster,
+ * and lightning lights them from within. In the arena, motes of ash and soul fire drift.
  */
 public class VoidCastleEffects extends DimensionSpecialEffects.OverworldEffects {
 
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "void_castle");
-    private static final ResourceLocation PUFF = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/environment/void_cloud.png");
     /** Radians per tick the clouds wheel round at rest. */
     public static final float CALM_SPIN = 0.0009F;
     public static final float STORM_SPIN = 0.0045F;
+    /** The open eye of the vortex over the castle (radius, blocks). */
+    public static final float EYE = 90.0F;
 
-    /** A heap of cloud: where round the castle it is (angle, radius, height) and its puffs. */
-    private record Heap(float angle, float radius, float y, float drift, float[] puffs) {
+    /** A cloud: a flat box at an angle and radius round the castle, its size along the way it wheels and across it, and height. */
+    private record Cloud(float angle, float radius, float y, float along, float across, float tall, float drift) {
     }
 
-    private static final List<Heap> HEAPS = new ArrayList<>();
+    private static final List<Cloud> CLOUDS = new ArrayList<>();
     /** How stormy the sky is (0 calm → 1 while he fights), eased toward the target. */
     private static float storm;
     private static float stormBefore;
@@ -54,31 +53,40 @@ public class VoidCastleEffects extends DimensionSpecialEffects.OverworldEffects 
     private static float spinBefore;
 
     static {
-        RandomSource r = RandomSource.create(47_000L);
-        // two rings above (one close round the towers, one wide) and one below the island
-        build(r, 26, 120.0F, 70.0F, CastlePlan.F + 95.0F, 30.0F);
-        build(r, 34, 220.0F, 90.0F, CastlePlan.F + 70.0F, 50.0F);
-        build(r, 20, 160.0F, 70.0F, CastlePlan.F - 70.0F, 25.0F);
+        RandomSource r = RandomSource.create(48_000L);
+        // the vortex: five spiral arms out from the eye, higher toward the middle like a funnel seen from below
+        int arms = 5;
+        for (int arm = 0; arm < arms; arm++) {
+            for (float rad = EYE; rad < 470.0F; rad += 7.0F + r.nextFloat() * 6.0F) {
+                for (int k = 0; k < 2; k++) {
+                    float jitter = (r.nextFloat() - 0.5F) * 0.22F;
+                    float angle = (float) (arm * Math.PI * 2.0D / arms + Math.log(rad / EYE) * 1.35D) + jitter;
+                    add(r, angle, rad + (r.nextFloat() - 0.5F) * 10.0F);
+                }
+            }
+        }
+        // the thick ring of cloud right round the eye
+        for (int n = 0; n < 160; n++) {
+            float rad = EYE + 4.0F + (float) Math.pow(r.nextFloat(), 1.6F) * 170.0F;
+            add(r, r.nextFloat() * Mth.TWO_PI, rad);
+        }
+        // a sparser ring low under the island
+        for (int n = 0; n < 70; n++) {
+            float rad = 280.0F + r.nextFloat() * 160.0F;
+            float along = 14.0F + r.nextFloat() * 22.0F;
+            CLOUDS.add(new Cloud(r.nextFloat() * Mth.TWO_PI, rad, CastlePlan.LOW - 75.0F + r.nextFloat() * 20.0F, along,
+                    10.0F + r.nextFloat() * 12.0F, 4.0F, 0.5F + r.nextFloat() * 0.3F));
+        }
     }
 
-    private static void build(RandomSource r, int count, float radius, float spread, float y, float ySpread) {
-        for (int i = 0; i < count; i++) {
-            float angle = (float) (Math.PI * 2.0D * (i + r.nextFloat() * 0.6F) / count);
-            int n = 7 + r.nextInt(8);
-            float[] puffs = new float[n * 4];
-            float size = 14.0F + r.nextFloat() * 10.0F;
-            for (int p = 0; p < n; p++) {
-                // a heap: wide and flat at the bottom, rounded on top
-                float a = r.nextFloat() * Mth.TWO_PI;
-                float d = r.nextFloat() * size * 1.4F;
-                puffs[p * 4] = Mth.cos(a) * d;
-                puffs[p * 4 + 1] = r.nextFloat() * size * 0.5F * (1.0F - d / (size * 1.6F));
-                puffs[p * 4 + 2] = Mth.sin(a) * d * 0.7F;
-                puffs[p * 4 + 3] = size * (0.6F + r.nextFloat() * 0.6F);
-            }
-            HEAPS.add(new Heap(angle, radius + (r.nextFloat() - 0.5F) * spread, y + (r.nextFloat() - 0.5F) * ySpread,
-                    0.6F + r.nextFloat() * 0.8F, puffs));
-        }
+    private static void add(RandomSource r, float angle, float rad) {
+        float y = CastlePlan.F + 150.0F - (rad - EYE) * 0.11F + r.nextFloat() * 5.0F;
+        float along = 10.0F + rad * 0.05F + r.nextFloat() * 14.0F;
+        float across = 8.0F + r.nextFloat() * 9.0F;
+        float tall = r.nextFloat() < 0.3F ? 8.0F : 4.0F;
+        // the inner clouds wheel a little faster than the outer
+        float drift = 1.0F + 0.35F * EYE / rad;
+        CLOUDS.add(new Cloud(angle, rad, Math.round(y / 4.0F) * 4.0F, along, across, tall, drift));
     }
 
     public VoidCastleEffects() {
@@ -125,10 +133,6 @@ public class VoidCastleEffects extends DimensionSpecialEffects.OverworldEffects 
     @Override
     public boolean renderClouds(ClientLevel level, int ticks, float partialTick, PoseStack poseStack, double camX, double camY, double camZ,
                                 Matrix4f modelViewMatrix, Matrix4f projectionMatrix) {
-        Minecraft mc = Minecraft.getInstance();
-        Camera camera = mc.gameRenderer.getMainCamera();
-        Vector3f left = camera.getLeftVector();
-        Vector3f up = camera.getUpVector();
         float st = storm(partialTick);
         float turn = Mth.lerp(partialTick, spinBefore, spin);
         Vec3 tint = level.getCloudColor(partialTick);
@@ -138,63 +142,49 @@ public class VoidCastleEffects extends DimensionSpecialEffects.OverworldEffects 
         float g = Mth.clamp((float) tint.y * dark + flash, 0.0F, 1.0F);
         float b = Mth.clamp((float) tint.z * Mth.lerp(st, 1.0F, 0.55F) + flash * 1.1F, 0.0F, 1.0F);
 
-        // every puff, farthest first so the nearer ones are laid over them
-        List<float[]> puffs = new ArrayList<>(700);
-        for (Heap h : HEAPS) {
-            float a = h.angle + turn * h.drift;
-            float cx = CastlePlan.ARENA_X + Mth.cos(a) * h.radius;
-            float cz = CastlePlan.ARENA_Z + Mth.sin(a) * h.radius;
-            float bob = Mth.sin((ticks + partialTick) * 0.004F + h.angle * 3.0F) * 3.0F;
+        // every cloud, farthest first so the nearer ones are laid over them
+        List<float[]> boxes = new ArrayList<>(CLOUDS.size());
+        for (Cloud c : CLOUDS) {
+            float a = c.angle + turn * c.drift;
             float ca = Mth.cos(a);
             float sa = Mth.sin(a);
-            for (int p = 0; p < h.puffs.length; p += 4) {
-                float ox = h.puffs[p] * ca - h.puffs[p + 2] * sa;
-                float oz = h.puffs[p] * sa + h.puffs[p + 2] * ca;
-                float x = (float) (cx + ox - camX);
-                float y = (float) (h.y + bob + h.puffs[p + 1] - camY);
-                float z = (float) (cz + oz - camZ);
-                float shade = 0.78F + 0.22F * Mth.clamp(h.puffs[p + 1] / 10.0F, 0.0F, 1.0F); // lighter on top
-                puffs.add(new float[]{x, y, z, h.puffs[p + 3], x * x + y * y + z * z, shade});
-            }
+            float x = (float) (CastlePlan.MOUNT_X + ca * c.radius - camX);
+            float z = (float) (CastlePlan.MOUNT_Z + sa * c.radius - camZ);
+            float y = (float) (c.y - camY);
+            float d2 = x * x + (y + c.tall * 0.5F) * (y + c.tall * 0.5F) + z * z;
+            boxes.add(new float[]{x, y, z, ca, sa, c.along, c.across, c.tall, d2});
         }
-        puffs.sort((p1, p2) -> Float.compare(p2[4], p1[4]));
+        boxes.sort((p1, p2) -> Float.compare(p2[8], p1[8]));
 
         float fogStart = RenderSystem.getShaderFogStart();
         float fogEnd = RenderSystem.getShaderFogEnd();
         RenderSystem.setShaderFogStart(Float.MAX_VALUE);
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, PUFF);
+        // drawn like the game's own clouds: through the camera's turn (the model-view stack holds none of it here)
+        var stack = RenderSystem.getModelViewStack();
+        stack.pushMatrix();
+        stack.mul(modelViewMatrix);
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
-        RenderSystem.disableCull();
-        BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        for (float[] p : puffs) {
-            float s = p[3];
-            float dist = Mth.sqrt(p[4]);
-            float alpha = 0.85F * Mth.clamp((560.0F - dist) / 160.0F, 0.0F, 1.0F) * Mth.clamp((dist - 6.0F) / 20.0F, 0.0F, 1.0F);
+        RenderSystem.enableCull();
+        BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (float[] p : boxes) {
+            float dist = Mth.sqrt(p[8]);
+            float alpha = 0.82F * Mth.clamp((640.0F - dist) / 180.0F, 0.0F, 1.0F);
             if (alpha <= 0.01F) {
                 continue;
             }
-            float lx = left.x() * s;
-            float ly = left.y() * s;
-            float lz = left.z() * s;
-            float ux = up.x() * s;
-            float uy = up.y() * s;
-            float uz = up.z() * s;
-            float cr = r * p[5];
-            float cg = g * p[5];
-            float cb = b * p[5];
-            buf.addVertex(p[0] + lx - ux, p[1] + ly - uy, p[2] + lz - uz).setUv(0.0F, 1.0F).setColor(cr, cg, cb, alpha);
-            buf.addVertex(p[0] - lx - ux, p[1] - ly - uy, p[2] - lz - uz).setUv(1.0F, 1.0F).setColor(cr, cg, cb, alpha);
-            buf.addVertex(p[0] - lx + ux, p[1] - ly + uy, p[2] - lz + uz).setUv(1.0F, 0.0F).setColor(cr, cg, cb, alpha);
-            buf.addVertex(p[0] + lx + ux, p[1] + ly + uy, p[2] + lz + uz).setUv(0.0F, 0.0F).setColor(cr, cg, cb, alpha);
+            box(buf, p, r, g, b, alpha);
         }
         var mesh = buf.build();
         if (mesh != null) {
             BufferUploader.drawWithShader(mesh);
         }
-        RenderSystem.enableCull();
+        stack.popMatrix();
+        RenderSystem.applyModelViewMatrix();
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.setShaderFogStart(fogStart);
@@ -202,14 +192,54 @@ public class VoidCastleEffects extends DimensionSpecialEffects.OverworldEffects 
         return true;
     }
 
-    /** Where a heap is now (GameTests and the demo): its centre after {@code ticks} of calm. */
-    public static Vec3 heapAt(int index, float turned) {
-        Heap h = HEAPS.get(index);
-        float a = h.angle + turned * h.drift;
-        return new Vec3(CastlePlan.ARENA_X + Mth.cos(a) * h.radius, h.y, CastlePlan.ARENA_Z + Mth.sin(a) * h.radius);
+    /**
+     * A flat box of cloud lying along the way it wheels: lit like the game's own clouds (the top brightest, the bottom darkest,
+     * the sides between); its faces wound outward, so only those turned to the camera are drawn.
+     */
+    private static void box(BufferBuilder buf, float[] p, float r, float g, float b, float a) {
+        float cx = p[0];
+        float y0 = p[1];
+        float cz = p[2];
+        float ca = p[3];
+        float sa = p[4];
+        float hl = p[5] * 0.5F;
+        float hc = p[6] * 0.5F;
+        float y1 = y0 + p[7];
+        // along: the way round (-sin, cos); across: out from the middle (cos, sin)
+        float tx = -sa * hl;
+        float tz = ca * hl;
+        float nx = ca * hc;
+        float nz = sa * hc;
+        float[][] c = {
+                {cx - tx - nx, cz - tz - nz}, {cx + tx - nx, cz + tz - nz}, {cx + tx + nx, cz + tz + nz}, {cx - tx + nx, cz - tz + nz}};
+        // top and bottom
+        face(buf, c[0][0], y1, c[0][1], c[1][0], y1, c[1][1], c[2][0], y1, c[2][1], c[3][0], y1, c[3][1], r, g, b, a, 1.0F);
+        face(buf, c[0][0], y0, c[0][1], c[3][0], y0, c[3][1], c[2][0], y0, c[2][1], c[1][0], y0, c[1][1], r, g, b, a, 0.7F);
+        // the four sides
+        for (int i = 0; i < 4; i++) {
+            float[] p0 = c[i];
+            float[] p1 = c[(i + 1) % 4];
+            float shade = i % 2 == 0 ? 0.88F : 0.8F;
+            face(buf, p0[0], y0, p0[1], p1[0], y0, p1[1], p1[0], y1, p1[1], p0[0], y1, p0[1], r, g, b, a, shade);
+        }
     }
 
-    public static int heaps() {
-        return HEAPS.size();
+    private static void face(BufferBuilder buf, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz,
+                             float dx, float dy, float dz, float r, float g, float b, float a, float shade) {
+        buf.addVertex(ax, ay, az).setColor(r * shade, g * shade, b * shade, a);
+        buf.addVertex(bx, by, bz).setColor(r * shade, g * shade, b * shade, a);
+        buf.addVertex(cx, cy, cz).setColor(r * shade, g * shade, b * shade, a);
+        buf.addVertex(dx, dy, dz).setColor(r * shade, g * shade, b * shade, a);
+    }
+
+    /** Where a cloud is now (GameTests and the demo): its middle after the clouds have wheeled {@code turned} radians. */
+    public static Vec3 cloudAt(int index, float turned) {
+        Cloud c = CLOUDS.get(index);
+        float a = c.angle + turned * c.drift;
+        return new Vec3(CastlePlan.MOUNT_X + Mth.cos(a) * c.radius, c.y, CastlePlan.MOUNT_Z + Mth.sin(a) * c.radius);
+    }
+
+    public static int clouds() {
+        return CLOUDS.size();
     }
 }

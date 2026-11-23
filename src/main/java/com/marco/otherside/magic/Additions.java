@@ -29,7 +29,8 @@ public final class Additions {
             Map.entry("bone_nightmare", "1.18.0"),
             Map.entry("little_angel", "1.34.0"),
             Map.entry("stone_mimic", "1.40.2"),
-            Map.entry("silhouette", "1.47.0"));
+            Map.entry("silhouette", "1.47.0"),
+            Map.entry("void_knight", "1.48.0"));
 
     private static final Map<String, String> ITEMS = Map.ofEntries(
             Map.entry("dune_altar", "1.1.0"),
@@ -210,8 +211,9 @@ public final class Additions {
             Map.entry("item:hydraulic_arms", List.of("1.42.0")),
             Map.entry("item:subdermal_plating", List.of("1.42.0")),
             Map.entry("item:reinforced_tendons", List.of("1.42.0")),
-            Map.entry("item:void_key", List.of("1.44.0", "1.45.0", "1.46.0", "1.47.0")),
-            Map.entry("creature:silhouette", List.of("1.47.0")));
+            Map.entry("item:void_key", List.of("1.44.0", "1.45.0", "1.46.0", "1.47.0", "1.48.0")),
+            Map.entry("creature:silhouette", List.of("1.47.0", "1.48.0")),
+            Map.entry("creature:void_knight", List.of("1.48.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
@@ -283,7 +285,8 @@ public final class Additions {
             Map.entry("1.44.0", "2026-11-22"),
             Map.entry("1.45.0", "2026-11-22"),
             Map.entry("1.46.0", "2026-11-22"),
-            Map.entry("1.47.0", "2026-11-23"));
+            Map.entry("1.47.0", "2026-11-23"),
+            Map.entry("1.48.0", "2026-11-23"));
 
     private Additions() {
     }

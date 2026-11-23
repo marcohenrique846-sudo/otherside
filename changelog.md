@@ -6,6 +6,32 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.48.0] - 2026-11-23
+
+### Castelo no Vazio em cima de uma montanha
+- **A ilha ficou muito maior** e o castelo agora fica no **topo de uma montanha** no meio dela, bem acima da planície.
+- Uma **estrada sobe dando a volta na montanha**, de meio em meio bloco (com lajes, sem precisar pular), com mureta, postes de lanterna e piso de ladrilhos, até o alto, onde segue reta até o portão.
+- Você chega **lá embaixo, na planície**, num círculo de pedra perto do pé da estrada. As pontas de pedra e as rachaduras agora ficam na planície em volta da montanha.
+
+### Chegada com um raio de luz
+- Ao ir para o castelo, uma **cutscene**: a câmera se afasta, o céu se junta, um anel brilha no chão e **um raio de luz azul cai do céu** com muitas partículas, clarão e tremor. Você aparece no meio dele.
+
+### Portal de volta
+- **Portais no chão** levam de volta para o Overworld (para onde você estava): um ao lado do lugar de chegada e outro na praça em frente ao portão do castelo. É só pisar.
+
+### A grande biblioteca
+- Uma **biblioteca enorme** dentro do castelo: um salão de **três andares de altura** com **duas galerias** em volta, escadas largas e estreitas subindo até elas, paredes cobertas de estantes, fileiras de estantes, mesas de leitura com cadeiras, velas e tapetes, um atril e uma mesa de encantamento, lustres pendurados e um **teto de vidro**.
+
+### Nova criatura: Cavaleiro do Vazio
+- Um cavaleiro de armadura escura com o visor brilhando, que **aparece nas salas do Castelo no Vazio** perto de você.
+- Anda com o **escudo levantado** e segura os golpes que vêm de frente. **Três golpes no escudo** e ele cambaleia, aberto.
+- Abaixa o escudo para golpear com a espada e, de vez em quando, se agacha e **avança de uma vez** com uma estocada.
+- Às vezes vem com espada de netherite.
+
+### The Silhouette e o céu
+- **Partículas de vento próprias**: faixas de vento curvas nas espirais, nos tornados, nas rajadas e na chegada do chefe.
+- **Nuvens novas, quadradas** (como as do jogo): giram em volta do castelo em **braços de espiral**, com um **buraco aberto no meio**, em cima do castelo. Na luta elas escurecem e giram mais rápido.
+
 ## [1.47.0] - 2026-11-23
 
 ### Novo chefe: The Silhouette

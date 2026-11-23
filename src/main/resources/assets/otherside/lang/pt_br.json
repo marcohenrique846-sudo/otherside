@@ -1079,6 +1079,9 @@
   "message.otherside.void_seal.locked": "Uma tranca. A chave que te trouxe até aqui talvez a abra.",
   "message.otherside.silhouette.arrives": "The Silhouette chegou com a tempestade.",
   "message.otherside.silhouette.vanish": "The Silhouette se desfaz nas sombras... ele vai voltar.",
+  "entity.otherside.void_knight": "Cavaleiro do Vazio",
+  "item.otherside.void_knight_spawn_egg": "Ovo Gerador de Cavaleiro do Vazio",
+  "block.otherside.void_return_portal": "Portal de Volta",
   "about.otherside.creature.dune_guardian": "O primeiro chefe do mod: um colosso de arenito que dorme no Santuário das Dunas, no deserto. Desperta quando um Núcleo das Dunas é posto no altar e luta com rochas, tempestades de areia e Servos das Areias.",
   "history.otherside.creature.dune_guardian.1.1.0": "Chegou como chefe de um pequeno templo de arenito, invocado no Altar das Dunas.",
   "history.otherside.creature.dune_guardian.1.2.0": "Refeito por inteiro: Santuário das Dunas com cofre selado, modelo novo, rochas, Chamado das Areias e revanche com um Núcleo das Dunas.",
@@ -1399,6 +1402,10 @@
   "history.otherside.item.void_key.1.45.0": "O castelo ficou muito maior e virou um amontoado de salas, como uma favela, e a ilha agora é de pedra, com rachaduras e espinhos.",
   "history.otherside.item.void_key.1.46.0": "As paredes do castelo ganharam duas camadas: por fora sempre pedra preta, por dentro a parede de cada sala, de pedra, tijolo, reboco branco ou madeira.",
   "history.otherside.item.void_key.1.47.0": "Agora também abre a tranca do Selo do Vazio, no fim do grande salão: atrás dele fica a arena circular onde mora The Silhouette.",
+  "history.otherside.item.void_key.1.48.0": "A ilha ficou bem maior e o castelo agora fica no alto de uma montanha, com uma estrada que dá a volta nela até o topo. Você chega no pé da montanha dentro de um raio de luz azul que cai do céu, e há portais no chão (perto da chegada e na praça do portão) que levam de volta. Lá dentro há uma biblioteca enorme de três andares.",
   "about.otherside.creature.silhouette": "Um homem feito de sombra, todo preto, com dois olhos brancos. Mora na arena circular no meio do Castelo no Vazio, atrás do Selo do Vazio, e aparece no meio dela entre raios e vento assim que alguém entra. Controla o tempo: chama raios sobre o chão marcado, cria um tornado que persegue você pela arena e solta rajadas de vento. Também mexe no seu HUD, roubando seus corações para se curar e embaralhando os itens da sua barra. Não sente dor nem é empurrado, e a cada golpe tem 10% de chance de sumir e aparecer em outro lugar. Não morre: quando a vida acaba, se desfaz em sombra, deixa o que carregava e volta outra vez.",
-  "history.otherside.creature.silhouette.1.47.0": "Chegou como o chefe da arena do Castelo no Vazio."
+  "history.otherside.creature.silhouette.1.47.0": "Chegou como o chefe da arena do Castelo no Vazio.",
+  "history.otherside.creature.silhouette.1.48.0": "Ganhou um vento próprio: redemoinhos de ar claro e de sombra em todas as habilidades.",
+  "about.otherside.creature.void_knight": "Um cavaleiro de armadura preta com uma luz ciano atrás da fenda do elmo. Anda pelas salas do Castelo no Vazio com espada e escudo. Avança atrás do escudo erguido (golpes de frente batem nele), abaixa o escudo para cortar e, de alguns passos de distância, se agacha e dá uma estocada, avançando com a espada na frente. Se três golpes seguidos baterem no escudo, ele é jogado para o lado e o cavaleiro fica cambaleando e aberto por dois segundos.",
+  "history.otherside.creature.void_knight.1.48.0": "Chegou como o guarda do Castelo no Vazio."
 }

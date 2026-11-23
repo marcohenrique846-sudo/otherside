@@ -1079,6 +1079,9 @@
   "message.otherside.void_seal.locked": "A lock. The key that brought you here might open it.",
   "message.otherside.silhouette.arrives": "The Silhouette has come with the storm.",
   "message.otherside.silhouette.vanish": "The Silhouette comes apart into shadow... he will be back.",
+  "entity.otherside.void_knight": "Void Knight",
+  "item.otherside.void_knight_spawn_egg": "Void Knight Spawn Egg",
+  "block.otherside.void_return_portal": "Portal Home",
   "about.otherside.creature.dune_guardian": "The mod's first boss: a sandstone colossus asleep in the Dune Sanctuary, in the desert. It wakes when a Dune Core is placed on the altar and fights with boulders, sandstorms and Sand Servants.",
   "history.otherside.creature.dune_guardian.1.1.0": "Came as the boss of a small sandstone temple, summoned at the Dune Altar.",
   "history.otherside.creature.dune_guardian.1.2.0": "Remade from scratch: the Dune Sanctuary with a sealed vault, a new model, boulders, Call of the Sands and a rematch with a Dune Core.",
@@ -1399,6 +1402,10 @@
   "history.otherside.item.void_key.1.45.0": "The castle grew far bigger and became a heap of rooms, like a favela, and the island is now stone, with cracks and spikes.",
   "history.otherside.item.void_key.1.46.0": "The castle walls got two layers: always black stone outside, and the wall of each room inside, of stone, brick, white plaster or wood.",
   "history.otherside.item.void_key.1.47.0": "It now also opens the lock of the Void Seal at the end of the great hall: behind it lies the round arena where The Silhouette dwells.",
+  "history.otherside.item.void_key.1.48.0": "The island grew far bigger and the castle now stands on top of a mountain, with a road winding round it up to the top. You arrive at the foot of the mountain in a beam of blue light falling from the sky, and portals in the ground (by the arrival and on the plaza before the gate) take you back. Inside there is a huge three-storey library.",
   "about.otherside.creature.silhouette": "A man made of shadow, all black, with two white eyes. He dwells in the round arena in the middle of the Void Castle, behind the Void Seal, and appears in its middle out of lightning and wind as soon as someone walks in. He rules the weather: he calls lightning onto marked ground, raises a tornado that hunts you through the arena and throws out gusts of wind. He also reaches into your HUD, stealing your hearts to heal himself and jumbling the items in your hotbar. He feels no pain and is never knocked back, and every blow has a 10% chance of making him vanish and appear somewhere else. He does not die: when his health runs out he comes apart into shadow, leaves what he carried and comes back another time.",
-  "history.otherside.creature.silhouette.1.47.0": "Came as the boss of the Void Castle's arena."
+  "history.otherside.creature.silhouette.1.47.0": "Came as the boss of the Void Castle's arena.",
+  "history.otherside.creature.silhouette.1.48.0": "Got a wind of his own: curls of pale air and of shadow in all his abilities.",
+  "about.otherside.creature.void_knight": "A knight in black plate with a cyan light behind the slit of his helm. He walks the rooms of the Void Castle with a sword and a shield. He comes on behind his raised shield (blows from the front glance off it), lowers it to cut, and from a few strides off he crouches and lunges, sword first. Three blows in a row on his shield and it is knocked aside: he staggers, open, for two seconds.",
+  "history.otherside.creature.void_knight.1.48.0": "Came as the guard of the Void Castle."
 }

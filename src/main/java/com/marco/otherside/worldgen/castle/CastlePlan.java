@@ -7,6 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
@@ -68,10 +69,12 @@ import java.util.function.BiConsumer;
  */
 public final class CastlePlan {
 
-    /** The island's top, and the level of the castle's ground floor blocks. */
-    public static final int GROUND = 63;
+    /** The mountain's top (1.48.0: the castle stands up on a mountain in the island's middle), and the level of the castle's ground floor blocks. */
+    public static final int GROUND = 103;
     /** The first air over the ground floor. */
-    public static final int F = 64;
+    public static final int F = 104;
+    /** The lowland round the mountain, where travellers arrive (1.48.0). */
+    public static final int LOW = 63;
     /**
      * A cell: C blocks a side. Since 1.47.0 each cell has its own ring of wall (its first and last block), so two rooms side by
      * side are parted by two walls, each in its own room's stone or wood; C - 2 blocks of room inside.
@@ -93,8 +96,25 @@ public final class CastlePlan {
     public static final int JG = JC + 11;
     /** The castle's front wall, where the gate opens. */
     public static final int ZGATE = Z0 + (JG + 1) * C - 1;
-    /** Where travellers arrive (and stand), on a ring at the end of the way to the gate. */
-    public static final BlockPos ARRIVAL = new BlockPos(0, F, ZGATE + 34);
+    /** The mountain (1.48.0): its middle (under the castle's), the radius of its flat top and its flank, a block down for each block out. */
+    public static final int MOUNT_X = 0;
+    public static final int MOUNT_Z = Z0 + JC * C + 3;
+    public static final int TOP_R = 140;
+    public static final int FLANK = GROUND - LOW;
+    /** The road round the mountain: how far round it winds from its foot, and where it ends (south, at the way to the gate). */
+    public static final double ROAD_TURNS = 0.9D;
+    public static final double ROAD_END = Math.PI / 2.0D;
+    public static final double ROAD_START = ROAD_END - ROAD_TURNS * Math.PI * 2.0D;
+    /** The road's foot on the lowland. */
+    public static final double FOOT_X = MOUNT_X + Math.cos(ROAD_START) * (TOP_R + FLANK);
+    public static final double FOOT_Z = MOUNT_Z + Math.sin(ROAD_START) * (TOP_R + FLANK);
+    /** Where travellers arrive (and stand), on a ring on the lowland a little out from the road's foot (1.48.0). */
+    public static final BlockPos ARRIVAL = new BlockPos((int) Math.round(MOUNT_X + Math.cos(ROAD_START) * (TOP_R + FLANK + 16)), LOW + 1,
+            (int) Math.round(MOUNT_Z + Math.sin(ROAD_START) * (TOP_R + FLANK + 16)));
+    /** The portals home set into the ground (1.48.0): beside the arrival, and on the plaza before the gate. */
+    public static final List<BlockPos> RETURN_PORTALS = List.of(
+            new BlockPos(ARRIVAL.getX() + (int) Math.round(-Math.sin(ROAD_START) * 11.0D), LOW, ARRIVAL.getZ() + (int) Math.round(Math.cos(ROAD_START) * 11.0D)),
+            new BlockPos(9, GROUND, ZGATE + 11));
     /** The arena (1.47.0): a round hall under a dome in the middle of the castle, past a sealed gate at the end of the great hall. */
     public static final int ARENA_X = 0;
     public static final int ARENA_Z = Z0 + (JC - 1) * C + 3;
@@ -102,12 +122,15 @@ public final class CastlePlan {
     public static final int ARENA_R = 21;
     /** Storeys it fills (its dome's crown is the last block under them). */
     public static final int ARENA_K = 4;
+    /** The great library's cells (1.48.0): five by six, west of the arena. */
+    public static final int LIB_I0 = IC - 8;
+    public static final int LIB_J0 = JC - 3;
     /** The sealed gate into it: the face of the seal, and the lock in the middle of it. */
     public static final int SEAL_Z = Z0 + (JC + 3) * C - 1;
     public static final BlockPos LOCK = new BlockPos(0, F + 3, SEAL_Z);
 
     public enum Kind {
-        BEDROOM, QUARTERS, KITCHEN, STORAGE, DINING, LIBRARY, CHAPEL, GALLERY, CORRIDOR, NARROW, HALL, AVENUE, ARENA
+        BEDROOM, QUARTERS, KITCHEN, STORAGE, DINING, LIBRARY, CHAPEL, GALLERY, CORRIDOR, NARROW, HALL, AVENUE, ARENA, GRAND_LIBRARY
     }
 
     public record Chest(BlockPos pos, Direction facing, ResourceKey<LootTable> loot) {
@@ -293,6 +316,11 @@ public final class CastlePlan {
     /** The round arena under its dome, past the seal at the end of the great hall. */
     public Room arena() {
         return this.rooms.get(2);
+    }
+
+    /** The great library (1.48.0), west of the arena. */
+    public Room library() {
+        return this.rooms.get(3);
     }
 
     /** Spiral stairs between the storeys (the rest are ladders). */
@@ -534,6 +562,7 @@ public final class CastlePlan {
             Map.entry(Kind.STORAGE, new int[]{4, 5, 2, 6}),
             Map.entry(Kind.DINING, new int[]{5, 7, 9, 8, 6}),
             Map.entry(Kind.LIBRARY, new int[]{5, 9, 6}),
+            Map.entry(Kind.GRAND_LIBRARY, new int[]{5, 9}),
             Map.entry(Kind.CHAPEL, new int[]{8, 2, 0}),
             Map.entry(Kind.GALLERY, new int[]{2, 3, 8, 0}),
             Map.entry(Kind.CORRIDOR, new int[]{2, 3, 0, 4, 8}),
@@ -773,6 +802,12 @@ public final class CastlePlan {
             }
         }
         this.h[IC][JG] = Math.max(this.h[IC][JG], 4);
+        // the great library (1.48.0): three storeys under its skylight, nothing over it
+        for (int i = LIB_I0; i <= LIB_I0 + 4; i++) {
+            for (int j = LIB_J0; j <= LIB_J0 + 5; j++) {
+                this.h[i][j] = 3;
+            }
+        }
         for (int[] row : this.h) {
             for (int v : row) {
                 this.highest = Math.max(this.highest, v);
@@ -846,6 +881,7 @@ public final class CastlePlan {
         this.addRoom(IC - 2, JC + 3, IC + 2, JC + 5, 0, 1, Kind.HALL, r);
         this.addRoom(IC, JC + 6, IC, JG, 0, 1, Kind.AVENUE, r);
         this.addRoom(IC - 3, JC - 4, IC + 3, JC + 2, 0, ARENA_K - 1, Kind.ARENA, r);
+        this.addRoom(LIB_I0, LIB_J0, LIB_I0 + 4, LIB_J0 + 5, 0, 2, Kind.GRAND_LIBRARY, r);
         List<int[]> cells = new ArrayList<>();
         for (int k = 0; k < KMAX; k++) {
             cells.clear();
@@ -1393,7 +1429,9 @@ public final class CastlePlan {
         }
         if (b >= 0) {
             if (ly == 0) {
-                return roofAt(x, z);
+                Room under = this.rooms.get(b);
+                BlockState sky = under.kind == Kind.GRAND_LIBRARY ? this.skylight(under, x, z) : null;
+                return sky != null ? sky : roofAt(x, z);
             }
             if (ly <= 2) {
                 BlockState p = this.parapet(i, j, k, Math.floorMod(gx, C), Math.floorMod(gz, C), ly, gx + gz);
@@ -1525,6 +1563,7 @@ public final class CastlePlan {
             case DINING -> check ? POLISHED : BLACK;
             case CHAPEL -> x == (rm.x0() + rm.x1()) / 2 ? BLACK_CHISELED : BLACK;
             case HALL, AVENUE, ARENA -> hash(x, 2, z) < 0.03D ? GILDED : check ? POLISHED : BLACK;
+            case GRAND_LIBRARY -> Math.abs(x - (rm.x0() + rm.x1()) / 2) <= 3 ? (check ? POLISHED : BLACK) : Blocks.DARK_OAK_PLANKS.defaultBlockState();
             case GALLERY, CORRIDOR -> TILES;
             case NARROW -> PALETTES[rm.palette].at(x, F - 1, z);
         };
@@ -1536,6 +1575,7 @@ public final class CastlePlan {
         int tall = rm.ceilY() - rm.floorY() - 1;
         return switch (rm.kind) {
             case HALL, AVENUE, CHAPEL, GALLERY -> u >= 2 && u <= 4 && ry >= 2 && ry <= tall - (u == 3 ? 1 : 2) ? this.glass(u, y) : null;
+            case GRAND_LIBRARY -> u >= 2 && u <= 4 && ry > GALLERY_2 && ry < tall ? this.glass(u, y) : null;
             case NARROW -> u == 3 && ry == 2 ? BARS : null;
             case STORAGE, KITCHEN -> u == 3 && (ry == 2 || ry == 3) ? BARS : null;
             default -> u == 3 && (ry == 2 || ry == 3) ? this.glassA : null;
@@ -1767,6 +1807,10 @@ public final class CastlePlan {
         int y = rm.floorY() + 1;
         int top = rm.ceilY() - 1;
         if (rm.kind == Kind.ARENA) {
+            return;
+        }
+        if (rm.kind == Kind.GRAND_LIBRARY) {
+            this.grandLibrary(rm, r);
             return;
         }
         if (rm.kind == Kind.NARROW) {
@@ -2179,6 +2223,209 @@ public final class CastlePlan {
         }
     }
 
+    /** The great library's two galleries round its walls (blocks over its floor), and how deep they are. */
+    public static final int GALLERY_1 = 6;
+    public static final int GALLERY_2 = 12;
+    private static final int BAND = 4;
+    private static final BlockState PLANKS = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+    private static final BlockState RAIL = Blocks.DARK_OAK_FENCE.defaultBlockState();
+    private static final BlockState LOG = Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState();
+
+    /** Whether (lx, lz) of the great library lies under its galleries (the band round its walls). */
+    private static boolean band(Room rm, int lx, int lz) {
+        int w = rm.x1() - rm.x0();
+        int d = rm.z1() - rm.z0();
+        return lx < BAND || lx > w - BAND || lz < BAND || lz > d - BAND;
+    }
+
+    private static BlockState step(Direction up) {
+        return Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, up);
+    }
+
+    /**
+     * The great library (1.48.0): three storeys high under a skylight, its walls lined with books from the floor to the ceiling,
+     * two galleries running round them on posts with railings, a broad stair up to the first from the end of the nave and a
+     * narrow one along the west gallery up to the second. Down the floor, rows of tall bookcases on either side of a nave of
+     * reading tables with chairs and candles, lecterns and an enchanting table; chandeliers hang over it all.
+     */
+    private void grandLibrary(Room rm, Random r) {
+        int x0 = rm.x0();
+        int z0 = rm.z0();
+        int w = rm.x1() - x0;
+        int d = rm.z1() - z0;
+        int cx = w / 2;
+        int fy = rm.floorY();
+        // the galleries, with railings along their inner edge (open where the stairs come up), and posts under that edge
+        int[] levels = {GALLERY_1, GALLERY_2};
+        for (int g = 0; g < 2; g++) {
+            int gy = fy + levels[g];
+            for (int lx = 0; lx <= w; lx++) {
+                for (int lz = 0; lz <= d; lz++) {
+                    if (!band(rm, lx, lz) || this.pilaster(rm, x0 + lx, z0 + lz)) {
+                        continue;
+                    }
+                    if (g == 1 && lx >= 1 && lx <= 2 && (lz == 15 || lz == 16)) {
+                        continue; // the hole the second stair climbs through
+                    }
+                    this.put(rm, x0 + lx, gy, z0 + lz, PLANKS, false);
+                    boolean edge = band(rm, lx, lz) && (!band(rm, lx + 1, lz) || !band(rm, lx - 1, lz) || !band(rm, lx, lz + 1) || !band(rm, lx, lz - 1));
+                    boolean landing = g == 0 && lz == d - BAND + 1 && Math.abs(lx - cx) <= 1;
+                    if (edge && !landing) {
+                        this.put(rm, x0 + lx, gy + 1, z0 + lz, RAIL, false);
+                        boolean corner = (lx == BAND - 1 || lx == w - BAND + 1) && (lz == BAND - 1 || lz == d - BAND + 1);
+                        if (corner || (lx == BAND - 1 || lx == w - BAND + 1) && lz % 6 == 0 || (lz == BAND - 1 || lz == d - BAND + 1) && lx % 6 == 0) {
+                            for (int y = gy - levels[0] + 1; y < gy; y++) {
+                                this.put(rm, x0 + lx, y, z0 + lz, LOG, false);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // the walls lined with books on every level (on the top one, round the tall windows)
+        int[][] spans = {{1, GALLERY_1 - 2}, {GALLERY_1 + 1, GALLERY_2 - 2}, {GALLERY_2 + 1, rm.ceilY() - fy - 2}};
+        for (int[] t : this.ringTiles(rm)) {
+            int x = t[0];
+            int z = t[1];
+            if (this.pilaster(rm, x, z) || rm.reserved.contains(tile(x, z))) {
+                continue;
+            }
+            boolean side = x == rm.x0() || x == rm.x1();
+            int u = side ? Math.floorMod(z - Z0, C) : Math.floorMod(x - X0, C);
+            for (int s = 0; s < spans.length; s++) {
+                if (s == 2 && u >= 2 && u <= 4) {
+                    continue;
+                }
+                for (int ry = spans[s][0]; ry <= spans[s][1]; ry++) {
+                    boolean carved = hash(x, fy + ry, z) < 0.18D;
+                    this.put(rm, x, fy + ry, z, carved ? Blocks.CHISELED_BOOKSHELF.defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, inward(rm, x, z)) : BOOKS, false);
+                }
+            }
+        }
+        // the broad stair from the end of the nave up to the first gallery
+        for (int n = 1; n <= GALLERY_1; n++) {
+            int lz = d - BAND - GALLERY_1 + n;
+            for (int lx = cx - 1; lx <= cx + 1; lx++) {
+                for (int ry = 1; ry < n; ry++) {
+                    this.put(rm, x0 + lx, fy + ry, z0 + lz, PLANKS, false);
+                }
+                this.put(rm, x0 + lx, fy + n, z0 + lz, step(Direction.SOUTH.getOpposite()), false);
+            }
+        }
+        // the narrow one along the west gallery up to the second
+        for (int n = 1; n <= GALLERY_2 - GALLERY_1; n++) {
+            int lz = 20 - n;
+            for (int lx = 1; lx <= 2; lx++) {
+                for (int ry = GALLERY_1 + 1; ry < GALLERY_1 + n; ry++) {
+                    this.put(rm, x0 + lx, fy + ry, z0 + lz, PLANKS, false);
+                }
+                this.put(rm, x0 + lx, fy + GALLERY_1 + n, z0 + lz, step(Direction.NORTH), false);
+            }
+        }
+        // rows of tall bookcases either side of the nave, a lantern on each end
+        for (int lz = BAND + 2; lz + 1 < d - BAND - GALLERY_1; lz += 5) {
+            for (int side = -1; side <= 1; side += 2) {
+                int a = side < 0 ? BAND + 2 : cx + 4;
+                int b = side < 0 ? cx - 4 : w - BAND - 2;
+                for (int lx = a; lx <= b; lx++) {
+                    for (int row = 0; row < 2; row++) {
+                        for (int ry = 1; ry <= 4; ry++) {
+                            boolean carved = hash(lx, ry, lz + row) < 0.12D;
+                            this.put(rm, x0 + lx, fy + ry, z0 + lz + row, carved ? Blocks.CHISELED_BOOKSHELF.defaultBlockState()
+                                    .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, row == 0 ? Direction.NORTH : Direction.SOUTH) : BOOKS, true);
+                        }
+                    }
+                    if (lx == a || lx == b) {
+                        this.put(rm, x0 + lx, fy + 5, z0 + lz, LANTERN, true);
+                    }
+                }
+            }
+        }
+        // the nave: reading tables with chairs and candles, carpet down either side
+        BlockState carpet = CLOTH[rm.cloth][1].defaultBlockState();
+        for (int lz = BAND + 2; lz < d - BAND - GALLERY_1 - 2; lz++) {
+            boolean table = Math.floorMod(lz - BAND - 2, 7) < 5;
+            for (int lx = cx - 3; lx <= cx + 3; lx++) {
+                int x = x0 + lx;
+                int z = z0 + lz;
+                int off = lx - cx;
+                if (Math.abs(off) == 3) {
+                    this.put(rm, x, fy + 1, z, carpet, false);
+                } else if (table && Math.abs(off) <= 1) {
+                    this.put(rm, x, fy + 1, z, TABLE, true);
+                    if (off == 0 && Math.floorMod(lz, 2) == 0) {
+                        this.put(rm, x, fy + 2, z, candles(1 + r.nextInt(3)), true);
+                    }
+                } else if (table && Math.abs(off) == 2 && Math.floorMod(lz, 2) == 1) {
+                    this.put(rm, x, fy + 1, z, chair(off < 0 ? Direction.WEST : Direction.EAST), true);
+                }
+            }
+        }
+        this.put(rm, x0 + cx, fy + 1, z0 + BAND, Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, Direction.SOUTH), true);
+        this.put(rm, x0 + cx, fy + 1, z0 + d - BAND - GALLERY_1 - 1, Blocks.ENCHANTING_TABLE.defaultBlockState(), true);
+        // lanterns hung under the galleries
+        for (int[] t : this.ringTiles(rm)) {
+            int lx = t[0] - x0;
+            int lz = t[1] - z0;
+            if (Math.floorMod(lx + lz, 8) != 4) {
+                continue;
+            }
+            int mx = lx == 0 ? 2 : lx == w ? w - 2 : lx;
+            int mz = lz == 0 ? 2 : lz == d ? d - 2 : lz;
+            for (int level : levels) {
+                long k = key(x0 + mx, fy + level - 1, z0 + mz);
+                if (!this.decor.containsKey(k) && this.decor.get(key(x0 + mx, fy + level, z0 + mz)) == PLANKS) {
+                    this.put(rm, x0 + mx, fy + level - 1, z0 + mz, LANTERN_HANGING, false);
+                }
+            }
+        }
+        // chandeliers from the skylight's frame over the nave
+        int top = rm.ceilY() - 1;
+        for (int lz = 8; lz <= d - 6; lz += 12) {
+            int x = x0 + cx;
+            int z = z0 + lz;
+            for (int y = top; y > top - 3; y--) {
+                this.put(rm, x, y, z, CHAIN, false);
+            }
+            int arm = top - 3;
+            this.put(rm, x, arm, z, RAIL, false);
+            this.put(rm, x, arm - 1, z, SOUL_HANGING, false);
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                for (int n = 1; n <= 2; n++) {
+                    this.put(rm, x + dir.getStepX() * n, arm, z + dir.getStepZ() * n, RAIL, false);
+                }
+                this.put(rm, x + dir.getStepX() * 2, arm - 1, z + dir.getStepZ() * 2, LANTERN_HANGING, false);
+            }
+        }
+        // a few chests of old books along the walls
+        int chests = 0;
+        for (int[] t : this.ringTiles(rm)) {
+            if (chests < 3 && this.decor.get(key(t[0], fy + 1, t[1])) == BOOKS && hash(t[0], 31, t[1]) < 0.04D
+                    && !this.pilaster(rm, t[0], t[1]) && !rm.reserved.contains(tile(t[0], t[1]))) {
+                for (int ry = 2; ry <= GALLERY_1 - 2; ry++) {
+                    this.decor.remove(key(t[0], fy + ry, t[1]));
+                }
+                this.chest(rm, t[0], t[1], "chests/stronghold_library");
+                chests++;
+            }
+        }
+    }
+
+    /** The great library's ceiling: a skylight of glass in a frame of black stone over all but its edges. */
+    @Nullable
+    private BlockState skylight(Room rm, int x, int z) {
+        if (!rm.inside(x, z)) {
+            return null;
+        }
+        int lx = x - rm.x0();
+        int lz = z - rm.z0();
+        if (lx < BAND + 1 || lz < BAND + 1 || lx > rm.x1() - rm.x0() - BAND - 1 || lz > rm.z1() - rm.z0() - BAND - 1) {
+            return null;
+        }
+        return lx % 4 == 0 || lz % 4 == 0 ? BLACK : Blocks.GLASS.defaultBlockState();
+    }
+
     private void chapel(Room rm, Random r) {
         int y = rm.floorY() + 1;
         int cx = (rm.x0() + rm.x1()) / 2;
@@ -2360,11 +2607,11 @@ public final class CastlePlan {
     }
 
     // ---------------------------------------------------------------------
-    // The island: bare stone, cracked, with spikes up out of it and down under it
+    // The island (1.48.0: far wider, the castle up on a mountain in its middle, a road winding round the mountain up to it)
     // ---------------------------------------------------------------------
 
     private double rim(double angle) {
-        return 176.0D + 10.0D * Math.sin(3.0D * angle + this.p1) + 6.0D * Math.sin(7.0D * angle + this.p2) + 3.0D * Math.sin(13.0D * angle + this.p3);
+        return 262.0D + 10.0D * Math.sin(3.0D * angle + this.p1) + 6.0D * Math.sin(7.0D * angle + this.p2) + 3.0D * Math.sin(13.0D * angle + this.p3);
     }
 
     /** Whether the castle stands within {@code m} blocks. */
@@ -2381,36 +2628,153 @@ public final class CastlePlan {
         return false;
     }
 
+    /** The straight way over the mountain's top, from the road's end to the gate. */
     private static boolean onWay(int x, int z) {
-        return Math.abs(x) <= 16 && z >= ZGATE - 2 && z <= ARRIVAL.getZ() + 10;
+        return Math.abs(x) <= 16 && z >= ZGATE - 2 && z <= MOUNT_Z + TOP_R + 3;
     }
 
-    /** The island's top at a column (no cracks), or MIN_VALUE off it. */
-    private int surface(int x, int z) {
-        double d = Math.sqrt((double) x * x + (double) z * z);
+    /** Round the arrival (its ring and the portal home beside it) and along the path from it to the road's foot: kept level and clear. */
+    private static boolean atArrival(int x, int z) {
+        double ax = ARRIVAL.getX();
+        double az = ARRIVAL.getZ();
+        if ((x - ax) * (x - ax) + (z - az) * (z - az) <= 18.0D * 18.0D) {
+            return true;
+        }
+        double vx = FOOT_X - ax;
+        double vz = FOOT_Z - az;
+        double s = Mth.clamp(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz), 0.0D, 1.0D);
+        double ex = ax + vx * s - x;
+        double ez = az + vz * s - z;
+        return ex * ex + ez * ez <= 36.0D;
+    }
+
+    /**
+     * Where along the road (0 at its foot on the lowland, 1 at its end on the mountain's top) the direction {@code angle} from the
+     * mountain's middle crosses it, or -1 where it does not (the stretch of flank between its foot and its end).
+     */
+    public static double roadT(double angle) {
+        double u = (ROAD_END - angle) % (Math.PI * 2.0D);
+        if (u < 0.0D) {
+            u += Math.PI * 2.0D;
+        }
+        double s = u / (ROAD_TURNS * Math.PI * 2.0D);
+        return s > 1.0D ? -1.0D : 1.0D - s;
+    }
+
+    /** How far from the mountain's middle the road's middle line runs at {@code t}: it climbs the flank as it winds in. */
+    public static double roadRadius(double t) {
+        return TOP_R + FLANK * (1.0D - t);
+    }
+
+    /** The height one stands at on the road at {@code t}, in half blocks (odd: on a slab): rising half a block at a time. */
+    public static int roadStand2(double t) {
+        return (int) Math.round(2.0D * (LOW + 1 + t * FLANK));
+    }
+
+    /** The road's middle line at {@code t} (x, z). */
+    public static double[] roadPoint(double t) {
+        double a = ROAD_START + t * ROAD_TURNS * Math.PI * 2.0D;
+        double rr = roadRadius(t);
+        return new double[]{MOUNT_X + Math.cos(a) * rr, MOUNT_Z + Math.sin(a) * rr};
+    }
+
+    /** How long the road is (blocks along its middle line, roughly). */
+    private static final double ROAD_LENGTH = ROAD_TURNS * Math.PI * 2.0D * (TOP_R + FLANK / 2.0D);
+
+    /**
+     * A column of the island: its top block (MIN_VALUE off the island), its lowest, how deep a crack cuts into it; on the road,
+     * the height one stands at (half blocks); {@code edge} 1 for the road's parapet, 2 for a lamp post on it; {@code bare} where
+     * loose stones may lie.
+     */
+    private record Ground(int x, int z, int top, int bottom, int crack, int road2, int edge, boolean bare) {
+    }
+
+    /** The last column worked out, per thread: a column is asked for block by block up its height. */
+    private final ThreadLocal<Ground[]> lastGround = ThreadLocal.withInitial(() -> new Ground[1]);
+
+    private Ground ground(int x, int z) {
+        Ground[] last = this.lastGround.get();
+        Ground g = last[0];
+        if (g == null || g.x != x || g.z != z) {
+            g = this.makeGround(x, z);
+            last[0] = g;
+        }
+        return g;
+    }
+
+    private Ground makeGround(int x, int z) {
+        double di = Math.sqrt((double) x * x + (double) z * z);
         double rim = this.rim(Math.atan2(z, x));
-        if (d > rim) {
-            return Integer.MIN_VALUE;
+        if (di > rim) {
+            return new Ground(x, z, Integer.MIN_VALUE, 0, 0, 0, 0, false);
         }
-        int top = GROUND;
-        if (!this.nearCastle(x, z, 10) && !onWay(x, z)) {
-            top += (int) Math.round(1.6D * wave(x * 0.5D, z * 0.5D) + 0.9D * wave(x * 1.3D + 7.0D, z * 1.1D - 3.0D));
+        double mx = x - MOUNT_X;
+        double mz = z - MOUNT_Z;
+        double dm = Math.sqrt(mx * mx + mz * mz);
+        boolean way = onWay(x, z);
+        boolean arrival = atArrival(x, z);
+        boolean bare = !way && !arrival;
+        int top;
+        if (dm <= TOP_R) {
+            // the mountain's top: flat round the castle and along the way, a little rolling elsewhere
+            top = GROUND;
+            if (!way && dm < TOP_R - 8.0D && !this.nearCastle(x, z, 10)) {
+                top += (int) Math.round(1.2D * wave(x * 0.5D, z * 0.5D) + 0.6D * wave(x * 1.3D + 7.0D, z * 1.1D - 3.0D));
+            }
+            bare = bare && !this.nearCastle(x, z, 6);
+        } else if (dm <= TOP_R + FLANK + 2.0D) {
+            // its flank: down a block for each block out, craggy
+            double crag = 2.4D * wave(x * 0.23D + 11.0D, z * 0.23D) + 1.2D * wave(x * 0.7D, z * 0.7D + 5.0D) + (hash(x, 9, z) - 0.5D);
+            top = Math.max(LOW, Math.min(GROUND + 3, (int) Math.round(GROUND - (dm - TOP_R) + crag)));
+        } else {
+            // the lowland round it
+            top = LOW;
+            if (!arrival) {
+                top += (int) Math.round(1.6D * wave(x * 0.5D, z * 0.5D) + 0.9D * wave(x * 1.3D + 7.0D, z * 1.1D - 3.0D));
+            }
+            top -= (int) Math.round(Math.max(0.0D, di / rim - 0.9D) * 60.0D);
         }
-        return onWay(x, z) ? top : top - (int) Math.round(Math.max(0.0D, d / rim - 0.9D) * 60.0D);
+        int road2 = 0;
+        int edge = 0;
+        boolean nearRoad = false;
+        double t = roadT(Math.atan2(mz, mx));
+        if (t >= 0.0D && !arrival) {
+            double off = dm - roadRadius(t);
+            int s2 = roadStand2(t);
+            int roadTop = (s2 - 1) >> 1;
+            nearRoad = Math.abs(off) < 7.0D;
+            if (Math.abs(off) <= 2.0D) {
+                top = roadTop;
+                road2 = s2;
+                bare = false;
+            } else if (off > 2.0D && off <= 3.0D && t > 0.03D && t < 0.985D) {
+                // the parapet on the open side, a lamp on it every so often
+                top = roadTop;
+                double along = t * ROAD_LENGTH;
+                edge = along - Math.floor(along / 16.0D) * 16.0D < 1.2D ? 2 : 1;
+                bare = false;
+            } else if (off < -2.0D && off >= -8.0D && dm > TOP_R && !way) {
+                top = Math.max(top, roadTop + 2); // the cut into the flank on the inner side
+            } else if (off > 3.0D && off <= 9.0D) {
+                top = Math.min(top, roadTop - 1); // nothing rises over the parapet on the open side
+            }
+        }
+        int crack = 0;
+        if (bare && !nearRoad && dm > TOP_R + FLANK + 4.0D) {
+            crack = this.crack(x, z);
+        }
+        return new Ground(x, z, top, this.bottom(x, z), crack, road2, edge, bare);
     }
 
     private int bottom(int x, int z) {
         double d = Math.sqrt((double) x * x + (double) z * z);
         double e = d / this.rim(Math.atan2(z, x));
         double depth = 10.0D + 44.0D * Math.pow(Math.max(0.0D, 1.0D - e * e), 0.75D) + 4.0D * wave(x, z);
-        return Math.max(4, (int) Math.round(GROUND - depth));
+        return Math.max(4, (int) Math.round(LOW - depth));
     }
 
     /** How deep a crack runs down at a column (0: none): the edges of a field of jagged cells, deeper and wider towards the rim. */
     private int crack(int x, int z) {
-        if (this.nearCastle(x, z, 6) || onWay(x, z)) {
-            return 0;
-        }
         int s = 20;
         int gx = Math.floorDiv(x, s);
         int gz = Math.floorDiv(z, s);
@@ -2462,8 +2826,8 @@ public final class CastlePlan {
         return STONE;
     }
 
-    private BlockState topRock(int x, int z) {
-        double v = hash(x, GROUND, z);
+    private BlockState topRock(int x, int y, int z) {
+        double v = hash(x, y, z);
         double patch = wave(x * 0.35D, z * 0.35D);
         if (v < 0.05D) {
             return Blocks.MOSSY_COBBLESTONE.defaultBlockState();
@@ -2483,26 +2847,67 @@ public final class CastlePlan {
         return patch > 0.1D ? Blocks.ANDESITE.defaultBlockState() : STONE;
     }
 
+    /** The road's paving: dark tiles down its middle, bricks at the sides, a slab where it stands half a block up. */
+    private static BlockState paving(int x, int z, boolean half, boolean middle) {
+        double v = hash(x, 77, z);
+        Block b;
+        if (half) {
+            b = middle ? Blocks.DEEPSLATE_TILE_SLAB : v < 0.12D ? Blocks.COBBLED_DEEPSLATE_SLAB : Blocks.DEEPSLATE_BRICK_SLAB;
+            return b.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+        }
+        b = middle ? v < 0.15D ? Blocks.CRACKED_DEEPSLATE_TILES : Blocks.DEEPSLATE_TILES
+                : v < 0.12D ? Blocks.COBBLED_DEEPSLATE : v < 0.25D ? Blocks.CRACKED_DEEPSLATE_BRICKS : Blocks.DEEPSLATE_BRICKS;
+        return b.defaultBlockState();
+    }
+
     private void island(Random r) {
-        this.add(-200, 0, -200, 200, GROUND + 4, 200, (x, y, z) -> {
-            int top = this.surface(x, z);
-            if (top == Integer.MIN_VALUE || y > top + 1) {
+        this.add(-290, 0, -290, 290, GROUND + 6, 290, (x, y, z) -> {
+            Ground g = this.ground(x, z);
+            int top = g.top();
+            if (top == Integer.MIN_VALUE || y < g.bottom() || y > top + 3) {
                 return null;
             }
-            int bot = this.bottom(x, z);
-            if (y < bot) {
+            if (g.road2() > 0) {
+                if (y > top) {
+                    return null;
+                }
+                if (y == top) {
+                    double t = roadT(Math.atan2(z - MOUNT_Z, x - MOUNT_X));
+                    double mx = x - MOUNT_X;
+                    double mz = z - MOUNT_Z;
+                    boolean middle = Math.abs(Math.sqrt(mx * mx + mz * mz) - roadRadius(t)) <= 0.8D;
+                    return paving(x, z, (g.road2() & 1) == 1, middle);
+                }
+                return y == top - 1 ? Blocks.COBBLED_DEEPSLATE.defaultBlockState() : this.rock(x, y, z);
+            }
+            if (g.edge() > 0) {
+                if (y == top + 1) {
+                    return g.edge() == 2 ? Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState() : Blocks.COBBLED_DEEPSLATE_WALL.defaultBlockState();
+                }
+                if (g.edge() == 2 && y == top + 2) {
+                    return Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState();
+                }
+                if (g.edge() == 2 && y == top + 3) {
+                    return LANTERN;
+                }
+                if (y > top) {
+                    return null;
+                }
+                return y == top ? Blocks.POLISHED_DEEPSLATE.defaultBlockState() : this.rock(x, y, z);
+            }
+            if (y > top + 1) {
                 return null;
             }
-            int c = this.crack(x, z);
+            int c = g.crack();
             if (c > 0 && y > top - c) {
                 return null;
             }
             if (y == top + 1) {
                 // loose stones and little spikes on the bare rock
-                double v = hash(x, y, z);
-                if (this.nearCastle(x, z, 6) || onWay(x, z)) {
+                if (!g.bare()) {
                     return null;
                 }
+                double v = hash(x, y, z);
                 if (v < 0.012D) {
                     return dripstone(Direction.UP);
                 }
@@ -2520,27 +2925,31 @@ public final class CastlePlan {
             }
             if (y == top) {
                 // the lips of the cracks crumble
-                boolean lip = this.crack(x + 1, z) > 0 || this.crack(x - 1, z) > 0 || this.crack(x, z + 1) > 0 || this.crack(x, z - 1) > 0;
-                return lip ? (hash(x, y, z) < 0.5D ? Blocks.COBBLED_DEEPSLATE.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState()) : this.topRock(x, z);
+                boolean lip = c == 0 && g.bare() && (this.crack(x + 1, z) > 0 || this.crack(x - 1, z) > 0 || this.crack(x, z + 1) > 0 || this.crack(x, z - 1) > 0)
+                        && Math.sqrt((double) (x - MOUNT_X) * (x - MOUNT_X) + (double) (z - MOUNT_Z) * (z - MOUNT_Z)) > TOP_R + FLANK + 5.0D;
+                return lip ? (hash(x, y, z) < 0.5D ? Blocks.COBBLED_DEEPSLATE.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState()) : this.topRock(x, y, z);
             }
-            if (y <= bot + 1) {
+            if (y <= g.bottom() + 1) {
                 return hash(x, y, z) < 0.5D ? Blocks.COBBLED_DEEPSLATE.defaultBlockState() : Blocks.BLACKSTONE.defaultBlockState();
             }
             return this.rock(x, y, z);
         });
-        // spikes up out of the rock, leaning out near the rim
-        int up = 70 + r.nextInt(30);
+        // spikes up out of the lowland, leaning out near the rim
+        int up = 100 + r.nextInt(40);
         int tries = 0;
-        while (this.spikes < up && tries++ < up * 20) {
+        while (this.spikes < up && tries++ < up * 30) {
             double a = r.nextDouble() * Math.PI * 2.0D;
             double rim = this.rim(a);
-            double d = rim * (0.25D + r.nextDouble() * 0.7D);
+            double d = rim * (0.2D + r.nextDouble() * 0.75D);
             int cx = (int) Math.round(Math.cos(a) * d);
             int cz = (int) Math.round(Math.sin(a) * d);
-            if (this.nearCastle(cx, cz, 14) || onWay(cx, cz) || Math.abs(cx) <= 20 && cz > ZGATE - 10) {
+            double dm = Math.sqrt((double) (cx - MOUNT_X) * (cx - MOUNT_X) + (double) (cz - MOUNT_Z) * (cz - MOUNT_Z));
+            Ground g = this.makeGround(cx, cz);
+            if (dm < TOP_R + FLANK + 10.0D || g.top() == Integer.MIN_VALUE || !g.bare() || atArrival(cx, cz)
+                    || roadT(Math.atan2(cz - MOUNT_Z, cx - MOUNT_X)) >= 0.0D && dm < TOP_R + FLANK + 16.0D) {
                 continue;
             }
-            int base = this.surface(cx, cz) - this.crack(cx, cz);
+            int base = g.top() - g.crack();
             double e = d / rim;
             int height = 8 + r.nextInt(18) + (r.nextFloat() < 0.15F ? 16 : 0);
             double rad = 1.5D + r.nextDouble() * 3.0D;
@@ -2549,14 +2958,15 @@ public final class CastlePlan {
             this.spike(cx, base, cz, height, rad, Math.cos(la) * lean, Math.sin(la) * lean, 1);
         }
         // and spikes hanging under it, longest under the middle
-        int down = 80 + r.nextInt(30);
+        int down = 100 + r.nextInt(30);
         for (int n = 0; n < down; n++) {
             double a = r.nextDouble() * Math.PI * 2.0D;
-            double d = this.rim(a) * Math.sqrt(r.nextDouble()) * 0.92D;
+            double rim = this.rim(a);
+            double d = rim * Math.sqrt(r.nextDouble()) * 0.92D;
             int cx = (int) Math.round(Math.cos(a) * d);
             int cz = (int) Math.round(Math.sin(a) * d);
             int base = this.bottom(cx, cz) + 2;
-            int length = Math.min(base - 2, 8 + r.nextInt(16) + (int) ((1.0D - d / 170.0D) * 20.0D));
+            int length = Math.min(base - 2, 8 + r.nextInt(16) + (int) ((1.0D - d / rim) * 22.0D));
             if (length < 5) {
                 continue;
             }
@@ -2564,14 +2974,14 @@ public final class CastlePlan {
             this.spike(cx, base, cz, length, rad, (r.nextDouble() - 0.5D) * 0.2D, (r.nextDouble() - 0.5D) * 0.2D, -1);
         }
         // rocky islets floating round it, spiked underneath
-        int count = 12 + r.nextInt(8);
+        int count = 16 + r.nextInt(8);
         for (int i = 0; i < count; i++) {
             double a = r.nextDouble() * Math.PI * 2.0D;
-            double dist = 215.0D + r.nextDouble() * 40.0D;
+            double dist = 300.0D + r.nextDouble() * 45.0D;
             int cx = (int) Math.round(Math.cos(a) * dist);
             int cz = (int) Math.round(Math.sin(a) * dist);
-            int cy = 40 + r.nextInt(50);
-            int rad = 3 + r.nextInt(6);
+            int cy = LOW - 20 + r.nextInt(70);
+            int rad = 3 + r.nextInt(7);
             this.add(cx - rad, cy - rad * 3, cz - rad, cx + rad, cy + rad, cz + rad, (x, y, z) -> {
                 double dx = x - cx;
                 double dz = z - cz;
@@ -2581,7 +2991,7 @@ public final class CastlePlan {
                 if (dy >= 0) {
                     // a low dome on top
                     double k = rad * 0.45D;
-                    return flat + dy * dy / (k * k) > 1.0D - jag ? null : this.topRock(x, z);
+                    return flat + dy * dy / (k * k) > 1.0D - jag ? null : this.topRock(x, y, z);
                 }
                 // a cone of rock hanging under it, to a point
                 double allowed = 1.0D + dy / (rad * 3.0D);
@@ -2625,7 +3035,7 @@ public final class CastlePlan {
     }
 
     // ---------------------------------------------------------------------
-    // The plaza at the gate and the way down to the arrival
+    // The plaza at the gate, the way to the road's end, the arrival on the lowland and the portals home
     // ---------------------------------------------------------------------
 
     private void plaza() {
@@ -2645,7 +3055,8 @@ public final class CastlePlan {
             }
             return ((x >> 1) + (z >> 1) & 1) == 0 ? POLISHED : BRICKS;
         });
-        this.add(-3, GROUND, pz1 + 1, 3, GROUND + 3, ARRIVAL.getZ() + 4, (x, y, z) -> {
+        int wayEnd = MOUNT_Z + TOP_R + 2;
+        this.add(-3, GROUND, pz1 + 1, 3, GROUND + 3, wayEnd, (x, y, z) -> {
             if (y > GROUND) {
                 return AIR;
             }
@@ -2655,17 +3066,34 @@ public final class CastlePlan {
         for (int s = -1; s <= 1; s += 2) {
             int gx = s * 4;
             this.add(gx, GROUND + 1, pz0, gx, GROUND + 4, pz0, (x, y, z) -> y < GROUND + 3 ? BLACK_BRICKS : y == GROUND + 3 ? GILDED : SOUL_LANTERN);
-            for (int lz = pz1 + 4; lz < ARRIVAL.getZ() - 4; lz += 7) {
+            for (int lz = pz1 + 4; lz < wayEnd - 3; lz += 7) {
                 int lx = s * 5;
                 this.add(lx, GROUND, lz, lx, GROUND + 4, lz, (x, y, z) -> y <= GROUND + 1 ? BLACK_BRICKS : y < GROUND + 4 ? BLACK_WALL : LANTERN);
             }
         }
-        // the arrival: a ring of carved stone, soul fires on its diagonals, clear of the way
+        // the arrival down on the lowland: a ring of carved stone, soul fires on its diagonals, and a paved path to the road's foot
+        int ax = ARRIVAL.getX();
         int az = ARRIVAL.getZ();
-        this.add(-6, GROUND, az - 6, 6, GROUND + 1, az + 6, (x, y, z) -> {
-            double rr = Math.sqrt(x * x + (z - az) * (z - az));
-            if (y == GROUND + 1) {
-                boolean point = Math.abs(x) == 3 && Math.abs(z - az) == 3;
+        this.add(Math.min(ax, (int) FOOT_X) - 4, LOW, Math.min(az, (int) FOOT_Z) - 4, Math.max(ax, (int) FOOT_X) + 4, LOW + 3,
+                Math.max(az, (int) FOOT_Z) + 4, (x, y, z) -> {
+                    double vx = FOOT_X - ax;
+                    double vz = FOOT_Z - az;
+                    double s = Mth.clamp(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz), 0.0D, 1.0D);
+                    double ex = ax + vx * s - x;
+                    double ez = az + vz * s - z;
+                    double e = Math.sqrt(ex * ex + ez * ez);
+                    if (e > 2.5D) {
+                        return null;
+                    }
+                    if (y > LOW) {
+                        return AIR;
+                    }
+                    return e > 1.5D ? TILES : POLISHED;
+                });
+        this.add(ax - 6, LOW, az - 6, ax + 6, LOW + 1, az + 6, (x, y, z) -> {
+            double rr = Math.sqrt((x - ax) * (x - ax) + (z - az) * (z - az));
+            if (y == LOW + 1) {
+                boolean point = Math.abs(x - ax) == 3 && Math.abs(z - az) == 3;
                 return point ? Blocks.SOUL_CAMPFIRE.defaultBlockState() : rr <= 4.5D ? AIR : null;
             }
             if (rr > 4.5D) {
@@ -2675,6 +3103,37 @@ public final class CastlePlan {
                 return CHISELED;
             }
             return rr < 1.0D ? GILDED : POLISHED;
+        });
+        for (BlockPos p : RETURN_PORTALS) {
+            this.portal(p);
+        }
+    }
+
+    /**
+     * A portal home set into the ground (1.48.0): three by three of the void's portal at the level of the paving, so one steps
+     * down into it, in a frame of carved black stone with a soul lantern on a post at each corner.
+     */
+    private void portal(BlockPos at) {
+        int cx = at.getX();
+        int cy = at.getY();
+        int cz = at.getZ();
+        this.add(cx - 2, cy - 1, cz - 2, cx + 2, cy + 3, cz + 2, (x, y, z) -> {
+            int dx = Math.abs(x - cx);
+            int dz = Math.abs(z - cz);
+            boolean corner = dx == 2 && dz == 2;
+            if (y == cy - 1) {
+                return dx <= 1 && dz <= 1 ? BLACK : null;
+            }
+            if (y == cy) {
+                if (dx <= 1 && dz <= 1) {
+                    return com.marco.otherside.OtherSide.VOID_RETURN_PORTAL.get().defaultBlockState();
+                }
+                return corner ? GILDED : BLACK_CHISELED;
+            }
+            if (!corner) {
+                return y <= cy + 2 && dx <= 1 && dz <= 1 ? AIR : null;
+            }
+            return y == cy + 1 ? BLACK_BRICKS : y == cy + 2 ? BLACK_WALL : SOUL_LANTERN;
         });
     }
 }

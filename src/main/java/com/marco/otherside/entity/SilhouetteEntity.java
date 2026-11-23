@@ -281,6 +281,8 @@ public class SilhouetteEntity extends Monster {
             level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y, c.z, 120, 0.5D, 1.0D, 0.5D, 0.4D);
             level.sendParticles(SHADOW, c.x, c.y, c.z, 80, 0.6D, 1.0D, 0.6D, 0.0D);
             level.sendParticles(ParticleTypes.FLASH, c.x, c.y, c.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            this.ring(level, com.marco.otherside.world.WaterParticles.VOID_WIND.get(), c, 1.0D, 40, 0.7D);
+            this.ring(level, com.marco.otherside.world.WaterParticles.VOID_WIND.get(), c.add(0.0D, 0.8D, 0.0D), 0.6D, 24, 0.45D);
             level.playSound(null, c.x, c.y, c.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 1.2F, 0.6F);
             level.playSound(null, c.x, c.y, c.z, SoundEvents.SOUL_ESCAPE.value(), SoundSource.HOSTILE, 3.0F, 0.5F);
             ExperienceOrb.award(level, c, 160);
@@ -509,6 +511,12 @@ public class SilhouetteEntity extends Monster {
                     2, 0.2D, 0.2D, 0.2D, 0.02D);
             level.sendParticles(SHADOW, c.x + Math.cos(a + 0.4D) * rad * 0.7D, c.y + 0.6D, c.z + Math.sin(a + 0.4D) * rad * 0.7D,
                     2, 0.15D, 0.4D, 0.15D, 0.0D);
+            // 1.48.0: curls of his own wind, swept round and in
+            for (int n = 0; n < 2; n++) {
+                double b = a - 0.3D * n;
+                double wr = rad * (1.0D + 0.25D * n);
+                swirl(level, new Vec3(c.x + Math.cos(b) * wr, c.y + 0.4D + this.random.nextDouble() * 2.5D, c.z + Math.sin(b) * wr), c, 0.55D, 0.2D);
+            }
         }
         if (t >= 10 && t < ARRIVE_STRIKE && t % 7 == 3) {
             double a = this.random.nextDouble() * Math.PI * 2.0D;
@@ -521,8 +529,9 @@ public class SilhouetteEntity extends Monster {
             this.bossEvent.setVisible(true);
             level.sendParticles(ParticleTypes.FLASH, c.x, c.y + 1.0D, c.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
             level.sendParticles(ParticleTypes.SONIC_BOOM, c.x, c.y + 1.0D, c.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-            this.ring(level, ParticleTypes.CLOUD, c.add(0.0D, 0.2D, 0.0D), 3.0D, 30, 0.12D);
-            this.ring(level, ParticleTypes.CLOUD, c.add(0.0D, 0.2D, 0.0D), 6.0D, 50, 0.18D);
+            this.ring(level, ParticleTypes.CLOUD, c.add(0.0D, 0.2D, 0.0D), 3.0D, 20, 0.12D);
+            this.ring(level, com.marco.otherside.world.WaterParticles.VOID_WIND.get(), c.add(0.0D, 0.3D, 0.0D), 1.5D, 50, 0.8D);
+            this.ring(level, com.marco.otherside.world.WaterParticles.VOID_WIND.get(), c.add(0.0D, 1.2D, 0.0D), 1.0D, 36, 0.6D);
             smoke(level, c.add(0.0D, 1.0D, 0.0D), 60);
             level.playSound(null, c.x, c.y, c.z, SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 2.0F, 1.4F);
             for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(48.0D))) {
@@ -654,6 +663,7 @@ public class SilhouetteEntity extends Monster {
                 double b = a + n * Math.PI * 2.0D / 3.0D;
                 double rr = 3.0D - t * 0.1D;
                 level.sendParticles(ParticleTypes.CLOUD, at.x + Math.cos(b) * rr, at.y + 0.2D + t * 0.12D, at.z + Math.sin(b) * rr, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                swirl(level, new Vec3(at.x + Math.cos(b) * rr * 1.3D, at.y + 0.3D + t * 0.15D, at.z + Math.sin(b) * rr * 1.3D), at, 0.5D, 0.1D);
             }
             if (t == 1) {
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.ELYTRA_FLYING, SoundSource.HOSTILE, 2.0F, 0.4F);
@@ -756,7 +766,8 @@ public class SilhouetteEntity extends Monster {
         Vec3 c = this.position();
         if (t < GUST_BLAST) {
             double rr = 7.0D - t * 0.45D;
-            this.ring(level, ParticleTypes.CLOUD, c.add(0.0D, 0.8D, 0.0D), rr, 14, 0.0D);
+            this.ring(level, ParticleTypes.CLOUD, c.add(0.0D, 0.8D, 0.0D), rr, 8, 0.0D);
+            this.ring(level, com.marco.otherside.world.WaterParticles.VOID_WIND.get(), c.add(0.0D, 0.5D + this.random.nextDouble(), 0.0D), rr + 2.0D, 12, -0.45D); // drawn in
             if (t == 1) {
                 this.playSound(SoundEvents.BREEZE_INHALE, 2.0F, 0.6F);
             }
@@ -779,7 +790,9 @@ public class SilhouetteEntity extends Monster {
         }
         if (t >= GUST_BLAST && t < GUST_BLAST + 10) {
             double rr = 1.0D + (t - GUST_BLAST) * 1.1D;
-            this.ring(level, ParticleTypes.CLOUD, c.add(0.0D, 0.4D, 0.0D), rr, 28, 0.05D);
+            this.ring(level, ParticleTypes.CLOUD, c.add(0.0D, 0.4D, 0.0D), rr, 14, 0.05D);
+            this.ring(level, com.marco.otherside.world.WaterParticles.VOID_WIND.get(), c.add(0.0D, 0.6D, 0.0D), rr, 30, 0.75D); // thrown out
+            this.ring(level, com.marco.otherside.world.WaterParticles.VOID_WIND.get(), c.add(0.0D, 1.6D, 0.0D), rr * 0.8D, 18, 0.6D);
             this.ring(level, ParticleTypes.SWEEP_ATTACK, c.add(0.0D, 1.0D, 0.0D), rr, 8, 0.0D);
         }
         if (t >= GUST_DURATION) {
@@ -845,6 +858,16 @@ public class SilhouetteEntity extends Monster {
             double cz = Math.sin(a);
             level.sendParticles(p, c.x + cx * r, c.y, c.z + cz * r, 0, cx, 0.0D, cz, speed);
         }
+    }
+
+    /** A curl of his wind at {@code p}, swept round {@code c} (and a little in toward it). */
+    static void swirl(ServerLevel level, Vec3 p, Vec3 c, double speed, double inward) {
+        double dx = p.x - c.x;
+        double dz = p.z - c.z;
+        double d = Math.max(0.3D, Math.sqrt(dx * dx + dz * dz));
+        double vx = -dz / d - dx / d * inward;
+        double vz = dx / d - dz / d * inward;
+        level.sendParticles(com.marco.otherside.world.WaterParticles.VOID_WIND.get(), p.x, p.y, p.z, 0, vx, 0.05D, vz, speed);
     }
 
     private static void smoke(ServerLevel level, Vec3 c, int count) {

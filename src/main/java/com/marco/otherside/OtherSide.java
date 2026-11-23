@@ -898,6 +898,21 @@ public class OtherSide {
                     .isValidSpawn((state, level, pos, type) -> false)
                     .lightLevel(state -> state.getValue(com.marco.otherside.block.VoidSealBlock.LOCK) ? 10 : 4)
     );
+    // 1.48.0: the portals home set into the Void Castle island's ground
+    public static final DeferredBlock<com.marco.otherside.block.VoidReturnPortalBlock> VOID_RETURN_PORTAL = BLOCKS.registerBlock(
+            "void_return_portal",
+            com.marco.otherside.block.VoidReturnPortalBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_CYAN)
+                    .noCollission()
+                    .noOcclusion()
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.GLASS)
+                    .noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .lightLevel(state -> 12)
+    );
     public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.SilhouetteEntity>> SILHOUETTE = ENTITY_TYPES.register(
             "silhouette",
             () -> EntityType.Builder.<com.marco.otherside.entity.SilhouetteEntity>of(com.marco.otherside.entity.SilhouetteEntity::new, MobCategory.MONSTER)
@@ -910,6 +925,18 @@ public class OtherSide {
     public static final DeferredItem<Item> SILHOUETTE_SPAWN_EGG = ITEMS.register(
             "silhouette_spawn_egg",
             () -> new DeferredSpawnEggItem(SILHOUETTE, 0x0B0B10, 0xF4F4FF, new Item.Properties())
+    );
+    // 1.48.0: the knights who walk the Void Castle's halls
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.VoidKnightEntity>> VOID_KNIGHT = ENTITY_TYPES.register(
+            "void_knight",
+            () -> EntityType.Builder.<com.marco.otherside.entity.VoidKnightEntity>of(com.marco.otherside.entity.VoidKnightEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F)
+                    .clientTrackingRange(8)
+                    .build("void_knight")
+    );
+    public static final DeferredItem<Item> VOID_KNIGHT_SPAWN_EGG = ITEMS.register(
+            "void_knight_spawn_egg",
+            () -> new DeferredSpawnEggItem(VOID_KNIGHT, 0x1A1C22, 0x3FE0E8, new Item.Properties())
     );
     public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.SilhouetteTornadoEntity>> SILHOUETTE_TORNADO = ENTITY_TYPES.register(
             "silhouette_tornado",
@@ -1179,6 +1206,7 @@ public class OtherSide {
         com.marco.otherside.reincarnation.Reincarnation.register(modEventBus);
         com.marco.otherside.world.VoidCastle.register(modEventBus);
         com.marco.otherside.world.VoidArena.register(modEventBus);
+        com.marco.otherside.world.VoidKnights.register();
         com.marco.otherside.command.OtsCommand.register();
         com.marco.otherside.world.WaterParticles.register(modEventBus);
         SpiritDimension.register();
@@ -1218,6 +1246,7 @@ public class OtherSide {
         event.put(TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.entity.TrainingDummyEntity.createAttributes().build());
         event.put(STONE_MIMIC.get(), com.marco.otherside.entity.StoneMimicEntity.createAttributes().build());
         event.put(SILHOUETTE.get(), com.marco.otherside.entity.SilhouetteEntity.createAttributes().build());
+        event.put(VOID_KNIGHT.get(), com.marco.otherside.entity.VoidKnightEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {

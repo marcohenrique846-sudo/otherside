@@ -18,8 +18,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.function.Consumer;
 
 /**
  * The Void Castle (1.44.0): a dimension of nothing but the void, an island and a huge gothic castle laid out from the
@@ -35,6 +41,12 @@ public final class VoidCastle {
         GENERATORS.register("void_castle", () -> VoidCastleGenerator.CODEC);
     }
 
+    /** How long the arrival's cutscene lasts (1.48.0: a beam of blue light falls from the sky and the traveller appears in it). */
+    public static final int ARRIVAL_TICKS = 90;
+    /** Client: the arrival's cutscene to play (set by the client setup). */
+    public static Consumer<ArrivalScene> clientArrival = p -> {
+    };
+
     /** Where the return from the castle is kept on the player. */
     private static final String RETURN = "otherside_void_return";
 
@@ -43,6 +55,8 @@ public final class VoidCastle {
 
     public static void register(IEventBus modEventBus) {
         GENERATORS.register(modEventBus);
+        modEventBus.addListener((RegisterPayloadHandlersEvent event) ->
+                event.registrar("1").playToClient(ArrivalScene.TYPE, ArrivalScene.CODEC, (p, c) -> clientArrival.accept(p)));
     }
 
     public static boolean inCastle(Level level) {
@@ -90,14 +104,42 @@ public final class VoidCastle {
         from.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0D, player.getZ(), 40, 0.3D, 0.9D, 0.3D, 0.06D);
         from.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8F, 0.5F);
         Vec3 at = dest;
+        boolean toCastle = !inCastle(from);
         player.changeDimension(new DimensionTransition(target, dest, Vec3.ZERO, yaw, 0.0F,
                 DimensionTransition.PLACE_PORTAL_TICKET.then(entity -> {
                     if (entity.level() instanceof ServerLevel arrived) {
-                        arrived.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1.0D, at.z, 50, 0.5D, 1.0D, 0.5D, 0.06D);
+                        if (toCastle) {
+                            // the beam of light the traveller comes down in: its cutscene for them, a column of light for the others
+                            if (entity instanceof ServerPlayer p && p.connection != null && p.connection.hasChannel(ArrivalScene.TYPE)) {
+                                p.connection.send(new ArrivalScene(BlockPos.containing(at), ARRIVAL_TICKS));
+                            }
+                            for (int n = 0; n < 40; n++) {
+                                arrived.sendParticles(ParticleTypes.END_ROD, at.x, at.y + n * 0.8D, at.z, 2, 0.15D, 0.3D, 0.15D, 0.0D);
+                            }
+                            arrived.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y + 0.2D, at.z, 40, 1.2D, 0.1D, 1.2D, 0.05D);
+                        } else {
+                            arrived.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1.0D, at.z, 50, 0.5D, 1.0D, 0.5D, 0.06D);
+                        }
                         arrived.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.4F);
                     }
                 })));
         player.fallDistance = 0.0F;
         return true;
+    }
+
+    /** Server to client (1.48.0): the traveller has just arrived at {@code pos}; play the beam of light they come down in. */
+    public record ArrivalScene(BlockPos pos, int ticks) implements CustomPacketPayload {
+        public static final Type<ArrivalScene> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "void_arrival_scene"));
+        public static final StreamCodec<FriendlyByteBuf, ArrivalScene> CODEC = CustomPacketPayload.codec(
+                (p, buf) -> {
+                    buf.writeBlockPos(p.pos);
+                    buf.writeVarInt(p.ticks);
+                },
+                buf -> new ArrivalScene(buf.readBlockPos(), buf.readVarInt()));
+
+        @Override
+        public Type<ArrivalScene> type() {
+            return TYPE;
+        }
     }
 }

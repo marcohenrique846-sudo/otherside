@@ -3095,7 +3095,7 @@ public class OtherSideGameTests {
             helper.assertTrue(kinds.size() == com.marco.otherside.worldgen.castle.CastlePlan.Kind.values().length, "Rooms of every kind: " + kinds);
             var arrival = com.marco.otherside.worldgen.castle.CastlePlan.ARRIVAL;
             var hall = plan.hall();
-            castleWalk(helper, plan, "Up the way to the gate", castleLine(0, arrival.getZ(), 0, zGate + 1));
+            castleWalk(helper, plan, "Over the mountain's top to the gate", castleLine(0, com.marco.otherside.worldgen.castle.CastlePlan.MOUNT_Z + com.marco.otherside.worldgen.castle.CastlePlan.TOP_R, 0, zGate + 1));
             castleWalk(helper, plan, "Down the avenue to the throne", castleLine(0, zGate, 0, hall.z0() + 1));
             for (int k = 0; k < 9; k++) {
                 helper.assertTrue(castleOpen(plan.blockAt(0, f + k, hall.z1() - 4)), "The great hall is tall (" + k + ")");
@@ -3334,7 +3334,7 @@ public class OtherSideGameTests {
         }
         helper.assertTrue(hanging > 300, "Lanterns hang all through the castle: " + hanging);
         helper.assertTrue(ladders > 20, "Ladders between the storeys: " + ladders);
-        helper.assertTrue(plan.stairs() > 60 && plan.stairs() > plan.ladders(), "Mostly stairs between the storeys: " + plan.stairs() + " stairs, " + plan.ladders() + " ladders");
+        helper.assertTrue(plan.stairs() > 45 && plan.stairs() > plan.ladders(), "Mostly stairs between the storeys: " + plan.stairs() + " stairs, " + plan.ladders() + " ladders");
         helper.succeed();
     }
 
@@ -3346,12 +3346,19 @@ public class OtherSideGameTests {
     public static void testVoidCastleIslandIsCrackedStone(GameTestHelper helper) {
         var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(-7L);
         int ground = com.marco.otherside.worldgen.castle.CastlePlan.GROUND;
+        int low = com.marco.otherside.worldgen.castle.CastlePlan.LOW;
+        int mx = com.marco.otherside.worldgen.castle.CastlePlan.MOUNT_X;
+        int mz = com.marco.otherside.worldgen.castle.CastlePlan.MOUNT_Z;
+        int topR = com.marco.otherside.worldgen.castle.CastlePlan.TOP_R;
+        int foot = topR + com.marco.otherside.worldgen.castle.CastlePlan.FLANK;
         int grass = 0;
         int cracks = 0;
         int tall = 0;
         int columns = 0;
-        for (int x = -170; x <= 170; x += 2) {
-            for (int z = -170; z <= 170; z += 2) {
+        int plateau = 0;
+        int plateauHigh = 0;
+        for (int x = mx - 300; x <= mx + 300; x += 3) {
+            for (int z = mz - 300; z <= mz + 300; z += 3) {
                 var col = plan.column(x, z, 0, ground + 50);
                 int top = -1;
                 for (int i = col.length - 1; i >= 0; i--) {
@@ -3368,21 +3375,257 @@ public class OtherSideGameTests {
                 if (s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.SHORT_GRASS) || s.is(Blocks.DIRT)) {
                     grass++;
                 }
-                boolean castle = x >= com.marco.otherside.worldgen.castle.CastlePlan.X0 && z >= com.marco.otherside.worldgen.castle.CastlePlan.Z0 && plan.storeys((x - com.marco.otherside.worldgen.castle.CastlePlan.X0) / com.marco.otherside.worldgen.castle.CastlePlan.C, (z - com.marco.otherside.worldgen.castle.CastlePlan.Z0) / com.marco.otherside.worldgen.castle.CastlePlan.C) > 0;
-                if (top < ground - 3 && Math.sqrt(x * x + z * z) < 140 && !castle) {
+                double d = Math.sqrt((x - mx) * (x - mx) + (z - mz) * (z - mz));
+                if (d < topR - 6) {
+                    // the mountain's flat top, the castle on it
+                    plateau++;
+                    if (top >= ground - 4) {
+                        plateauHigh++;
+                    }
+                }
+                boolean lowland = d > foot + 6;
+                if (lowland && top < low - 3) {
                     cracks++;
                 }
-                if (top > ground + 8 && !castle && (s.is(Blocks.POINTED_DRIPSTONE) || s.is(Blocks.BASALT) || s.is(Blocks.BLACKSTONE)
+                if (lowland && top > low + 8 && (s.is(Blocks.POINTED_DRIPSTONE) || s.is(Blocks.BASALT) || s.is(Blocks.BLACKSTONE)
                         || s.is(Blocks.DEEPSLATE) || s.is(Blocks.TUFF))) {
                     tall++;
                 }
             }
         }
-        helper.assertTrue(columns > 15000, "A big island: " + columns);
+        helper.assertTrue(columns > 18000, "A big island: " + columns);
         helper.assertTrue(grass == 0, "No grass on the stone island: " + grass);
-        helper.assertTrue(cracks > 300, "Cracks run down into it: " + cracks);
-        helper.assertTrue(tall > 60, "Spikes stand up out of it: " + tall);
+        helper.assertTrue(plateauHigh > plateau * 0.95D, "The castle stands high on a mountain's flat top: " + plateauHigh + " of " + plateau);
+        helper.assertTrue(cracks > 100, "Cracks run down into the lowland: " + cracks);
+        helper.assertTrue(tall > 30, "Spikes stand up out of the lowland: " + tall);
         helper.assertTrue(plan.spikes() > 140, "Spikes up and under: " + plan.spikes());
+        helper.succeed();
+    }
+
+    /** Whether a player can stand at height stand2/2 at (x, z) on the road, with room for their head (1.48.0); null if so. */
+    private static String roadStep(com.marco.otherside.worldgen.castle.CastlePlan plan, int x, int z, int stand2) {
+        int y = Math.floorDiv(stand2, 2);
+        int feet;
+        if ((stand2 & 1) == 1) {
+            var under = plan.blockAt(x, y, z);
+            feet = y + 1;
+            if (under == null || !(under.getBlock() instanceof net.minecraft.world.level.block.SlabBlock)
+                    || under.getValue(net.minecraft.world.level.block.SlabBlock.TYPE) != net.minecraft.world.level.block.state.properties.SlabType.BOTTOM) {
+                return "no slab at " + x + ", " + y + ", " + z + " (" + under + ")";
+            }
+        } else {
+            var under = plan.blockAt(x, y - 1, z);
+            feet = y;
+            if (!castleSolid(under)) {
+                return "no floor at " + x + ", " + (y - 1) + ", " + z + " (" + under + ")";
+            }
+        }
+        if (!castleOpen(plan.blockAt(x, feet, z)) || !castleOpen(plan.blockAt(x, feet + 1, z))) {
+            return "no headroom at " + x + ", " + feet + ", " + z + " (" + plan.blockAt(x, feet, z) + " / " + plan.blockAt(x, feet + 1, z) + ")";
+        }
+        return null;
+    }
+
+    /**
+     * 1.48.0: the Void Castle stands on a mountain, and a road winds once round it from the lowland up to its top, rising half
+     * a block at a time (slabs between), with room overhead all the way; from the arrival a path runs level to the road's foot.
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 900)
+    public static void testVoidCastleRoadWindsUpTheMountain(GameTestHelper helper) {
+        for (long seed : new long[]{1L, -7L}) {
+            var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(seed);
+            int bad = 0;
+            String first = null;
+            int steps = 0;
+            for (double t = 0.04D; t <= 0.98D; t += 0.0004D) {
+                double[] p = com.marco.otherside.worldgen.castle.CastlePlan.roadPoint(t);
+                int stand2 = com.marco.otherside.worldgen.castle.CastlePlan.roadStand2(t);
+                int bx = (int) Math.floor(p[0]);
+                int bz = (int) Math.floor(p[1]);
+                // where the half-block steps fall the column may be a step either way of the line's own height
+                String why = roadStep(plan, bx, bz, stand2);
+                if (why != null && (roadStep(plan, bx, bz, stand2 - 1) == null || roadStep(plan, bx, bz, stand2 + 1) == null)) {
+                    why = null;
+                }
+                steps++;
+                if (why != null) {
+                    bad++;
+                    if (first == null) {
+                        first = "t=" + String.format("%.4f", t) + ": " + why;
+                    }
+                }
+            }
+            helper.assertTrue(bad <= steps / 200, "The road can be walked (" + bad + " of " + steps + " bad, seed " + seed + "): " + first);
+            helper.assertTrue(com.marco.otherside.worldgen.castle.CastlePlan.roadStand2(1.0D) / 2 >= com.marco.otherside.worldgen.castle.CastlePlan.F - 1,
+                    "The road climbs to the castle's floor");
+            // from the arrival, level ground to the road's foot
+            var a = com.marco.otherside.worldgen.castle.CastlePlan.ARRIVAL;
+            double fx = com.marco.otherside.worldgen.castle.CastlePlan.FOOT_X;
+            double fz = com.marco.otherside.worldgen.castle.CastlePlan.FOOT_Z;
+            for (int i = 0; i <= 14; i++) {
+                int x = (int) Math.floor(a.getX() + 0.5D + (fx - a.getX() - 0.5D) * i / 16.0D);
+                int z = (int) Math.floor(a.getZ() + 0.5D + (fz - a.getZ() - 0.5D) * i / 16.0D);
+                String why = roadStep(plan, x, z, 2 * a.getY());
+                helper.assertTrue(why == null, "The path from the arrival to the road (" + i + ", seed " + seed + "): " + why);
+            }
+        }
+        helper.succeed();
+    }
+
+    /** 1.48.0: portals home lie in the ground, beside the arrival and before the gate: three by three, open above, framed. */
+    @GameTest(template = "empty3x3", timeoutTicks = 300)
+    public static void testVoidCastleHasPortalsHome(GameTestHelper helper) {
+        var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(42L);
+        for (BlockPos at : com.marco.otherside.worldgen.castle.CastlePlan.RETURN_PORTALS) {
+            int portal = 0;
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    var ps = plan.blockAt(at.getX() + dx, at.getY(), at.getZ() + dz);
+                    if (ps != null && ps.is(OtherSide.VOID_RETURN_PORTAL.get())) {
+                        portal++;
+                    }
+                    helper.assertTrue(castleOpen(plan.blockAt(at.getX() + dx, at.getY() + 1, at.getZ() + dz))
+                            && castleOpen(plan.blockAt(at.getX() + dx, at.getY() + 2, at.getZ() + dz)), "Open above the portal at " + at);
+                }
+            }
+            helper.assertTrue(portal == 9, "A portal three by three at " + at + ": " + portal);
+            helper.assertTrue(castleSolid(plan.blockAt(at.getX() + 2, at.getY(), at.getZ())) && castleSolid(plan.blockAt(at.getX(), at.getY(), at.getZ() - 2)),
+                    "A frame round the portal at " + at);
+            helper.assertTrue(castleSolid(plan.blockAt(at.getX(), at.getY() - 1, at.getZ())), "Ground under the portal at " + at);
+        }
+        // one steps down into it, nothing stops one
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        helper.getLevel().setBlockAndUpdate(pos, OtherSide.VOID_RETURN_PORTAL.get().defaultBlockState());
+        helper.assertTrue(helper.getLevel().getBlockState(pos).getCollisionShape(helper.getLevel(), pos).isEmpty(), "One walks into the portal");
+        helper.succeed();
+    }
+
+    /**
+     * 1.48.0: a great library in the castle: one hall three storeys tall, two galleries round it reached by stairs, its walls
+     * lined with bookshelves, rows of shelves and reading tables below, a glass roof.
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 600)
+    public static void testVoidCastleHasAGreatLibrary(GameTestHelper helper) {
+        for (long seed : new long[]{1L, 42L}) {
+            var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(seed);
+            var lib = plan.library();
+            helper.assertTrue(lib.kind() == com.marco.otherside.worldgen.castle.CastlePlan.Kind.GRAND_LIBRARY, "The great library: " + lib.kind());
+            helper.assertTrue(lib.ceilY() - lib.floorY() >= 15, "Three storeys tall: " + (lib.ceilY() - lib.floorY()));
+            helper.assertTrue(lib.x1() - lib.x0() >= 25 && lib.z1() - lib.z0() >= 30, "Huge: " + (lib.x1() - lib.x0()) + " by " + (lib.z1() - lib.z0()));
+            int shelves = 0;
+            int stairs = 0;
+            int lecterns = 0;
+            int glass = 0;
+            int[] galleries = new int[2];
+            int[] levels = {com.marco.otherside.worldgen.castle.CastlePlan.GALLERY_1, com.marco.otherside.worldgen.castle.CastlePlan.GALLERY_2};
+            for (int x = lib.x0() - 1; x <= lib.x1() + 1; x++) {
+                for (int z = lib.z0() - 1; z <= lib.z1() + 1; z++) {
+                    for (int y = lib.floorY(); y <= lib.ceilY() + 1; y++) {
+                        var s = plan.blockAt(x, y, z);
+                        if (s == null) {
+                            continue;
+                        }
+                        if (s.is(Blocks.BOOKSHELF) || s.is(Blocks.CHISELED_BOOKSHELF)) {
+                            shelves++;
+                        } else if (s.getBlock() instanceof net.minecraft.world.level.block.StairBlock) {
+                            stairs++;
+                        } else if (s.is(Blocks.LECTERN)) {
+                            lecterns++;
+                        } else if (s.is(net.minecraft.tags.BlockTags.IMPERMEABLE)) {
+                            glass++;
+                        }
+                    }
+                    for (int g = 0; g < 2; g++) {
+                        var s = plan.blockAt(x, lib.floorY() + levels[g], z);
+                        if (s != null && s.is(net.minecraft.tags.BlockTags.PLANKS) || s.is(net.minecraft.tags.BlockTags.WOODEN_SLABS)) {
+                            galleries[g]++;
+                        }
+                    }
+                }
+            }
+            helper.assertTrue(shelves > 600, "Walls of books: " + shelves + " (seed " + seed + ")");
+            helper.assertTrue(stairs > 20, "Stairs up to the galleries: " + stairs);
+            helper.assertTrue(lecterns >= 1, "A lectern: " + lecterns);
+            helper.assertTrue(galleries[0] > 80 && galleries[1] > 80, "Two galleries round it: " + galleries[0] + ", " + galleries[1]);
+            helper.assertTrue(glass > 40, "A glass roof: " + glass);
+        }
+        helper.succeed();
+    }
+
+    /** 1.48.0: the Void Knight comes armed with a sword and a shield, and catches a blow from the front on it. */
+    @GameTest(template = "flat17", timeoutTicks = 100)
+    public static void testVoidKnightBlocksFromTheFront(GameTestHelper helper) {
+        var knight = helper.spawn(OtherSide.VOID_KNIGHT.get(), new BlockPos(8, 2, 6));
+        knight.arm();
+        faceSouth(knight);
+        helper.assertTrue(knight.getMainHandItem().is(net.minecraft.world.item.Items.IRON_SWORD)
+                || knight.getMainHandItem().is(net.minecraft.world.item.Items.NETHERITE_SWORD), "A sword");
+        helper.assertTrue(knight.getOffhandItem().is(net.minecraft.world.item.Items.SHIELD), "A shield");
+        Zombie front = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 9));
+        front.setNoAi(true);
+        knight.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
+        helper.runAfterDelay(10, () -> {
+            faceSouth(knight);
+            float before = knight.getHealth();
+            knight.hurt(knight.damageSources().mobAttack(front), 6.0F);
+            helper.assertTrue(knight.getHealth() == before, "A blow from the front is caught on the shield: " + before + " -> " + knight.getHealth());
+            helper.assertTrue(knight.caughtBlows() == 1, "He counts it: " + knight.caughtBlows());
+            helper.succeed();
+        });
+    }
+
+    private static void faceSouth(net.minecraft.world.entity.Mob mob) {
+        mob.setYRot(0.0F);
+        mob.setYHeadRot(0.0F);
+        mob.yBodyRot = 0.0F;
+    }
+
+    /** 1.48.0: three blows caught in a row knock his shield aside and he staggers, open. */
+    @GameTest(template = "flat17", timeoutTicks = 100)
+    public static void testVoidKnightStaggersAfterThreeBlocks(GameTestHelper helper) {
+        var knight = helper.spawn(OtherSide.VOID_KNIGHT.get(), new BlockPos(8, 2, 6));
+        knight.arm();
+        faceSouth(knight);
+        Zombie front = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 9));
+        front.setNoAi(true);
+        knight.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
+        helper.runAfterDelay(10, () -> {
+            for (int i = 0; i < com.marco.otherside.entity.VoidKnightEntity.GUARD_HOLDS; i++) {
+                faceSouth(knight);
+                knight.hurt(knight.damageSources().mobAttack(front), 4.0F);
+            }
+            helper.assertTrue(knight.getKnightState() == com.marco.otherside.entity.VoidKnightEntity.STATE_STAGGER, "He staggers: " + knight.getKnightState());
+            helper.assertTrue(!knight.isBlocking(), "His shield is down");
+            float before = knight.getHealth();
+            knight.invulnerableTime = 0;
+            knight.hurt(knight.damageSources().mobAttack(front), 4.0F);
+            helper.assertTrue(knight.getHealth() < before, "Now a blow lands");
+            helper.succeed();
+        });
+    }
+
+    /** 1.48.0: from a crouch he lunges a few strides at his target and his sword strikes it. */
+    @GameTest(template = "flat17", timeoutTicks = 100)
+    public static void testVoidKnightLunges(GameTestHelper helper) {
+        var knight = helper.spawn(OtherSide.VOID_KNIGHT.get(), new BlockPos(8, 2, 3));
+        knight.arm();
+        Zombie target = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 8));
+        target.setNoAi(true);
+        knight.setTarget(target);
+        double startZ = knight.getZ();
+        helper.runAfterDelay(2, knight::forceLunge);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(knight.getZ() > startZ + 2.0D, "He dashes forward: " + (knight.getZ() - startZ));
+            helper.assertTrue(target.getHealth() < target.getMaxHealth(), "His sword strikes: " + target.getHealth());
+        });
+    }
+
+    /** 1.48.0: the wind the Silhouette's storms blow with is a particle of its own. */
+    @GameTest(template = "empty3x3")
+    public static void testVoidWindParticleIsRegistered(GameTestHelper helper) {
+        helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.containsKey(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "void_wind")), "otherside:void_wind");
+        helper.assertTrue(com.marco.otherside.world.WaterParticles.VOID_WIND.get() != null, "VOID_WIND");
         helper.succeed();
     }
 

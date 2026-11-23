@@ -146,6 +146,11 @@ public class SilhouetteTornadoEntity extends Entity {
     /** It dies down all at once, throwing out whatever it held. */
     private void burst(ServerLevel level) {
         level.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 2.0D, this.getZ(), 60, 2.0D, 2.0D, 2.0D, 0.2D);
+        for (int n = 0; n < 40; n++) {
+            double a = Math.PI * 2.0D * n / 40.0D;
+            level.sendParticles(com.marco.otherside.world.WaterParticles.VOID_WIND.get(), this.getX(), this.getY() + 0.5D + (n % 5) * 1.2D, this.getZ(),
+                    0, Math.cos(a), 0.05D, Math.sin(a), 0.7D);
+        }
         level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 2.0F, 0.6F);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(CORE + 1.0D, HEIGHT, CORE + 1.0D), this::catches)) {
             Vec3 out = e.position().subtract(this.position()).multiply(1.0D, 0.0D, 1.0D);
@@ -178,6 +183,15 @@ public class SilhouetteTornadoEntity extends Entity {
                 ParticleOptions p = n < 4 ? DARK : (n + k) % 3 == 0 ? ParticleTypes.CLOUD : GREY;
                 level.addParticle(p, x, this.getY() + h, z, tx, 0.04D, tz);
             }
+        }
+        // 1.48.0: curls of wind streaking round the funnel
+        for (int k = 0; k < 3; k++) {
+            double h = this.random.nextDouble() * HEIGHT;
+            double r = (0.9D + h * 0.34D) * power;
+            double b = this.random.nextDouble() * Math.PI * 2.0D;
+            double speed = 0.45D + h * 0.05D;
+            level.addParticle(com.marco.otherside.world.WaterParticles.VOID_WIND.get(), this.getX() + Math.cos(b) * r, this.getY() + h,
+                    this.getZ() + Math.sin(b) * r, -Math.sin(b) * speed, 0.08D, Math.cos(b) * speed);
         }
         if (this.random.nextInt(2) == 0) {
             double a = this.random.nextDouble() * Math.PI * 2.0D;

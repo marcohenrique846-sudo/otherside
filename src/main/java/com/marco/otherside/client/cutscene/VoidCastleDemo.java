@@ -111,7 +111,19 @@ public final class VoidCastleDemo {
         double roofs = f + p.highest() * CastlePlan.H;
         Vec3 heart = new Vec3(0, f + 25, -6);
         CastlePlan.Room hall = p.hall();
-        VIEWS.add(new View("arrival", new Vec3(0.5D, eye, CastlePlan.ARRIVAL.getZ() + 0.5D), new Vec3(0.5D, f + 30, CastlePlan.ZGATE)));
+        double low = CastlePlan.LOW + 1.62D + 1;
+        VIEWS.add(new View("arrival", new Vec3(CastlePlan.ARRIVAL.getX() + 0.5D, low, CastlePlan.ARRIVAL.getZ() + 0.5D),
+                new Vec3(CastlePlan.MOUNT_X, f + 30, CastlePlan.MOUNT_Z)));
+        // 1.48.0: the mountain and its road, the portal home, the great library
+        VIEWS.add(new View("mountain", new Vec3(CastlePlan.MOUNT_X + 260, f + 40, CastlePlan.MOUNT_Z + 260), new Vec3(CastlePlan.MOUNT_X, f - 10, CastlePlan.MOUNT_Z)));
+        double[] mid = CastlePlan.roadPoint(0.5D);
+        VIEWS.add(new View("road", new Vec3(mid[0], CastlePlan.roadStand2(0.5D) / 2.0D + 2.6D, mid[1]),
+                new Vec3(CastlePlan.roadPoint(0.56D)[0], CastlePlan.roadStand2(0.56D) / 2.0D + 1, CastlePlan.roadPoint(0.56D)[1])));
+        var portal = CastlePlan.RETURN_PORTALS.get(1);
+        VIEWS.add(new View("portal", new Vec3(portal.getX() + 4.5D, portal.getY() + 3.5D, portal.getZ() + 4.5D), Vec3.atCenterOf(portal)));
+        CastlePlan.Room lib = p.library();
+        VIEWS.add(new View("library", new Vec3(lib.x0() + 3.5D, lib.floorY() + CastlePlan.GALLERY_1 + 2.6D, lib.z1() - 1.5D),
+                new Vec3((lib.x0() + lib.x1()) / 2.0D, lib.floorY() + 3, lib.z0())));
         VIEWS.add(new View("gate", new Vec3(0.5D, eye + 1, CastlePlan.ZGATE + 16.5D), new Vec3(0.5D, f + 12, CastlePlan.ZGATE)));
         VIEWS.add(new View("aerial", new Vec3(150, roofs + 60, 210), heart));
         VIEWS.add(new View("aerial_back", new Vec3(-170, roofs + 80, -160), heart));

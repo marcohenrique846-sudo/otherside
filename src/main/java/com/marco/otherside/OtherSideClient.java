@@ -106,6 +106,7 @@ public class OtherSideClient {
         modEventBus.addListener(com.marco.otherside.client.WaterEffects::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.LeafEffects::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.WindClient::registerParticles);
+        modEventBus.addListener(com.marco.otherside.client.VoidWindParticle::registerParticles);
         // The plants' swaying in the wind replaces the terrain's cutout shader: only without Sodium / Iris / Embeddium
         // (they draw the terrain with shaders of their own and report a replaced one as an error)
         modEventBus.addListener((net.neoforged.neoforge.event.AddPackFindersEvent event) -> {
@@ -274,6 +275,18 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.LockCutscene::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SilhouetteHud::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.VoidCastleEffects::onClientTick);
+        // 1.48.0: the beam of light one arrives at the Void Castle in
+        com.marco.otherside.world.VoidCastle.clientArrival = com.marco.otherside.client.cutscene.ArrivalCutscene::start;
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onComputeFov);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onMovementInput);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onInteractionKey);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onPlayerTurn);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onRenderGuiLayer);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AgentBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AncientBladeBossBar::onBossBar);
         if (CutsceneDemo.enabled()) {
@@ -419,6 +432,7 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.SAF_ARM.get(), com.marco.otherside.client.renderer.SafArmRenderer::new);
         event.registerEntityRenderer(OtherSide.SILHOUETTE.get(), com.marco.otherside.client.renderer.SilhouetteRenderer::new);
         event.registerEntityRenderer(OtherSide.SILHOUETTE_TORNADO.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(OtherSide.VOID_KNIGHT.get(), com.marco.otherside.client.renderer.VoidKnightRenderer::new);
         event.registerEntityRenderer(OtherSide.CONJURED_BLOCK.get(), ConjuredBlockRenderer::new);
         event.registerEntityRenderer(OtherSide.TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.client.renderer.TrainingDummyRenderer::new);
     }
@@ -436,6 +450,7 @@ public class OtherSideClient {
                 com.marco.otherside.client.combat.CombatClient::renderHud);
         event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.LockCutscene.LAYER, com.marco.otherside.client.cutscene.LockCutscene::render);
+        event.registerAboveAll(com.marco.otherside.client.cutscene.ArrivalCutscene.LAYER, com.marco.otherside.client.cutscene.ArrivalCutscene::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.SilhouetteHud.LAYER,
                 com.marco.otherside.client.SilhouetteHud::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT, com.marco.otherside.client.SafChat.LAYER,

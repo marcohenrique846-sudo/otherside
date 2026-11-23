@@ -63,6 +63,7 @@ public final class MagicPower {
             Map.entry(id(OtherSide.MODID, "little_angel"), 240),
             Map.entry(id(OtherSide.MODID, "silhouette"), 280),
             Map.entry(id(OtherSide.MODID, "fairy"), 20),
+            Map.entry(id(OtherSide.MODID, "void_knight"), 30),
             Map.entry(id("minecraft", "elder_guardian"), 60),
             Map.entry(id("minecraft", "warden"), 100),
             Map.entry(id("minecraft", "wither"), 120),

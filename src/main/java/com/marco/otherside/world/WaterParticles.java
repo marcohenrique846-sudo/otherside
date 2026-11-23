@@ -22,6 +22,8 @@ public final class WaterParticles {
     public static final Supplier<SimpleParticleType> FALLING_LEAF = PARTICLES.register("falling_leaf", () -> new SimpleParticleType(false));
     /** A faint streak of air in the wind ({@code client.WindClient}). */
     public static final Supplier<SimpleParticleType> WIND_WISP = PARTICLES.register("wind_wisp", () -> new SimpleParticleType(false));
+    /** A curl of The Silhouette's wind (1.48.0, {@code client.VoidWindParticle}): sent with a speed, it streaks the way it is thrown. */
+    public static final Supplier<SimpleParticleType> VOID_WIND = PARTICLES.register("void_wind", () -> new SimpleParticleType(true));
 
     private WaterParticles() {
     }
