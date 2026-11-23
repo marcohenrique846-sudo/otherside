@@ -436,8 +436,12 @@ public final class CastlePlan {
     private static final BlockState BARS = Blocks.IRON_BARS.defaultBlockState();
     private static final BlockState STONE = Blocks.STONE.defaultBlockState();
 
-    /** A room's stone: its walls (mostly the first, some of the other two), the posts at its corners, the band at each floor, its roof. */
-    private record Palette(BlockState wall, BlockState wall2, BlockState wall3, BlockState post, BlockState band, BlockState roof) {
+    /**
+     * A room's inner wall (since 1.46.0 the castle's walls have two layers: a room's own wall inside, in its own stone or wood,
+     * and the black stone shell outside, see {@link #shell}): mostly the first block, some of the other two, the posts at its
+     * corners and the band at each floor.
+     */
+    private record Palette(BlockState wall, BlockState wall2, BlockState wall3, BlockState post, BlockState band) {
         BlockState at(int x, int y, int z) {
             double v = hash(x, y, z);
             return v < 0.08D ? this.wall2 : v < 0.14D ? this.wall3 : this.wall;
@@ -445,20 +449,113 @@ public final class CastlePlan {
     }
 
     private static final Palette[] PALETTES = {
-            new Palette(BRICKS, CRACKED, TILES, BLACK, POLISHED, TILES),
-            new Palette(BLACK_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), BLACK, BLACK_CHISELED, POLISHED,
-                    Blocks.BLACKSTONE.defaultBlockState()),
-            new Palette(Blocks.STONE_BRICKS.defaultBlockState(), Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
-                    Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), POLISHED, Blocks.POLISHED_ANDESITE.defaultBlockState(),
-                    Blocks.COBBLED_DEEPSLATE.defaultBlockState()),
-            new Palette(Blocks.TUFF_BRICKS.defaultBlockState(), Blocks.POLISHED_TUFF.defaultBlockState(), Blocks.CHISELED_TUFF_BRICKS.defaultBlockState(),
-                    POLISHED, Blocks.CHISELED_TUFF.defaultBlockState(), Blocks.TUFF.defaultBlockState()),
-            new Palette(Blocks.COBBLED_DEEPSLATE.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(),
-                    BLACK, POLISHED, TILES),
-            new Palette(Blocks.SPRUCE_PLANKS.defaultBlockState(), Blocks.DARK_OAK_PLANKS.defaultBlockState(),
-                    Blocks.STRIPPED_DARK_OAK_WOOD.defaultBlockState(), Blocks.DARK_OAK_LOG.defaultBlockState(), POLISHED, TILES),
+            /* 0 */ new Palette(BRICKS, CRACKED, TILES, BLACK, POLISHED),
+            /* 1 */ new Palette(BLACK_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), BLACK, BLACK_CHISELED, POLISHED),
+            /* 2 */ new Palette(Blocks.STONE_BRICKS.defaultBlockState(), Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
+                    Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), POLISHED, Blocks.POLISHED_ANDESITE.defaultBlockState()),
+            /* 3 */ new Palette(Blocks.TUFF_BRICKS.defaultBlockState(), Blocks.POLISHED_TUFF.defaultBlockState(),
+                    Blocks.CHISELED_TUFF_BRICKS.defaultBlockState(), POLISHED, Blocks.CHISELED_TUFF.defaultBlockState()),
+            /* 4 */ new Palette(Blocks.COBBLED_DEEPSLATE.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState(),
+                    Blocks.COBBLESTONE.defaultBlockState(), BLACK, POLISHED),
+            /* 5 */ new Palette(Blocks.SPRUCE_PLANKS.defaultBlockState(), Blocks.DARK_OAK_PLANKS.defaultBlockState(),
+                    Blocks.STRIPPED_DARK_OAK_WOOD.defaultBlockState(), Blocks.DARK_OAK_LOG.defaultBlockState(),
+                    Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState()),
+            /* 6 */ new Palette(Blocks.OAK_PLANKS.defaultBlockState(), Blocks.STRIPPED_OAK_WOOD.defaultBlockState(),
+                    Blocks.BIRCH_PLANKS.defaultBlockState(), Blocks.OAK_LOG.defaultBlockState(), Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState()),
+            /* 7 */ new Palette(Blocks.BRICKS.defaultBlockState(), Blocks.MUD_BRICKS.defaultBlockState(), Blocks.PACKED_MUD.defaultBlockState(),
+                    Blocks.DARK_OAK_LOG.defaultBlockState(), Blocks.STRIPPED_DARK_OAK_WOOD.defaultBlockState()),
+            /* 8 */ new Palette(Blocks.CALCITE.defaultBlockState(), Blocks.DIORITE.defaultBlockState(), Blocks.POLISHED_DIORITE.defaultBlockState(),
+                    Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(), Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState()),
+            /* 9 */ new Palette(Blocks.MANGROVE_PLANKS.defaultBlockState(), Blocks.STRIPPED_MANGROVE_WOOD.defaultBlockState(),
+                    Blocks.MUD_BRICKS.defaultBlockState(), Blocks.MANGROVE_LOG.defaultBlockState(), Blocks.STRIPPED_MANGROVE_WOOD.defaultBlockState()),
     };
-    private static final int[] PALETTE_WEIGHT = {30, 18, 16, 14, 12, 10};
+
+    /** Which inner walls each kind of room may have: homely wood and plaster in bedrooms, brick in kitchens, rock in the tight passages. */
+    private static final Map<Kind, int[]> INNER = new EnumMap<>(Map.ofEntries(
+            Map.entry(Kind.BEDROOM, new int[]{6, 5, 8, 9, 7}),
+            Map.entry(Kind.QUARTERS, new int[]{6, 5, 8, 2}),
+            Map.entry(Kind.KITCHEN, new int[]{7, 2, 4, 8}),
+            Map.entry(Kind.STORAGE, new int[]{4, 5, 2, 6}),
+            Map.entry(Kind.DINING, new int[]{5, 7, 9, 8, 6}),
+            Map.entry(Kind.LIBRARY, new int[]{5, 9, 6}),
+            Map.entry(Kind.CHAPEL, new int[]{8, 2, 0}),
+            Map.entry(Kind.GALLERY, new int[]{2, 3, 8, 0}),
+            Map.entry(Kind.CORRIDOR, new int[]{2, 3, 0, 4, 8}),
+            Map.entry(Kind.NARROW, new int[]{0, 2, 3, 4, 1}),
+            Map.entry(Kind.HALL, new int[]{0, 1}),
+            Map.entry(Kind.AVENUE, new int[]{0, 1})));
+
+    /** The shell: black stone outside every wall, dirtier and rougher low down, with a polished band at each floor. */
+    private static final BlockState BLACKSTONE = Blocks.BLACKSTONE.defaultBlockState();
+    private static final BlockState BLACK_CRACKED = Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
+
+    /** Whether the castle stands at a grid place on storey {@code k}: in a room's cell, or on a wall line or corner of one. */
+    private boolean occupied(int gx, int gz, int k) {
+        int i = Math.floorDiv(gx, C);
+        int j = Math.floorDiv(gz, C);
+        boolean onX = Math.floorMod(gx, C) == 0;
+        boolean onZ = Math.floorMod(gz, C) == 0;
+        if (!onX && !onZ) {
+            return this.room(i, j, k) >= 0;
+        }
+        if (!onZ) {
+            return this.room(i - 1, j, k) >= 0 || this.room(i, j, k) >= 0;
+        }
+        if (!onX) {
+            return this.room(i, j - 1, k) >= 0 || this.room(i, j, k) >= 0;
+        }
+        return this.room(i - 1, j - 1, k) >= 0 || this.room(i, j - 1, k) >= 0 || this.room(i - 1, j, k) >= 0 || this.room(i, j, k) >= 0;
+    }
+
+    /** Whether a place is in the castle (at a floor line, the storey below counts too: its roof). */
+    private boolean built(int gx, int gz, int k, int ly) {
+        return this.occupied(gx, gz, k) || ly == 0 && this.occupied(gx, gz, k - 1);
+    }
+
+    /**
+     * The outer layer of the walls: one block outside the castle all round, at every storey and round every roof. A window or door
+     * in the wall behind is left open (so they sit back in the wall).
+     */
+    @Nullable
+    private BlockState shell(int gx, int gz, int k, int ly, int x, int y, int z) {
+        boolean near = false;
+        boolean side = false;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if ((dx != 0 || dz != 0) && this.built(gx + dx, gz + dz, k, ly)) {
+                    near = true;
+                    if (dx == 0 || dz == 0) {
+                        side = true;
+                        BlockState behind = this.warrenAt(x + dx, y, z + dz);
+                        if (behind == null || !behind.canOcclude()) {
+                            return AIR;
+                        }
+                    }
+                }
+            }
+        }
+        if (!near) {
+            return null;
+        }
+        if (ly == 0 || !side) {
+            return BLACK;
+        }
+        // rough and dirty at the foot, cleaner bricks up high
+        double t = Math.min(1.0D, (y - F) / 30.0D);
+        double v = hash(x, y, z) + (hash(x >> 1, y >> 1, z >> 1) - 0.5D) * 0.3D;
+        if (v < 0.45D - t * 0.4D) {
+            return BLACKSTONE;
+        }
+        if (v < 0.55D - t * 0.4D) {
+            return BLACK_CRACKED;
+        }
+        return hash(x, y + 7, z) < 0.004D ? GILDED : BLACK_BRICKS;
+    }
+
+    /** A roof's top: black stone and dark tiles. */
+    private static BlockState roofAt(int x, int z) {
+        return hash(x, 3, z) < 0.25D ? BLACKSTONE : TILES;
+    }
 
     private static final Block[][] CLOTH = {
             {Blocks.RED_BED, Blocks.RED_CARPET}, {Blocks.PURPLE_BED, Blocks.PURPLE_CARPET}, {Blocks.BLUE_BED, Blocks.BLUE_CARPET},
@@ -573,12 +670,8 @@ public final class CastlePlan {
     }
 
     private Room addRoom(int i0, int j0, int i1, int j1, int k0, int k1, Kind kind, Random r) {
-        int w = r.nextInt(100);
-        int pal = 0;
-        while (w >= PALETTE_WEIGHT[pal]) {
-            w -= PALETTE_WEIGHT[pal];
-            pal++;
-        }
+        int[] choice = INNER.get(kind);
+        int pal = choice[r.nextInt(choice.length)];
         Room rm = new Room(this.rooms.size(), i0, j0, i1, j1, k0, k1, kind, pal, r.nextInt(CLOTH.length));
         this.rooms.add(rm);
         for (int k = k0; k <= k1; k++) {
@@ -981,13 +1074,19 @@ public final class CastlePlan {
         int gx = x - X0;
         int gz = z - Z0;
         int gy = y - (F - 1);
-        if (gx < 0 || gz < 0 || gy < 0 || gx > N * C || gz > N * C) {
+        if (gx < -1 || gz < -1 || gy < 0 || gx > N * C + 1 || gz > N * C + 1) {
             return null;
         }
         int k = gy / H;
         int ly = gy % H;
         if (k > KMAX) {
             return null;
+        }
+        if (!this.built(gx, gz, k, ly)) {
+            BlockState s = this.shell(gx, gz, k, ly, x, y, z);
+            if (s != null || gx < 0 || gz < 0 || gx > N * C || gz > N * C) {
+                return s;
+            }
         }
         int i = gx / C;
         int j = gz / C;
@@ -1015,7 +1114,7 @@ public final class CastlePlan {
             if (a >= 0) {
                 return this.floor(this.rooms.get(a), x, z);
             }
-            return b >= 0 ? PALETTES[this.rooms.get(b).palette].roof : null;
+            return b >= 0 ? roofAt(x, z) : null;
         }
         return a < 0 ? null : this.roomAir(this.rooms.get(a), x, y, z);
     }
@@ -1067,11 +1166,10 @@ public final class CastlePlan {
             if (a1 >= 0 == b1 >= 0) {
                 return null;
             }
-            Palette p = PALETTES[this.rooms.get(Math.max(a1, b1)).palette];
             if (ly == 1) {
-                return p.band;
+                return BLACK;
             }
-            return ly == 2 && (u & 1) == 1 ? p.at(x, y, z) : null;
+            return ly == 2 && (u & 1) == 1 ? BLACK_BRICKS : null;
         }
         Room o = this.rooms.get(owner(a, b));
         if (a < 0 || b < 0) {
@@ -1117,8 +1215,7 @@ public final class CastlePlan {
             if (roofs == 0 || roofs == 4 || ly > 2) {
                 return null;
             }
-            Palette p = PALETTES[this.rooms.get(owner(l00, l10, l01, l11)).palette];
-            return ly == 1 ? p.band : p.at(x, y, z);
+            return ly == 1 ? BLACK : BLACK_BRICKS;
         }
         return PALETTES[this.rooms.get(o).palette].post;
     }

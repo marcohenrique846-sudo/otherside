@@ -3219,6 +3219,79 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    private static boolean blackStone(net.minecraft.world.level.block.state.BlockState s) {
+        return s != null && (s.is(Blocks.BLACKSTONE) || s.is(Blocks.POLISHED_BLACKSTONE) || s.is(Blocks.POLISHED_BLACKSTONE_BRICKS)
+                || s.is(Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS) || s.is(Blocks.GILDED_BLACKSTONE) || s.is(Blocks.CHISELED_POLISHED_BLACKSTONE));
+    }
+
+    /** The castle's outer walls have two layers: each room's own wall inside (stone, brick, plaster or wood), black stone outside. */
+    @GameTest(template = "empty3x3", timeoutTicks = 600)
+    public static void testVoidCastleWallsHaveTwoLayers(GameTestHelper helper) {
+        for (long seed : new long[]{1L, -7L}) {
+            var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(seed);
+            int C = com.marco.otherside.worldgen.castle.CastlePlan.C;
+            int H = com.marco.otherside.worldgen.castle.CastlePlan.H;
+            int X0 = com.marco.otherside.worldgen.castle.CastlePlan.X0;
+            int Z0 = com.marco.otherside.worldgen.castle.CastlePlan.Z0;
+            int F = com.marco.otherside.worldgen.castle.CastlePlan.F;
+            int samples = 0;
+            int good = 0;
+            int notBlackInside = 0;
+            int wood = 0;
+            int openings = 0;
+            int[][] sides = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+            for (var rm : plan.rooms()) {
+                for (int k = rm.k0; k <= rm.k1; k++) {
+                    for (int i = rm.i0; i <= rm.i1; i++) {
+                        for (int j = rm.j0; j <= rm.j1; j++) {
+                            for (int[] d : sides) {
+                                int ni = i + d[0];
+                                int nj = j + d[1];
+                                if (plan.storeys(ni, nj) > k) {
+                                    continue;
+                                }
+                                for (int l = 1; l < C; l++) {
+                                    for (int ly = 1; ly < H; ly++) {
+                                        int y = F - 1 + k * H + ly;
+                                        int wx = d[0] == 0 ? X0 + i * C + l : X0 + (d[0] < 0 ? i : i + 1) * C;
+                                        int wz = d[1] == 0 ? Z0 + j * C + l : Z0 + (d[1] < 0 ? j : j + 1) * C;
+                                        var wall = plan.blockAt(wx, y, wz);
+                                        var out = plan.blockAt(wx + d[0], y, wz + d[1]);
+                                        if (wall == null) {
+                                            continue;
+                                        }
+                                        samples++;
+                                        if (wall.canOcclude()) {
+                                            if (blackStone(out)) {
+                                                good++;
+                                            }
+                                            if (!blackStone(wall)) {
+                                                notBlackInside++;
+                                            }
+                                            if (wall.is(net.minecraft.tags.BlockTags.PLANKS) || wall.is(net.minecraft.tags.BlockTags.LOGS)) {
+                                                wood++;
+                                            }
+                                        } else if (out != null && out.isAir()) {
+                                            good++;
+                                            openings++;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            helper.assertTrue(samples > 20000, "Seed " + seed + ": plenty of outer wall: " + samples);
+            helper.assertTrue(good >= samples * 0.97D, "Seed " + seed + ": black stone outside every outer wall, open before its windows: "
+                    + good + "/" + samples);
+            helper.assertTrue(notBlackInside > samples / 2, "Seed " + seed + ": the inner layer has each room's own wall: " + notBlackInside);
+            helper.assertTrue(wood > 1000, "Seed " + seed + ": some rooms are lined with wood: " + wood);
+            helper.assertTrue(openings > 300, "Seed " + seed + ": windows sit back in the black wall: " + openings);
+        }
+        helper.succeed();
+    }
+
     /** Every creature and item of the mod knows the update it came in (shown in the bestiary). */
     @GameTest(template = "empty3x3")
     public static void testEverythingHasItsUpdate(GameTestHelper helper) {

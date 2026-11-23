@@ -5,14 +5,34 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.45.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.45.0.jar` (gerado 2026-11-22)
+- **Versão:** 1.46.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.46.0.jar` (gerado 2026-11-22)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — GameTests e testes unitários passando (1.45.0: 207 GameTests; castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-22 ("1.46.0") **concluído**: "Leia os arquivos obsidian parar adicionar mais coisas".
+- **Cofre do Obsidian:** fica em `F:\Coisas Do Obsidian\Cofre1`. As notas do mod estão em `Mods/Otherside/Adicionar.canvas` e `Mods/Otherside/Otherside ideias.canvas`.
+  - Os nós vermelhos já foram feitos.
+  - O nó "Adicione" (verde) pedia duas coisas, feitas nesta versão:
+    - a parede do castelo em duas camadas;
+    - uma skill de construção.
+  - Em "ideias" seguem pendentes: forças de clima (chuva forte, média e fraca), um livro voador com dentes e língua, magia de construção, unificar a textura do portal e um mob de pedra camuflado.
+- **Skill `construcao-minecraft`** (fora do repositório, em `~/.claude/skills/construcao-minecraft`):
+  - tirada dos vídeos de Magicov (jZ8nizbRW3U) e KD Plays (eBIKfcQa21c);
+  - ensina planta em retângulos e círculos, telhado antes da parede (alturas diferentes e ímpares), parede com moldura e profundidade, detalhes (regra 3×3, alçapões), degradês de textura e de cor, e textura aleatória (no máximo 1 a cada 3×3);
+  - `references/receitas.md` traz paletas e código Java.
+- **`CastlePlan`:**
+  - `shell()` faz a casca: um bloco fora de toda parede de fora, em todo andar, e uma borda em volta dos telhados. É usado em `warrenAt` quando a posição não está `built()`.
+  - A casca é pedra-negra com degradê: suja e rachada embaixo, tijolos no alto, faixa polida no `ly` 0.
+  - Na frente de abertura (o bloco atrás não oclui, como vidro, barras ou ar de porta), a casca vira ar: a janela fica recuada.
+  - A peça do castelo vai de -1 a `N*C+1`.
+  - `Palette` perdeu `roof`. Há 10 paletas internas (novas: carvalho, tijolo, reboco de calcita e mangue), e `INNER` dá as opções de cada `Kind`.
+  - Telhados (`roofAt`), parapeitos e ameias são de pedra preta.
+- **Teste:** `testVoidCastleWallsHaveTwoLayers` (sementes 1 e -7) verifica que pelo menos 97% das paredes de fora têm pedra preta por fora ou ar na frente das aberturas, que mais da metade das paredes de dentro não é preta, que mais de 1000 blocos são de madeira e que mais de 300 janelas são recuadas.
 
 Pedido de 2026-11-22 ("1.45.0") **concluído**: "Deixe bem maior o castelo. E em vez de fazer ele sendo uma construção pronta, faz ele sendo varios quadradinhos com salas, corredores apertados, corredores grandes, salas de jantar, quartos, etc. Faz sendo tipo uma favela, um monte de quadrado de salas juntas. Mude a Ilha também, deixe ela feita por pedra com detalhes, com rachaduras e espinhos."
 
@@ -2052,6 +2072,7 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-05 | 1.41.1 | Holograma da Saf nítido, de pé e sem o cone/anéis/linhas em volta |
 | 2026-11-22 | 1.42.0 | Projetor só com a base (Saf de 2,5 blocos); raça Ciber-humano (Mesa de Cirurgia, 5 implantes, Acelerador Neural); Reencarnação (pontos, selar na alma, despertar em outro mundo); bestiário sem itens só do criativo |
 | 2026-11-22 | 1.43.0 | Braços mecânicos da Saf na luta (soco no chão, palmas, agarrão; punho preso pode ser golpeado) com cabos até o teto; cabos saindo do monitor; dano padrão do Minecraft no lugar da barra estilo Undertale; arena com trilhas de cobre, telas, conduítes, vigas, lanternas e cachoeiras de lava |
+| 2026-11-22 | 1.46.0 | Paredes do castelo em duas camadas (casca de pedra preta por fora, parede de cada sala por dentro: pedra, tijolo, reboco ou madeira); janelas recuadas; telhados e ameias pretos; skill `construcao-minecraft` a partir de dois vídeos |
 | 2026-11-22 | 1.45.0 | Castelo no Vazio refeito como favela de salas (mais de mil salas de 10 tipos em até ~14 andares, portas, escadas de mão, avenida até o grande salão com trono, telhados com torres e chaminés; todas as salas alcançáveis); ilha de pedra com rachaduras e espinhos em cima e embaixo; camas funcionam na dimensão |
 | 2026-11-22 | 1.44.0 | Castelo no Vazio (nova dimensão: ilha com castelo gótico procedural pela semente, Chave do Vazio); Acelerador Neural desacelera o mundo a 20 blocos, deixa mais rápido, ícone de recarga e marca de coluna nas costas; Mesa de Cirurgia virou cadeira de ripperdoc; braços da Saf não entram mais no chão; Saf provoca bem menos; holograma sem esticar |
 | 2026-10-28 | 1.37.0 | Luta da Saf refeita: arena pelo desenho (entrada de frente, ponte reta que cai), sem construir na luta, rajadas de lasers desde o começo, feixe giratório e anel de fogo para pular, servidores com escudo (só caem com os lasers), barra de acerto do Undertale, ela olha para o jogador, música System Malfunction, efeitos e HUD da fala animado; Casa Abandonada com o modelo do usuário |

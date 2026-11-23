@@ -6,6 +6,21 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.46.0] - 2026-11-22
+
+### Castelo no Vazio: paredes de duas camadas
+- As paredes de fora do castelo agora têm **duas camadas**:
+  - **por fora**, sempre **pedra preta** (tijolos de pedra-negra, pedra-negra bruta e rachada perto do chão, uma faixa polida em cada andar e alguma pedra-negra dourada rara);
+  - **por dentro**, a parede de cada sala, no estilo dela.
+- Cada tipo de sala escolhe a parede de dentro:
+  - quartos e dormitórios: madeira de carvalho, abeto, mangue, reboco branco (calcita e diorito) ou tijolo;
+  - cozinhas: tijolo, tijolo de pedra ou pedregulho;
+  - bibliotecas e salas de jantar: madeiras escuras;
+  - capelas: reboco branco;
+  - passagens apertadas: só rocha.
+- As **janelas e portas ficam recuadas** na pedra preta, e os telhados ganharam uma borda saliente.
+- Telhados, parapeitos e ameias também ficaram de pedra preta, para o castelo ter uma cor só por fora.
+
 ## [1.45.0] - 2026-11-22
 
 ### Castelo no Vazio refeito

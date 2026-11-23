@@ -515,7 +515,9 @@ DATA[(I, 'void_key')] = (
   'A key of soul and ender eye. Used, it takes you to an island of cracked, spiked stone in the void, with a huge castle of hundreds of rooms piled on one another (bedrooms, kitchens, dining rooms, libraries, chapels, wide corridors and tight passages), laid out from the world\'s seed. Used inside, it brings you back to where you were.',
   [('1.44.0', 'Chegou com o Castelo no Vazio.', 'Came with the Void Castle.'),
    ('1.45.0', 'O castelo ficou muito maior e virou um amontoado de salas, como uma favela, e a ilha agora é de pedra, com rachaduras e espinhos.',
-    'The castle grew far bigger and became a heap of rooms, like a favela, and the island is now stone, with cracks and spikes.')])
+    'The castle grew far bigger and became a heap of rooms, like a favela, and the island is now stone, with cracks and spikes.'),
+   ('1.46.0', 'As paredes do castelo ganharam duas camadas: por fora sempre pedra preta, por dentro a parede de cada sala, de pedra, tijolo, reboco branco ou madeira.',
+    'The castle walls got two layers: always black stone outside, and the wall of each room inside, of stone, brick, white plaster or wood.')])
 DATA[(I, 'neural_accelerator')][2].append(('1.44.0', 'Agora o tempo em si fica mais lento a até 20 blocos (menos para quem também tem o acelerador), você fica bem mais rápido, um ícone mostra a recarga e a mesa pode mostrar a marca da coluna de metal nas costas.',
                                            'Time itself now slows within 20 blocks (except for others who carry one too), you get much faster, an icon shows the recharge and the table can show the metal spine\'s mark on the back.'))
 DATA[(I, 'surgery_table')][2].append(('1.44.0', 'Refeita como uma cadeira reclinada de cirurgião, estofada em azul-claro, com monitor e os braços robóticos.',
@@ -534,7 +536,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22',
 }
 
 
