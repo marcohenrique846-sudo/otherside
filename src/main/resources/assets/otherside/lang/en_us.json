@@ -1071,6 +1071,14 @@
   "message.otherside.void_key.arrive": "The Void Castle",
   "message.otherside.void_key.back": "Back again",
   "dimension.otherside.void_castle": "Void Castle",
+  "entity.otherside.silhouette": "The Silhouette",
+  "entity.otherside.silhouette_tornado": "Tornado",
+  "item.otherside.silhouette_spawn_egg": "The Silhouette Spawn Egg",
+  "block.otherside.void_seal": "Void Seal",
+  "cutscene.otherside.silhouette.subtitle": "The Lord of the Storm",
+  "message.otherside.void_seal.locked": "A lock. The key that brought you here might open it.",
+  "message.otherside.silhouette.arrives": "The Silhouette has come with the storm.",
+  "message.otherside.silhouette.vanish": "The Silhouette comes apart into shadow... he will be back.",
   "about.otherside.creature.dune_guardian": "The mod's first boss: a sandstone colossus asleep in the Dune Sanctuary, in the desert. It wakes when a Dune Core is placed on the altar and fights with boulders, sandstorms and Sand Servants.",
   "history.otherside.creature.dune_guardian.1.1.0": "Came as the boss of a small sandstone temple, summoned at the Dune Altar.",
   "history.otherside.creature.dune_guardian.1.2.0": "Remade from scratch: the Dune Sanctuary with a sealed vault, a new model, boulders, Call of the Sands and a rematch with a Dune Core.",
@@ -1389,5 +1397,8 @@
   "about.otherside.item.void_key": "A key of soul and ender eye. Used, it takes you to an island of cracked, spiked stone in the void, with a huge castle of hundreds of rooms piled on one another (bedrooms, kitchens, dining rooms, libraries, chapels, wide corridors and tight passages), laid out from the world's seed. Used inside, it brings you back to where you were.",
   "history.otherside.item.void_key.1.44.0": "Came with the Void Castle.",
   "history.otherside.item.void_key.1.45.0": "The castle grew far bigger and became a heap of rooms, like a favela, and the island is now stone, with cracks and spikes.",
-  "history.otherside.item.void_key.1.46.0": "The castle walls got two layers: always black stone outside, and the wall of each room inside, of stone, brick, white plaster or wood."
+  "history.otherside.item.void_key.1.46.0": "The castle walls got two layers: always black stone outside, and the wall of each room inside, of stone, brick, white plaster or wood.",
+  "history.otherside.item.void_key.1.47.0": "It now also opens the lock of the Void Seal at the end of the great hall: behind it lies the round arena where The Silhouette dwells.",
+  "about.otherside.creature.silhouette": "A man made of shadow, all black, with two white eyes. He dwells in the round arena in the middle of the Void Castle, behind the Void Seal, and appears in its middle out of lightning and wind as soon as someone walks in. He rules the weather: he calls lightning onto marked ground, raises a tornado that hunts you through the arena and throws out gusts of wind. He also reaches into your HUD, stealing your hearts to heal himself and jumbling the items in your hotbar. He feels no pain and is never knocked back, and every blow has a 10% chance of making him vanish and appear somewhere else. He does not die: when his health runs out he comes apart into shadow, leaves what he carried and comes back another time.",
+  "history.otherside.creature.silhouette.1.47.0": "Came as the boss of the Void Castle's arena."
 }

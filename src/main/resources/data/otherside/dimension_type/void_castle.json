@@ -11,7 +11,7 @@
   "ambient_light": 0.0,
   "fixed_time": 12900,
   "logical_height": 320,
-  "effects": "minecraft:overworld",
+  "effects": "otherside:void_castle",
   "infiniburn": "#minecraft:infiniburn_overworld",
   "min_y": 0,
   "height": 320,

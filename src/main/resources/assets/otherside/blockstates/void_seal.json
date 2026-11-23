@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lock=false": {
+      "model": "otherside:block/void_seal"
+    },
+    "lock=true": {
+      "model": "otherside:block/void_seal_lock"
+    }
+  }
+}

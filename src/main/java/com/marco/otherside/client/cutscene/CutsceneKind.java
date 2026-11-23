@@ -17,7 +17,9 @@ public enum CutsceneKind {
     BONE_NIGHTMARE("bone_nightmare", BossIntro.BONE_NIGHTMARE_TICKS, 1024, 115, 0.58F, 0.5F, 0xFFB347,
             SoundEvents.SKELETON_HORSE_DEATH, SoundEvents.WITHER_SPAWN),
     LITTLE_ANGEL("little_angel", BossIntro.LITTLE_ANGEL_TICKS, 1024, 138, 0.5F, 0.6F, 0xFFE27A,
-            SoundEvents.BELL_RESONATE, SoundEvents.TOTEM_USE);
+            SoundEvents.BELL_RESONATE, SoundEvents.TOTEM_USE),
+    SILHOUETTE("silhouette", BossIntro.SILHOUETTE_TICKS, 1024, 117, 0.5F, 0.85F, 0xE8E8FF,
+            SoundEvents.LIGHTNING_BOLT_THUNDER, SoundEvents.WARDEN_SONIC_BOOM);
 
     public static final ResourceLocation BOSS_BADGE = tex("boss_badge");
     public static final int BADGE_WIDTH = 1024;

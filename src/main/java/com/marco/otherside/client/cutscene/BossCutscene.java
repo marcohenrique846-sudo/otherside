@@ -167,6 +167,14 @@ public final class BossCutscene {
                 start(mc, CutsceneKind.LITTLE_ANGEL, angel);
             }
         }
+        for (com.marco.otherside.entity.SilhouetteEntity shadow : mc.level.getEntitiesOfClass(com.marco.otherside.entity.SilhouetteEntity.class, area)) {
+            int state = shadow.getAttackState();
+            seen.put(shadow.getId(), state);
+            // he has no sleep to wake from: the cutscene plays as he arrives
+            if (state == com.marco.otherside.entity.SilhouetteEntity.STATE_ARRIVING && justWoke(shadow, Integer.MIN_VALUE)) {
+                start(mc, CutsceneKind.SILHOUETTE, shadow);
+            }
+        }
         LAST_STATE.clear();
         LAST_STATE.putAll(seen);
     }

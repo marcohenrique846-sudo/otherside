@@ -2980,6 +2980,39 @@ public class OtherSideGameTests {
         return castleOpen(s) || s.is(Blocks.LADDER);
     }
 
+    /** Layers of the castle plan as letters, for a failing test's message. */
+    private static String castleDump(com.marco.otherside.worldgen.castle.CastlePlan plan, @javax.annotation.Nullable java.util.Set<Long> reach,
+                                     int x0, int z0, int y0, int y1) {
+        return castleDump(plan, reach, x0, z0, y0, y1, 7);
+    }
+
+    private static String castleDump(com.marco.otherside.worldgen.castle.CastlePlan plan, @javax.annotation.Nullable java.util.Set<Long> reach,
+                                     int x0, int z0, int y0, int y1, int w) {
+        StringBuilder b = new StringBuilder();
+        for (int y = y1; y >= y0; y--) {
+            b.append(" | y=").append(y);
+            for (int z = z0; z < z0 + w; z++) {
+                b.append(' ');
+                for (int x = x0; x < x0 + w; x++) {
+                    var st = plan.blockAt(x, y, z);
+                    char c = reach != null && reach.contains(BlockPos.asLong(x, y, z)) ? '*' : st == null || st.isAir() ? '.' : st.getBlock() instanceof net.minecraft.world.level.block.StairBlock ? 'S'
+                            : st.is(Blocks.LADDER) ? 'L' : st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock ? 'D'
+                            : castleSolid(st) ? '#' : 'o';
+                    b.append(c);
+                }
+            }
+        }
+        return b.toString();
+    }
+
+    /** A stair or a bottom slab: something a player walks up onto. */
+    private static boolean castleStep(net.minecraft.world.level.block.state.BlockState s) {
+        return s != null && (s.getBlock() instanceof net.minecraft.world.level.block.StairBlock
+                && s.getValue(net.minecraft.world.level.block.StairBlock.HALF) == net.minecraft.world.level.block.state.properties.Half.BOTTOM
+                || s.getBlock() instanceof net.minecraft.world.level.block.SlabBlock
+                && s.getValue(net.minecraft.world.level.block.SlabBlock.TYPE) == net.minecraft.world.level.block.state.properties.SlabType.BOTTOM);
+    }
+
     private static boolean isLadder(net.minecraft.world.level.block.state.BlockState s) {
         return s != null && s.is(Blocks.LADDER);
     }
@@ -3008,6 +3041,11 @@ public class OtherSideGameTests {
                 int nx = x + st[0];
                 int nz = z + st[1];
                 if (nx < x0 || nx > x1 || nz < x0 || nz > x1) {
+                    continue;
+                }
+                if (castleStep(plan.blockAt(nx, y, nz)) && castlePassable(plan.blockAt(nx, y + 1, nz)) && castlePassable(plan.blockAt(nx, y + 2, nz))
+                        && castlePassable(plan.blockAt(x, y + 2, z))) {
+                    next.add(new BlockPos(nx, y + 1, nz)); // up a stair (1.47.0)
                     continue;
                 }
                 if (!castlePassable(plan.blockAt(nx, y, nz)) || !castlePassable(plan.blockAt(nx, y + 1, nz))) {
@@ -3062,9 +3100,24 @@ public class OtherSideGameTests {
             for (int k = 0; k < 9; k++) {
                 helper.assertTrue(castleOpen(plan.blockAt(0, f + k, hall.z1() - 4)), "The great hall is tall (" + k + ")");
             }
+            // the great hall ends in the Void Seal, with its lock in the middle; past it, the arena
+            int sealed = 0;
+            for (int x = -2; x <= 2; x++) {
+                for (int y = f; y <= f + 5; y++) {
+                    if (plan.blockAt(x, y, com.marco.otherside.worldgen.castle.CastlePlan.SEAL_Z).is(OtherSide.VOID_SEAL.get())) {
+                        sealed++;
+                    }
+                }
+            }
+            helper.assertTrue(sealed >= 25, "The seal shuts the gate to the arena: " + sealed + " (seed " + seed + ")");
+            var lock = com.marco.otherside.worldgen.castle.CastlePlan.LOCK;
+            helper.assertTrue(plan.blockAt(lock.getX(), lock.getY(), lock.getZ()).getValue(com.marco.otherside.block.VoidSealBlock.LOCK), "The lock in the seal");
+            helper.assertTrue(castleOpen(plan.blockAt(lock.getX(), lock.getY(), lock.getZ() + 1)) && castleOpen(plan.blockAt(lock.getX(), lock.getY() - 1, lock.getZ() + 1)),
+                    "The lock can be reached from the hall");
             var reach = castleReach(plan, new BlockPos(0, f, zGate - 1));
             int lost = 0;
             String first = null;
+            String why = null;
             for (var rm : plan.rooms()) {
                 int y = rm.floorY() + 1;
                 boolean found = false;
@@ -3073,14 +3126,127 @@ public class OtherSideGameTests {
                         found = reach.contains(BlockPos.asLong(x, y, z));
                     }
                 }
+                if (!found && rm.kind() == com.marco.otherside.worldgen.castle.CastlePlan.Kind.ARENA) {
+                    continue; // behind the seal until a key opens it
+                }
+                if (!found && why == null) {
+                    // a spiral stair coming up into a lost room: show how far up it can be walked
+                    for (int x = rm.x0(); x <= rm.x1() && why == null; x++) {
+                        for (int z = rm.z0(); z <= rm.z1() && why == null; z++) {
+                            if (plan.blockAt(x, rm.floorY(), z).getBlock() instanceof net.minecraft.world.level.block.StairBlock) {
+                                why = " spiral top at " + x + "," + rm.floorY() + "," + z + castleDump(plan, reach, x - 3, z - 3, rm.floorY() - 6, rm.floorY() + 2);
+                            }
+                        }
+                    }
+                }
                 if (!found) {
                     lost++;
                     if (first == null) {
-                        first = rm.kind() + " at " + rm.x0() + "," + y + "," + rm.z0() + " (storey " + rm.k0 + ")";
+                        first = rm.kind() + " at " + rm.x0() + "," + y + "," + rm.z0() + " (storey " + rm.k0 + ")" + castleDump(plan, reach, rm.x0() - 8, rm.z0() - 8, y - 1, y + 1, 21);
                     }
                 }
             }
-            helper.assertTrue(lost == 0, lost + " rooms can't be reached from the gate, the first " + first + " (seed " + seed + ")");
+            if (lost > 0) {
+                // the way between a reached room and a lost one, above or below it, that doesn't work
+                java.util.Set<Integer> got = new java.util.HashSet<>();
+                for (var rm : plan.rooms()) {
+                    for (int x = rm.x0(); x <= rm.x1(); x++) {
+                        for (int z = rm.z0(); z <= rm.z1(); z++) {
+                            if (reach.contains(BlockPos.asLong(x, rm.floorY() + 1, z))) {
+                                got.add(rm.id);
+                            }
+                        }
+                    }
+                }
+                String link = null;
+                for (var rm : plan.rooms()) {
+                    if (got.contains(rm.id) || rm.kind() == com.marco.otherside.worldgen.castle.CastlePlan.Kind.ARENA || link != null) {
+                        continue;
+                    }
+                    for (int i = rm.i0; i <= rm.i1 && link == null; i++) {
+                        for (int j = rm.j0; j <= rm.j1 && link == null; j++) {
+                            var below = plan.roomAt(i, j, rm.k0 - 1);
+                            var above = plan.roomAt(i, j, rm.k1 + 1);
+                            int cx = com.marco.otherside.worldgen.castle.CastlePlan.X0 + i * com.marco.otherside.worldgen.castle.CastlePlan.C;
+                            int cz = com.marco.otherside.worldgen.castle.CastlePlan.Z0 + j * com.marco.otherside.worldgen.castle.CastlePlan.C;
+                            for (var other : new com.marco.otherside.worldgen.castle.CastlePlan.Room[]{below, above}) {
+                                if (other == null || !got.contains(other.id) || link != null) {
+                                    continue;
+                                }
+                                int plane = other == below ? rm.floorY() : other.floorY();
+                                for (int x = cx + 1; x < cx + 6 && link == null; x++) {
+                                    for (int z = cz + 1; z < cz + 6 && link == null; z++) {
+                                        var b = plan.blockAt(x, plane, z);
+                                        if (b.isAir() || b.is(Blocks.LADDER) || b.getBlock() instanceof net.minecraft.world.level.block.StairBlock) {
+                                            link = " | broken way " + (other == below ? "down to " : "up to ") + other.kind() + " in cell " + i + "," + j
+                                                    + castleDump(plan, reach, cx, cz, Math.min(rm.floorY(), other.floorY()), Math.max(rm.floorY(), other.floorY()) + 2);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                // a door: a gap through the walls from a lost room's edge to where the walk got
+                for (var rm : plan.rooms()) {
+                    if (got.contains(rm.id) || rm.kind() == com.marco.otherside.worldgen.castle.CastlePlan.Kind.ARENA || link != null) {
+                        continue;
+                    }
+                    int fy = rm.floorY() + 1;
+                    for (int x = rm.x0(); x <= rm.x1() && link == null; x++) {
+                        for (int z = rm.z0(); z <= rm.z1() && link == null; z++) {
+                            for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                                int ax = x + d[0];
+                                int az = z + d[1];
+                                if (rm.inside(ax, az) || link != null) {
+                                    continue;
+                                }
+                                for (int far = 1; far <= 4; far++) {
+                                    int fx = x + d[0] * far;
+                                    int fz = z + d[1] * far;
+                                    if (reach.contains(BlockPos.asLong(fx, fy, fz)) || reach.contains(BlockPos.asLong(fx, fy + 1, fz))) {
+                                        link = " | door of " + rm.kind() + " at " + x + "," + fy + "," + z + " toward " + d[0] + "," + d[1]
+                                                + castleDump(plan, reach, x - 5, z - 5, fy - 1, fy + 2, 11);
+                                        break;
+                                    }
+                                    if (!castlePassable(plan.blockAt(fx, fy, fz)) && !castleStep(plan.blockAt(fx, fy, fz))) {
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (link == null) {
+                    StringBuilder all = new StringBuilder(" | lost:");
+                    for (var rm : plan.rooms()) {
+                        if (got.contains(rm.id) || rm.kind() == com.marco.otherside.worldgen.castle.CastlePlan.Kind.ARENA) {
+                            continue;
+                        }
+                        all.append(" | ").append(rm.id).append(' ').append(rm.kind()).append(" i").append(rm.i0).append('-').append(rm.i1)
+                                .append(" j").append(rm.j0).append('-').append(rm.j1).append(" k").append(rm.k0).append('-').append(rm.k1).append(" below:");
+                        for (int i = rm.i0; i <= rm.i1; i++) {
+                            for (int j = rm.j0; j <= rm.j1; j++) {
+                                var below = plan.roomAt(i, j, rm.k0 - 1);
+                                var above = plan.roomAt(i, j, rm.k1 + 1);
+                                all.append(' ').append(below == null ? "-" : below.id + (got.contains(below.id) ? "+" : ""))
+                                        .append('/').append(above == null ? "-" : above.id + (got.contains(above.id) ? "+" : ""));
+                            }
+                        }
+                    }
+                    for (var rm : plan.rooms()) {
+                        var below = plan.roomAt(rm.i0, rm.j0, rm.k0 - 1);
+                        if (!got.contains(rm.id) && below != null && got.contains(below.id) && rm.kind() != com.marco.otherside.worldgen.castle.CastlePlan.Kind.ARENA) {
+                            all.append(" | cell of ").append(rm.id).append(castleDump(plan, reach, com.marco.otherside.worldgen.castle.CastlePlan.X0 + rm.i0 * com.marco.otherside.worldgen.castle.CastlePlan.C - 1,
+                                    com.marco.otherside.worldgen.castle.CastlePlan.Z0 + rm.j0 * com.marco.otherside.worldgen.castle.CastlePlan.C - 1, below.floorY(), rm.floorY() + 2, 9));
+                            break;
+                        }
+                    }
+                    link = all.toString();
+                }
+                why = link;
+            }
+            helper.assertTrue(lost == 0, lost + " rooms can't be reached from the gate, the first " + first + " (seed " + seed + ")" + why);
             for (var rm : plan.rooms()) {
                 if (rm.kind() != com.marco.otherside.worldgen.castle.CastlePlan.Kind.NARROW) {
                     continue;
@@ -3167,7 +3333,8 @@ public class OtherSideGameTests {
             }
         }
         helper.assertTrue(hanging > 300, "Lanterns hang all through the castle: " + hanging);
-        helper.assertTrue(ladders > 300, "Ladders between the storeys: " + ladders);
+        helper.assertTrue(ladders > 20, "Ladders between the storeys: " + ladders);
+        helper.assertTrue(plan.stairs() > 60 && plan.stairs() > plan.ladders(), "Mostly stairs between the storeys: " + plan.stairs() + " stairs, " + plan.ladders() + " ladders");
         helper.succeed();
     }
 
@@ -3235,12 +3402,16 @@ public class OtherSideGameTests {
             int Z0 = com.marco.otherside.worldgen.castle.CastlePlan.Z0;
             int F = com.marco.otherside.worldgen.castle.CastlePlan.F;
             int samples = 0;
+            java.util.Map<String, Integer> bad = new java.util.HashMap<>();
             int good = 0;
             int notBlackInside = 0;
             int wood = 0;
             int openings = 0;
             int[][] sides = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
             for (var rm : plan.rooms()) {
+                if (rm.kind() == com.marco.otherside.worldgen.castle.CastlePlan.Kind.ARENA) {
+                    continue;
+                }
                 for (int k = rm.k0; k <= rm.k1; k++) {
                     for (int i = rm.i0; i <= rm.i1; i++) {
                         for (int j = rm.j0; j <= rm.j1; j++) {
@@ -3250,11 +3421,12 @@ public class OtherSideGameTests {
                                 if (plan.storeys(ni, nj) > k) {
                                     continue;
                                 }
-                                for (int l = 1; l < C; l++) {
+                                for (int l = 1; l < C - 1; l++) {
                                     for (int ly = 1; ly < H; ly++) {
                                         int y = F - 1 + k * H + ly;
-                                        int wx = d[0] == 0 ? X0 + i * C + l : X0 + (d[0] < 0 ? i : i + 1) * C;
-                                        int wz = d[1] == 0 ? Z0 + j * C + l : Z0 + (d[1] < 0 ? j : j + 1) * C;
+                                        // each cell's own ring of wall: its first and last blocks across (1.47.0)
+                                        int wx = d[0] == 0 ? X0 + i * C + l : X0 + i * C + (d[0] < 0 ? 0 : C - 1);
+                                        int wz = d[1] == 0 ? Z0 + j * C + l : Z0 + j * C + (d[1] < 0 ? 0 : C - 1);
                                         var wall = plan.blockAt(wx, y, wz);
                                         var out = plan.blockAt(wx + d[0], y, wz + d[1]);
                                         if (wall == null) {
@@ -3262,8 +3434,11 @@ public class OtherSideGameTests {
                                         }
                                         samples++;
                                         if (wall.canOcclude()) {
-                                            if (blackStone(out)) {
-                                                good++;
+                                            if (blackStone(out) || out != null && (out.is(Blocks.POLISHED_BLACKSTONE_STAIRS)
+                                                    || out.is(Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS))) {
+                                                good++; // the stone itself, or a sill or lintel of it
+                                            } else {
+                                                bad.merge(wall.getBlock() + " / " + (out == null ? null : out.getBlock()), 1, Integer::sum);
                                             }
                                             if (!blackStone(wall)) {
                                                 notBlackInside++;
@@ -3274,6 +3449,8 @@ public class OtherSideGameTests {
                                         } else if (out != null && out.isAir()) {
                                             good++;
                                             openings++;
+                                        } else {
+                                            bad.merge(wall.getBlock() + " / " + (out == null ? null : out.getBlock()), 1, Integer::sum);
                                         }
                                     }
                                 }
@@ -3284,12 +3461,311 @@ public class OtherSideGameTests {
             }
             helper.assertTrue(samples > 20000, "Seed " + seed + ": plenty of outer wall: " + samples);
             helper.assertTrue(good >= samples * 0.97D, "Seed " + seed + ": black stone outside every outer wall, open before its windows: "
-                    + good + "/" + samples);
+                    + good + "/" + samples + " " + bad.entrySet().stream().sorted(java.util.Map.Entry.comparingByValue(java.util.Comparator.reverseOrder())).limit(6).toList());
             helper.assertTrue(notBlackInside > samples / 2, "Seed " + seed + ": the inner layer has each room's own wall: " + notBlackInside);
             helper.assertTrue(wood > 1000, "Seed " + seed + ": some rooms are lined with wood: " + wood);
             helper.assertTrue(openings > 300, "Seed " + seed + ": windows sit back in the black wall: " + openings);
         }
         helper.succeed();
+    }
+
+    /**
+     * 1.47.0: two rooms side by side are parted by two walls, each room's own (its own stone or wood), not one wall of mixed
+     * stuff; the walls have depth (pilasters standing out inside, cornices under the ceilings, buttresses outside); and
+     * nothing of the castle sticks out in front of its gate.
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 600)
+    public static void testVoidCastleRoomsHaveOwnWalls(GameTestHelper helper) {
+        for (long seed : new long[]{1L, 42L}) {
+            var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(seed);
+            int C = com.marco.otherside.worldgen.castle.CastlePlan.C;
+            int X0 = com.marco.otherside.worldgen.castle.CastlePlan.X0;
+            int Z0 = com.marco.otherside.worldgen.castle.CastlePlan.Z0;
+            int N = com.marco.otherside.worldgen.castle.CastlePlan.N;
+            int F = com.marco.otherside.worldgen.castle.CastlePlan.F;
+            int pairs = 0;
+            int own = 0;
+            int samples = 0;
+            for (int k = 0; k < com.marco.otherside.worldgen.castle.CastlePlan.KMAX; k++) {
+                for (int i = 0; i + 1 < N; i++) {
+                    for (int j = 0; j < N; j++) {
+                        var a = plan.roomAt(i, j, k);
+                        var b = plan.roomAt(i + 1, j, k);
+                        if (a == null || b == null || a == b || a.k0 != k || b.k0 != k
+                                || a.kind() == com.marco.otherside.worldgen.castle.CastlePlan.Kind.ARENA
+                                || b.kind() == com.marco.otherside.worldgen.castle.CastlePlan.Kind.ARENA) {
+                            continue;
+                        }
+                        pairs++;
+                        int y = a.floorY() + 2;
+                        for (int l = 2; l <= C - 3; l++) {
+                            int z = Z0 + j * C + l;
+                            var wa = plan.blockAt(X0 + i * C + C - 1, y, z);
+                            var wb = plan.blockAt(X0 + (i + 1) * C, y, z);
+                            if (wa == null || wb == null || !wa.canOcclude() || !wb.canOcclude()) {
+                                continue; // a door
+                            }
+                            samples++;
+                            if (plan.ownWall(a, wa) && plan.ownWall(b, wb)) {
+                                own++;
+                            }
+                        }
+                    }
+                }
+            }
+            helper.assertTrue(pairs > 300, "Seed " + seed + ": rooms side by side: " + pairs);
+            helper.assertTrue(own >= samples * 0.9D, "Seed " + seed + ": each room behind its own wall: " + own + "/" + samples);
+
+            // depth: inside, a cornice of stairs under the ceiling and pilasters standing out of the wall
+            int cornice = 0;
+            int pilasters = 0;
+            int big = 0;
+            int rooms = 0;
+            for (var rm : plan.rooms()) {
+                if (rm.kind() == com.marco.otherside.worldgen.castle.CastlePlan.Kind.ARENA) {
+                    continue;
+                }
+                rooms++;
+                var under = plan.blockAt(rm.x0(), rm.ceilY() - 1, (rm.z0() + rm.z1()) / 2);
+                var under2 = plan.blockAt((rm.x0() + rm.x1()) / 2, rm.ceilY() - 1, rm.z0());
+                if (under != null && under.getBlock() instanceof net.minecraft.world.level.block.StairBlock
+                        || under2 != null && under2.getBlock() instanceof net.minecraft.world.level.block.StairBlock) {
+                    cornice++;
+                }
+                if (rm.cells() < 2) {
+                    continue;
+                }
+                big++;
+                // a pilaster where two cells of one room meet: wall standing in the room's inside line
+                boolean found = false;
+                for (int i = rm.i0; i < rm.i1 && !found; i++) {
+                    for (int x = X0 + (i + 1) * C - 1; x <= X0 + (i + 1) * C && !found; x++) {
+                        var s = plan.blockAt(x, rm.floorY() + 2, rm.z0());
+                        found = s != null && s.canOcclude();
+                    }
+                }
+                for (int j = rm.j0; j < rm.j1 && !found; j++) {
+                    for (int z = Z0 + (j + 1) * C - 1; z <= Z0 + (j + 1) * C && !found; z++) {
+                        var s = plan.blockAt(rm.x0(), rm.floorY() + 2, z);
+                        found = s != null && s.canOcclude();
+                    }
+                }
+                if (found) {
+                    pilasters++;
+                }
+            }
+            helper.assertTrue(cornice >= rooms * 0.6D, "Seed " + seed + ": cornices under the ceilings: " + cornice + "/" + rooms);
+            helper.assertTrue(pilasters >= big * 0.6D, "Seed " + seed + ": pilasters inside the rooms: " + pilasters + "/" + big);
+
+            // outside: buttresses standing out of the black shell
+            int buttresses = 0;
+            for (int i = 0; i < N; i++) {
+                for (int j = 0; j < N; j++) {
+                    if (plan.storeys(i, j) == 0 || plan.storeys(i, j - 1) > 0) {
+                        continue;
+                    }
+                    for (int bx : new int[]{X0 + i * C, X0 + i * C + C - 1}) {
+                        var s = plan.blockAt(bx, F + 1, Z0 + j * C - 2);
+                        if (blackStone(s)) {
+                            buttresses++;
+                        }
+                    }
+                }
+            }
+            helper.assertTrue(buttresses > 20, "Seed " + seed + ": buttresses stand out of the walls: " + buttresses);
+
+            // nothing of the castle in front of its gate
+            int zGate = com.marco.otherside.worldgen.castle.CastlePlan.ZGATE;
+            for (int z = zGate + 3; z <= zGate + 12; z++) {
+                for (int x = -3; x <= 3; x++) { // the gate is three wide; buttresses may stand beside it
+                    for (int y = F; y <= F + 8; y++) {
+                        var s = plan.blockAt(x, y, z);
+                        helper.assertTrue(s == null || !s.canOcclude() || !blackStone(s),
+                                "Seed " + seed + ": nothing in front of the gate at " + x + "," + y + "," + z + ": " + s);
+                    }
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * 1.47.0: the arena is a great round room in the middle of the castle, open from its floor up under its dome and closed
+     * all round; a Void Key turned in the seal's lock brings the whole seal down a few seconds later.
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 300)
+    public static void testVoidArenaAndItsSeal(GameTestHelper helper) {
+        var plan = com.marco.otherside.worldgen.castle.CastlePlan.of(7L);
+        int F = com.marco.otherside.worldgen.castle.CastlePlan.F;
+        int ax = com.marco.otherside.worldgen.castle.CastlePlan.ARENA_X;
+        int az = com.marco.otherside.worldgen.castle.CastlePlan.ARENA_Z;
+        int r = com.marco.otherside.worldgen.castle.CastlePlan.ARENA_R;
+        int open = 0;
+        int floor = 0;
+        for (int dx = -r + 3; dx <= r - 3; dx += 3) {
+            for (int dz = -r + 3; dz <= r - 3; dz += 3) {
+                if (dx * dx + dz * dz > (r - 3) * (r - 3)) {
+                    continue;
+                }
+                if (castleSolid(plan.blockAt(ax + dx, F - 1, az + dz))) {
+                    floor++;
+                }
+                if (castleOpen(plan.blockAt(ax + dx, F + 6, az + dz))) {
+                    open++;
+                }
+            }
+        }
+        helper.assertTrue(floor >= 100, "A round floor all over the arena: " + floor);
+        helper.assertTrue(open >= 90, "Open over the floor: " + open);
+        helper.assertTrue(com.marco.otherside.worldgen.castle.CastlePlan.inArena(ax + 0.5D, F, az + 0.5D)
+                && !com.marco.otherside.worldgen.castle.CastlePlan.inArena(ax + r + 2.0D, F, az), "In the arena / out of it");
+        // closed all round: a wall at its edge at head height, and the dome over it
+        for (int a = 0; a < 360; a += 15) {
+            double rad = Math.toRadians(a);
+            int x = ax + (int) Math.round(Math.cos(rad) * (r + 1));
+            int z = az + (int) Math.round(Math.sin(rad) * (r + 1));
+            if (Math.abs(x - ax) <= 3 && z > az) {
+                continue; // the gate
+            }
+            helper.assertTrue(!castleOpen(plan.blockAt(x, F + 2, z)), "The arena's wall at " + a + " degrees: " + plan.blockAt(x, F + 2, z));
+        }
+        helper.assertTrue(!castleOpen(plan.blockAt(ax, F + com.marco.otherside.worldgen.castle.CastlePlan.DOME_TOP, az)), "The dome's crown");
+
+        // the seal comes down when a key turns in its lock
+        var level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(1, 2, 1));
+        for (int x = -1; x <= 1; x++) {
+            for (int y = 0; y <= 2; y++) {
+                level.setBlockAndUpdate(base.offset(x, y, 0), OtherSide.VOID_SEAL.get().defaultBlockState()
+                        .setValue(com.marco.otherside.block.VoidSealBlock.LOCK, x == 0 && y == 1));
+            }
+        }
+        var sp = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        com.marco.otherside.world.VoidArena.unlock(level, base.offset(1, 0, 0), sp);
+        helper.runAfterDelay(10, () -> helper.assertTrue(level.getBlockState(base).is(OtherSide.VOID_SEAL.get()), "The seal stands while the key turns"));
+        helper.runAfterDelay(com.marco.otherside.world.VoidArena.UNLOCK_TICKS + 5, () -> {
+            for (int x = -1; x <= 1; x++) {
+                for (int y = 0; y <= 2; y++) {
+                    helper.assertTrue(level.getBlockState(base.offset(x, y, 0)).isAir(), "The whole seal is gone at " + x + "," + y);
+                }
+            }
+            helper.succeed();
+        });
+    }
+
+    private static com.marco.otherside.entity.SilhouetteEntity silhouette(GameTestHelper helper) {
+        var s = OtherSide.SILHOUETTE.get().create(helper.getLevel());
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        s.moveTo(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D, 0.0F, 0.0F);
+        helper.getLevel().addFreshEntity(s);
+        s.forceAttack(com.marco.otherside.entity.SilhouetteEntity.STATE_IDLE);
+        return s;
+    }
+
+    /**
+     * 1.47.0: The Silhouette never flinches and is never knocked back; about one blow in ten moves him elsewhere; when his
+     * health runs out he comes apart, leaving his loot, and does not come back at once.
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 200)
+    public static void testSilhouetteNeitherFlinchesNorDies(GameTestHelper helper) {
+        var s = silhouette(helper);
+        s.setNoAi(true); // only blows here: no wandering off after the other tests' players
+        var level = helper.getLevel();
+        net.minecraft.world.phys.Vec3 before = s.position();
+        s.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        s.knockback(5.0D, 1.0D, 0.0D);
+        helper.assertTrue(s.getDeltaMovement().lengthSqr() < 1.0E-6D, "No knockback: " + s.getDeltaMovement());
+        helper.assertTrue(s.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE) >= 1.0D, "Full knockback resistance");
+        int blinks = 0;
+        int hits = 0;
+        for (int n = 0; n < 400; n++) {
+            s.invulnerableTime = 0;
+            s.setHealth(s.getMaxHealth());
+            int was = s.getBlinks();
+            if (s.hurt(level.damageSources().generic(), 1.0F)) {
+                hits++;
+            }
+            blinks += s.getBlinks() - was;
+            s.teleportTo(before.x, before.y, before.z); // back, not off into the other tests
+        }
+        helper.assertTrue(hits > 350, "The blows land: " + hits);
+        helper.assertTrue(blinks >= 18 && blinks <= 70, "About one blow in ten moves him: " + blinks + " of " + hits);
+        helper.assertTrue(s.isAlive(), "Still here");
+        s.invulnerableTime = 0;
+        s.setHealth(1.0F);
+        net.minecraft.world.phys.Vec3 end = s.position(); // where his blinks have left him
+        s.hurt(level.damageSources().generic(), 50.0F);
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(s.isRemoved(), "He comes apart, gone");
+            var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(end, end).inflate(32.0D));
+            helper.assertTrue(!drops.isEmpty(), "He leaves his loot behind");
+            helper.assertTrue(com.marco.otherside.world.VoidArena.cooldown(level) > 0, "And does not come back at once");
+            drops.forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * 1.47.0: The Silhouette's hold on the HUD and the weather: his drain takes life and heals him; his scramble jumbles the
+     * hotbar without losing anything; his tornado draws a creature in.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testSilhouetteDrainScrambleTornado(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        java.util.List<net.minecraft.world.item.Item> items = java.util.List.of(net.minecraft.world.item.Items.STONE, net.minecraft.world.item.Items.DIRT,
+                net.minecraft.world.item.Items.APPLE, net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.STICK,
+                net.minecraft.world.item.Items.TORCH, net.minecraft.world.item.Items.COAL, net.minecraft.world.item.Items.ARROW,
+                net.minecraft.world.item.Items.BOW);
+        for (int i = 0; i < 9; i++) {
+            player.getInventory().setItem(i, new net.minecraft.world.item.ItemStack(items.get(i), i + 1));
+        }
+        com.marco.otherside.entity.SilhouetteEntity.scramble(player, helper.getLevel().random);
+        java.util.List<String> after = new java.util.ArrayList<>();
+        boolean moved = false;
+        for (int i = 0; i < 9; i++) {
+            var st = player.getInventory().getItem(i);
+            after.add(st.getItem() + "x" + st.getCount());
+            moved |= st.getItem() != items.get(i);
+        }
+        java.util.List<String> sorted = new java.util.ArrayList<>(after);
+        java.util.Collections.sort(sorted);
+        java.util.List<String> expected = new java.util.ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            expected.add(items.get(i) + "x" + (i + 1));
+        }
+        java.util.Collections.sort(expected);
+        helper.assertTrue(moved, "The hotbar is jumbled: " + after);
+        helper.assertTrue(sorted.equals(expected), "Nothing lost, nothing new: " + after);
+        player.discard();
+
+        // the drain: the victim loses health, he gains it
+        var s = silhouette(helper);
+        var victim = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(1, 2, 3));
+        s.setTarget(victim);
+        s.setHealth(s.getMaxHealth() - 100.0F);
+        float sHealth = s.getHealth();
+        float vHealth = victim.getHealth();
+        s.forceAttack(com.marco.otherside.entity.SilhouetteEntity.STATE_DRAIN);
+        // the tornado: a sheep beside it is drawn in
+        var tornado = OtherSide.SILHOUETTE_TORNADO.get().create(helper.getLevel());
+        BlockPos tp = helper.absolutePos(new BlockPos(9, 2, 13)); // inside the test's ground, where things tick
+        tornado.moveTo(tp.getX() + 0.5D, tp.getY(), tp.getZ() + 0.5D, 0.0F, 0.0F);
+        helper.getLevel().addFreshEntity(tornado);
+        var sheep = EntityType.SHEEP.create(helper.getLevel());
+        sheep.moveTo(tp.getX() + 5.5D, tp.getY(), tp.getZ() + 0.5D, 0.0F, 0.0F);
+        helper.getLevel().addFreshEntity(sheep);
+        double start = sheep.position().distanceTo(tornado.position());
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(victim.getHealth() < vHealth, "The drain takes life: " + vHealth + " -> " + victim.getHealth());
+            helper.assertTrue(s.getHealth() > sHealth, "And heals him: " + sHealth + " -> " + s.getHealth());
+            double now = sheep.position().multiply(1.0D, 0.0D, 1.0D).distanceTo(tornado.position().multiply(1.0D, 0.0D, 1.0D));
+            helper.assertTrue(now < start - 1.0D || sheep.getY() > tornado.getY() + 0.5D, "The tornado draws it in: " + start + " -> " + now
+                    + " (tornado " + tornado.isAlive() + " t" + tornado.tickCount + " at " + tornado.position() + ", sheep at " + sheep.position() + ")");
+            sheep.discard();
+            tornado.discard();
+            s.discard();
+            helper.succeed();
+        });
     }
 
     /** Every creature and item of the mod knows the update it came in (shown in the bestiary). */

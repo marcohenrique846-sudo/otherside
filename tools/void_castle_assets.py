@@ -59,7 +59,7 @@ def data():
     save_json(os.path.join(DATA, 'dimension_type/void_castle.json'), {
         'ultrawarm': False, 'natural': False, 'piglin_safe': False, 'respawn_anchor_works': False, 'bed_works': True,
         'has_raids': False, 'has_skylight': True, 'has_ceiling': False, 'coordinate_scale': 1.0, 'ambient_light': 0.0,
-        'fixed_time': 12900, 'logical_height': 320, 'effects': 'minecraft:overworld',
+        'fixed_time': 12900, 'logical_height': 320, 'effects': 'otherside:void_castle',
         'infiniburn': '#minecraft:infiniburn_overworld', 'min_y': 0, 'height': 320,
         'monster_spawn_light_level': {'type': 'minecraft:uniform', 'min_inclusive': 0, 'max_inclusive': 7},
         'monster_spawn_block_light_limit': 0})

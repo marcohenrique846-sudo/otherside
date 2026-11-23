@@ -885,6 +885,43 @@ public class OtherSide {
                     .build("saf_arm")
     );
 
+    // 1.47.0: the seal over the Void Castle's arena gate, The Silhouette and its tornado
+    public static final DeferredBlock<com.marco.otherside.block.VoidSealBlock> VOID_SEAL = BLOCKS.registerBlock(
+            "void_seal",
+            com.marco.otherside.block.VoidSealBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.DEEPSLATE_BRICKS)
+                    .noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .lightLevel(state -> state.getValue(com.marco.otherside.block.VoidSealBlock.LOCK) ? 10 : 4)
+    );
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.SilhouetteEntity>> SILHOUETTE = ENTITY_TYPES.register(
+            "silhouette",
+            () -> EntityType.Builder.<com.marco.otherside.entity.SilhouetteEntity>of(com.marco.otherside.entity.SilhouetteEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build("silhouette")
+    );
+    public static final DeferredItem<Item> SILHOUETTE_SPAWN_EGG = ITEMS.register(
+            "silhouette_spawn_egg",
+            () -> new DeferredSpawnEggItem(SILHOUETTE, 0x0B0B10, 0xF4F4FF, new Item.Properties())
+    );
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.SilhouetteTornadoEntity>> SILHOUETTE_TORNADO = ENTITY_TYPES.register(
+            "silhouette_tornado",
+            () -> EntityType.Builder.<com.marco.otherside.entity.SilhouetteTornadoEntity>of(com.marco.otherside.entity.SilhouetteTornadoEntity::new, MobCategory.MISC)
+                    .sized(3.0F, 9.0F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build("silhouette_tornado")
+    );
+
     public static final DeferredBlock<com.marco.otherside.block.SafShutterBlock> SAF_SHUTTER = BLOCKS.registerBlock(
             "saf_shutter",
             com.marco.otherside.block.SafShutterBlock::new,
@@ -1141,6 +1178,7 @@ public class OtherSide {
         com.marco.otherside.cyber.Cyber.register(modEventBus);
         com.marco.otherside.reincarnation.Reincarnation.register(modEventBus);
         com.marco.otherside.world.VoidCastle.register(modEventBus);
+        com.marco.otherside.world.VoidArena.register(modEventBus);
         com.marco.otherside.command.OtsCommand.register();
         com.marco.otherside.world.WaterParticles.register(modEventBus);
         SpiritDimension.register();
@@ -1179,6 +1217,7 @@ public class OtherSide {
         event.put(LITTLE_ANGEL.get(), com.marco.otherside.entity.LittleAngelEntity.createAttributes().build());
         event.put(TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.entity.TrainingDummyEntity.createAttributes().build());
         event.put(STONE_MIMIC.get(), com.marco.otherside.entity.StoneMimicEntity.createAttributes().build());
+        event.put(SILHOUETTE.get(), com.marco.otherside.entity.SilhouetteEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {

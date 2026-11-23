@@ -104,8 +104,8 @@ public final class VoidCastleDemo {
             return;
         }
         CastlePlan p = VoidCastleGenerator.plan(level.getChunkSource().randomState());
-        OtherSide.LOGGER.info("[castle demo] seed {}: {} rooms, {} storeys, {} ladders, {} doors, {} spikes, kinds {}",
-                p.seed(), p.rooms().size(), p.highest(), p.ladders(), p.doors(), p.spikes(), p.kinds());
+        OtherSide.LOGGER.info("[castle demo] seed {}: {} rooms, {} storeys, {} ladders, {} stairs, {} doors, {} spikes, kinds {}",
+                p.seed(), p.rooms().size(), p.highest(), p.ladders(), p.stairs(), p.doors(), p.spikes(), p.kinds());
         double f = CastlePlan.F;
         double eye = f + 1.62D;
         double roofs = f + p.highest() * CastlePlan.H;
@@ -122,7 +122,14 @@ public final class VoidCastleDemo {
         VIEWS.add(new View("cracks", new Vec3(-120, f + 30, 60), new Vec3(-150, f, 0)));
         VIEWS.add(new View("avenue", new Vec3(0.5D, eye + 1, CastlePlan.ZGATE - 2.5D), new Vec3(0.5D, f + 5, hall.z1())));
         VIEWS.add(new View("hall", new Vec3(0.5D, eye + 2, hall.z1() - 0.5D), new Vec3(0.5D, f + 3, hall.z0())));
-        java.util.Set<CastlePlan.Kind> shown = java.util.EnumSet.of(CastlePlan.Kind.HALL, CastlePlan.Kind.AVENUE);
+        // 1.47.0: the seal at the end of the hall, the arena under its dome, the clouds wheeling round
+        VIEWS.add(new View("seal", new Vec3(1.5D, eye + 0.5D, CastlePlan.SEAL_Z + 5.5D), new Vec3(0.5D, f + 3, CastlePlan.SEAL_Z)));
+        Vec3 middle = new Vec3(CastlePlan.ARENA_X + 0.5D, f + 2, CastlePlan.ARENA_Z + 0.5D);
+        VIEWS.add(new View("arena", new Vec3(CastlePlan.ARENA_X + 0.5D, eye + 4, CastlePlan.ARENA_Z + CastlePlan.ARENA_R - 3.5D), middle));
+        VIEWS.add(new View("arena_dome", new Vec3(CastlePlan.ARENA_X + 6.5D, eye + 1, CastlePlan.ARENA_Z - 4.5D),
+                new Vec3(CastlePlan.ARENA_X + 0.5D, f + CastlePlan.DOME_TOP, CastlePlan.ARENA_Z + 0.5D)));
+        VIEWS.add(new View("clouds", new Vec3(260, f + 80, 260), new Vec3(0, f + 60, 0)));
+        java.util.Set<CastlePlan.Kind> shown = java.util.EnumSet.of(CastlePlan.Kind.HALL, CastlePlan.Kind.AVENUE, CastlePlan.Kind.ARENA);
         for (CastlePlan.Room rm : p.rooms()) {
             if (!shown.add(rm.kind())) {
                 continue;

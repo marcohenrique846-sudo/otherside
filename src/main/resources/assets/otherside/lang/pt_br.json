@@ -1071,6 +1071,14 @@
   "message.otherside.void_key.arrive": "O Castelo no Vazio",
   "message.otherside.void_key.back": "De volta",
   "dimension.otherside.void_castle": "Castelo no Vazio",
+  "entity.otherside.silhouette": "The Silhouette",
+  "entity.otherside.silhouette_tornado": "Tornado",
+  "item.otherside.silhouette_spawn_egg": "Ovo Gerador de The Silhouette",
+  "block.otherside.void_seal": "Selo do Vazio",
+  "cutscene.otherside.silhouette.subtitle": "O Senhor da Tempestade",
+  "message.otherside.void_seal.locked": "Uma tranca. A chave que te trouxe até aqui talvez a abra.",
+  "message.otherside.silhouette.arrives": "The Silhouette chegou com a tempestade.",
+  "message.otherside.silhouette.vanish": "The Silhouette se desfaz nas sombras... ele vai voltar.",
   "about.otherside.creature.dune_guardian": "O primeiro chefe do mod: um colosso de arenito que dorme no Santuário das Dunas, no deserto. Desperta quando um Núcleo das Dunas é posto no altar e luta com rochas, tempestades de areia e Servos das Areias.",
   "history.otherside.creature.dune_guardian.1.1.0": "Chegou como chefe de um pequeno templo de arenito, invocado no Altar das Dunas.",
   "history.otherside.creature.dune_guardian.1.2.0": "Refeito por inteiro: Santuário das Dunas com cofre selado, modelo novo, rochas, Chamado das Areias e revanche com um Núcleo das Dunas.",
@@ -1389,5 +1397,8 @@
   "about.otherside.item.void_key": "Uma chave de alma e olho de ender. Usada, leva você a uma ilha de pedra rachada e cheia de espinhos no vazio, onde está um castelo enorme feito de centenas de salas empilhadas (quartos, cozinhas, salas de jantar, bibliotecas, capelas, corredores largos e passagens apertadas), gerado a partir da semente do mundo. Usada lá dentro, traz você de volta para onde estava.",
   "history.otherside.item.void_key.1.44.0": "Chegou com o Castelo no Vazio.",
   "history.otherside.item.void_key.1.45.0": "O castelo ficou muito maior e virou um amontoado de salas, como uma favela, e a ilha agora é de pedra, com rachaduras e espinhos.",
-  "history.otherside.item.void_key.1.46.0": "As paredes do castelo ganharam duas camadas: por fora sempre pedra preta, por dentro a parede de cada sala, de pedra, tijolo, reboco branco ou madeira."
+  "history.otherside.item.void_key.1.46.0": "As paredes do castelo ganharam duas camadas: por fora sempre pedra preta, por dentro a parede de cada sala, de pedra, tijolo, reboco branco ou madeira.",
+  "history.otherside.item.void_key.1.47.0": "Agora também abre a tranca do Selo do Vazio, no fim do grande salão: atrás dele fica a arena circular onde mora The Silhouette.",
+  "about.otherside.creature.silhouette": "Um homem feito de sombra, todo preto, com dois olhos brancos. Mora na arena circular no meio do Castelo no Vazio, atrás do Selo do Vazio, e aparece no meio dela entre raios e vento assim que alguém entra. Controla o tempo: chama raios sobre o chão marcado, cria um tornado que persegue você pela arena e solta rajadas de vento. Também mexe no seu HUD, roubando seus corações para se curar e embaralhando os itens da sua barra. Não sente dor nem é empurrado, e a cada golpe tem 10% de chance de sumir e aparecer em outro lugar. Não morre: quando a vida acaba, se desfaz em sombra, deixa o que carregava e volta outra vez.",
+  "history.otherside.creature.silhouette.1.47.0": "Chegou como o chefe da arena do Castelo no Vazio."
 }

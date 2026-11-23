@@ -5,14 +5,44 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.46.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.46.0.jar` (gerado 2026-11-22)
+- **Versão:** 1.47.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.47.0.jar` (gerado 2026-11-23)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — GameTests e testes unitários passando (1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-23 ("1.47.0") **concluído**: o nó laranja de `Mods/Otherside/Adicionar.canvas` no Obsidian. Pedia paredes próprias por sala, paredes com profundidade, salas mais bonitas, tirar o corredor que avançava para a frente, escadas de verdade, a arena circular fechada no meio do castelo (aberta pela Chave do Vazio, com cutscene da chave na tranca), o chefe **The Silhouette** e nuvens que giram em volta do castelo.
+- **`CastlePlan` (grade nova):**
+  - `C` = 7, e cada célula tem o próprio anel de parede (local 0 e 6): entre duas salas há duas paredes, cada uma da sua paleta. `X0` = `Z0` = -129, `IC` = 18, `JC` = 17, `JG` = 28.
+  - Profundidade: pilastras (`pilaster`) onde as células de uma sala se encontram, cornija de degraus invertidos sob o teto, portas largas em arco e, por fora, peitoril e verga nas janelas, contrafortes a 2 blocos (`buttress`) e bordas em cada andar.
+  - Sala `ARENA` fixa (células `IC`±3, `JC`-4..`JC`+2, andares 0 a 3). `arenaAt` desenha a arena de raio `ARENA_R` = 21 com a cúpula (`DOME_AT`/`DOME_TOP`), o selo em `SEAL_Z` e a tranca em `LOCK`. A arena não tem portas nem escadas, e `inArena`/`arenaOpen` são públicos.
+- **Escadas em caracol (`spiral`):**
+  - São 6 degraus da paleta em volta de um poste no meio da célula, um por bloco de andar. O último fica no piso de cima, e os três antes dele sobem por um buraco nesse piso.
+  - É montada de forma provisória e desfeita se `flows` (portas ainda ligadas) falhar em uma das salas. A faixa em volta do buraco fica reservada.
+  - `ladders()` agrupa por par sala de baixo/sala de cima e anda **de baixo para cima** (no mesmo andar, as passagens apertadas por último). Primeiro tenta uma escada em caracol em qualquer célula do par, depois uma escada de mão.
+  - A escada de mão também pode se apoiar no poste de uma espiral que chega na célula (assim torres de 1 célula sempre têm lugar para entrar e sair).
+  - `flows`/`walkable` tratam o buraco como não andável. Se, depois de tirar os móveis do meio, as portas ainda não se ligam, os móveis das paredes também saem (`Room.placed`).
+- **The Silhouette (`entity/SilhouetteEntity`):**
+  - 650 de vida e barra roxa. Estados: chegada, parado, passo das sombras, combo, tempestade (raios marcados), tornado (`SilhouetteTornadoEntity`), dreno de vida, embaralhar a barra e rajada.
+  - Sem knockback e sem animação de dano; cada golpe tem 10% de chance de `blink()`.
+  - Ao zerar a vida, `die` solta o loot, a XP e a mensagem, chama `VoidArena.defeated` e o remove.
+  - O tornado define a velocidade (para dentro e girando) em vez de somar empurrões, senão o alvo entra em órbita.
+- **`world/VoidArena`:**
+  - `unlock` faz a animação do selo (80 ticks) e manda `LockScene` para a cutscene `client/cutscene/LockCutscene`.
+  - A cada 10 ticks verifica se um jogador entrou na arena e chama o chefe; há um cooldown depois que ele some (SavedData `otherside_void_arena`).
+  - O pacote `Hud` alimenta `client/SilhouetteHud` (vinheta vermelha e corações voando; glitch na barra).
+- **Cliente:**
+  - `client/VoidCastleEffects` (efeitos `otherside:void_castle`) desenha montes de nuvem em anéis em volta da arena, que escurecem e giram mais rápido na luta, e partículas na arena.
+  - `SilhouetteRenderer` usa o modelo do jogador com poses por estado e a camada de olhos.
+- **Assets:** `tools/silhouette_assets.py` gera texturas, título da cutscene, blockstate e modelos do selo, loot table e lang. Bestiário, `Additions`, `MagicPower` e `bestiary_texts.py` foram atualizados.
+- **Testes:**
+  - `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`;
+  - os testes do castelo foram ajustados para `C` = 7 e para subir degraus;
+  - quando `testVoidCastleIsWalkable` falha, `castleDump` desenha as camadas com `*` onde a caminhada chegou e mostra a ligação quebrada.
+- **Não testado no cliente:** cutscene da tranca, poses do Silhouette, HUD de dreno e embaralhar, nuvens novas.
 
 Pedido de 2026-11-22 ("1.46.0") **concluído**: "Leia os arquivos obsidian parar adicionar mais coisas".
 - **Cofre do Obsidian:** fica em `F:\Coisas Do Obsidian\Cofre1`. As notas do mod estão em `Mods/Otherside/Adicionar.canvas` e `Mods/Otherside/Otherside ideias.canvas`.
@@ -2072,6 +2102,7 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-05 | 1.41.1 | Holograma da Saf nítido, de pé e sem o cone/anéis/linhas em volta |
 | 2026-11-22 | 1.42.0 | Projetor só com a base (Saf de 2,5 blocos); raça Ciber-humano (Mesa de Cirurgia, 5 implantes, Acelerador Neural); Reencarnação (pontos, selar na alma, despertar em outro mundo); bestiário sem itens só do criativo |
 | 2026-11-22 | 1.43.0 | Braços mecânicos da Saf na luta (soco no chão, palmas, agarrão; punho preso pode ser golpeado) com cabos até o teto; cabos saindo do monitor; dano padrão do Minecraft no lugar da barra estilo Undertale; arena com trilhas de cobre, telas, conduítes, vigas, lanternas e cachoeiras de lava |
+| 2026-11-23 | 1.47.0 | Chefe The Silhouette (sombra de olhos brancos, controla o tempo: raios, tornado, rajada; rouba vida e embaralha a barra; 10% de teleporte por golpe; sem knockback; não morre, some e dropa) na arena circular fechada no meio do castelo, aberta pela Chave do Vazio com cutscene da tranca; cada sala com a própria parede, paredes com profundidade, escadas em caracol, fachada reta; nuvens que giram em volta do castelo |
 | 2026-11-22 | 1.46.0 | Paredes do castelo em duas camadas (casca de pedra preta por fora, parede de cada sala por dentro: pedra, tijolo, reboco ou madeira); janelas recuadas; telhados e ameias pretos; skill `construcao-minecraft` a partir de dois vídeos |
 | 2026-11-22 | 1.45.0 | Castelo no Vazio refeito como favela de salas (mais de mil salas de 10 tipos em até ~14 andares, portas, escadas de mão, avenida até o grande salão com trono, telhados com torres e chaminés; todas as salas alcançáveis); ilha de pedra com rachaduras e espinhos em cima e embaixo; camas funcionam na dimensão |
 | 2026-11-22 | 1.44.0 | Castelo no Vazio (nova dimensão: ilha com castelo gótico procedural pela semente, Chave do Vazio); Acelerador Neural desacelera o mundo a 20 blocos, deixa mais rápido, ícone de recarga e marca de coluna nas costas; Mesa de Cirurgia virou cadeira de ripperdoc; braços da Saf não entram mais no chão; Saf provoca bem menos; holograma sem esticar |

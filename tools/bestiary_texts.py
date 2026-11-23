@@ -518,6 +518,13 @@ DATA[(I, 'void_key')] = (
     'The castle grew far bigger and became a heap of rooms, like a favela, and the island is now stone, with cracks and spikes.'),
    ('1.46.0', 'As paredes do castelo ganharam duas camadas: por fora sempre pedra preta, por dentro a parede de cada sala, de pedra, tijolo, reboco branco ou madeira.',
     'The castle walls got two layers: always black stone outside, and the wall of each room inside, of stone, brick, white plaster or wood.')])
+DATA[(I, 'void_key')][2].append(('1.47.0', 'Agora também abre a tranca do Selo do Vazio, no fim do grande salão: atrás dele fica a arena circular onde mora The Silhouette.',
+                                  'It now also opens the lock of the Void Seal at the end of the great hall: behind it lies the round arena where The Silhouette dwells.'))
+# 1.47.0: The Silhouette
+DATA[(C, 'silhouette')] = (
+  'Um homem feito de sombra, todo preto, com dois olhos brancos. Mora na arena circular no meio do Castelo no Vazio, atrás do Selo do Vazio, e aparece no meio dela entre raios e vento assim que alguém entra. Controla o tempo: chama raios sobre o chão marcado, cria um tornado que persegue você pela arena e solta rajadas de vento. Também mexe no seu HUD, roubando seus corações para se curar e embaralhando os itens da sua barra. Não sente dor nem é empurrado, e a cada golpe tem 10% de chance de sumir e aparecer em outro lugar. Não morre: quando a vida acaba, se desfaz em sombra, deixa o que carregava e volta outra vez.',
+  'A man made of shadow, all black, with two white eyes. He dwells in the round arena in the middle of the Void Castle, behind the Void Seal, and appears in its middle out of lightning and wind as soon as someone walks in. He rules the weather: he calls lightning onto marked ground, raises a tornado that hunts you through the arena and throws out gusts of wind. He also reaches into your HUD, stealing your hearts to heal himself and jumbling the items in your hotbar. He feels no pain and is never knocked back, and every blow has a 10% chance of making him vanish and appear somewhere else. He does not die: when his health runs out he comes apart into shadow, leaves what he carried and comes back another time.',
+  [('1.47.0', 'Chegou como o chefe da arena do Castelo no Vazio.', "Came as the boss of the Void Castle's arena.")])
 DATA[(I, 'neural_accelerator')][2].append(('1.44.0', 'Agora o tempo em si fica mais lento a até 20 blocos (menos para quem também tem o acelerador), você fica bem mais rápido, um ícone mostra a recarga e a mesa pode mostrar a marca da coluna de metal nas costas.',
                                            'Time itself now slows within 20 blocks (except for others who carry one too), you get much faster, an icon shows the recharge and the table can show the metal spine\'s mark on the back.'))
 DATA[(I, 'surgery_table')][2].append(('1.44.0', 'Refeita como uma cadeira reclinada de cirurgião, estofada em azul-claro, com monitor e os braços robóticos.',
@@ -536,7 +543,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23',
 }
 
 

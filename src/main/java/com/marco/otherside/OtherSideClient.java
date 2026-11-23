@@ -118,6 +118,9 @@ public class OtherSideClient {
         // The Spirit Dimension's darker look (its dimension type's "effects")
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent event) -> event.register(
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "spirit"), new com.marco.otherside.client.SpiritEffects()));
+        // 1.47.0: the Void Castle's wheeling clouds
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent event) -> event.register(
+                com.marco.otherside.client.VoidCastleEffects.ID, new com.marco.otherside.client.VoidCastleEffects()));
 
         // Accessory panel beside the inventory, Tentacle Pack movement and rendering
         NeoForge.EVENT_BUS.addListener(AccessoryPanel::onRenderBackground);
@@ -257,6 +260,20 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(BossCutscene::onPlayerTurn);
         NeoForge.EVENT_BUS.addListener(BossCutscene::onRenderHand);
         NeoForge.EVENT_BUS.addListener(BossCutscene::onRenderGuiLayer);
+        // 1.47.0: The Silhouette's arena (the lock's cutscene, his marks on the HUD, the castle's clouds)
+        com.marco.otherside.world.VoidArena.clientLock = com.marco.otherside.client.cutscene.LockCutscene::start;
+        com.marco.otherside.world.VoidArena.clientHud = com.marco.otherside.client.SilhouetteHud::receive;
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.LockCutscene::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.LockCutscene::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.LockCutscene::onComputeFov);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.LockCutscene::onMovementInput);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.LockCutscene::onInteractionKey);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.LockCutscene::onPlayerTurn);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.LockCutscene::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.LockCutscene::onRenderGuiLayer);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.LockCutscene::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SilhouetteHud::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.VoidCastleEffects::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AgentBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AncientBladeBossBar::onBossBar);
         if (CutsceneDemo.enabled()) {
@@ -400,6 +417,8 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.SAF.get(), com.marco.otherside.client.renderer.SafRenderer::new);
         event.registerEntityRenderer(OtherSide.SAF_CORE.get(), com.marco.otherside.client.renderer.SafRenderer::new);
         event.registerEntityRenderer(OtherSide.SAF_ARM.get(), com.marco.otherside.client.renderer.SafArmRenderer::new);
+        event.registerEntityRenderer(OtherSide.SILHOUETTE.get(), com.marco.otherside.client.renderer.SilhouetteRenderer::new);
+        event.registerEntityRenderer(OtherSide.SILHOUETTE_TORNADO.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(OtherSide.CONJURED_BLOCK.get(), ConjuredBlockRenderer::new);
         event.registerEntityRenderer(OtherSide.TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.client.renderer.TrainingDummyRenderer::new);
     }
@@ -416,6 +435,9 @@ public class OtherSideClient {
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, com.marco.otherside.client.combat.CombatClient.LAYER,
                 com.marco.otherside.client.combat.CombatClient::renderHud);
         event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
+        event.registerAboveAll(com.marco.otherside.client.cutscene.LockCutscene.LAYER, com.marco.otherside.client.cutscene.LockCutscene::render);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.SilhouetteHud.LAYER,
+                com.marco.otherside.client.SilhouetteHud::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT, com.marco.otherside.client.SafChat.LAYER,
                 com.marco.otherside.client.SafChat::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY, com.marco.otherside.client.computer.GpsHud.LAYER,

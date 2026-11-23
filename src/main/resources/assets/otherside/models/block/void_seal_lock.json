@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "otherside:block/void_seal",
+    "north": "otherside:block/void_seal_lock",
+    "south": "otherside:block/void_seal_lock",
+    "east": "otherside:block/void_seal",
+    "west": "otherside:block/void_seal",
+    "up": "otherside:block/void_seal",
+    "down": "otherside:block/void_seal"
+  }
+}

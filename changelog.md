@@ -6,6 +6,38 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.47.0] - 2026-11-23
+
+### Novo chefe: The Silhouette
+- Um homem feito de sombra, **todo preto e com olhos brancos brilhando**, que mora numa **arena circular gigante no meio do Castelo no Vazio**.
+- Ele aparece assim que alguém entra na arena: uma tempestade de **raios e vento** gira no meio dela e ele **se teletransporta para o centro** saindo do último raio, com uma cutscene de entrada.
+- **Controla o tempo:**
+  - marca o chão embaixo de todo mundo (e em volta) com faíscas e, logo depois, **chama raios** nas marcas, duas vezes;
+  - cria um **tornado** que persegue você pela arena, puxa tudo para dentro, gira, levanta, machuca e arremessa quando acaba;
+  - solta uma **rajada de vento** em volta dele que empurra todo mundo para longe.
+- **Mexe no seu HUD:**
+  - **rouba vida**: estende a mão, um fio de sangue e almas sai de você até ele, seus corações saem voando da barra e ele se cura;
+  - **embaralha a sua barra de itens**: a barra treme e se quebra em fatias e os itens trocam de lugar (nada some).
+- Também some numa nuvem de sombra e aparece **atrás de você** para golpear, ou avança com uma sequência de três golpes.
+- **Não tem animação de dano e não leva knockback.** Cada golpe que você acerta tem **10% de chance de ele se teletransportar** para outro lugar da arena.
+- **Não morre:** quando a barra de vida acaba, ele **se desfaz em sombra**, deixa cair o que carregava (diamantes, fragmentos de eco, pérolas, frascos de experiência, ametistas e, com sorte, sucata de netherite, totem e até estrela do Nether) e volta depois de alguns minutos.
+- Muitas partículas: fumaça e tinta escorrendo dele, espirais de vento, faíscas, raios, anéis de nuvem, almas e cinzas flutuando na arena.
+
+### A arena e a tranca
+- O grande salão agora termina num portão em arco fechado pelo **Selo do Vazio**, com uma **tranca** no meio.
+- **Use a Chave do Vazio na tranca:** uma cutscene mostra a chave entrando na fechadura, girando com um clique, brilhando cada vez mais até sumir num clarão, e o selo inteiro desmorona.
+- Atrás do selo fica a **arena redonda** com chão de pedra preta em anéis e raios, runas brilhando, paredes com pilastras, lâmpadas e vitrais, uma **cúpula** com lanternas de alma penduradas e um trono num tablado.
+
+### Castelo no Vazio mais bonito
+- **Cada sala tem a sua própria parede:** entre duas salas agora há duas paredes, cada uma do material da sua sala, sem mistura.
+- **Paredes com profundidade:**
+  - por dentro, pilastras onde as partes da sala se encontram, uma cornija de degraus embaixo do teto e portas largas em arco;
+  - por fora, parapeito embaixo e verga em cima das janelas, contrafortes saindo da parede e bordas em cada andar.
+- **Salas mais bonitas:** estandartes nas paredes dos salões, corredores, capelas e salas de jantar; estantes cinzeladas nas bibliotecas; o grande salão com postes dourados e lanternas.
+- **Escadas de verdade:** a maior parte das ligações entre andares agora é uma **escada em caracol** de degraus, um por bloco, sem precisar pular (as escadas de mão ficaram só onde não cabe uma).
+- **Retirada a parte do corredor que ficava muito para a frente** do castelo: a fachada agora é reta, com a praça logo na frente do portão.
+- **Nuvens novas:** grandes montes de nuvem que **giram devagar em volta do castelo** (acima das torres e embaixo da ilha). Durante a luta com The Silhouette elas **escurecem, giram mais rápido** e se iluminam com os raios.
+
 ## [1.46.0] - 2026-11-22
 
 ### Castelo no Vazio: paredes de duas camadas
