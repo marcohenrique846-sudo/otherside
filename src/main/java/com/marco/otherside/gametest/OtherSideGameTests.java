@@ -3715,8 +3715,8 @@ public class OtherSideGameTests {
     }
 
     /**
-     * 1.49.0: the Star Atlas knows the worlds (each its own planet), can be crafted, and brings one to a safe spot in the Nether
-     * (ground with room over it, out of lava).
+     * 1.49.0: the Star Atlas knows the worlds (each its own planet) and can be crafted; since 1.52.0 they are only the Overworld
+     * and the Void Castle.
      */
     @GameTest(template = "empty3x3", timeoutTicks = 600)
     public static void testStarAtlasKnowsTheWorlds(GameTestHelper helper) {
@@ -3735,14 +3735,11 @@ public class OtherSideGameTests {
             recipe |= holder.value().getResultItem(level.registryAccess()).is(OtherSide.STAR_ATLAS.get());
         }
         helper.assertTrue(recipe, "The atlas can be crafted");
-        var nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
-        helper.assertTrue(nether != null, "A Nether to go to");
-        var dest = com.marco.otherside.world.StarAtlas.nether(nether, new BlockPos(40, 64, -30));
-        BlockPos feet = BlockPos.containing(dest);
-        helper.assertTrue(nether.getBlockState(feet.below()).isFaceSturdy(nether, feet.below(), net.minecraft.core.Direction.UP), "Ground under one in the Nether at " + feet);
-        helper.assertTrue(nether.getBlockState(feet).getCollisionShape(nether, feet).isEmpty() && nether.getBlockState(feet.above()).getCollisionShape(nether, feet.above()).isEmpty(),
-                "Room to stand in the Nether at " + feet);
-        helper.assertTrue(nether.getFluidState(feet).isEmpty(), "Out of lava at " + feet);
+        // since 1.52.0 only the Overworld and the castle: the other worlds are reached the old ways
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.values().length == 2, "Only the Overworld and the Void Castle");
+        for (var gone : java.util.List.of(net.minecraft.world.level.Level.NETHER, net.minecraft.world.level.Level.END, com.marco.otherside.world.SpiritDimension.SPIRIT)) {
+            helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.of(gone) == null, "Not in the atlas any more: " + gone.location());
+        }
         // used, it opens the galaxy (on the client) and takes no one anywhere by itself
         var player = helper.makeMockServerPlayerInLevel();
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(OtherSide.STAR_ATLAS.get()));
@@ -6876,6 +6873,174 @@ public class OtherSideGameTests {
             helper.fail("Cannot read the Guardian Shield: " + e);
         }
         helper.succeed();
+    }
+
+    /**
+     * A model painted by tools/ao_bake.py: its texture painted (more than {@code minOpaque} texels), the glow only on painted
+     * texels ({@code minLit}..{@code maxLit} of them), every face its own texels, the glow laid over full bright.
+     */
+    private static void checkBakedModel(GameTestHelper helper, String model, String texture, int minOpaque, int minLit, int maxLit) {
+        try {
+            java.awt.image.BufferedImage skin = javax.imageio.ImageIO.read(OtherSide.class.getResource("/assets/otherside/textures/" + texture + ".png"));
+            java.awt.image.BufferedImage glow = javax.imageio.ImageIO.read(OtherSide.class.getResource("/assets/otherside/textures/" + texture + "_glow.png"));
+            helper.assertTrue(skin.getWidth() == glow.getWidth() && skin.getHeight() == glow.getHeight(), "The glow fits the texture: " + texture);
+            int opaque = 0, lit = 0;
+            for (int y = 0; y < skin.getHeight(); y++) {
+                for (int x = 0; x < skin.getWidth(); x++) {
+                    if ((skin.getRGB(x, y) >>> 24) > 0) {
+                        opaque++;
+                    }
+                    if ((glow.getRGB(x, y) >>> 24) > 0) {
+                        lit++;
+                        helper.assertTrue((skin.getRGB(x, y) >>> 24) > 0, "Glow only on painted texels: " + texture);
+                    }
+                }
+            }
+            helper.assertTrue(opaque > minOpaque, "Every face painted (" + opaque + "): " + texture);
+            helper.assertTrue(lit >= minLit && lit <= maxLit, "Only the lights glow (" + lit + "): " + texture);
+            String text = new String(OtherSide.class.getResourceAsStream("/assets/otherside/models/" + model + ".json").readAllBytes(),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(text).getAsJsonObject();
+            helper.assertTrue(json.getAsJsonObject("textures").get("glow").getAsString().equals("otherside:" + texture + "_glow"), "The model has the glow: " + model);
+            java.util.Set<String> spots = new java.util.HashSet<>();
+            int bright = 0;
+            for (com.google.gson.JsonElement el : json.getAsJsonArray("elements")) {
+                for (var face : el.getAsJsonObject().getAsJsonObject("faces").entrySet()) {
+                    com.google.gson.JsonObject f = face.getValue().getAsJsonObject();
+                    if ("#glow".equals(f.get("texture").getAsString())) {
+                        bright++;
+                        helper.assertTrue(f.getAsJsonObject("neoforge_data").get("block_light").getAsInt() == 15, "The lights are drawn full bright: " + model);
+                    } else {
+                        helper.assertTrue(spots.add(f.get("uv").toString()), "Each face has its own texels: " + f.get("uv") + " in " + model);
+                    }
+                }
+            }
+            helper.assertTrue(bright >= 1, "The glow is laid over: " + model);
+        } catch (java.io.IOException e) {
+            helper.fail("Cannot read " + model + ": " + e);
+        }
+    }
+
+    /** 1.52.0: the Star Atlas is a 3D tome (its sky chart glowing) and the Surgery Table a ripperdoc's chair, both baked with shadows. */
+    @GameTest(template = "empty3x3")
+    public static void testStarAtlasAndSurgeryTableModels(GameTestHelper helper) {
+        checkBakedModel(helper, "item/star_atlas", "item/star_atlas", 4000, 15, 120);
+        checkBakedModel(helper, "block/surgery_table", "block/surgery_table", 2500, 30, 200);
+        helper.succeed();
+    }
+
+    /**
+     * 1.52.0: each rain gets a strength: a storm is always heavy, else light, medium or heavy by chance; {@code /weather rain
+     * light|medium|heavy} makes it rain that way.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testRainStrengths(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var overworld = server.overworld();
+        java.util.EnumSet<com.marco.otherside.world.RainWeather.Strength> seen = java.util.EnumSet.noneOf(com.marco.otherside.world.RainWeather.Strength.class);
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(152L);
+        for (int i = 0; i < 300; i++) {
+            seen.add(com.marco.otherside.world.RainWeather.pick(random, false));
+            helper.assertTrue(com.marco.otherside.world.RainWeather.pick(random, true) == com.marco.otherside.world.RainWeather.Strength.HEAVY, "A storm is heavy");
+        }
+        helper.assertTrue(seen.size() == 3, "Light, medium and heavy all come: " + seen);
+        boolean wasRaining = overworld.getLevelData().isRaining();
+        var source = server.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+        for (var strength : com.marco.otherside.world.RainWeather.Strength.values()) {
+            server.getCommands().performPrefixedCommand(source, "weather rain " + strength.key() + " 600");
+            helper.assertTrue(overworld.getLevelData().isRaining(), "Raining after /weather rain " + strength.key());
+            helper.assertTrue(com.marco.otherside.world.RainWeather.strength(server) == strength, "The rain is " + strength.key());
+        }
+        if (!wasRaining) {
+            server.getCommands().performPrefixedCommand(source, "weather clear");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * 1.52.0: the building helper spells. Excavation digs a 3x3x3 cube where the caster looks and the stone goes into their
+     * inventory; Swap turns a 5 by 5 floor of planks into the block in hand, the planks into the inventory; Flattening takes a
+     * pillar off and fills a hole at the caster's feet (the top layer grassy again).
+     */
+    @GameTest(template = "flat17", timeoutTicks = 300, batch = "shaping") // alone: a Saf fight beside it locks the blocks
+    public static void testBuildingHelperSpells(GameTestHelper helper) {
+        // a Saf core left over from an earlier batch would still lock its arena's blocks
+        helper.getLevel().getEntitiesOfClass(com.marco.otherside.entity.SafCoreEntity.class,
+                new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(8, 2, 8))).inflate(64.0D)).forEach(core -> core.discard());
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 2));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setXp(100000);
+        data.setPracticeLevel(80);
+        helper.assertTrue(Spell.EXCAVATE.parent() == Spell.TRANSFER && Spell.SWAP.parent() == Spell.EXCAVATE && Spell.FLATTEN.parent() == Spell.EXCAVATE
+                && Spell.FLATTEN.group.advanced() && !Spell.EXCAVATE.group.advanced(), "Excavation from Item Transfer; Swap and Flattening from it");
+        Magic.train(player, Spell.TRANSFER);
+        helper.assertTrue(Magic.train(player, Spell.EXCAVATE) && Magic.train(player, Spell.SWAP) && Magic.train(player, Spell.FLATTEN), "All three learned");
+        data.setManaRaising(500);
+        data.setNoCooldown(true);
+        var stone = net.minecraft.world.level.block.Blocks.STONE;
+        for (int x = 7; x <= 9; x++) {
+            for (int y = 2; y <= 4; y++) {
+                for (int z = 8; z <= 10; z++) {
+                    helper.setBlock(new BlockPos(x, y, z), stone);
+                }
+            }
+        }
+        data.select(Spell.EXCAVATE);
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(new BlockPos(8, 3, 8))).add(0.0D, 0.0D, -0.49D));
+        helper.assertTrue(Magic.cast(player), "Excavation cast");
+        helper.assertTrue(com.marco.otherside.magic.Shaping.pending() == 27, "27 blocks to dig, " + com.marco.otherside.magic.Shaping.pending());
+        helper.runAfterDelay(50, () -> {
+            for (int x = 7; x <= 9; x++) {
+                for (int y = 2; y <= 4; y++) {
+                    for (int z = 8; z <= 10; z++) {
+                        helper.assertBlockNotPresent(stone, new BlockPos(x, y, z));
+                    }
+                }
+            }
+            helper.assertTrue(player.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE) == 27,
+                    "The stone in the inventory: " + player.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE));
+            // Swap: a floor of planks into stone bricks
+            for (int x = 6; x <= 10; x++) {
+                for (int z = 4; z <= 8; z++) {
+                    helper.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.OAK_PLANKS);
+                }
+            }
+                        player.getInventory().selected = 8; // the dug stone stays in the first slot
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STONE_BRICKS, 64));
+            data.select(Spell.SWAP);
+            player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                    net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(new BlockPos(8, 1, 6))).add(0.0D, 0.49D, 0.0D));
+            helper.assertTrue(Magic.cast(player), "Swap cast");
+            helper.assertTrue(player.getMainHandItem().getCount() == 64 - 25, "25 bricks taken, " + player.getMainHandItem().getCount() + " left");
+            helper.runAfterDelay(50, () -> {
+                for (int x = 6; x <= 10; x++) {
+                    for (int z = 4; z <= 8; z++) {
+                        helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.STONE_BRICKS, new BlockPos(x, 1, z));
+                    }
+                }
+                helper.assertTrue(player.getInventory().countItem(net.minecraft.world.item.Items.OAK_PLANKS) == 25, "The planks in the inventory");
+                                // Flattening: a pillar off, a hole filled
+                for (int y = 2; y <= 4; y++) {
+                    helper.setBlock(new BlockPos(10, y, 3), stone);
+                }
+                helper.setBlock(new BlockPos(6, 1, 3), net.minecraft.world.level.block.Blocks.AIR);
+                player.getInventory().add(new ItemStack(net.minecraft.world.item.Items.DIRT, 64)); // the test floor floats over air: the holes under it too
+                player.setOnGround(true);
+                data.select(Spell.FLATTEN);
+                helper.assertTrue(Magic.cast(player), "Flattening cast");
+                helper.runAfterDelay(80, () -> {
+                    for (int y = 2; y <= 4; y++) {
+                        helper.assertBlockNotPresent(stone, new BlockPos(10, y, 3));
+                    }
+                    helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.GRASS_BLOCK, new BlockPos(6, 1, 3));
+                    helper.assertTrue(player.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE) == 30, "The pillar in the inventory: "
+                            + player.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE));
+                    helper.succeed();
+                });
+            });
+        });
     }
 
     /** Each of Saf's holographic lines has a pose, and each pose a picture (her 2D hologram). */

@@ -92,6 +92,7 @@ public final class Magic {
         NeoForge.EVENT_BUS.addListener(UtilitySpells::onServerTick);
         NeoForge.EVENT_BUS.addListener(Meteor::onServerTick);
         NeoForge.EVENT_BUS.addListener(Building::onServerTick);
+        NeoForge.EVENT_BUS.addListener(Shaping::onServerTick);
         MagicPower.register();
         MobSpells.register();
         Grounding.register();
@@ -426,6 +427,11 @@ public final class Magic {
             Building.cycle(player);
             return true;
         }
+        if (spell == Spell.EXCAVATE && player.isShiftKeyDown()) {
+            // cube or tunnel: free and always allowed
+            Shaping.cycle(player);
+            return true;
+        }
         if (spell == Spell.FLIGHT && data.spellFlight()) {
             // landing is free and always allowed
             UtilitySpells.stopFlight(player, null);
@@ -497,11 +503,23 @@ public final class Magic {
                 moved = Building.build(player, level);
                 yield false;
             }
+            case EXCAVATE -> {
+                moved = Shaping.excavate(player, level);
+                yield false;
+            }
+            case SWAP -> {
+                moved = Shaping.swap(player, level);
+                yield false;
+            }
+            case FLATTEN -> {
+                moved = Shaping.flatten(player, level);
+                yield false;
+            }
         };
         if (spell == Spell.MORPH && !Morph.isMorphed(player)) {
             return false; // nothing to become: nothing spent
         }
-        if ((spell == Spell.TRANSFER || spell == Spell.BUILD) && moved <= 0) {
+        if ((spell == Spell.TRANSFER || spell == Spell.BUILD || spell == Spell.EXCAVATE || spell == Spell.SWAP || spell == Spell.FLATTEN) && moved <= 0) {
             return false; // nothing went (or was built): nothing spent
         }
         if (spell.held()) {

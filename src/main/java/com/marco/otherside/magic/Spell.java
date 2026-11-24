@@ -71,7 +71,22 @@ public enum Spell {
      * Building: the block in hand flies out and builds a wall, a floor, a bridge or a staircase, block by block (sneak
      * and cast to change the shape; see {@link Building}). The advanced utility spell (it grows from Item Transfer).
      */
-    BUILD("build", Items.BRICKS, 30, 40, 120, 60, 0x7FE0A0, 10, 0.0F, 3.8F, SpellGroup.UTILITY_ADVANCED);
+    BUILD("build", Items.BRICKS, 30, 40, 120, 60, 0x7FE0A0, 10, 0.0F, 3.8F, SpellGroup.UTILITY_ADVANCED),
+    /**
+     * Excavation (1.52.0): digs a cube into what the caster looks at, or a long tunnel (sneak and cast to switch); what it
+     * digs goes into the inventory (see {@link Shaping}). A utility spell (it grows from Item Transfer).
+     */
+    EXCAVATE("excavate", Items.IRON_PICKAXE, 20, 40, 30, 15, 0xD8A860, 10, -1.8F, 2.2F, SpellGroup.UTILITY),
+    /**
+     * Swap (1.52.0): the surface of the blocks looked at turns into the block in hand, the old blocks into the inventory
+     * (see {@link Shaping}). A utility spell (it grows from Excavation).
+     */
+    SWAP("swap", Items.BRUSH, 15, 30, 40, 25, 0x8FD0FF, 15, -1.8F, 3.8F, SpellGroup.UTILITY),
+    /**
+     * Flattening (1.52.0): levels the ground round the caster at their feet, clearing above and filling below (see
+     * {@link Shaping}). The second advanced utility spell (it grows from Excavation).
+     */
+    FLATTEN("flatten", Items.IRON_SHOVEL, 60, 120, 140, 70, 0xB0D070, 15, -3.6F, 3.8F, SpellGroup.UTILITY_ADVANCED);
 
     public static final int MAX_LEVEL = 3;
     /** Every this many Magic Practice levels shorten all the cooldowns a little ({@link #COOLDOWN_STEP} more of a cut). */
@@ -174,6 +189,9 @@ public enum Spell {
             case JUDGMENT -> 40.0F + 20.0F * l;    // damage 60 / 80 / 100 (the crater is always 100 blocks across)
             case METEOR -> 30.0F + 10.0F * l;      // damage 40 / 50 / 60 (and 0 / 2 / 4 smaller meteors around)
             case BUILD -> 3.0F + 2.0F * l;         // size 5 / 7 / 9 (a wall or floor that wide, a bridge three times as long)
+            case EXCAVATE -> 2.0F + l;             // a cube of side 3 / 4 / 5 (a tunnel three times as long)
+            case SWAP -> 1.0F + l;                 // radius 2 / 3 / 4
+            case FLATTEN -> 1.0F + 2.0F * l;       // radius 3 / 5 / 7
         };
     }
 
@@ -182,9 +200,9 @@ public enum Spell {
         return this == JUDGMENT;
     }
 
-    /** Whether a grimoire makes it stronger (not Flight: its number is what it spends; not Building: it is a size). */
+    /** Whether a grimoire makes it stronger (not Flight: its number is what it spends; not the building helpers: theirs are sizes). */
     public boolean boosted() {
-        return this != FLIGHT && this != BUILD;
+        return this != FLIGHT && this != BUILD && this != EXCAVATE && this != SWAP && this != FLATTEN;
     }
 
     public static Spell byIndex(int index) {

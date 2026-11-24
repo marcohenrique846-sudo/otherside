@@ -3,10 +3,9 @@
 Run from the project root: python tools/void_castle_149_assets.py
 
 Writes:
-- textures/item/star_atlas.png: a round star chart in a gold rim, a spiral of stars on deep blue;
 - textures/gui/star_atlas/glow.png and star.png: a soft round glow and a small star with a cross of light (drawn added up);
-- textures/gui/star_atlas/planet_<place>.png: each world as a lit planet (Overworld, Spirit Dimension, Nether, End, Void Castle);
-- the atlas's item model and recipe;
+- textures/gui/star_atlas/planet_<place>.png: each world as a lit planet (Overworld and Void Castle; the Spirit Dimension, Nether and End were taken out in 1.52.0);
+- the atlas's recipe (its 3D model and texture come from tools/otherside_152_assets.py since 1.52.0);
 - loot_table/chests/void_castle/*.json: the castle's chest tables (the game's table each is named after, and now and then the
   Void Key);
 - the lang entries.
@@ -48,44 +47,6 @@ def mix(a, b, t):
 # ---------------------------------------------------------------------------------------------------------------------
 # The item
 # ---------------------------------------------------------------------------------------------------------------------
-
-def atlas_item():
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-    px = img.load()
-    rnd = random.Random(149)
-    for y in range(16):
-        for x in range(16):
-            d = math.hypot(x - 7.5, y - 7.5)
-            if d > 7.6:
-                continue
-            if d > 6.3:
-                # the gold rim, lit from the top left
-                lit = 0.75 + 0.35 * ((7.5 - x) + (7.5 - y)) / 15.0
-                c = (230 * lit, 176 * lit, 60 * lit)
-                if (x + y) % 5 == 0:
-                    c = mix(c, (255, 240, 170), 0.5)
-                px[x, y] = tuple(clamp(v) for v in c) + (255,)
-                continue
-            # deep blue, a violet glow in the middle
-            c = mix((14, 20, 58), (92, 58, 150), max(0.0, 1.0 - d / 4.0))
-            px[x, y] = tuple(clamp(v) for v in c) + (255,)
-    # two spiral arms of stars
-    for arm in range(2):
-        for k in range(9):
-            r = 0.8 + k * 0.6
-            a = arm * math.pi + math.log(r / 0.8 + 1) * 2.4
-            x = int(round(7.5 + math.cos(a) * r))
-            y = int(round(7.5 + math.sin(a) * r))
-            if math.hypot(x - 7.5, y - 7.5) < 6.2:
-                px[x, y] = (200, 230, 255, 255) if k % 3 else (255, 255, 255, 255)
-    px[7, 7] = (255, 236, 180, 255)
-    px[8, 8] = (255, 220, 150, 255)
-    for _ in range(4):
-        x, y = rnd.randint(3, 12), rnd.randint(3, 12)
-        if math.hypot(x - 7.5, y - 7.5) < 6.0:
-            px[x, y] = (150, 200, 255, 255)
-    save_png(img, 'item/star_atlas.png')
-
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The galaxy's sprites
@@ -175,25 +136,7 @@ def overworld(v, w, x, y, z):
     return c
 
 
-def spirit(v, w, x, y, z):
-    base = mix((10, 60, 70), (80, 240, 225), max(0.0, min(1.0, (v + 0.6) / 1.3)))
-    if abs(w) < 0.06:
-        base = mix(base, (210, 255, 250), 0.7)
-    return base
 
-
-def nether(v, w, x, y, z):
-    base = mix((70, 12, 14), (140, 36, 30), max(0.0, min(1.0, (v + 0.7) / 1.4)))
-    if abs(w) < 0.08 or v > 0.55:
-        base = mix(base, (255, 150, 40), 0.85)
-    return base
-
-
-def end(v, w, x, y, z):
-    base = mix((190, 185, 130), (240, 236, 180), max(0.0, min(1.0, (v + 0.6) / 1.2)))
-    if w > 0.45:
-        base = mix(base, (120, 70, 150), 0.6)
-    return base
 
 
 def void(v, w, x, y, z):
@@ -222,8 +165,6 @@ CHESTS = {
 
 
 def jsons():
-    save_json(os.path.join(ASSETS, 'models', 'item', 'star_atlas.json'),
-              {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'otherside:item/star_atlas'}})
     save_json(os.path.join(DATA, 'recipe', 'star_atlas.json'), {
         'type': 'minecraft:crafting_shaped',
         'category': 'misc',
@@ -251,37 +192,25 @@ def jsons():
 LANG = {
     'pt_br': {
         'item.otherside.star_atlas': 'Atlas Estelar',
-        'item.otherside.star_atlas.desc': 'Use para abrir a galáxia e viajar para outro mundo',
+        'item.otherside.star_atlas.desc': 'Use para abrir a galáxia e viajar entre o Overworld e o Castelo no Vazio',
         'item.otherside.void_key.desc': 'Abre a tranca do Selo do Vazio. Só é encontrada nos baús do Castelo no Vazio',
         'atlas.otherside.hint': 'Arraste para girar · Role para aproximar · Clique num planeta para viajar',
         'atlas.otherside.here': 'Você está aqui',
         'atlas.otherside.go': 'Clique para viajar',
         'atlas.otherside.place.overworld': 'Overworld',
         'atlas.otherside.place.overworld.desc': 'O mundo de onde todos vêm. Leva você à sua cama ou ao spawn',
-        'atlas.otherside.place.spirit': 'Dimensão Espiritual',
-        'atlas.otherside.place.spirit.desc': 'O outro lado do Overworld, onde vivem as almas',
-        'atlas.otherside.place.nether': 'Nether',
-        'atlas.otherside.place.nether.desc': 'Fogo e lava. Leva você a um lugar seguro',
-        'atlas.otherside.place.end': 'The End',
-        'atlas.otherside.place.end.desc': 'A ilha do dragão, sobre a plataforma de obsidiana',
         'atlas.otherside.place.void_castle': 'Castelo no Vazio',
         'atlas.otherside.place.void_castle.desc': 'Um castelo no alto de uma montanha, numa ilha no vazio',
     },
     'en_us': {
         'item.otherside.star_atlas': 'Star Atlas',
-        'item.otherside.star_atlas.desc': 'Use to open the galaxy and travel to another world',
+        'item.otherside.star_atlas.desc': 'Use to open the galaxy and travel between the Overworld and the Void Castle',
         'item.otherside.void_key.desc': 'Opens the lock of the Void Seal. Found only in the chests of the Void Castle',
         'atlas.otherside.hint': 'Drag to turn · Scroll to come closer · Click a planet to travel',
         'atlas.otherside.here': 'You are here',
         'atlas.otherside.go': 'Click to travel',
         'atlas.otherside.place.overworld': 'Overworld',
         'atlas.otherside.place.overworld.desc': 'The world everyone comes from. Takes you to your bed or to the spawn',
-        'atlas.otherside.place.spirit': 'Spirit Dimension',
-        'atlas.otherside.place.spirit.desc': 'The other side of the Overworld, where souls dwell',
-        'atlas.otherside.place.nether': 'Nether',
-        'atlas.otherside.place.nether.desc': 'Fire and lava. Takes you to a safe spot',
-        'atlas.otherside.place.end': 'The End',
-        'atlas.otherside.place.end.desc': "The dragon's island, onto the obsidian platform",
         'atlas.otherside.place.void_castle': 'Void Castle',
         'atlas.otherside.place.void_castle.desc': 'A castle on top of a mountain on an island in the void',
     },
@@ -298,13 +227,9 @@ def lang():
 
 
 if __name__ == '__main__':
-    atlas_item()
     glow()
     star()
     planet('overworld', overworld, 11, (140, 190, 255))
-    planet('spirit', spirit, 23, (150, 255, 245))
-    planet('nether', nether, 37, (255, 120, 60))
-    planet('end', end, 41, (230, 220, 255))
     planet('void_castle', void, 53, (150, 110, 255))
     jsons()
     lang()

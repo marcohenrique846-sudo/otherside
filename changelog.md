@@ -6,6 +6,29 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.52.0] - 2026-11-24
+
+### Chuva fraca, média e forte
+- Agora cada chuva tem uma **força**, sorteada quando começa a chover: **fraca** (40%), **média** (40%) ou **forte** (20%). **Tempestade com trovões é sempre forte**.
+- **Chuva fraca**: uma garoa mais fina e mais transparente, com menos respingos, e o céu só um pouco cinza.
+- **Chuva média**: a chuva normal do jogo.
+- **Chuva forte**: um **aguaceiro**. Uma segunda cortina de chuva mais densa cai mais rápido e **inclinada com o vento**; o ar fica **cinza e fechado**, com neblina mais perto; há **muito mais respingos no chão** (seguem a sua opção de partículas) e o barulho da chuva fica mais alto.
+- Comando: `/weather rain light|medium|heavy [duração]` faz chover com essa força.
+
+### Três magias utilitárias novas para construir
+- **Escavação** (cresce da Transferência de Itens): cava um **cubo** (lado 3, 4 ou 5 com o nível) no bloco para onde você olha, ou um **túnel 3 por 3** três vezes mais longo (agache e lance para trocar). Os blocos se desmancham um depois do outro e **o que eles soltam vai para o seu inventário**, como se fossem quebrados com uma picareta.
+- **Troca** (cresce da Escavação): troca a **superfície** para onde você olha (os blocos do mesmo tipo ligados a ela, raio 2, 3 ou 4) pelo **bloco da sua mão**. Os blocos antigos vão inteiros para o inventário; escadas, lajes e troncos mantêm a direção.
+- **Aplainar** (avançada, cresce da Escavação): **nivela o terreno** em volta de você na altura dos seus pés (raio 3, 5 ou 7): tira tudo até 10 blocos acima e tapa os buracos até 3 abaixo com o bloco do chão (tirado do inventário; o que foi cavado entra primeiro). Num chão de grama, a camada de cima volta a ser grama.
+- As três não mexem em blocos inquebráveis, muito duros (obsidiana para cima), que guardam coisas, nem em líquidos, e respeitam áreas protegidas. Se não houver nada para fazer, a mana não é gasta.
+
+### Mesa de Cirurgia Mecânica: modelo novo
+- Refeita, mais perto da **cadeira de ripperdoc** da referência: estofado azul-claro **acolchoado em gomos**, base de metal pesada com **grade de ventilação**, apoios de braço com um **painel de botões coloridos** e uma **telinha** com o batimento, **cabos** até o chão e as colunas dos braços robóticos com **luzes ciano**.
+- Textura com **sombra de verdade** (os vãos e a parte de baixo escurecem), e as luzes e telas **brilham no escuro**.
+
+### Atlas Estelar
+- Ganhou um **modelo 3D**: um livro grosso de couro azul-noite com cantos, faixas e fecho de ouro, uma **rosa dos ventos** na capa com uma **carta do céu que brilha no escuro**, uma ametista no meio e uma fitinha vermelha marcando a página.
+- Agora só leva ao **Overworld** e ao **Castelo no Vazio**: o Nether, o End e a Dimensão Espiritual saíram da galáxia (continuam sendo alcançados pelos portais e pela Força das Almas).
+
 ## [1.51.0] - 2026-11-23
 
 ### Escudo do Guardião: de pedra, como a estátua

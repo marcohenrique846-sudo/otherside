@@ -20,35 +20,22 @@ then
 import base64
 import io
 import json
-import math
 import sys
 from pathlib import Path
 
-import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ao_bake import pack, samples  # noqa: E402
 from portal_guardian_texture import (CRACK_DARK, CRACK_GLOW, CRACK_HOT, LICHEN, MOSS, STONE, fbm, hash3, mix,  # noqa: E402
                                      poly_dist, scale)
 
 ROOT = Path(__file__).resolve().parent.parent
 GLOW_OUT = ROOT / "src/main/resources/assets/otherside/textures/item/guardian_shield_glow.png"
 SIZE = 64
-RAYS = 40
-REACH = 8.0
 
 SLAB = (124, 124, 119)     # the carved front slab, a shade darker than the frame
 STUD = (98, 97, 93)
-
-# Face layout in the element's own space: (corner at uv 0,0, u direction, v direction, normal, size axes)
-FACES = {
-    "north": (lambda f, t: (t[0], t[1], f[2]), (-1, 0, 0), (0, -1, 0), (0, 0, -1), (0, 1)),
-    "south": (lambda f, t: (f[0], t[1], t[2]), (1, 0, 0), (0, -1, 0), (0, 0, 1), (0, 1)),
-    "east": (lambda f, t: (t[0], t[1], t[2]), (0, 0, -1), (0, -1, 0), (1, 0, 0), (2, 1)),
-    "west": (lambda f, t: (f[0], t[1], f[2]), (0, 0, 1), (0, -1, 0), (-1, 0, 0), (2, 1)),
-    "up": (lambda f, t: (f[0], t[1], f[2]), (1, 0, 0), (0, 0, 1), (0, 1, 0), (0, 2)),
-    "down": (lambda f, t: (f[0], f[1], t[2]), (1, 0, 0), (0, 0, -1), (0, -1, 0), (0, 2)),
-}
 
 # The cross on the slab's front and the cracks spreading from it, in model (x, y)
 CROSS_V = [(8.0, 10.0), (8.0, 22.0)]
@@ -59,89 +46,6 @@ CRACKS = [
     [(12.0, 19.0), (12.5, 16.5), (13.0, 15.0)],
     [(8.0, 22.0), (7.0, 23.5), (6.5, 25.0)],
 ]
-
-
-def rotation(e):
-    rot = e.get("rotation") or [0, 0, 0]
-    m = np.eye(3)
-    for axis, deg in enumerate(rot):
-        if not deg:
-            continue
-        c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-        r = [np.array([[1, 0, 0], [0, c, -s], [0, s, c]]), np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]),
-             np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])][axis]
-        m = m @ r
-    return m
-
-
-def pack(elements):
-    """Gives every face of every element its own rectangle: tallest first, in shelves 64 texels wide."""
-    rects = []
-    for i, e in enumerate(elements):
-        size = [abs(e["to"][k] - e["from"][k]) for k in range(3)]
-        for face, (_, _, _, _, axes) in FACES.items():
-            if face in e["faces"] and e["faces"][face].get("texture") is not None:
-                rects.append((math.ceil(size[axes[0]] - 1e-6), math.ceil(size[axes[1]] - 1e-6), i, face))
-    rects.sort(key=lambda r: (-r[1], -r[0]))
-    x = y = shelf = 0
-    placed = {}
-    for w, h, i, face in rects:
-        if x + w > SIZE:
-            x, y, shelf = 0, y + shelf, 0
-        placed[(i, face)] = (x, y, w, h)
-        x += w
-        shelf = max(shelf, h)
-    if y + shelf > SIZE:
-        raise SystemExit(f"faces do not fit in {SIZE}x{SIZE} ({y + shelf} rows)")
-    return placed
-
-
-def boxes(elements):
-    return [(np.array(e["from"], float), np.array(e["to"], float), np.array(e.get("origin", [8, 8, 8]), float),
-             rotation(e)) for e in elements]
-
-
-def occlusion(p, n, bxs, rng):
-    """The share of 40 cosine-weighted rays from p that leave without hitting any cube within REACH."""
-    t = np.cross(n, [0, 1, 0] if abs(n[1]) < 0.9 else [1, 0, 0])
-    t /= np.linalg.norm(t)
-    b = np.cross(n, t)
-    r1, r2 = rng.random(RAYS), rng.random(RAYS)
-    rr, phi = np.sqrt(r1), 2 * math.pi * r2
-    dirs = (np.outer(rr * np.cos(phi), t) + np.outer(rr * np.sin(phi), b) + np.outer(np.sqrt(1 - r1), n))
-    start = p + n * 0.02
-    hit = np.zeros(RAYS, bool)
-    for lo, hi, o, m in bxs:
-        lp = (start - o) @ m + o          # into the box's own (unrotated) space: m^T (p - o) + o
-        ld = dirs @ m
-        with np.errstate(divide="ignore", invalid="ignore"):
-            inv = 1.0 / ld
-            t0 = (lo - lp) * inv
-            t1 = (hi - lp) * inv
-        tmin = np.nanmax(np.minimum(t0, t1), axis=1)
-        tmax = np.nanmin(np.maximum(t0, t1), axis=1)
-        hit |= (tmax >= np.maximum(tmin, 0.0)) & (tmin < REACH)
-    return 1.0 - hit.mean()
-
-
-def samples(elements, placed):
-    bxs = boxes(elements)
-    rng = np.random.default_rng(1851)
-    out = []
-    for (i, face), (x0, y0, w, h) in placed.items():
-        e = elements[i]
-        f, t = e["from"], e["to"]
-        corner, du, dv, nrm, _ = FACES[face]
-        c = np.array(corner(f, t), float)
-        lo, hi, o, m = bxs[i]
-        n = m @ np.array(nrm, float)
-        for a in range(w):
-            for bb in range(h):
-                local = c + (a + 0.5) * np.array(du) + (bb + 0.5) * np.array(dv)
-                p = m @ (local - o) + o
-                ao = occlusion(p, n, bxs, rng)
-                out.append((x0 + a, y0 + bb, p, n, ao, i, face, (a + 0.5) / w, (bb + 0.5) / h))
-    return out
 
 
 def role(e):
@@ -209,7 +113,7 @@ def main(src, dst):
     model = json.load(open(src, encoding="utf-8"))
     model["resolution"] = {"width": SIZE, "height": SIZE}
     elements = model["elements"]
-    placed = pack(elements)
+    placed = pack(elements, SIZE)
     for (i, face), (x0, y0, w, h) in placed.items():
         f = elements[i]["faces"][face]
         f["uv"] = [x0, y0, x0 + w, y0 + h]

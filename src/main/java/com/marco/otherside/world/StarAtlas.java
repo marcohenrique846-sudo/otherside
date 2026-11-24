@@ -17,9 +17,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.EndPlatformFeature;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
@@ -31,6 +29,8 @@ import javax.annotation.Nullable;
 /**
  * The Star Atlas (1.49.0): used, it opens a galaxy in 3D where the worlds one can go to shine as planets among the stars;
  * picking one takes its holder there. The Void Castle is reached only this way (the Void Key now only opens the Void Seal).
+ * Since 1.52.0 it knows only the Overworld and the Void Castle: the Nether, the End and the Spirit Dimension are reached the
+ * old ways (portals, the Soul Force).
  */
 public final class StarAtlas {
 
@@ -47,9 +47,6 @@ public final class StarAtlas {
      */
     public enum Place {
         OVERWORLD(Level.OVERWORLD, 64.0F, 3.0F, 38.0F, 9.0F, 0x4FA3FF),
-        SPIRIT(SpiritDimension.SPIRIT, 86.0F, 10.0F, 60.0F, 7.0F, 0x5FF5E8),
-        NETHER(Level.NETHER, -78.0F, -6.0F, 58.0F, 8.0F, 0xFF5A2A),
-        END(Level.END, 28.0F, 12.0F, -118.0F, 7.5F, 0xE6DDA0),
         VOID_CASTLE(VoidCastle.LEVEL, -126.0F, 16.0F, -46.0F, 10.0F, 0x9A6BFF);
 
         public final ResourceKey<Level> dimension;
@@ -128,17 +125,8 @@ public final class StarAtlas {
         if (target == null) {
             return false;
         }
-        Vec3 dest = switch (place) {
-            case OVERWORLD -> here == SpiritDimension.SPIRIT ? SpiritDimension.arrival(target, player.position()) : home(player, target);
-            case SPIRIT -> here == Level.OVERWORLD ? SpiritDimension.arrival(target, player.position())
-                    : ground(target, player.server.overworld().getSharedSpawnPos());
-            case NETHER -> nether(target, here == Level.OVERWORLD ? BlockPos.containing(player.getX() / 8.0D, 64, player.getZ() / 8.0D) : BlockPos.ZERO);
-            case END -> {
-                EndPlatformFeature.createEndPlatform(target, ServerLevel.END_SPAWN_POINT.below(), true);
-                yield Vec3.atBottomCenterOf(ServerLevel.END_SPAWN_POINT);
-            }
-            default -> null;
-        };
+        // only the Overworld is left besides the castle: home, to one's bed or the world's spawn
+        Vec3 dest = place == Place.OVERWORLD ? home(player, target) : null;
         if (dest == null) {
             return false;
         }
@@ -175,51 +163,6 @@ public final class StarAtlas {
             return SpiritDimension.arrival(level, new Vec3(pos.getX() + 0.5D, 80.0D, pos.getZ() + 0.5D));
         }
         return Vec3.atBottomCenterOf(top);
-    }
-
-    /**
-     * A safe place in the Nether near {@code near}: ground with two blocks of air over it, out of lava and fire; failing that,
-     * a little platform of obsidian in the open.
-     */
-    public static Vec3 nether(ServerLevel level, BlockPos near) {
-        for (int r = 0; r <= 24; r += 3) {
-            for (int dx = -r; dx <= r; dx += 3) {
-                for (int dz = -r; dz <= r; dz += 3) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
-                        continue;
-                    }
-                    int x = near.getX() + dx;
-                    int z = near.getZ() + dz;
-                    level.getChunk(new BlockPos(x, 64, z));
-                    for (int y = 100; y >= 32; y--) {
-                        BlockPos feet = new BlockPos(x, y, z);
-                        if (safe(level, feet)) {
-                            return Vec3.atBottomCenterOf(feet);
-                        }
-                    }
-                }
-            }
-        }
-        BlockPos at = new BlockPos(near.getX(), 70, near.getZ());
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                level.setBlockAndUpdate(at.offset(dx, -1, dz), Blocks.OBSIDIAN.defaultBlockState());
-                for (int dy = 0; dy < 3; dy++) {
-                    level.setBlockAndUpdate(at.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
-                }
-            }
-        }
-        return Vec3.atBottomCenterOf(at);
-    }
-
-    private static boolean safe(ServerLevel level, BlockPos feet) {
-        BlockPos below = feet.below();
-        var ground = level.getBlockState(below);
-        return ground.isFaceSturdy(level, below, net.minecraft.core.Direction.UP) && !ground.is(Blocks.MAGMA_BLOCK)
-                && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
-                && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()
-                && level.getFluidState(feet).isEmpty() && level.getFluidState(feet.above()).isEmpty()
-                && !level.getBlockState(feet).is(Blocks.FIRE) && !level.getBlockState(feet).is(Blocks.SOUL_FIRE);
     }
 
     /** Where the spawn of the Void Castle is (where the atlas brings one). */

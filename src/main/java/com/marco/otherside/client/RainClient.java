@@ -1,0 +1,274 @@
+package com.marco.otherside.client;
+
+import com.marco.otherside.world.RainWeather;
+import com.marco.otherside.world.RainWeather.Strength;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FogType;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+
+/**
+ * The rain's strength on the client (1.52.0, {@link RainWeather}).
+ * <ul>
+ * <li>Light: the rain shown at under half (the game draws it fainter, splashes less, darkens the sky less).</li>
+ * <li>Medium: the game's own rain.</li>
+ * <li>Heavy: a second, denser curtain of rain falling faster and slanting with the wind, drawn between the game's own
+ * columns; the air thickens (the fog closes in, greyer); more splashes on the ground (as many as the player's particle
+ * settings allow) and the louder drumming of the rain round the player.</li>
+ * </ul>
+ */
+public final class RainClient {
+
+    private static final ResourceLocation RAIN = ResourceLocation.withDefaultNamespace("textures/environment/rain.png");
+    /** How much of the rain a light rain shows. */
+    public static final float LIGHT = 0.45F;
+    /** How far the fog closes in a downpour (blocks). */
+    public static final float HEAVY_FOG = 52.0F;
+
+    private static Strength strength = Strength.MEDIUM;
+    /** Set by the dev demos: shows this strength whatever the server says (null: the server's). */
+    public static Strength forced;
+    /** The server's own rain level, and what was last written over it. */
+    private static float serverRain;
+    private static float written = -1.0F;
+    private static float shownScale = 1.0F;
+    private static float heavy;
+    private static float heavyO;
+
+    private RainClient() {
+    }
+
+    public static void init() {
+        RainWeather.clientRain = payload -> strength = Strength.of(payload.strength());
+    }
+
+    public static Strength strength() {
+        return forced != null ? forced : strength;
+    }
+
+    /** 0..1: how much of a downpour there is now (its strength times the rain's). */
+    public static float heavy(float partialTick) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return 0.0F;
+        }
+        return Mth.lerp(partialTick, heavyO, heavy) * mc.level.getRainLevel(partialTick);
+    }
+
+    public static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null || mc.player == null) {
+            written = -1.0F;
+            heavy = heavyO = 0.0F;
+            shownScale = 1.0F;
+            return;
+        }
+        if (mc.isPaused()) {
+            return;
+        }
+        Strength now = strength();
+        boolean overworld = level.dimension() == Level.OVERWORLD;
+        // the server sends the rain level only when it changes: anything other than what was written last is its
+        float current = level.getRainLevel(1.0F);
+        if (Math.abs(current - written) > 1.0E-4F) {
+            serverRain = current;
+        }
+        float scaleTarget = overworld && now == Strength.LIGHT ? LIGHT : 1.0F;
+        shownScale += Mth.clamp(scaleTarget - shownScale, -0.01F, 0.01F);
+        if (shownScale < 0.999F || written >= 0.0F && Math.abs(written - serverRain) > 1.0E-4F) {
+            written = serverRain * shownScale;
+            level.setRainLevel(written);
+        }
+        heavyO = heavy;
+        heavy += Mth.clamp((overworld && now == Strength.HEAVY ? 1.0F : 0.0F) - heavy, -0.01F, 0.01F);
+        float h = heavy * level.getRainLevel(1.0F);
+        if (h > 0.05F) {
+            splash(mc, level, mc.player, h);
+        }
+    }
+
+    /** More splashes on the ground round the player and the drumming of the rain. */
+    private static void splash(Minecraft mc, ClientLevel level, Player player, float h) {
+        RandomSource random = level.random;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int count = (int) (45.0F * h * ParticleSettings.amount());
+        boolean drum = random.nextInt(4) == 0;
+        int tries = Math.max(count, drum ? 6 : 0);
+        for (int i = 0; i < tries; i++) {
+            int x = Mth.floor(player.getX()) + random.nextInt(21) - 10;
+            int z = Mth.floor(player.getZ()) + random.nextInt(21) - 10;
+            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+            if (Math.abs(top - player.getY()) > 12) {
+                continue;
+            }
+            pos.set(x, top, z);
+            if (level.getBiome(pos).value().getPrecipitationAt(pos) != Biome.Precipitation.RAIN) {
+                continue;
+            }
+            if (drum) {
+                drum = false;
+                boolean above = top > player.getY() + 1.0D;
+                level.playLocalSound(pos, above ? SoundEvents.WEATHER_RAIN_ABOVE : SoundEvents.WEATHER_RAIN, SoundSource.WEATHER,
+                        (above ? 0.12F : 0.3F) * h, 0.6F + random.nextFloat() * 0.25F, false);
+            }
+            if (i < count) {
+                boolean water = !level.getFluidState(pos.below()).isEmpty();
+                level.addParticle(water && random.nextInt(3) == 0 ? ParticleTypes.SPLASH : ParticleTypes.RAIN,
+                        x + random.nextDouble(), top + 0.1D, z + random.nextDouble(), 0.0D, 0.0D, 0.0D);
+            }
+        }
+    }
+
+    /** The second curtain of a downpour, after the game's rain (camera-relative, like it). */
+    public static void onRenderStage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float h = heavy(partialTick);
+        if (level == null || h <= 0.01F) {
+            return;
+        }
+        Camera camera = event.getCamera();
+        double camX = camera.getPosition().x;
+        double camY = camera.getPosition().y;
+        double camZ = camera.getPosition().z;
+        int cx = Mth.floor(camX);
+        int cy = Mth.floor(camY);
+        int cz = Mth.floor(camZ);
+        int radius = Minecraft.useFancyGraphics() ? 9 : 5;
+        // slanting: with the wind when it blows, else a little to one side
+        float wind = WindClient.strength(partialTick);
+        float slantX = 0.18F + WindClient.dirX() * 0.45F * wind;
+        float slantZ = 0.10F + WindClient.dirZ() * 0.45F * wind;
+        float time = event.getRenderTick() + partialTick;
+
+        mc.gameRenderer.lightTexture().turnOnLightLayer();
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(Minecraft.useShaderTransparency());
+        RenderSystem.setShader(GameRenderer::getParticleShader);
+        RenderSystem.setShaderTexture(0, RAIN);
+        BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        boolean any = false;
+        for (int z = cz - radius; z <= cz + radius; z++) {
+            for (int x = cx - radius; x <= cx + radius; x++) {
+                pos.set(x, camY, z);
+                Biome biome = level.getBiome(pos).value();
+                if (!biome.hasPrecipitation()) {
+                    continue;
+                }
+                int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                int bottom = Math.max(cy - radius, ground);
+                int top = Math.max(cy + radius, ground);
+                if (bottom == top) {
+                    continue;
+                }
+                pos.set(x, bottom, z);
+                if (biome.getPrecipitationAt(pos) != Biome.Precipitation.RAIN) {
+                    continue;
+                }
+                // between the game's columns: on the corners of the blocks
+                double px = x + 1.0D - camX;
+                double pz = z + 1.0D - camZ;
+                double len = Math.sqrt(px * px + pz * pz);
+                if (len < 0.3D) {
+                    continue;
+                }
+                // a sheet turned to face the camera
+                float sx = (float) (-pz / len) * 0.5F;
+                float sz = (float) (px / len) * 0.5F;
+                int seed = x * x * 3121 + x * 45238971 + z * z * 418711 + z * 13761;
+                float speed = 5.0F + (seed & 15) / 16.0F;
+                float scroll = -((time + (seed >>> 8 & 255)) / 32.0F * speed) % 32.0F;
+                float fade = (float) len / radius;
+                float alpha = ((1.0F - fade * fade) * 0.55F + 0.25F) * h;
+                if (alpha <= 0.0F) {
+                    continue;
+                }
+                pos.set(x, Math.max(ground, cy), z);
+                int light = LevelRenderer.getLightColor(level, pos);
+                float y0 = (float) (bottom - camY);
+                float y1 = (float) (top - camY);
+                float tx = slantX * (top - bottom);
+                float tz = slantZ * (top - bottom);
+                float bx = (float) px;
+                float bz = (float) pz;
+                buf.addVertex(bx - sx + tx, y1, bz - sz + tz).setUv(0.0F, bottom * 0.25F + scroll).setColor(0.85F, 0.9F, 1.0F, alpha).setLight(light);
+                buf.addVertex(bx + sx + tx, y1, bz + sz + tz).setUv(1.0F, bottom * 0.25F + scroll).setColor(0.85F, 0.9F, 1.0F, alpha).setLight(light);
+                buf.addVertex(bx + sx, y0, bz + sz).setUv(1.0F, top * 0.25F + scroll).setColor(0.85F, 0.9F, 1.0F, alpha).setLight(light);
+                buf.addVertex(bx - sx, y0, bz - sz).setUv(0.0F, top * 0.25F + scroll).setColor(0.85F, 0.9F, 1.0F, alpha).setLight(light);
+                any = true;
+            }
+        }
+        MeshData mesh = buf.build();
+        if (any && mesh != null) {
+            BufferUploader.drawWithShader(mesh);
+        } else if (mesh != null) {
+            mesh.close();
+        }
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+        RenderSystem.depthMask(true);
+        mc.gameRenderer.lightTexture().turnOffLightLayer();
+    }
+
+    /** A downpour thickens the air: the fog closes in. */
+    public static void onRenderFog(ViewportEvent.RenderFog event) {
+        float h = heavy((float) event.getPartialTick());
+        if (h <= 0.01F || event.getMode() != FogRenderer.FogMode.FOG_TERRAIN || event.getCamera().getFluidInCamera() != FogType.NONE) {
+            return;
+        }
+        float far = event.getFarPlaneDistance();
+        float near = event.getNearPlaneDistance();
+        event.setFarPlaneDistance(Mth.lerp(h, far, Math.min(far, HEAVY_FOG)));
+        event.setNearPlaneDistance(Mth.lerp(h, near, Math.min(near, 2.0F)));
+        event.setCanceled(true);
+    }
+
+    /** ...and greyer. */
+    public static void onFogColor(ViewportEvent.ComputeFogColor event) {
+        float h = heavy((float) event.getPartialTick());
+        if (h <= 0.01F || event.getCamera().getFluidInCamera() != FogType.NONE) {
+            return;
+        }
+        float r = event.getRed();
+        float g = event.getGreen();
+        float b = event.getBlue();
+        float grey = (0.3F * r + 0.59F * g + 0.11F * b) * 0.85F;
+        float k = 0.45F * h;
+        event.setRed(Mth.lerp(k, r, grey * 0.95F));
+        event.setGreen(Mth.lerp(k, g, grey));
+        event.setBlue(Mth.lerp(k, b, grey * 1.08F));
+    }
+}

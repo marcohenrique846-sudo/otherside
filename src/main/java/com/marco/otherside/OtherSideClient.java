@@ -206,6 +206,11 @@ public class OtherSideClient {
         com.marco.otherside.client.WindClient.init();
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.WindClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.WindClient::onRenderStage);
+        com.marco.otherside.client.RainClient.init();
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.RainClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.RainClient::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.RainClient::onRenderFog);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.RainClient::onFogColor);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.GrimoireRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SoulWindClient::onClientTick);
         // Water: foam at the edges, splashes, rain rings
@@ -338,6 +343,9 @@ public class OtherSideClient {
         }
         if (com.marco.otherside.client.cutscene.WindDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.WindDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.RainDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.RainDemo::onClientTick);
         }
         if (com.marco.otherside.client.cutscene.DruidDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.DruidDemo::onClientTick);

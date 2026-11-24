@@ -1224,6 +1224,7 @@ public class OtherSide {
         com.marco.otherside.world.GuardianTemple.register();
         com.marco.otherside.world.SpiritWeather.register(modEventBus);
         com.marco.otherside.world.WindWeather.register(modEventBus);
+        com.marco.otherside.world.RainWeather.register(modEventBus);
         com.marco.otherside.world.SoulLoot.register(modEventBus);
 
         NeoForge.EVENT_BUS.register(this);

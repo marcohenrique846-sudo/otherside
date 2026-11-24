@@ -543,8 +543,8 @@ DATA[(I, 'surgery_table')][2].append(('1.44.0', 'Refeita como uma cadeira reclin
 DATA[(I, 'void_key')][2].append(('1.49.0', 'Não leva mais ao castelo (agora quem leva é o Atlas Estelar) e não pode mais ser fabricada: só é encontrada nos baús do Castelo no Vazio. Continua abrindo a tranca do Selo do Vazio. A biblioteca do castelo ficou gigante, com quatro andares, e muda de mundo para mundo.',
                                   'It no longer takes you to the castle (the Star Atlas does now) and can no longer be crafted: it is only found in the chests of the Void Castle. It still opens the lock of the Void Seal. The castle\'s library became giant, four storeys high, and differs from world to world.'))
 DATA[(I, 'star_atlas')] = (
-  'Um atlas das estrelas com capa de ouro. Usado, abre uma galáxia em 3D que gira devagar no escuro: os mundos para onde você pode ir brilham nela como planetas (Overworld, Dimensão Espiritual, Nether, End e o Castelo no Vazio), e o mundo onde você está fica marcado com um anel. Arraste para girar, role para aproximar e clique num planeta: a câmera voa até ele e você vai para lá. No Castelo no Vazio você chega na praça de spawn ao pé da montanha, dentro de um raio de luz azul. Descansa um pouco depois de cada viagem.',
-  'A star atlas bound in gold. Used, it opens a galaxy in 3D turning slowly in the dark: the worlds you can go to shine in it as planets (Overworld, Spirit Dimension, Nether, End and the Void Castle), and the world you are in is marked with a ring. Drag to turn it, scroll to come closer and click a planet: the camera flies into it and you go there. At the Void Castle you arrive on the spawn plaza at the foot of the mountain, in a beam of blue light. It rests a little after each journey.',
+  'Um atlas das estrelas grosso, encadernado em couro azul-noite e ouro, com uma pequena carta do céu brilhando na capa. Usado, abre uma galáxia em 3D que gira devagar no escuro: os mundos para onde você pode ir brilham nela como planetas (o Overworld e o Castelo no Vazio), e o mundo onde você está fica marcado com um anel. Arraste para girar, role para aproximar e clique num planeta: a câmera voa até ele e você vai para lá. No Castelo no Vazio você chega na praça de spawn ao pé da montanha, dentro de um raio de luz azul. Descansa um pouco depois de cada viagem.',
+  'A thick star atlas bound in midnight-blue leather and gold, a little chart of the sky glowing on its cover. Used, it opens a galaxy in 3D turning slowly in the dark: the worlds you can go to shine in it as planets (the Overworld and the Void Castle), and the world you are in is marked with a ring. Drag to turn it, scroll to come closer and click a planet: the camera flies into it and you go there. At the Void Castle you arrive on the spawn plaza at the foot of the mountain, in a beam of blue light. It rests a little after each journey.',
   [('1.49.0', 'Chegou como o caminho para o Castelo no Vazio e para os outros mundos.', 'Came as the way to the Void Castle and the other worlds.')])
 
 # 1.50.0: the Portal Guardian becomes a cracked statue
@@ -553,6 +553,12 @@ DATA[(C, 'stone_sentinel')][2].append(('1.50.0', 'Virou uma estátua de pedra: m
 # 1.51.0: the Guardian Shield matches the statue
 DATA[(I, 'sentinel_shield')][2].append(('1.51.0', 'Modelo novo de pedra, igual à estátua do Guardião: coroa no topo, sombras, musgo e uma cruz ciano que brilha no escuro.',
                                         'A new stone model matching the Guardian statue: a crown on top, shadows, moss and a cyan cross that glows in the dark.'))
+
+# 1.52.0: the Star Atlas only knows the Overworld and the castle, and is a 3D tome; the Surgery Table remade
+DATA[(I, 'star_atlas')][2].append(('1.52.0', 'Ganhou um modelo 3D: um livro grosso de couro azul e ouro, com uma rosa dos ventos e uma carta do céu que brilha no escuro. Agora só leva ao Overworld e ao Castelo no Vazio (Nether, End e Dimensão Espiritual saíram da galáxia).',
+                                   'Got a 3D model: a thick tome of blue leather and gold, with a compass rose and a chart of the sky that glows in the dark. It now only goes to the Overworld and the Void Castle (the Nether, the End and the Spirit Dimension left the galaxy).'))
+DATA[(I, 'surgery_table')][2].append(('1.52.0', 'Modelo novo, mais perto da cadeira de um ripperdoc: estofado acolchoado com sombras, base de metal com grade de ventilação, apoios de braço com painel de botões e uma tela, cabos até o chão e luzes ciano que brilham no escuro.',
+                                      "A new model, closer to a ripperdoc's chair: quilted padding with shadows, a metal base with a vent grille, armrests with a button pad and a screen, cables to the floor and cyan lights that glow in the dark."))
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
@@ -567,7 +573,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24',
 }
 
 

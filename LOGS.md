@@ -5,14 +5,51 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.51.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.51.0.jar` (gerado 2026-11-23)
+- **Versão:** 1.52.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.52.0.jar` (gerado 2026-11-24)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — GameTests e testes unitários passando (1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-24 ("1.52.0") **concluído**: os 4 nós roxos ligados a "Adicione" em `Mods/Otherside/Adicionar.canvas`. Pediam um modelo novo da Mesa de Cirurgia Mecânica feito no Blockbench, forças de chuva diferentes (forte, média e fraca) com gráficos melhores, magias utilitárias para facilitar a construção, e tirar Nether, End e Dimensão Espiritual do item de teletransporte, refazendo o modelo dele "com o chatgpt". O ChatGPT não está ao meu alcance, então o modelo 3D foi feito em código.
+- **Módulo comum `tools/ao_bake.py`:** reúne o que o escudo da 1.51.0 fazia.
+  - `pack(elements, size, density)` dá a cada face o seu retângulo de texels.
+  - `samples(..., reach, ground)` lança raios de oclusão (o chão em y=0 é opcional).
+  - `json_elements` escreve os elementos do modelo do Minecraft e `bbmodel` gera o projeto do Blockbench com a textura embutida.
+  - `guardian_shield_texture.py` agora usa esse módulo e produz exatamente a mesma textura.
+- **Atlas Estelar:**
+  - `StarAtlas.Place` só tem `OVERWORLD` e `VOID_CASTLE`. Saíram `nether()`/`safe()`, as texturas `planet_{spirit,nether,end}` e os textos desses lugares, inclusive em `void_castle_149_assets.py`.
+  - `travel` para o Overworld usa `home()` (cama ou spawn), venha de onde vier.
+  - Modelo 3D em `tools/star_atlas_model.py`: livro de 23 cubos, textura 128×128 com 2 texels por pixel, carta do céu e ametista brilhando por cima.
+  - Também gera `blockbench/star_atlas.bbmodel`.
+- **Mesa de Cirurgia (`tools/surgery_table_model.py`):**
+  - 31 cubos, com a cabeça no norte como antes; as colunas dos braços ficam no mesmo lugar, para o `SurgeryTableRenderer` continuar servindo.
+  - Peças: base, coluna com pistão, caixa com grade sob as pernas, assento, encosto a 45° com travesseiro, apoio de pernas a 22,5°, apoios de braço (botões à esquerda, tela inclinada à direita), cabos e colares cromados nas colunas.
+  - O acolchoado tem gomos ao longo do comprimento de cada peça (o `b` da face de cima).
+  - Textura `block/surgery_table.png` com sombra (chão incluído) e `_glow` desenhado com `neoforge_data` em luz 15. O modelo usa `render_type cutout` e `ambientocclusion false`.
+  - As texturas `surgery_chair_{frame,pad,grille}` foram apagadas. O `surgery_chair_assets.py` agora só gera a tela do monitor, a marca nas costas e os textos.
+  - A base começa em z 3, não em 2: um canto na diagonal fazia o `testNoBlockModelSwaysLikeAPlant` achar que era topo de planta.
+- **Chuva (`world/RainWeather`, `client/RainClient`):**
+  - Quando começa a chover no Overworld, o servidor sorteia a força (`pick`: 40% fraca, 40% média, 20% forte; trovoada é sempre forte). Se começar a trovejar no meio da chuva, ela vira forte.
+  - A força fica salva em `otherside_rain` e é sincronizada pelo payload `otherside:rain`.
+  - Comando `/weather rain light|medium|heavy [duração]`: o literal `rain` é mesclado ao comando vanilla.
+  - Cliente, chuva fraca: o servidor só manda o nível de chuva quando ele muda, então o cliente guarda o valor do servidor (`serverRain`) e escreve `serverRain × 0,45` em `level.setRainLevel`. A escala vai mudando aos poucos.
+  - Cliente, chuva forte: em `AFTER_WEATHER` desenha uma segunda cortina de chuva entre as colunas do jogo (nos cantos dos blocos), com a textura `rain.png`. Ela rola mais rápido e se inclina com o `WindClient`.
+  - A neblina fecha até 52 blocos (`RenderFog`, cancelado para valer) e a cor da neblina fica mais cinza.
+  - Há respingos extras (`RAIN`/`SPLASH`, na quantidade de `ParticleSettings.amount()`) e o som da chuva toca mais vezes.
+  - Demo: `runClient -PcutsceneDemo=rain` (`RainDemo`) tira fotos da mesa (de dia, de lado e à noite), da chuva forte, fraca e média, e do Atlas na mão.
+- **Magias (`magic/Shaping`):**
+  - `EXCAVATE` (utilitária, vem da Transferência; prática 15): cubo de lado 3/4/5, ou túnel 3×3 com 3× o comprimento (agachar e lançar troca o modo de graça).
+  - `SWAP` (utilitária, vem da Escavação; prática 25): busca em largura pelos blocos do mesmo tipo virados para a face mirada, até o raio 2/3/4. `keepShape` copia as propriedades do bloco antigo para o novo.
+  - `FLATTEN` (utilitária avançada, vem da Escavação; prática 70): raio 3/5/7. Tira os blocos de até 10 acima dos pés e tapa os buracos de até 3 abaixo, os mais fundos primeiro, com o `fillItem` do chão (grama → terra, e a camada de cima volta a ser grama). O material é tirado do inventário na hora em que cada bloco é colocado.
+  - O trabalho fica numa fila (`PENDING`) espalhada por cerca de 24 ticks.
+  - Ao quebrar, os drops são calculados com uma picareta de netherite e vão para o inventário.
+  - Os blocos aceitos (`breakable`) não podem ser de ar, líquido, block entity, dureza < 0 ou ≥ 50 nem área protegida, e é disparado um `BlockEvent.BreakEvent`.
+  - Se nada for feito, a mana não é gasta.
+- **Testes:** `testStarAtlasAndSurgeryTableModels` (com `checkBakedModel`), `testRainStrengths`, `testBuildingHelperSpells` e o `testStarAtlasKnowsTheWorlds` atualizado.
 
 Pedido de 2026-11-23 ("1.51.0") **concluído**: fazer o mesmo (textura com oclusão de sombra) no modelo de escudo que o Marco fez no Blockbench para usar junto com a estátua, e trocar o escudo por ele.
 - **Modelo:** o projeto `Documents/modelos blockbench/Modelos de mods/GuardianShieldItem.bbmodel` (29 cubos, formato Bloco/Item Java, 64×64) virou `blockbench/guardian_shield_item.bbmodel`. A textura antiga foi salva ao lado dele (`GuardianShieldItem_textura_antiga.png`), e o projeto agora aponta para `textures/item/guardian_shield.png` do repositório.
@@ -2189,6 +2226,7 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-22 | 1.43.0 | Braços mecânicos da Saf na luta (soco no chão, palmas, agarrão; punho preso pode ser golpeado) com cabos até o teto; cabos saindo do monitor; dano padrão do Minecraft no lugar da barra estilo Undertale; arena com trilhas de cobre, telas, conduítes, vigas, lanternas e cachoeiras de lava |
 | 2026-11-23 | 1.50.0 | Guardião do Portal com o modelo novo de estátua: textura com oclusão de sombra, líquen e musgo, rachadura brilhante nas costas; escudo ajustado ao antebraço novo |
 | 2026-11-23 | 1.51.0 | Escudo do Guardião com o modelo novo de pedra (coroa, colunas inclinadas): UV próprio por face, textura com oclusão de sombra calculada em Python, cruz ciano entalhada que brilha no escuro (camada `neoforge_data` com luz 15) |
+| 2026-11-24 | 1.52.0 | Chuva fraca/média/forte (sorteada; trovoada é forte; `/weather rain light|medium|heavy`; aguaceiro com cortina inclinada, neblina cinza, respingos); magias Escavação, Troca e Aplainar; Mesa de Cirurgia remodelada (cadeira de ripperdoc com sombra e luzes); Atlas Estelar em 3D e só com Overworld e Castelo no Vazio |
 | 2026-11-23 | 1.49.0 | Atlas Estelar (galáxia em 3D para viajar entre Overworld, Dimensão Espiritual, Nether, End e Castelo no Vazio); Chave do Vazio só abre o selo e vem dos baús do castelo; praça de spawn no castelo e portal do portão retirado; biblioteca gigante e procedural (4 andares, 3 galerias, trechos variados, pontes); escadas da biblioteca e nuvens corrigidas |
 | 2026-11-23 | 1.48.0 | Castelo no Vazio no topo de uma montanha numa ilha maior, com estrada em espiral até o portão; cutscene de chegada com raio de luz azul; portais de volta no chão; grande biblioteca de três andares com galerias; Cavaleiro do Vazio (escudo, cambaleia após 3 bloqueios, estocada); partículas de vento do The Silhouette; nuvens quadradas em vórtice com buraco no meio |
 | 2026-11-23 | 1.47.0 | Chefe The Silhouette (sombra de olhos brancos, controla o tempo: raios, tornado, rajada; rouba vida e embaralha a barra; 10% de teleporte por golpe; sem knockback; não morre, some e dropa) na arena circular fechada no meio do castelo, aberta pela Chave do Vazio com cutscene da tranca; cada sala com a própria parede, paredes com profundidade, escadas em caracol, fachada reta; nuvens que giram em volta do castelo |
