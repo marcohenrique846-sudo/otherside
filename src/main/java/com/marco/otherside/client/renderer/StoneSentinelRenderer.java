@@ -94,7 +94,7 @@ public class StoneSentinelRenderer extends MobRenderer<StoneSentinelEntity, Port
                 0.0F, 0.972F, -0.233F,
                 0.0F, -0.233F, -0.972F,
                 -1.0F, 0.0F, 0.0F));
-        /** The item is 28 px tall; on the 58 px Guardian it is drawn this many times bigger. */
+        /** The item is 30 px tall (crown included); on the 58 px Guardian it is drawn this many times bigger. */
         private static final float SIZE = 1.9F;
         private final ItemRenderer items;
         private ItemStack shield = ItemStack.EMPTY;
@@ -115,7 +115,7 @@ public class StoneSentinelRenderer extends MobRenderer<StoneSentinelEntity, Port
             poseStack.translate(3.1F / 16.0F, 4.5F / 16.0F, 0.0F);     // outer side of the forearm (past its stone plate), halfway along
             poseStack.mulPose(STRAP);
             poseStack.scale(SIZE, SIZE, SIZE);                          // a tower shield almost as tall as the Guardian
-            poseStack.translate(0.0F, -7.0F / 16.0F, -1.0F / 16.0F);   // the middle of the shield's back on that spot
+            poseStack.translate(0.0F, -8.0F / 16.0F, -1.0F / 16.0F);   // the middle of the shield's back on that spot
             this.items.renderStatic(this.shield, ItemDisplayContext.NONE, packedLight,
                     LivingEntityRenderer.getOverlayCoords(entity, 0.0F), poseStack, buffer, entity.level(), entity.getId());
             poseStack.popPose();

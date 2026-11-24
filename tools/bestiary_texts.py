@@ -550,6 +550,9 @@ DATA[(I, 'star_atlas')] = (
 # 1.50.0: the Portal Guardian becomes a cracked statue
 DATA[(C, 'stone_sentinel')][2].append(('1.50.0', 'Virou uma estátua de pedra: modelo novo, textura com sombras, líquen e musgo, e uma rachadura nas costas com luz ciano saindo de dentro.',
                                        'Became a stone statue: a new model, a texture with shadows, lichen and moss, and a crack down its back with cyan light shining out.'))
+# 1.51.0: the Guardian Shield matches the statue
+DATA[(I, 'sentinel_shield')][2].append(('1.51.0', 'Modelo novo de pedra, igual à estátua do Guardião: coroa no topo, sombras, musgo e uma cruz ciano que brilha no escuro.',
+                                        'A new stone model matching the Guardian statue: a crown on top, shadows, moss and a cyan cross that glows in the dark.'))
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
@@ -564,7 +567,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23',
 }
 
 

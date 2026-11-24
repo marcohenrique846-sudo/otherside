@@ -156,7 +156,7 @@ public final class Additions {
             Map.entry("item:fairy_crystal", List.of("1.11.0")),
             Map.entry("item:fairy", List.of("1.12.0", "1.13.0", "1.14.0", "1.20.0", "1.21.2", "1.32.3")),
             Map.entry("item:tentacle_pack", List.of("1.13.0", "1.14.0", "1.24.3")),
-            Map.entry("item:sentinel_shield", List.of("1.16.0", "1.23.0", "1.23.1")),
+            Map.entry("item:sentinel_shield", List.of("1.16.0", "1.23.0", "1.23.1", "1.51.0")),
             Map.entry("item:red_bat_wing", List.of("1.18.0")),
             Map.entry("item:bat_wings", List.of("1.18.0", "1.19.0", "1.21.2", "1.32.3")),
             Map.entry("item:power_bribe", List.of("1.20.0")),
@@ -290,7 +290,8 @@ public final class Additions {
             Map.entry("1.47.0", "2026-11-23"),
             Map.entry("1.48.0", "2026-11-23"),
             Map.entry("1.49.0", "2026-11-23"),
-            Map.entry("1.50.0", "2026-11-23"));
+            Map.entry("1.50.0", "2026-11-23"),
+            Map.entry("1.51.0", "2026-11-23"));
 
     private Additions() {
     }

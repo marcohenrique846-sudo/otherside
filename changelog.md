@@ -6,6 +6,14 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.51.0] - 2026-11-23
+
+### Escudo do Guardião: de pedra, como a estátua
+- O **Escudo do Guardião** ganhou o **modelo novo** feito no Blockbench, para combinar com a estátua do Guardião do Portal: uma placa de pedra entre duas colunas inclinadas, com **coroa de pontas** no topo e rebites nas laterais.
+- **Textura nova** com **sombra de verdade**: a placa afundada entre as colunas, os vãos da coroa e os cantos ficam escuros, e os topos pegam luz. Pedra envelhecida com líquen, musgo e rachaduras finas.
+- Na frente, uma **cruz ciano entalhada** com rachaduras saindo dela, que **brilha no escuro** (na mão, no chão e no braço do Guardião).
+- Atrás, duas faixas entalhadas onde ele fica preso ao braço.
+
 ## [1.50.0] - 2026-11-23
 
 ### Guardião do Portal: agora uma estátua rachada

@@ -6827,6 +6827,57 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /**
+     * The Guardian Shield: every face of the statue's shield has its own texels (baked shadow cannot be shared), and
+     * the cross on its front glows: the glow map only lights painted texels, and the item model lays it over the
+     * front full bright.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testGuardianShieldStatueTexture(GameTestHelper helper) {
+        try {
+            java.awt.image.BufferedImage skin = javax.imageio.ImageIO.read(OtherSide.class.getResource("/assets/otherside/textures/item/guardian_shield.png"));
+            java.awt.image.BufferedImage glow = javax.imageio.ImageIO.read(OtherSide.class.getResource("/assets/otherside/textures/item/guardian_shield_glow.png"));
+            helper.assertTrue(skin.getWidth() == 64 && skin.getHeight() == 64, "64x64 texture");
+            int opaque = 0, lit = 0;
+            for (int y = 0; y < 64; y++) {
+                for (int x = 0; x < 64; x++) {
+                    if ((skin.getRGB(x, y) >>> 24) > 0) {
+                        opaque++;
+                    }
+                    int g = glow.getRGB(x, y);
+                    if ((g >>> 24) > 0) {
+                        lit++;
+                        helper.assertTrue((skin.getRGB(x, y) >>> 24) > 0, "Glow only on painted texels");
+                        helper.assertTrue((g >> 8 & 255) > 200 && (g & 255) > 200, "The glow is cyan");
+                    }
+                }
+            }
+            helper.assertTrue(opaque > 1000, "Every face painted (" + opaque + ")");
+            helper.assertTrue(lit > 20 && lit < 120, "Only the cross and its cracks glow (" + lit + ")");
+            String model = new String(OtherSide.class.getResourceAsStream("/assets/otherside/models/item/sentinel_shield.json").readAllBytes(),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(model).getAsJsonObject();
+            helper.assertTrue(json.getAsJsonObject("textures").has("glow"), "The model has the glow texture");
+            java.util.Set<String> spots = new java.util.HashSet<>();
+            int bright = 0;
+            for (com.google.gson.JsonElement el : json.getAsJsonArray("elements")) {
+                for (var face : el.getAsJsonObject().getAsJsonObject("faces").entrySet()) {
+                    com.google.gson.JsonObject f = face.getValue().getAsJsonObject();
+                    if ("#glow".equals(f.get("texture").getAsString())) {
+                        bright++;
+                        helper.assertTrue(f.getAsJsonObject("neoforge_data").get("block_light").getAsInt() == 15, "The cross is drawn full bright");
+                    } else {
+                        helper.assertTrue(spots.add(f.get("uv").toString()), "Each face has its own texels: " + f.get("uv"));
+                    }
+                }
+            }
+            helper.assertTrue(bright >= 1, "The glow is laid over the front");
+        } catch (java.io.IOException e) {
+            helper.fail("Cannot read the Guardian Shield: " + e);
+        }
+        helper.succeed();
+    }
+
     /** Each of Saf's holographic lines has a pose, and each pose a picture (her 2D hologram). */
     @GameTest(template = "empty3x3")
     public static void testHologramPoses(GameTestHelper helper) {

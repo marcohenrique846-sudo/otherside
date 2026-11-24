@@ -5,7 +5,10 @@ Converts a Blockbench "Java block/item" model into a Minecraft item model:
   * textures/item/<texture>.png       -> the embedded texture
 
 Usage:
-  python tools/bbmodel_item_to_json.py blockbench/guardian_shield_item.bbmodel sentinel_shield guardian_shield --blocking
+  python tools/bbmodel_item_to_json.py blockbench/guardian_shield_item.bbmodel sentinel_shield guardian_shield --blocking --glow
+
+With --glow, textures/item/<texture>_glow.png (transparent but for the glowing pixels) is laid over every face that
+has a glowing pixel, a hair in front of it and drawn full bright (NeoForge's per-face "neoforge_data" light).
 """
 import base64
 import json
@@ -99,7 +102,35 @@ def r(v):
     return int(v) if v == int(v) else v
 
 
-def main(src, name, texture, blocking):
+# Which way each face looks: (axis, side), side 0 = the element's "from" plane
+FACE_PLANE = {"north": (2, 0), "south": (2, 1), "west": (0, 0), "east": (0, 1), "down": (1, 0), "up": (1, 1)}
+
+
+def glow_overlays(elements, glow, tw, th):
+    """Flat copies of the faces that have glowing pixels, 0.01 px in front of them, textured with the glow map."""
+    from PIL import Image
+    img = Image.open(glow).convert("RGBA")
+    sx, sy = img.width / tw, img.height / th
+    out = []
+    for el in elements:
+        for face, f in el["faces"].items():
+            u0, v0, u1, v1 = [c * tw / 16 for c in f["uv"]]
+            box = (int(min(u0, u1) * sx), int(min(v0, v1) * sy), int(max(u0, u1) * sx), int(max(v0, v1) * sy))
+            if not img.crop(box).getbbox():
+                continue
+            axis, side = FACE_PLANE[face]
+            lo, hi = list(el["from"]), list(el["to"])
+            plane = (hi if side else lo)[axis] + (0.01 if side else -0.01)
+            lo[axis] = hi[axis] = r(plane)
+            over = {"from": lo, "to": hi, "shade": False,
+                    "faces": {face: {**f, "texture": "#glow", "neoforge_data": {"block_light": 15, "sky_light": 15}}}}
+            if "rotation" in el:
+                over["rotation"] = el["rotation"]
+            out.append(over)
+    return out
+
+
+def main(src, name, texture, blocking, glow=False):
     model = json.load(open(src, encoding="utf-8"))
     tw = model["resolution"]["width"]
     th = model["resolution"]["height"]
@@ -123,13 +154,17 @@ def main(src, name, texture, blocking):
                 f["rotation"] = data["rotation"]
             el["faces"][face] = f
         elements.append(el)
+    textures = {"0": tex_ref, "particle": tex_ref}
+    if glow:
+        textures["glow"] = f"{tex_ref}_glow"
+        elements += glow_overlays(elements, TEXTURES / f"{texture}_glow.png", tw, th)
     display = {k: v for k, v in model.get("display", {}).items() if k in DISPLAY_KEYS}
     for key, change in HELD.items():
         display[key] = {**display.get(key, {}), **change}
     out = {
         "credit": f"Made with Blockbench; converted by tools/bbmodel_item_to_json.py from {Path(src).name}",
         "texture_size": [tw, th],
-        "textures": {"0": tex_ref, "particle": tex_ref},
+        "textures": textures,
         "elements": elements,
         "display": display,
     }
@@ -149,4 +184,4 @@ def main(src, name, texture, blocking):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3], "--blocking" in sys.argv[4:])
+    main(sys.argv[1], sys.argv[2], sys.argv[3], "--blocking" in sys.argv[4:], "--glow" in sys.argv[4:])
