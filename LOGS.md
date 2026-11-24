@@ -20,7 +20,7 @@ Pedido de 2026-11-24 ("1.53.0") **concluído**: os 3 nós laranja ligados a "Adi
   - `RainWeather.Strength` ganhou `wind` (fraca 0,15, média 0,4, forte 0,85).
   - Em `RainWeather.set`, se não houver Vento soprando, `WindWeather.turn` sorteia uma direção nova para o ar, sem começar um Vento. `WindWeather.angle(server)` devolve a direção.
   - No cliente, `RainClient.wind()` segue `serverRain × força.wind` (o nível do servidor, sem a escala da garoa; fora do Overworld usa a média), mudando até 0,005 por tick. `WindClient` sopra pelo menos isso: `max(WindWeather.strength, RainClient.wind())`. Com isso o balanço das plantas, os fiapos de vento, o som e as folhas seguem a chuva.
-  - Inclinação: `RainClient.slantX/Z = dir × 0,65 × WindClient.strength`.
+  - Inclinação: `RainClient.slantX/Z = dir × 0,65 × WindClient.strength`. A direção mostrada (`WindClient.shownAngle`) vira até 1,5° por tick até a do servidor, para uma chuva nova no meio de outra não fazer a chuva pular de lado.
   - O mixin novo `mixin/core/LevelRendererRainMixin` (`@WrapOperation` em `BufferBuilder.addVertex(FFF)` dentro de `renderSnowAndRain`, `require = 0`) soma `slant × y` a cada vértice. As colunas da chuva e da neve são desenhadas relativas à câmera, então cada coluna vira uma folha reta inclinada.
   - A cortina extra do aguaceiro usa o mesmo cisalhamento, então as duas chuvas ficam paralelas.
   - `LeafEffects`: a brisa da chuva agora sopra na direção do vento (antes ia sempre para +x) e caem mais folhas com vento (`0,6 × wind`).
