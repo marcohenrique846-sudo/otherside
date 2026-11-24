@@ -146,8 +146,10 @@ public final class RainDemo {
     }
 
     private static void log(Minecraft mc, String what) {
-        OtherSide.LOGGER.info("[rain demo] {}: rain level {}, downpour {}, strength {}, wind {}, slant {} {}", what, mc.level.getRainLevel(1.0F),
-                RainClient.heavy(1.0F), RainClient.strength(), WindClient.strength(1.0F), RainClient.slantX(1.0F), RainClient.slantZ(1.0F));
+        // 1.54.0: the drops fall along the wind (the column tops lean against it: slant = -wind direction)
+        OtherSide.LOGGER.info("[rain demo] {}: rain level {}, downpour {}, drizzle {}, streaks {}, strength {}, wind {} towards {} {}, slant {} {}", what,
+                mc.level.getRainLevel(1.0F), RainClient.heavy(1.0F), RainClient.drizzle(1.0F), RainClient.streaks(1.0F), RainClient.strength(),
+                WindClient.strength(1.0F), WindClient.dirX(), WindClient.dirZ(), RainClient.slantX(1.0F), RainClient.slantZ(1.0F));
     }
 
     private static void command(MinecraftServer server, String command) {

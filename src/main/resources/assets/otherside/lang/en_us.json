@@ -1452,5 +1452,7 @@
   "options.otherside.cinematic.high": "High",
   "options.otherside.cinematic.off.tooltip": "The game with its usual colours.",
   "options.otherside.cinematic.simple.tooltip": "Film colours (slightly cool shadows, warm lights, more contrast) and a soft vignette. Light. Turned off by itself while an Iris shader pack is in use.",
-  "options.otherside.cinematic.high.tooltip": "All of Simple and more: a glow round the lights (bloom), sun rays, contact shadows in the corners and a bluish haze far off. Heavier. Turned off by itself while an Iris shader pack is in use."
+  "options.otherside.cinematic.high.tooltip": "All of Simple and more: a glow round the lights (bloom), sun rays, contact shadows in the corners and a bluish haze far off. Heavier. Turned off by itself while an Iris shader pack is in use.",
+  "options.otherside.shaderpack": "Other Side Shaders",
+  "options.otherside.shaderpack.tooltip": "The mod's shader pack for Iris: real shadows, water with reflections and waves, relief on the blocks, sun rays and glow, made to suit the mod's effects. It has Simple and High profiles in the pack's settings (Options > Video > Shader Packs). Turning it on picks this pack in Iris."
 }

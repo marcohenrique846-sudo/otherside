@@ -1452,5 +1452,7 @@
   "options.otherside.cinematic.high": "Alto",
   "options.otherside.cinematic.off.tooltip": "O jogo com as cores de sempre.",
   "options.otherside.cinematic.simple.tooltip": "Cores de filme (sombras um pouco frias, luzes quentes, mais contraste) e uma vinheta suave nas bordas. Leve. Desligado sozinho enquanto um pacote de shaders do Iris estiver em uso.",
-  "options.otherside.cinematic.high.tooltip": "Tudo do Simples e mais: brilho em volta das luzes (bloom), raios de sol, sombras de contato nos cantos e uma névoa azulada ao longe. Mais pesado. Desligado sozinho enquanto um pacote de shaders do Iris estiver em uso."
+  "options.otherside.cinematic.high.tooltip": "Tudo do Simples e mais: brilho em volta das luzes (bloom), raios de sol, sombras de contato nos cantos e uma névoa azulada ao longe. Mais pesado. Desligado sozinho enquanto um pacote de shaders do Iris estiver em uso.",
+  "options.otherside.shaderpack": "Shaders do Other Side",
+  "options.otherside.shaderpack.tooltip": "O pacote de shaders do mod para o Iris: sombras de verdade, água com reflexos e ondas, relevo nos blocos, raios de sol e brilho, feito para combinar com os efeitos do mod. Tem os perfis Simples e Alto nas configurações do pacote (Opções > Vídeo > Pacotes de Shaders). Ligar escolhe este pacote no Iris."
 }

@@ -34,7 +34,8 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 /**
  * The rain's strength on the client (1.52.0, {@link RainWeather}).
  * <ul>
- * <li>Light: the rain shown at under half (the game draws it fainter, splashes less, darkens the sky less).</li>
+ * <li>Light: a drizzle (1.54.0): the rain shown at under half (fewer splashes, the sky only a little grey), the game's
+ * long streaks almost hidden and fine, short drops falling slowly in their place.</li>
  * <li>Medium: the game's own rain.</li>
  * <li>Heavy: a second, denser curtain of rain falling faster and slanting with the wind, drawn between the game's own
  * columns; the air thickens (the fog closes in, greyer); more splashes on the ground (as many as the player's particle
@@ -44,6 +45,10 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 public final class RainClient {
 
     private static final ResourceLocation RAIN = ResourceLocation.withDefaultNamespace("textures/environment/rain.png");
+    /** 1.54.0: fine, short drops, far apart (a drizzle's). */
+    private static final ResourceLocation DRIZZLE = ResourceLocation.fromNamespaceAndPath("otherside", "textures/environment/drizzle.png");
+    /** 1.54.0: how much of the game's own rain streaks a drizzle keeps (its fine drops are drawn instead). */
+    public static final float DRIZZLE_STREAKS = 0.25F;
     /** How much of the rain a light rain shows. */
     public static final float LIGHT = 0.45F;
     /** How far the fog closes in a downpour (blocks). */
@@ -58,6 +63,9 @@ public final class RainClient {
     private static float shownScale = 1.0F;
     private static float heavy;
     private static float heavyO;
+    /** 1.54.0: how much of a drizzle there is (0..1, its strength coming and going smoothly). */
+    private static float light;
+    private static float lightO;
     /** 1.53.0: the wind of the rain now (0..1, smoothed). */
     private static float wind;
     /** How far the rain slants per block it falls, at the strongest wind. */
@@ -83,21 +91,40 @@ public final class RainClient {
         return Mth.lerp(partialTick, heavyO, heavy) * mc.level.getRainLevel(partialTick);
     }
 
+    /** 1.54.0: 0..1, how much of a drizzle there is now (its strength times the rain's). */
+    public static float drizzle(float partialTick) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return 0.0F;
+        }
+        return Mth.lerp(partialTick, lightO, light) * Math.min(1.0F, mc.level.getRainLevel(partialTick) / LIGHT);
+    }
+
+    /**
+     * 1.54.0: how much of the game's own rain streaks show (their alpha is multiplied by this): in a drizzle only a trace of
+     * them, its fine drops drawn instead.
+     */
+    public static float streaks(float partialTick) {
+        return 1.0F - (1.0F - DRIZZLE_STREAKS) * Mth.lerp(partialTick, lightO, light);
+    }
+
     /** 1.53.0: how hard the rain's own wind blows now (0..1); the wind ({@link WindClient}) blows at least this hard. */
     public static float wind() {
         return wind;
     }
 
     /**
-     * 1.53.0: how far the falling rain and snow lean, per block they fall, along the wind (x and z): the harder the wind blows
-     * (the rain's own or a windy spell's), the more they slant.
+     * 1.53.0: how far the rain and snow columns lean (x and z), per block above the camera: the harder the wind blows (the
+     * rain's own or a windy spell's), the more they slant. The tops lean into the wind (1.54.0: the sign was the other way
+     * round, so the drops travelled against the wind the leaves blew with), so a drop falling down the column is carried
+     * along the wind.
      */
     public static float slantX(float partialTick) {
-        return WindClient.dirX() * MAX_SLANT * WindClient.strength(partialTick);
+        return -WindClient.dirX() * MAX_SLANT * WindClient.strength(partialTick);
     }
 
     public static float slantZ(float partialTick) {
-        return WindClient.dirZ() * MAX_SLANT * WindClient.strength(partialTick);
+        return -WindClient.dirZ() * MAX_SLANT * WindClient.strength(partialTick);
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -106,6 +133,7 @@ public final class RainClient {
         if (level == null || mc.player == null) {
             written = -1.0F;
             heavy = heavyO = 0.0F;
+            light = lightO = 0.0F;
             wind = 0.0F;
             shownScale = 1.0F;
             return;
@@ -128,6 +156,8 @@ public final class RainClient {
         }
         heavyO = heavy;
         heavy += Mth.clamp((overworld && now == Strength.HEAVY ? 1.0F : 0.0F) - heavy, -0.01F, 0.01F);
+        lightO = light;
+        light += Mth.clamp((overworld && now == Strength.LIGHT ? 1.0F : 0.0F) - light, -0.01F, 0.01F);
         // the stronger the rain, the more wind it brings (as the rain comes and goes, so does its wind)
         float windTarget = serverRain * (overworld ? now : Strength.MEDIUM).wind;
         wind += Mth.clamp(windTarget - wind, -0.005F, 0.005F);
@@ -169,18 +199,39 @@ public final class RainClient {
         }
     }
 
-    /** The second curtain of a downpour, after the game's rain (camera-relative, like it). */
+    /**
+     * After the game's rain (camera-relative, like it): the second curtain of a downpour between the game's columns, and
+     * (1.54.0) the fine, slow drops of a drizzle on the game's columns, whose own streaks are then almost hidden.
+     */
     public static void onRenderStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        ClientLevel level = mc.level;
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        float h = heavy(partialTick);
-        if (level == null || h <= 0.01F) {
+        if (mc.level == null) {
             return;
         }
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float h = heavy(partialTick);
+        if (h > 0.01F) {
+            // 1.54.0: under a shader pack (which lights the particles its own way) greyer and fainter, like the game's rain there
+            boolean pack = CinematicShader.irisShaders();
+            sheets(mc, event, partialTick, RAIN, 1.0D, Minecraft.useFancyGraphics() ? 9 : 5, 5.0F, 0.55F, 0.25F, pack ? h * 0.5F : h,
+                    pack ? 0.62F : 0.85F, pack ? 0.66F : 0.9F, pack ? 0.72F : 1.0F);
+        }
+        float d = drizzle(partialTick);
+        if (d > 0.01F) {
+            sheets(mc, event, partialTick, DRIZZLE, 0.5D, Minecraft.useFancyGraphics() ? 10 : 6, 1.6F, 0.5F, 0.35F, d, 0.9F, 0.94F, 1.0F);
+        }
+    }
+
+    /**
+     * Sheets of falling rain on the columns round the camera ({@code offset} 1: on the corners of the blocks, between the
+     * game's own columns; 0.5: on them), turned to face it and leaning with the wind like the game's rain.
+     */
+    private static void sheets(Minecraft mc, RenderLevelStageEvent event, float partialTick, ResourceLocation texture, double offset,
+                               int radius, float speedBase, float edgeAlpha, float baseAlpha, float amount, float r, float g, float b) {
+        ClientLevel level = mc.level;
         Camera camera = event.getCamera();
         double camX = camera.getPosition().x;
         double camY = camera.getPosition().y;
@@ -188,7 +239,6 @@ public final class RainClient {
         int cx = Mth.floor(camX);
         int cy = Mth.floor(camY);
         int cz = Mth.floor(camZ);
-        int radius = Minecraft.useFancyGraphics() ? 9 : 5;
         // slanting with the wind, like the game's own rain (the camera-relative shear of {@code LevelRendererRainMixin})
         float slantX = slantX(partialTick);
         float slantZ = slantZ(partialTick);
@@ -201,7 +251,7 @@ public final class RainClient {
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(Minecraft.useShaderTransparency());
         RenderSystem.setShader(GameRenderer::getParticleShader);
-        RenderSystem.setShaderTexture(0, RAIN);
+        RenderSystem.setShaderTexture(0, texture);
         BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         boolean any = false;
@@ -222,9 +272,8 @@ public final class RainClient {
                 if (biome.getPrecipitationAt(pos) != Biome.Precipitation.RAIN) {
                     continue;
                 }
-                // between the game's columns: on the corners of the blocks
-                double px = x + 1.0D - camX;
-                double pz = z + 1.0D - camZ;
+                double px = x + offset - camX;
+                double pz = z + offset - camZ;
                 double len = Math.sqrt(px * px + pz * pz);
                 if (len < 0.3D) {
                     continue;
@@ -233,10 +282,10 @@ public final class RainClient {
                 float sx = (float) (-pz / len) * 0.5F;
                 float sz = (float) (px / len) * 0.5F;
                 int seed = x * x * 3121 + x * 45238971 + z * z * 418711 + z * 13761;
-                float speed = 5.0F + (seed & 15) / 16.0F;
+                float speed = speedBase + (seed & 15) / 16.0F;
                 float scroll = -((time + (seed >>> 8 & 255)) / 32.0F * speed) % 32.0F;
                 float fade = (float) len / radius;
-                float alpha = ((1.0F - fade * fade) * 0.55F + 0.25F) * h;
+                float alpha = ((1.0F - fade * fade) * edgeAlpha + baseAlpha) * amount;
                 if (alpha <= 0.0F) {
                     continue;
                 }
@@ -249,10 +298,10 @@ public final class RainClient {
                 float bz = (float) pz + slantZ * y0;
                 float tx = slantX * (y1 - y0);
                 float tz = slantZ * (y1 - y0);
-                buf.addVertex(bx - sx + tx, y1, bz - sz + tz).setUv(0.0F, bottom * 0.25F + scroll).setColor(0.85F, 0.9F, 1.0F, alpha).setLight(light);
-                buf.addVertex(bx + sx + tx, y1, bz + sz + tz).setUv(1.0F, bottom * 0.25F + scroll).setColor(0.85F, 0.9F, 1.0F, alpha).setLight(light);
-                buf.addVertex(bx + sx, y0, bz + sz).setUv(1.0F, top * 0.25F + scroll).setColor(0.85F, 0.9F, 1.0F, alpha).setLight(light);
-                buf.addVertex(bx - sx, y0, bz - sz).setUv(0.0F, top * 0.25F + scroll).setColor(0.85F, 0.9F, 1.0F, alpha).setLight(light);
+                buf.addVertex(bx - sx + tx, y1, bz - sz + tz).setUv(0.0F, bottom * 0.25F + scroll).setColor(r, g, b, alpha).setLight(light);
+                buf.addVertex(bx + sx + tx, y1, bz + sz + tz).setUv(1.0F, bottom * 0.25F + scroll).setColor(r, g, b, alpha).setLight(light);
+                buf.addVertex(bx + sx, y0, bz + sz).setUv(1.0F, top * 0.25F + scroll).setColor(r, g, b, alpha).setLight(light);
+                buf.addVertex(bx - sx, y0, bz - sz).setUv(0.0F, top * 0.25F + scroll).setColor(r, g, b, alpha).setLight(light);
                 any = true;
             }
         }

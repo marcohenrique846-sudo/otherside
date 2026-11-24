@@ -6,6 +6,24 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.54.0] - 2026-11-24
+
+### Shaders do Other Side (pacote para o Iris)
+- O mod agora traz o seu **próprio pacote de shaders** para o Iris, o **Other Side Shaders**. Com o Iris instalado, ele é copiado sozinho para a pasta `shaderpacks` quando o jogo abre (e atualizado quando o mod muda; as suas configurações do pacote são mantidas).
+- Para ligar: na tela de efeitos do mod (o botão da folha ao lado de "Configurações de vídeo") há o botão novo **Shaders do Other Side: Ligado/Desligado**. Ou escolha "Other Side Shaders" em Opções > Vídeo > Pacotes de Shaders.
+- **Sombras de verdade** do sol e da lua, com borda suave: árvores, paredes, plantas e criaturas fazem sombra no chão, e as sombras das plantas balançam junto com elas.
+- **Água realista**: transparente e tingida pela cor do bioma, com **ondas** que se mexem (e gotinhas quando chove), **reflexo** do mundo em volta e do céu (mais forte quando você olha de lado) e o **brilho do sol** nas ondas.
+- **Relevo nos blocos** (parallax): de perto, as rachaduras, frestas e o rejunte das pedras ficam mais fundos, e a luz pega nas saliências.
+- **Raios de sol** passando por folhas e montanhas, **céu** com o brilho em volta do sol e o horizonte quente no nascer e no pôr do sol, **brilho** (bloom) em volta do sol, do fogo e das coisas que brilham, e cores de filme.
+- **Plantas balançando**: grama, flores e folhas, mais forte na chuva.
+- Feito para os efeitos do mod: as partículas mantêm as cores e as que brilham ganham brilho, a chuva continua inclinada com o vento, a neblina do aguaceiro fecha em volta e a luz da Dimensão Espiritual, do Nether e do End continua a de sempre.
+- Dois perfis nas configurações do pacote: **Simples** (leve: sem sombras, reflexos, relevo nem raios de sol) e **Alto** (tudo ligado, o padrão). Cada efeito também pode ser ligado e regulado separadamente.
+- Física de verdade na água (a água se movendo e espirrando como líquido) continua fora do alcance de um shader; as ondas são só visuais.
+
+### Chuva
+- **Arrumado**: a chuva agora cai **para o mesmo lado em que o vento sopra** (antes ela inclinava para o lado contrário ao das folhas e do vento).
+- **Chuva fraca agora é um chuvisco**: em vez dos riscos compridos da chuva, caem **gotinhas finas e curtas, devagar** e mais espaçadas (os riscos ficam só como um rastro bem leve), com menos respingos e o céu só um pouco cinza.
+
 ## [1.53.0] - 2026-11-24
 
 ### Vento da chuva

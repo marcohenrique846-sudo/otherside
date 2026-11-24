@@ -214,6 +214,9 @@ public class OtherSideClient {
         // 1.53.0: the cinematic look, after everything else drawn at the end of the world (it clears the depth)
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.marco.otherside.client.CinematicShader::onRenderStage);
         modEventBus.addListener(com.marco.otherside.client.CinematicShader::registerReload);
+        // 1.54.0: the mod's own Iris shader pack, copied into the shaderpacks folder (only with Iris)
+        com.marco.otherside.client.OtherSideShaderPack.install(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get());
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.OtherSideShaderPack::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.GrimoireRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SoulWindClient::onClientTick);
         // Water: foam at the edges, splashes, rain rings
@@ -346,6 +349,9 @@ public class OtherSideClient {
         }
         if (com.marco.otherside.client.cutscene.WindDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.WindDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.ShaderPackDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ShaderPackDemo::onClientTick);
         }
         if (com.marco.otherside.client.cutscene.RainDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.RainDemo::onClientTick);

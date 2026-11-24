@@ -7120,6 +7120,82 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /**
+     * 1.54.0: the Other Side shader pack for Iris: every program it gives has both stages, each written for GLSL 330, every
+     * include is there, every output a fragment stage writes is listed in its render targets; every option named in its
+     * profiles and screens is defined, with a name in both its languages; water has its id; the drizzle has its drops.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testShaderPackFiles(GameTestHelper helper) {
+        String root = "/shaderpacks/otherside/shaders/";
+        try {
+            String[] programs = {"shadow", "composite", "final", "gbuffers_terrain", "gbuffers_block", "gbuffers_entities", "gbuffers_hand",
+                    "gbuffers_hand_water", "gbuffers_textured", "gbuffers_textured_lit", "gbuffers_water", "gbuffers_basic", "gbuffers_skybasic",
+                    "gbuffers_skytextured", "gbuffers_clouds", "gbuffers_weather", "gbuffers_spidereyes", "gbuffers_beaconbeam",
+                    "gbuffers_armor_glint", "gbuffers_damagedblock"};
+            java.util.regex.Pattern include = java.util.regex.Pattern.compile("#include \"(/[^\"]+)\"");
+            for (String program : programs) {
+                for (String stage : new String[]{".vsh", ".fsh"}) {
+                    String source = resource(root + program + stage);
+                    helper.assertTrue(source.startsWith("#version 330 compatibility"), "GLSL 330: " + program + stage);
+                    // the whole source, its includes followed
+                    StringBuilder all = new StringBuilder();
+                    java.util.Deque<String> todo = new java.util.ArrayDeque<>(List.of(source));
+                    int guard = 0;
+                    while (!todo.isEmpty() && guard++ < 50) {
+                        String text = todo.pop();
+                        all.append(text).append('\n');
+                        var m = include.matcher(text);
+                        while (m.find()) {
+                            todo.push(resource(root + m.group(1).substring(1)));
+                        }
+                    }
+                    String full = all.toString();
+                    helper.assertTrue(full.contains("void main()"), "A main in " + program + stage);
+                    if (stage.equals(".fsh") && !program.equals("final")) {
+                        var targets = java.util.regex.Pattern.compile("RENDERTARGETS: ([0-9,]+)").matcher(full);
+                        helper.assertTrue(targets.find(), "Render targets in " + program);
+                        int listed = targets.group(1).split(",").length;
+                        int outputs = full.split("layout\\(location = ", -1).length - 1;
+                        helper.assertTrue(listed == outputs, program + ": " + listed + " targets, " + outputs + " outputs");
+                    }
+                }
+            }
+            String settings = resource(root + "lib/settings.glsl");
+            String properties = resource(root + "shaders.properties");
+            java.util.Set<String> options = new java.util.TreeSet<>();
+            for (String line : properties.split("\\R")) {
+                if (line.startsWith("profile.") || line.startsWith("screen") || line.startsWith("sliders")) {
+                    for (String word : line.substring(line.indexOf('=') + 1).trim().split("\\s+")) {
+                        String name = word.replace("!", "").split("=")[0];
+                        if (!name.isEmpty() && !name.startsWith("<") && !name.startsWith("[")) {
+                            options.add(name);
+                        }
+                    }
+                }
+            }
+            helper.assertTrue(options.size() >= 10, "The pack's options: " + options);
+            for (String lang : new String[]{"en_us", "pt_br"}) {
+                String texts = resource(root + "lang/" + lang + ".lang");
+                helper.assertTrue(texts.contains("profile.SIMPLE=") && texts.contains("profile.HIGH="), "Profiles named in " + lang);
+                for (String option : options) {
+                    helper.assertTrue(java.util.regex.Pattern.compile("(#define|const \\w+) " + option + "\\b").matcher(settings).find(),
+                            option + " defined in settings.glsl");
+                    helper.assertTrue(texts.contains("option." + option + "="), option + " named in " + lang);
+                }
+            }
+            helper.assertTrue(resource(root + "block.properties").contains("block.10008 = minecraft:water"), "Water has its id");
+            helper.assertTrue(OtherSide.class.getResource("/assets/otherside/textures/environment/drizzle.png") != null, "The drizzle's drops");
+            for (String lang : new String[]{"en_us", "pt_br"}) {
+                var texts = com.google.gson.JsonParser.parseString(resource("/assets/otherside/lang/" + lang + ".json")).getAsJsonObject();
+                helper.assertTrue(texts.has("options.otherside.shaderpack") && texts.has("options.otherside.shaderpack.tooltip"), "The button in " + lang);
+            }
+        } catch (java.io.IOException e) {
+            helper.fail("Cannot read the shader pack: " + e);
+        }
+        helper.succeed();
+    }
+
     private static String resource(String path) throws java.io.IOException {
         try (var in = OtherSide.class.getResourceAsStream(path)) {
             if (in == null) {
