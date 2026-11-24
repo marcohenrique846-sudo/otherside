@@ -7043,6 +7043,92 @@ public class OtherSideGameTests {
         });
     }
 
+    /**
+     * 1.53.0: the stronger the rain, the more wind it brings (it slants the rain and carries the leaves on the clients); a
+     * fresh rain comes from a way of its own when no wind is blowing.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testRainBringsWind(GameTestHelper helper) {
+        var light = com.marco.otherside.world.RainWeather.Strength.LIGHT;
+        var medium = com.marco.otherside.world.RainWeather.Strength.MEDIUM;
+        var heavy = com.marco.otherside.world.RainWeather.Strength.HEAVY;
+        helper.assertTrue(light.wind > 0.0F && light.wind < medium.wind && medium.wind < heavy.wind && heavy.wind <= 1.0F,
+                "More wind the stronger it rains: " + light.wind + " " + medium.wind + " " + heavy.wind);
+        var server = helper.getLevel().getServer();
+        var overworld = server.overworld();
+        if (!com.marco.otherside.world.WindWeather.isWindy(server)) {
+            com.marco.otherside.world.WindWeather.turn(overworld, 1234.0F);
+            com.marco.otherside.world.RainWeather.set(overworld, com.marco.otherside.world.RainWeather.strength(server));
+            float angle = com.marco.otherside.world.WindWeather.angle(server);
+            helper.assertTrue(angle >= 0.0F && angle < 360.0F, "A rain gives the air a way to blow: " + angle);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * 1.53.0: the cinematic look's post chains: every pass's program is there with its fragment shader, every sampler a pass
+     * hands it is declared, and the option has its texts.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testCinematicShaderFiles(GameTestHelper helper) {
+        try {
+            for (String chain : new String[]{"cinematic_simple", "cinematic_high"}) {
+                var post = com.google.gson.JsonParser.parseString(resource("/assets/otherside/shaders/post/" + chain + ".json")).getAsJsonObject();
+                java.util.Set<String> targets = new java.util.HashSet<>(java.util.List.of("minecraft:main"));
+                post.getAsJsonArray("targets").forEach(t -> targets.add(t.getAsString()));
+                int passes = 0;
+                for (var element : post.getAsJsonArray("passes")) {
+                    var pass = element.getAsJsonObject();
+                    helper.assertTrue(targets.contains(pass.get("intarget").getAsString()) && targets.contains(pass.get("outtarget").getAsString()),
+                            "The targets exist: " + pass);
+                    String name = pass.get("name").getAsString();
+                    passes++;
+                    if (!name.startsWith("otherside:")) {
+                        continue;
+                    }
+                    String program = name.substring("otherside:".length());
+                    var json = com.google.gson.JsonParser.parseString(resource("/assets/otherside/shaders/program/" + program + ".json")).getAsJsonObject();
+                    String fragment = resource("/assets/otherside/shaders/program/" + program + ".fsh");
+                    java.util.Set<String> samplers = new java.util.HashSet<>();
+                    json.getAsJsonArray("samplers").forEach(s -> samplers.add(s.getAsJsonObject().get("name").getAsString()));
+                    helper.assertTrue(samplers.contains("DiffuseSampler"), "The picture comes in: " + program);
+                    if (pass.has("auxtargets")) {
+                        for (var aux : pass.getAsJsonArray("auxtargets")) {
+                            String sampler = aux.getAsJsonObject().get("name").getAsString();
+                            String id = aux.getAsJsonObject().get("id").getAsString().replace(":depth", "");
+                            helper.assertTrue(samplers.contains(sampler) && fragment.contains("uniform sampler2D " + sampler), sampler + " declared in " + program);
+                            helper.assertTrue(targets.contains(id), "The target " + id + " exists for " + program);
+                        }
+                    }
+                    for (var uniform : json.getAsJsonArray("uniforms")) {
+                        String u = uniform.getAsJsonObject().get("name").getAsString();
+                        helper.assertTrue(List.of("ProjMat", "InSize", "OutSize").contains(u) || fragment.contains(" " + u + ";"), u + " used in " + program);
+                    }
+                }
+                helper.assertTrue(passes >= 2, "Passes in " + chain);
+            }
+            for (String lang : new String[]{"en_us", "pt_br"}) {
+                var texts = com.google.gson.JsonParser.parseString(resource("/assets/otherside/lang/" + lang + ".json")).getAsJsonObject();
+                for (var value : com.marco.otherside.client.ParticleSettings.Cinematic.values()) {
+                    String key = "options.otherside.cinematic." + value.name().toLowerCase(java.util.Locale.ROOT);
+                    helper.assertTrue(texts.has(key) && texts.has(key + ".tooltip"), key + " in " + lang);
+                }
+            }
+        } catch (java.io.IOException e) {
+            helper.fail("Cannot read the cinematic shaders: " + e);
+        }
+        helper.succeed();
+    }
+
+    private static String resource(String path) throws java.io.IOException {
+        try (var in = OtherSide.class.getResourceAsStream(path)) {
+            if (in == null) {
+                throw new java.io.FileNotFoundException(path);
+            }
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
     /** Each of Saf's holographic lines has a pose, and each pose a picture (her 2D hologram). */
     @GameTest(template = "empty3x3")
     public static void testHologramPoses(GameTestHelper helper) {

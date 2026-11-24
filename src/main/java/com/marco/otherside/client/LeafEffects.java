@@ -26,7 +26,8 @@ import org.joml.Quaternionf;
  * Leaves falling from the trees around the player (client only): from the underside of leaf blocks, in the leaves' own
  * colour (the biome's tint, or the block's colour for untinted ones), a leaf drifts down swaying side to side and
  * turning; it settles flat on the ground or floats on water, lies there a while and fades. With rain a breeze blows
- * them sideways and more fall; with the wind ({@link WindClient}) a few more fall and it carries them along.
+ * them sideways and more fall; with the wind ({@link WindClient}, which a rain brings too since 1.53.0) more fall and it
+ * carries them along.
  */
 public final class LeafEffects {
 
@@ -64,7 +65,7 @@ public final class LeafEffects {
         RandomSource random = level.random;
         float rain = level.getRainLevel(1.0F);
         float wind = WindClient.strength(1.0F);
-        int tries = Math.round(110 * amount * (1.0F + rain + 0.35F * wind));
+        int tries = Math.round(110 * amount * (1.0F + rain + 0.6F * wind));
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < tries; i++) {
             pos.set(Mth.floor(player.getX()) + random.nextInt(RANGE * 2 + 1) - RANGE, Mth.floor(player.getY()) + random.nextInt(18) - 5,
@@ -115,11 +116,12 @@ public final class LeafEffects {
             this.phase = this.random.nextFloat() * Mth.TWO_PI;
             this.sway = 0.08F + this.random.nextFloat() * 0.06F;
             this.spin = (this.random.nextBoolean() ? 1 : -1) * (0.06F + this.random.nextFloat() * 0.1F);
-            // a breeze, stronger in the rain, always from the same side; with the wind, along it and floating longer
-            double breeze = 0.008D + rain * 0.05D;
+            // a breeze, stronger in the rain; with the wind (since 1.53.0 also the rain's own wind, harder the stronger it
+            // rains), along it and floating longer
+            double breeze = 0.008D + rain * 0.03D;
             double blow = wind * (0.12D + this.random.nextDouble() * 0.08D);
-            this.windX = breeze * 0.8D + WindClient.dirX() * blow;
-            this.windZ = breeze * 0.35D + WindClient.dirZ() * blow;
+            this.windX = WindClient.dirX() * (breeze + blow);
+            this.windZ = WindClient.dirZ() * (breeze + blow);
             this.fall = (0.025D + this.random.nextDouble() * 0.02D + rain * 0.02D) * (1.0D - 0.5D * wind);
             this.counted = wind > 0.0F;
             if (this.counted) {

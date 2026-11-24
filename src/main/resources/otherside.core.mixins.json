@@ -9,6 +9,7 @@
     "CustomHeadLayerMixin",
     "HumanoidArmorLayerMixin",
     "HumanoidModelCastMixin",
+    "LevelRendererRainMixin",
     "LivingEntityRendererCombatMixin"
   ],
   "injectors": {

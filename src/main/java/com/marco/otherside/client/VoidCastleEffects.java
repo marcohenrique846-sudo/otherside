@@ -38,6 +38,11 @@ public class VoidCastleEffects extends DimensionSpecialEffects.OverworldEffects 
     /** Radians per tick the clouds wheel round at rest. */
     public static final float CALM_SPIN = 0.0009F;
     public static final float STORM_SPIN = 0.0045F;
+    /**
+     * 1.53.0: which way round the clouds wheel, seen from above: -1 is clockwise (it was counter-clockwise before). The spiral
+     * arms are mirrored with it, so they still trail behind the way they turn.
+     */
+    public static final int TURN = -1;
     /** The open eye of the vortex over the castle (radius, blocks). */
     public static final float EYE = 90.0F;
 
@@ -60,7 +65,7 @@ public class VoidCastleEffects extends DimensionSpecialEffects.OverworldEffects 
             for (float rad = EYE; rad < 470.0F; rad += 7.0F + r.nextFloat() * 6.0F) {
                 for (int k = 0; k < 2; k++) {
                     float jitter = (r.nextFloat() - 0.5F) * 0.22F;
-                    float angle = (float) (arm * Math.PI * 2.0D / arms + Math.log(rad / EYE) * 1.35D) + jitter;
+                    float angle = (float) (arm * Math.PI * 2.0D / arms - TURN * Math.log(rad / EYE) * 1.35D) + jitter;
                     add(r, angle, rad + (r.nextFloat() - 0.5F) * 10.0F);
                 }
             }
@@ -104,7 +109,7 @@ public class VoidCastleEffects extends DimensionSpecialEffects.OverworldEffects 
         stormBefore = storm;
         storm += ((fighting ? 1.0F : 0.0F) - storm) * 0.02F;
         spinBefore = spin;
-        spin += Mth.lerp(storm, CALM_SPIN, STORM_SPIN);
+        spin += TURN * Mth.lerp(storm, CALM_SPIN, STORM_SPIN);
         if (CastlePlan.inArena(mc.player.getX(), mc.player.getY() + 0.1D, mc.player.getZ()) && ParticleSettings.amount() > 0.0F) {
             RandomSource r = mc.level.random;
             for (int n = 0; n < 2 + (int) (storm * 4.0F); n++) {
@@ -118,8 +123,8 @@ public class VoidCastleEffects extends DimensionSpecialEffects.OverworldEffects 
                 } else if (r.nextInt(2) == 0) {
                     mc.level.addParticle(ParticleTypes.WHITE_ASH, x, y, z, 0.0D, 0.0D, 0.0D);
                 } else {
-                    // ash swept round the arena by the wind
-                    mc.level.addParticle(ParticleTypes.ASH, x, y, z, -Math.sin(a) * 0.1D, 0.0D, Math.cos(a) * 0.1D);
+                    // ash swept round the arena by the wind, the same way as the clouds
+                    mc.level.addParticle(ParticleTypes.ASH, x, y, z, -Math.sin(a) * 0.1D * TURN, 0.0D, Math.cos(a) * 0.1D * TURN);
                 }
             }
         }

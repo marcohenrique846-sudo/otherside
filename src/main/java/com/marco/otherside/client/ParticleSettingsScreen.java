@@ -39,14 +39,20 @@ public final class ParticleSettingsScreen extends Screen {
                 .withInitialValue(ParticleSettings.level())
                 .withTooltip(level -> Tooltip.create(level.tooltip()))
                 .create(x, y, 200, 20, Component.translatable("options.otherside.particles"), (button, level) -> ParticleSettings.set(level)));
-        this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> this.onClose()).bounds(x, y + 60, 200, 20).build());
+        // 1.53.0: the cinematic look
+        this.addRenderableWidget(CycleButton.<ParticleSettings.Cinematic>builder(ParticleSettings.Cinematic::label)
+                .withValues(ParticleSettings.Cinematic.values())
+                .withInitialValue(ParticleSettings.cinematic())
+                .withTooltip(value -> Tooltip.create(value.tooltip()))
+                .create(x, y + 24, 200, 20, Component.translatable("options.otherside.cinematic"), (button, value) -> ParticleSettings.setCinematic(value)));
+        this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> this.onClose()).bounds(x, y + 96, 200, 20).build());
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 60, 0xFFFFFF);
-        graphics.drawWordWrap(this.font, ParticleSettings.level().tooltip(), this.width / 2 - 100, this.height / 2 - 4, 200, 0xA0A0A0);
+        graphics.drawWordWrap(this.font, ParticleSettings.level().tooltip(), this.width / 2 - 100, this.height / 2 + 20, 200, 0xA0A0A0);
     }
 
     @Override

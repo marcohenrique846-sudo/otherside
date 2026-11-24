@@ -131,6 +131,19 @@ public final class WindWeather {
         syncAll(overworld.getServer());
     }
 
+    /** 1.53.0: turns the way the air moves (for the rain's own wind) without starting a wind. */
+    public static void turn(ServerLevel overworld, float angle) {
+        Data data = data(overworld);
+        data.angle = angle;
+        data.setDirty();
+        syncAll(overworld.getServer());
+    }
+
+    /** The way the wind blows (yaw, degrees): the wind's, or a rain's. */
+    public static float angle(MinecraftServer server) {
+        return data(server.overworld()).angle;
+    }
+
     /** Stops the wind now (the next comes after a fresh pause). */
     public static void calm(ServerLevel overworld) {
         Data data = data(overworld);

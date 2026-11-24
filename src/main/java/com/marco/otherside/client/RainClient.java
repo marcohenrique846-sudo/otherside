@@ -58,6 +58,10 @@ public final class RainClient {
     private static float shownScale = 1.0F;
     private static float heavy;
     private static float heavyO;
+    /** 1.53.0: the wind of the rain now (0..1, smoothed). */
+    private static float wind;
+    /** How far the rain slants per block it falls, at the strongest wind. */
+    public static final float MAX_SLANT = 0.65F;
 
     private RainClient() {
     }
@@ -79,12 +83,30 @@ public final class RainClient {
         return Mth.lerp(partialTick, heavyO, heavy) * mc.level.getRainLevel(partialTick);
     }
 
+    /** 1.53.0: how hard the rain's own wind blows now (0..1); the wind ({@link WindClient}) blows at least this hard. */
+    public static float wind() {
+        return wind;
+    }
+
+    /**
+     * 1.53.0: how far the falling rain and snow lean, per block they fall, along the wind (x and z): the harder the wind blows
+     * (the rain's own or a windy spell's), the more they slant.
+     */
+    public static float slantX(float partialTick) {
+        return WindClient.dirX() * MAX_SLANT * WindClient.strength(partialTick);
+    }
+
+    public static float slantZ(float partialTick) {
+        return WindClient.dirZ() * MAX_SLANT * WindClient.strength(partialTick);
+    }
+
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null || mc.player == null) {
             written = -1.0F;
             heavy = heavyO = 0.0F;
+            wind = 0.0F;
             shownScale = 1.0F;
             return;
         }
@@ -106,6 +128,9 @@ public final class RainClient {
         }
         heavyO = heavy;
         heavy += Mth.clamp((overworld && now == Strength.HEAVY ? 1.0F : 0.0F) - heavy, -0.01F, 0.01F);
+        // the stronger the rain, the more wind it brings (as the rain comes and goes, so does its wind)
+        float windTarget = serverRain * (overworld ? now : Strength.MEDIUM).wind;
+        wind += Mth.clamp(windTarget - wind, -0.005F, 0.005F);
         float h = heavy * level.getRainLevel(1.0F);
         if (h > 0.05F) {
             splash(mc, level, mc.player, h);
@@ -164,10 +189,9 @@ public final class RainClient {
         int cy = Mth.floor(camY);
         int cz = Mth.floor(camZ);
         int radius = Minecraft.useFancyGraphics() ? 9 : 5;
-        // slanting: with the wind when it blows, else a little to one side
-        float wind = WindClient.strength(partialTick);
-        float slantX = 0.18F + WindClient.dirX() * 0.45F * wind;
-        float slantZ = 0.10F + WindClient.dirZ() * 0.45F * wind;
+        // slanting with the wind, like the game's own rain (the camera-relative shear of {@code LevelRendererRainMixin})
+        float slantX = slantX(partialTick);
+        float slantZ = slantZ(partialTick);
         float time = event.getRenderTick() + partialTick;
 
         mc.gameRenderer.lightTexture().turnOnLightLayer();
@@ -220,10 +244,11 @@ public final class RainClient {
                 int light = LevelRenderer.getLightColor(level, pos);
                 float y0 = (float) (bottom - camY);
                 float y1 = (float) (top - camY);
-                float tx = slantX * (top - bottom);
-                float tz = slantZ * (top - bottom);
-                float bx = (float) px;
-                float bz = (float) pz;
+                // leaning by the height above the camera, as the game's rain columns are made to (one sheet of rain)
+                float bx = (float) px + slantX * y0;
+                float bz = (float) pz + slantZ * y0;
+                float tx = slantX * (y1 - y0);
+                float tz = slantZ * (y1 - y0);
                 buf.addVertex(bx - sx + tx, y1, bz - sz + tz).setUv(0.0F, bottom * 0.25F + scroll).setColor(0.85F, 0.9F, 1.0F, alpha).setLight(light);
                 buf.addVertex(bx + sx + tx, y1, bz + sz + tz).setUv(1.0F, bottom * 0.25F + scroll).setColor(0.85F, 0.9F, 1.0F, alpha).setLight(light);
                 buf.addVertex(bx + sx, y0, bz + sz).setUv(1.0F, top * 0.25F + scroll).setColor(0.85F, 0.9F, 1.0F, alpha).setLight(light);

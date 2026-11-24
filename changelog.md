@@ -6,6 +6,25 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.53.0] - 2026-11-24
+
+### Vento da chuva
+- **Quanto mais forte a chuva, mais vento ela traz**: garoa quase sem vento, chuva média com uma brisa e aguaceiro com ventania.
+- A **chuva cai inclinada** com esse vento, mais inclinada quanto mais forte o vento (a neve também). Se um Vento estiver soprando, a chuva segue a força e a direção dele.
+- O vento da chuva **leva as folhas que caem** das árvores na direção dele, e quanto mais vento, mais folhas caem. As plantas balançam e o som do vento aparece junto.
+- Cada chuva nova vem de uma direção sorteada (quando não há um Vento soprando).
+
+### Visual cinematográfico (opção nova)
+- Nova opção **Visual cinematográfico** na tela de efeitos do mod (o botão da folha ao lado de "Configurações de vídeo"): **Desligado** (padrão), **Simples** ou **Alto**.
+- **Simples**: cores de filme (sombras um pouco frias, luzes quentes, mais contraste e cor), uma **vinheta** suave nas bordas e um grão bem leve. Pesa pouco.
+- **Alto**: tudo do Simples e mais **brilho em volta das luzes** (lava, tochas, telas, partículas que brilham), **raios de sol** passando por folhas e montanhas, **sombras de contato** nos cantos e vãos e uma **névoa azulada** ao longe.
+- Funciona junto com os efeitos do mod (partículas, água, chuva, modelos que brilham): eles entram na imagem e brilham com o resto.
+- Se um **pacote de shaders do Iris** estiver ligado, o visual cinematográfico se desliga sozinho, para não brigar com ele.
+- Não tem sombras projetadas de verdade nem água com física: isso só um pacote de shaders do Iris consegue fazer.
+
+### Castelo no Vazio
+- As nuvens agora giram **no sentido contrário** (horário, vistas de cima); os braços da espiral foram espelhados junto, para continuarem arrastando atrás do giro, e a cinza da arena gira para o mesmo lado.
+
 ## [1.52.0] - 2026-11-24
 
 ### Chuva fraca, média e forte

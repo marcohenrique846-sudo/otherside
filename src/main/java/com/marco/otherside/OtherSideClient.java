@@ -211,6 +211,9 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.RainClient::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.RainClient::onRenderFog);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.RainClient::onFogColor);
+        // 1.53.0: the cinematic look, after everything else drawn at the end of the world (it clears the depth)
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.marco.otherside.client.CinematicShader::onRenderStage);
+        modEventBus.addListener(com.marco.otherside.client.CinematicShader::registerReload);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.GrimoireRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SoulWindClient::onClientTick);
         // Water: foam at the edges, splashes, rain rings

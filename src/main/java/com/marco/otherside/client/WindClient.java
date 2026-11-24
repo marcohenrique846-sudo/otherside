@@ -38,6 +38,9 @@ public final class WindClient {
     private static int left;
     private static int total;
     private static float angle;
+    /** 1.53.0: the way the air moves as shown: turns toward {@link #angle} a little each tick (a new rain veers the wind round). */
+    private static float shownAngle;
+    private static boolean angleKnown;
     private static float shown;
     private static float shownO;
     private static SpriteSet sprites;
@@ -66,6 +69,10 @@ public final class WindClient {
             left = payload.left();
             total = payload.total();
             angle = payload.angle();
+            if (!angleKnown) {
+                angleKnown = true;
+                shownAngle = angle;
+            }
         };
     }
 
@@ -94,11 +101,11 @@ public final class WindClient {
 
     /** The way the wind blows, as a unit vector (x, z). */
     public static float dirX() {
-        return -Mth.sin(angle * Mth.DEG_TO_RAD);
+        return -Mth.sin(shownAngle * Mth.DEG_TO_RAD);
     }
 
     public static float dirZ() {
-        return Mth.cos(angle * Mth.DEG_TO_RAD);
+        return Mth.cos(shownAngle * Mth.DEG_TO_RAD);
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -119,7 +126,10 @@ public final class WindClient {
         if (left > 0) {
             left--;
         }
-        float target = forced >= 0.0F ? forced : WindWeather.strength(left, total);
+        // the wind veers round to its new way at up to 1.5 degrees a tick, the shorter way
+        shownAngle += Mth.clamp(Mth.wrapDegrees(angle - shownAngle), -1.5F, 1.5F);
+        // 1.53.0: a rain brings its own wind (the stronger the rain, the harder), so the wind blows at least that hard
+        float target = forced >= 0.0F ? forced : Math.max(WindWeather.strength(left, total), RainClient.wind());
         shownO = shown;
         shown += Mth.clamp(target - shown, -0.02F, 0.02F);
         float strength = shown;

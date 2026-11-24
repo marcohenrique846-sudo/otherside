@@ -1,7 +1,10 @@
 package com.marco.otherside.client.cutscene;
 
 import com.marco.otherside.OtherSide;
+import com.marco.otherside.client.CinematicShader;
+import com.marco.otherside.client.ParticleSettings;
 import com.marco.otherside.client.RainClient;
+import com.marco.otherside.client.WindClient;
 import com.marco.otherside.cyber.SurgeryTableBlock;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -26,7 +29,9 @@ import java.util.UUID;
 /**
  * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=rain}), for 1.52.0: a meadow high over the player with the
  * new Surgery Table on it. Screenshots ({@code run/screenshots/rain_*.png}): the table by day, from the side and at night
- * (its lights); then the meadow in heavy, light and medium rain; then the Star Atlas in hand (first and third person).
+ * (its lights); then the meadow in heavy, light and medium rain (1.53.0: slanting in its wind, leaves blown off a little oak);
+ * 1.53.0: the cinematic look off, simple and high (into the sunrise through the oak; the table by day; at night); then the
+ * Star Atlas in hand.
  * Then removes everything and quits.
  */
 public final class RainDemo {
@@ -71,7 +76,9 @@ public final class RainDemo {
             case 181 -> {
                 command(server, "time set 6000");
                 command(server, "weather rain heavy 6000");
-                look(server, uuid, origin.offset(8, 2, 1), origin.offset(8, 0, 16));
+                ParticleSettings.forced = ParticleSettings.Level.DEFAULT;
+                // across the meadow to the tree: the rain slanting in its wind, the leaves blown off
+                look(server, uuid, origin.offset(4, 2, 4), origin.offset(13, 2, 12));
             }
             case 330 -> {
                 log(mc, "heavy");
@@ -89,17 +96,47 @@ public final class RainDemo {
             }
             case 541 -> {
                 command(server, "weather clear");
+                command(server, "time set 1500");
+                ParticleSettings.forcedCinematic = ParticleSettings.Cinematic.OFF;
+                // toward the morning sun in the east, through the oak's leaves
+                look(server, uuid, origin.offset(6, 0, 12), origin.offset(40, 14, 12));
+            }
+            case 600 -> shot(mc, "cine_off");
+            case 601 -> ParticleSettings.forcedCinematic = ParticleSettings.Cinematic.SIMPLE;
+            case 640 -> {
+                OtherSide.LOGGER.info("[rain demo] cinematic drawn: {}", CinematicShader.lastDrawn);
+                shot(mc, "cine_simple");
+            }
+            case 641 -> ParticleSettings.forcedCinematic = ParticleSettings.Cinematic.HIGH;
+            case 680 -> {
+                OtherSide.LOGGER.info("[rain demo] cinematic drawn: {}, sun {}", CinematicShader.lastDrawn, CinematicShader.lastSunVis);
+                shot(mc, "cine_high");
+            }
+            case 681 -> {
+                command(server, "time set 6000");
+                look(server, uuid, origin.offset(11, 3, 12), origin.offset(8, 0, 8));
+            }
+            case 720 -> shot(mc, "cine_high_table");
+            case 721 -> ParticleSettings.forcedCinematic = ParticleSettings.Cinematic.OFF;
+            case 750 -> shot(mc, "cine_off_table");
+            case 751 -> {
+                ParticleSettings.forcedCinematic = ParticleSettings.Cinematic.HIGH;
+                command(server, "time set 18000");
+            }
+            case 790 -> shot(mc, "cine_high_night");
+            case 791 -> {
+                ParticleSettings.forcedCinematic = null;
                 mc.options.hideGui = false;
+                command(server, "time set 6000");
                 look(server, uuid, origin.offset(8, 2, 14), origin.offset(8, 2, 4));
             }
-            case 580 -> shot(mc, "rain_atlas_hand");
-            case 581 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            case 610 -> shot(mc, "rain_atlas_third");
-            case 611 -> {
+            case 830 -> shot(mc, "rain_atlas_hand");
+            case 831 -> {
+                ParticleSettings.forced = null;
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
                 server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
             }
-            case 640 -> {
+            case 860 -> {
                 OtherSide.LOGGER.info("[rain demo] done");
                 mc.stop();
             }
@@ -109,8 +146,8 @@ public final class RainDemo {
     }
 
     private static void log(Minecraft mc, String what) {
-        OtherSide.LOGGER.info("[rain demo] {}: rain level {}, downpour {}, strength {}", what, mc.level.getRainLevel(1.0F), RainClient.heavy(1.0F),
-                RainClient.strength());
+        OtherSide.LOGGER.info("[rain demo] {}: rain level {}, downpour {}, strength {}, wind {}, slant {} {}", what, mc.level.getRainLevel(1.0F),
+                RainClient.heavy(1.0F), RainClient.strength(), WindClient.strength(1.0F), RainClient.slantX(1.0F), RainClient.slantZ(1.0F));
     }
 
     private static void command(MinecraftServer server, String command) {
@@ -156,6 +193,21 @@ public final class RainDemo {
             for (int z = 0; z < SIZE; z++) {
                 place(level, origin.offset(x, -2, z), Blocks.DIRT.defaultBlockState());
                 place(level, origin.offset(x, -1, z), (x + z) % 7 == 0 ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState());
+            }
+        }
+        // 1.53.0: a little oak on the meadow (its leaves blown off in the rain; the sun shining through it)
+        for (int y = 0; y < 4; y++) {
+            place(level, origin.offset(13, y, 12), Blocks.OAK_LOG.defaultBlockState());
+        }
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                for (int y = 3; y <= 5; y++) {
+                    boolean corner = Math.abs(x) == 2 && Math.abs(z) == 2;
+                    if ((x != 0 || z != 0 || y == 5) && !(corner && y != 4) && !(y == 5 && (Math.abs(x) == 2 || Math.abs(z) == 2))) {
+                        place(level, origin.offset(13 + x, y, 12 + z),
+                                Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
+                    }
+                }
             }
         }
         place(level, origin.offset(8, 0, 8), OtherSide.SURGERY_TABLE.get().defaultBlockState().setValue(SurgeryTableBlock.FACING, Direction.NORTH));

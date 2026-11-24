@@ -1,0 +1,30 @@
+{
+    "targets": [ "swap", "bloomA", "bloomB" ],
+    "passes": [
+        {
+            "name": "otherside:cinematic_bright", "intarget": "minecraft:main", "outtarget": "bloomA",
+            "auxtargets": [ { "name": "DepthSampler", "id": "minecraft:main:depth" } ]
+        },
+        { "name": "otherside:cinematic_blur", "intarget": "bloomA", "outtarget": "bloomB", "use_linear_filter": true,
+          "uniforms": [ { "name": "BlurDir", "values": [ 1.0, 0.0 ] }, { "name": "Radius", "values": [ 1.5 ] } ] },
+        { "name": "otherside:cinematic_blur", "intarget": "bloomB", "outtarget": "bloomA", "use_linear_filter": true,
+          "uniforms": [ { "name": "BlurDir", "values": [ 0.0, 1.0 ] }, { "name": "Radius", "values": [ 1.5 ] } ] },
+        { "name": "otherside:cinematic_blur", "intarget": "bloomA", "outtarget": "bloomB", "use_linear_filter": true,
+          "uniforms": [ { "name": "BlurDir", "values": [ 1.0, 0.0 ] }, { "name": "Radius", "values": [ 4.0 ] } ] },
+        { "name": "otherside:cinematic_blur", "intarget": "bloomB", "outtarget": "bloomA", "use_linear_filter": true,
+          "uniforms": [ { "name": "BlurDir", "values": [ 0.0, 1.0 ] }, { "name": "Radius", "values": [ 4.0 ] } ] },
+        {
+            "name": "otherside:cinematic_rays", "intarget": "minecraft:main", "outtarget": "bloomB", "use_linear_filter": true,
+            "auxtargets": [ { "name": "DepthSampler", "id": "minecraft:main:depth" } ]
+        },
+        {
+            "name": "otherside:cinematic_high", "intarget": "minecraft:main", "outtarget": "swap",
+            "auxtargets": [
+                { "name": "BloomSampler", "id": "bloomA" },
+                { "name": "RaysSampler", "id": "bloomB" },
+                { "name": "DepthSampler", "id": "minecraft:main:depth" }
+            ]
+        },
+        { "name": "blit", "intarget": "swap", "outtarget": "minecraft:main" }
+    ]
+}

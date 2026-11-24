@@ -1445,5 +1445,12 @@
   "history.otherside.creature.void_knight.1.48.0": "Chegou como o guarda do Castelo no Vazio.",
   "about.otherside.item.star_atlas": "Um atlas das estrelas grosso, encadernado em couro azul-noite e ouro, com uma pequena carta do céu brilhando na capa. Usado, abre uma galáxia em 3D que gira devagar no escuro: os mundos para onde você pode ir brilham nela como planetas (o Overworld e o Castelo no Vazio), e o mundo onde você está fica marcado com um anel. Arraste para girar, role para aproximar e clique num planeta: a câmera voa até ele e você vai para lá. No Castelo no Vazio você chega na praça de spawn ao pé da montanha, dentro de um raio de luz azul. Descansa um pouco depois de cada viagem.",
   "history.otherside.item.star_atlas.1.49.0": "Chegou como o caminho para o Castelo no Vazio e para os outros mundos.",
-  "history.otherside.item.star_atlas.1.52.0": "Ganhou um modelo 3D: um livro grosso de couro azul e ouro, com uma rosa dos ventos e uma carta do céu que brilha no escuro. Agora só leva ao Overworld e ao Castelo no Vazio (Nether, End e Dimensão Espiritual saíram da galáxia)."
+  "history.otherside.item.star_atlas.1.52.0": "Ganhou um modelo 3D: um livro grosso de couro azul e ouro, com uma rosa dos ventos e uma carta do céu que brilha no escuro. Agora só leva ao Overworld e ao Castelo no Vazio (Nether, End e Dimensão Espiritual saíram da galáxia).",
+  "options.otherside.cinematic": "Visual cinematográfico",
+  "options.otherside.cinematic.off": "Desligado",
+  "options.otherside.cinematic.simple": "Simples",
+  "options.otherside.cinematic.high": "Alto",
+  "options.otherside.cinematic.off.tooltip": "O jogo com as cores de sempre.",
+  "options.otherside.cinematic.simple.tooltip": "Cores de filme (sombras um pouco frias, luzes quentes, mais contraste) e uma vinheta suave nas bordas. Leve. Desligado sozinho enquanto um pacote de shaders do Iris estiver em uso.",
+  "options.otherside.cinematic.high.tooltip": "Tudo do Simples e mais: brilho em volta das luzes (bloom), raios de sol, sombras de contato nos cantos e uma névoa azulada ao longe. Mais pesado. Desligado sozinho enquanto um pacote de shaders do Iris estiver em uso."
 }

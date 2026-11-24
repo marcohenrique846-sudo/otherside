@@ -40,7 +40,17 @@ import java.util.function.Consumer;
 public final class RainWeather {
 
     public enum Strength {
-        LIGHT, MEDIUM, HEAVY;
+        LIGHT(0.15F), MEDIUM(0.4F), HEAVY(0.85F);
+
+        /**
+         * 1.53.0: how hard the wind blows in a rain this strong (0..1; the stronger the rain, the more wind): it slants the
+         * rain and carries the falling leaves ({@code client.WindClient}).
+         */
+        public final float wind;
+
+        Strength(float wind) {
+            this.wind = wind;
+        }
 
         public String key() {
             return this.name().toLowerCase(Locale.ROOT);
@@ -135,6 +145,10 @@ public final class RainWeather {
         data.wasThundering = overworld.getLevelData().isThundering();
         data.setDirty();
         syncAll(overworld.getServer());
+        // a fresh rain comes from a way of its own, unless a wind is already blowing
+        if (!WindWeather.isWindy(overworld.getServer())) {
+            WindWeather.turn(overworld, overworld.random.nextFloat() * 360.0F);
+        }
     }
 
     private static void onLevelTick(LevelTickEvent.Post event) {

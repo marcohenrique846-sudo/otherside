@@ -1445,5 +1445,12 @@
   "history.otherside.creature.void_knight.1.48.0": "Came as the guard of the Void Castle.",
   "about.otherside.item.star_atlas": "A thick star atlas bound in midnight-blue leather and gold, a little chart of the sky glowing on its cover. Used, it opens a galaxy in 3D turning slowly in the dark: the worlds you can go to shine in it as planets (the Overworld and the Void Castle), and the world you are in is marked with a ring. Drag to turn it, scroll to come closer and click a planet: the camera flies into it and you go there. At the Void Castle you arrive on the spawn plaza at the foot of the mountain, in a beam of blue light. It rests a little after each journey.",
   "history.otherside.item.star_atlas.1.49.0": "Came as the way to the Void Castle and the other worlds.",
-  "history.otherside.item.star_atlas.1.52.0": "Got a 3D model: a thick tome of blue leather and gold, with a compass rose and a chart of the sky that glows in the dark. It now only goes to the Overworld and the Void Castle (the Nether, the End and the Spirit Dimension left the galaxy)."
+  "history.otherside.item.star_atlas.1.52.0": "Got a 3D model: a thick tome of blue leather and gold, with a compass rose and a chart of the sky that glows in the dark. It now only goes to the Overworld and the Void Castle (the Nether, the End and the Spirit Dimension left the galaxy).",
+  "options.otherside.cinematic": "Cinematic Look",
+  "options.otherside.cinematic.off": "Off",
+  "options.otherside.cinematic.simple": "Simple",
+  "options.otherside.cinematic.high": "High",
+  "options.otherside.cinematic.off.tooltip": "The game with its usual colours.",
+  "options.otherside.cinematic.simple.tooltip": "Film colours (slightly cool shadows, warm lights, more contrast) and a soft vignette. Light. Turned off by itself while an Iris shader pack is in use.",
+  "options.otherside.cinematic.high.tooltip": "All of Simple and more: a glow round the lights (bloom), sun rays, contact shadows in the corners and a bluish haze far off. Heavier. Turned off by itself while an Iris shader pack is in use."
 }

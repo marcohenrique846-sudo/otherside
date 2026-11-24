@@ -34,12 +34,31 @@ public final class ParticleSettings {
         }
     }
 
+    /** 1.53.0: the cinematic look ({@link CinematicShader}): off, simple (colour and vignette) or high (also light and depth). */
+    public enum Cinematic {
+        OFF, SIMPLE, HIGH;
+
+        public Component label() {
+            return Component.translatable("options.otherside.cinematic." + this.name().toLowerCase(java.util.Locale.ROOT));
+        }
+
+        public Component tooltip() {
+            return Component.translatable("options.otherside.cinematic." + this.name().toLowerCase(java.util.Locale.ROOT) + ".tooltip");
+        }
+    }
+
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.EnumValue<Level> LEVEL = BUILDER
             .comment("The mod's visual effects (wind, water and lava, falling leaves, swaying plants): OFF, OPTIMIZED or DEFAULT")
             .translation("options.otherside.particles")
             .defineEnum("particleEffects", Level.OFF);
+
+    public static final ModConfigSpec.EnumValue<Cinematic> CINEMATIC = BUILDER
+            .comment("The cinematic look (colour grading, vignette; on HIGH also bloom, sun rays, contact shadows and haze): OFF, SIMPLE or HIGH."
+                    + " Left off while an Iris shader pack is in use")
+            .translation("options.otherside.cinematic")
+            .defineEnum("cinematicShader", Cinematic.OFF);
 
     /** The spell menu (Alt): how big the cards are, against the normal size. */
     public static final ModConfigSpec.DoubleValue MENU_SCALE = BUILDER
@@ -66,6 +85,23 @@ public final class ParticleSettings {
             return forced;
         }
         return SPEC.isLoaded() ? LEVEL.get() : LEVEL.getDefault();
+    }
+
+    /** Set by the dev demos. */
+    public static Cinematic forcedCinematic;
+
+    public static Cinematic cinematic() {
+        if (forcedCinematic != null) {
+            return forcedCinematic;
+        }
+        return SPEC.isLoaded() ? CINEMATIC.get() : CINEMATIC.getDefault();
+    }
+
+    public static void setCinematic(Cinematic value) {
+        if (SPEC.isLoaded()) {
+            CINEMATIC.set(value);
+            CINEMATIC.save();
+        }
     }
 
     public static double menuScale() {
