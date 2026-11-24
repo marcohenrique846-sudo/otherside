@@ -6786,6 +6786,47 @@ public class OtherSideGameTests {
         });
     }
 
+    /**
+     * 1.50.0: the Portal Guardian is a cracked statue: its skin is painted stone (opaque, grey, no stray colour) and its
+     * glow map lights the eyes, the hem runes and the crack down its back, in cyan (red in fury).
+     */
+    @GameTest(template = "empty3x3")
+    public static void testPortalGuardianStatueTexture(GameTestHelper helper) {
+        try {
+            java.awt.image.BufferedImage skin = javax.imageio.ImageIO.read(OtherSide.class.getResource("/assets/otherside/textures/entity/portal_guardian.png"));
+            java.awt.image.BufferedImage glow = javax.imageio.ImageIO.read(OtherSide.class.getResource("/assets/otherside/textures/entity/portal_guardian_glow.png"));
+            java.awt.image.BufferedImage fury = javax.imageio.ImageIO.read(OtherSide.class.getResource("/assets/otherside/textures/entity/portal_guardian_glow_fury.png"));
+            helper.assertTrue(skin.getWidth() == 128 && skin.getHeight() == 128, "128x128 skin");
+            int opaque = 0, lit = 0, cyan = 0, red = 0;
+            for (int y = 0; y < 128; y++) {
+                for (int x = 0; x < 128; x++) {
+                    if ((skin.getRGB(x, y) >>> 24) > 0) {
+                        opaque++;
+                    }
+                    int g = glow.getRGB(x, y);
+                    if ((g >>> 24) > 0) {
+                        lit++;
+                        helper.assertTrue((skin.getRGB(x, y) >>> 24) > 0, "Glow only on painted texels");
+                        if ((g >> 8 & 255) > 200 && (g & 255) > 200 && (g >> 16 & 255) < 180) {
+                            cyan++;
+                        }
+                    }
+                    int f = fury.getRGB(x, y);
+                    if ((f >>> 24) > 0 && (f >> 16 & 255) == 255 && (f & 255) < 64) {
+                        red++;
+                    }
+                }
+            }
+            helper.assertTrue(opaque > 6000, "Every face painted (" + opaque + ")");
+            helper.assertTrue(lit > 60 && lit < 600, "Eyes, runes and the crack glow, the stone does not (" + lit + ")");
+            helper.assertTrue(cyan == lit, "The glow is cyan");
+            helper.assertTrue(red == lit, "The fury glow is red where the cyan one is");
+        } catch (java.io.IOException e) {
+            helper.fail("Cannot read the Portal Guardian textures: " + e);
+        }
+        helper.succeed();
+    }
+
     /** Each of Saf's holographic lines has a pose, and each pose a picture (her 2D hologram). */
     @GameTest(template = "empty3x3")
     public static void testHologramPoses(GameTestHelper helper) {

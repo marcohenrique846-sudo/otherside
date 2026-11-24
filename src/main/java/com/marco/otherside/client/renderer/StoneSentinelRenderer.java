@@ -112,7 +112,7 @@ public class StoneSentinelRenderer extends MobRenderer<StoneSentinelEntity, Port
             }
             poseStack.pushPose();
             this.getParentModel().transformToForearm(poseStack);
-            poseStack.translate(2.4F / 16.0F, 4.5F / 16.0F, 0.0F);     // outer side of the forearm, halfway along
+            poseStack.translate(3.1F / 16.0F, 4.5F / 16.0F, 0.0F);     // outer side of the forearm (past its stone plate), halfway along
             poseStack.mulPose(STRAP);
             poseStack.scale(SIZE, SIZE, SIZE);                          // a tower shield almost as tall as the Guardian
             poseStack.translate(0.0F, -7.0F / 16.0F, -1.0F / 16.0F);   // the middle of the shield's back on that spot

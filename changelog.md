@@ -6,6 +6,16 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.50.0] - 2026-11-23
+
+### Guardião do Portal: agora uma estátua rachada
+- O Guardião do Portal ganhou o **modelo novo** feito no Blockbench: uma **estátua de pedra** com uma coroa de pontas na cabeça, ombreira grande no braço do escudo e um tecido de pedra na cintura.
+- **Textura nova** pintada com **sombra de verdade**: os cantos e os vãos (embaixo do peito, entre os braços e o corpo, entre as pernas) ficam mais escuros, os topos pegam mais luz e as bordas de cima ficam gastas.
+- Pedra envelhecida, com **líquen** nos topos, **musgo** nos vãos, rachaduras finas e terra subindo pelos pés.
+- Uma **rachadura grande nas costas**, do ombro até a cintura, com **luz ciano** saindo de dentro (fica vermelha na fúria, como os olhos).
+- Os **três olhos** em losango e as **runas** na barra do tecido também brilham.
+- As animações continuam as mesmas, e o escudo foi ajustado ao antebraço novo.
+
 ## [1.49.0] - 2026-11-23
 
 ### Novo item: Atlas Estelar

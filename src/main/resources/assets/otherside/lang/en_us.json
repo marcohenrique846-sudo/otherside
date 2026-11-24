@@ -1164,6 +1164,7 @@
   "history.otherside.creature.stone_sentinel.1.32.1": "Got Magic Practice 160: it resists up to 75% of the spells of anyone with less practice than that, and the resistance fades as you get there.",
   "history.otherside.creature.stone_sentinel.1.32.2": "Adapts a little to anyone with more Magic Practice than it: hit by them, it climbs a tenth of the way to their practice, resists a little more and its magic grows stronger.",
   "history.otherside.creature.stone_sentinel.1.32.3": "Now and then it cuts the flight of whoever flies near it (the Flight spell, the fairy, the Bat Wings, an elytra): for 5 seconds they cannot fly.",
+  "history.otherside.creature.stone_sentinel.1.50.0": "Became a stone statue: a new model, a texture with shadows, lichen and moss, and a crack down its back with cyan light shining out.",
   "about.otherside.creature.red_bat": "Red bats that live in flocks in caves and bite. Their wings make the Bat Wings.",
   "history.otherside.creature.red_bat.1.18.0": "Came with the Bone Nightmare.",
   "history.otherside.creature.red_bat.1.23.2": "They show up in bigger flocks in caves.",
