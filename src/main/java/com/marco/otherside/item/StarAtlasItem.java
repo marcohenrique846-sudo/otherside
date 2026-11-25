@@ -33,6 +33,9 @@ public class StarAtlasItem extends Item {
         if (level.isClientSide) {
             StarAtlas.clientOpen.run();
         } else {
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                StarAtlas.sync(sp, -1);
+            }
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOOK_PAGE_TURN, player.getSoundSource(), 1.0F, 0.8F);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

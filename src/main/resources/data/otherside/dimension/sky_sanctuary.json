@@ -1,0 +1,10 @@
+{
+  "type": "otherside:sky_sanctuary",
+  "generator": {
+    "type": "otherside:sky_sanctuary",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "otherside:sky_sanctuary"
+    }
+  }
+}

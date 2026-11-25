@@ -6,6 +6,29 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.57.0] - 2026-11-25
+
+### Santuário Celeste, Chave Celestial e a Asa Serafim do Little Angel
+- **Santuário Celeste:** um mundo novo no Atlas Estelar. É uma ilha flutuando no céu aberto, com um templo de quartzo branco e ouro:
+  - uma base de três degraus e uma colunata com lanternas penduradas;
+  - um salão com duas fileiras de colunas, luzes no piso e um trono sob uma auréola de ouro;
+  - uma cúpula com nervuras douradas e duas torres redondas de telhado azul;
+  - um caminho com postes de luz, dois chafarizes e cerejeiras floridas.
+- **O Little Angel mora lá:** chegue perto do templo e ele desce do céu no pátio da frente. Depois que ele vai embora, só volta uns 5 minutos depois.
+- **Chave Celestial:** item novo. The Silhouette sempre deixa uma quando se desfaz.
+- **Desbloqueio no Atlas Estelar:**
+  - O Santuário Celeste começa **selado**: o planeta fica escuro, preso por um anel de ouro e com um cadeado.
+  - Clicar nele abre um painel com a chave, quantas você tem e o botão **Desbloquear**.
+  - A chave é gasta, o cadeado treme, a argola abre, ele se quebra em pedaços de ouro e o planeta acende.
+  - O caminho fica aberto para sempre, mesmo depois de morrer.
+- **Asa Serafim** (modelo feito no Blockbench): no começo da luta, o Little Angel chama um par de asas de luz violeta. Ela flutua ao lado dele, não pode ser ferida e, a cada poucos segundos, usa um poder contra o alvo dele:
+  - **Tempestade de penas:** recolhe as asas para trás e solta três leques de penas brilhantes.
+  - **Meias-luas:** dois grandes cortes de asa que voam como meias-luas de luz, uma branca e uma violeta, empurrando quem atingem.
+  - **Abismo:** um círculo mágico com estrela e runas aparece embaixo do alvo, e um vórtice violeta escuro puxa tudo para o meio. Depois explode num clarão e num anel de penas.
+  - **Batida de asas:** sobe, ergue as asas e bate para baixo com um clarão branco. Uma onda de choque rola pelo chão e joga todos para trás.
+  - As asas batem devagar quando descansam. Cada poder tem preparação, golpe e assentamento, e a ponta da asa vem atrasada.
+  - A asa some quando o anjo é derrotado ou vai embora.
+
 ## [1.56.0] - 2026-11-25
 
 ### Shaders do Other Side: correções e novidades

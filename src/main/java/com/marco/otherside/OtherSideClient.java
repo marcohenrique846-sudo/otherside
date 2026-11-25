@@ -290,6 +290,11 @@ public class OtherSideClient {
         com.marco.otherside.world.VoidCastle.clientArrival = com.marco.otherside.client.cutscene.ArrivalCutscene::start;
         // 1.49.0: the Star Atlas's galaxy
         com.marco.otherside.world.StarAtlas.clientOpen = () -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.marco.otherside.client.StarAtlasScreen());
+        com.marco.otherside.world.StarAtlas.clientUnsealed = i -> {
+            if (net.minecraft.client.Minecraft.getInstance().screen instanceof com.marco.otherside.client.StarAtlasScreen atlas) {
+                atlas.onUnsealed(i);
+            }
+        };
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onComputeFov);
@@ -398,6 +403,9 @@ public class OtherSideClient {
         if (com.marco.otherside.client.cutscene.SafDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SafDemo::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.SanctuaryDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SanctuaryDemo::onClientTick);
+        }
         if (com.marco.otherside.client.cutscene.AngelDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDemo::onClientTick);
         }
@@ -449,6 +457,7 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.SAF.get(), com.marco.otherside.client.renderer.SafRenderer::new);
         event.registerEntityRenderer(OtherSide.SAF_CORE.get(), com.marco.otherside.client.renderer.SafRenderer::new);
         event.registerEntityRenderer(OtherSide.SAF_ARM.get(), com.marco.otherside.client.renderer.SafArmRenderer::new);
+        event.registerEntityRenderer(OtherSide.SERAPH_WING.get(), com.marco.otherside.client.renderer.SeraphWingRenderer::new);
         event.registerEntityRenderer(OtherSide.SILHOUETTE.get(), com.marco.otherside.client.renderer.SilhouetteRenderer::new);
         event.registerEntityRenderer(OtherSide.SILHOUETTE_TORNADO.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(OtherSide.VOID_KNIGHT.get(), com.marco.otherside.client.renderer.VoidKnightRenderer::new);
@@ -500,6 +509,7 @@ public class OtherSideClient {
         event.registerLayerDefinition(com.marco.otherside.client.model.StoneMimicModel.LAYER_LOCATION, com.marco.otherside.client.model.StoneMimicModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.SafModel.LAYER_LOCATION, com.marco.otherside.client.model.SafModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.SafArmModel.LAYER_LOCATION, com.marco.otherside.client.model.SafArmModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.SeraphWingModel.LAYER_LOCATION, com.marco.otherside.client.model.SeraphWingModel::createBodyLayer);
         event.registerLayerDefinition(FleshFishModel.LAYER_LOCATION, FleshFishModel::createBodyLayer);
         event.registerLayerDefinition(FleshRatModel.LAYER_LOCATION, FleshRatModel::createBodyLayer);
         event.registerLayerDefinition(AgentB75Model.LAYER_LOCATION, AgentB75Model::createBodyLayer);

@@ -3735,8 +3735,8 @@ public class OtherSideGameTests {
             recipe |= holder.value().getResultItem(level.registryAccess()).is(OtherSide.STAR_ATLAS.get());
         }
         helper.assertTrue(recipe, "The atlas can be crafted");
-        // since 1.52.0 only the Overworld and the castle: the other worlds are reached the old ways
-        helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.values().length == 2, "Only the Overworld and the Void Castle");
+        // since 1.52.0 only the Overworld and the castle (and, since 1.57.0, the Sky Sanctuary): the other worlds are reached the old ways
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.values().length == 3, "Only the Overworld, the Void Castle and the Sky Sanctuary");
         for (var gone : java.util.List.of(net.minecraft.world.level.Level.NETHER, net.minecraft.world.level.Level.END, com.marco.otherside.world.SpiritDimension.SPIRIT)) {
             helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.of(gone) == null, "Not in the atlas any more: " + gone.location());
         }
@@ -7310,6 +7310,116 @@ public class OtherSideGameTests {
             helper.assertFalse(mimic.isHidden(), "Hit: it wakes");
             helper.assertTrue(mimic.getTarget() == zombie, "And goes for who hit it");
         });
+    }
+
+    /**
+     * 1.57.0: once its fight begins the Little Angel calls up the Seraph Wing, which cannot be hurt; its wing beat throws back
+     * and hurts whoever is near the angel (never the angel); and when the angel is gone the wing fades away.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testSeraphWingFightsBesideTheAngel(GameTestHelper helper) {
+        LittleAngelEntity angel = helper.spawn(OtherSide.LITTLE_ANGEL.get(), new BlockPos(8, 2, 8));
+        angel.forceAttack(LittleAngelEntity.STATE_IDLE);
+        var foe = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(10, 2, 8));
+        angel.setTarget(foe);
+        var wing = new java.util.concurrent.atomic.AtomicReference<com.marco.otherside.entity.SeraphWingEntity>();
+        helper.runAfterDelay(45, () -> {
+            var wings = helper.getLevel().getEntitiesOfClass(com.marco.otherside.entity.SeraphWingEntity.class, helper.getBounds().inflate(16.0D));
+            helper.assertTrue(wings.size() == 1, "The angel called up one wing, " + wings.size());
+            wing.set(wings.get(0));
+            helper.assertFalse(wing.get().hurt(helper.getLevel().damageSources().generic(), 50.0F), "The wing cannot be hurt");
+            helper.assertTrue(angel.getUUID().equals(wing.get().getOwnerId()), "The wing is the angel's");
+            float before = foe.getHealth();
+            float angelHealth = angel.getHealth();
+            angel.setTarget(foe);
+            wing.get().forcePower(com.marco.otherside.entity.SeraphWingEntity.STATE_BEAT);
+            helper.runAfterDelay(com.marco.otherside.entity.SeraphWingEntity.BEAT_SLAM + 10, () -> {
+                helper.assertTrue(foe.getHealth() < before, "The wing beat hurt the foe near the angel");
+                helper.assertTrue(angel.getHealth() == angelHealth, "But not the angel");
+                angel.discard();
+            });
+        });
+        helper.runAfterDelay(45 + com.marco.otherside.entity.SeraphWingEntity.BEAT_SLAM + 10 + com.marco.otherside.entity.SeraphWingEntity.FADE + 10, () -> {
+            helper.assertTrue(wing.get().isRemoved(), "With the angel gone the wing fades away");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * 1.57.0: the Sky Sanctuary is sealed in the Star Atlas until a Celestial Key is spent on it (the key is used up, and once
+     * open it stays open); and The Silhouette always drops a key.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testCelestialKeyOpensTheSanctuary(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(1, 1, 1));
+        player.getAbilities().instabuild = false;
+        var place = com.marco.otherside.world.StarAtlas.Place.SKY_SANCTUARY;
+        helper.assertTrue(place.sealed && !com.marco.otherside.world.StarAtlas.isOpen(player, place), "The sanctuary starts sealed");
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.isOpen(player, com.marco.otherside.world.StarAtlas.Place.VOID_CASTLE), "The castle is always open");
+        helper.assertFalse(com.marco.otherside.world.StarAtlas.unseal(player, place), "No key, no way");
+        player.getInventory().add(new ItemStack(OtherSide.CELESTIAL_KEY.get(), 2));
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.unseal(player, place), "The key breaks the seal");
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.isOpen(player, place), "Open now");
+        helper.assertTrue(player.getInventory().countItem(OtherSide.CELESTIAL_KEY.get()) == 1, "One key spent");
+        helper.assertFalse(com.marco.otherside.world.StarAtlas.unseal(player, place), "Already open: no second key spent");
+        helper.assertTrue(player.getInventory().countItem(OtherSide.CELESTIAL_KEY.get()) == 1, "Still one key");
+
+        // The Silhouette's loot always holds a key
+        var silhouette = helper.spawnWithNoFreeWill(OtherSide.SILHOUETTE.get(), new BlockPos(1, 1, 1));
+        var table = helper.getLevel().getServer().reloadableRegistries().getLootTable(
+                net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "entities/silhouette")));
+        for (int i = 0; i < 5; i++) {
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(helper.getLevel())
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, silhouette)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, silhouette.position())
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE, helper.getLevel().damageSources().generic())
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY);
+            helper.assertTrue(table.getRandomItems(params).stream().anyMatch(st -> st.is(OtherSide.CELESTIAL_KEY.get())), "The Silhouette dropped a Celestial Key");
+        }
+        silhouette.discard();
+        helper.succeed();
+    }
+
+    /**
+     * 1.57.0: the Sky Sanctuary's island and temple, as the construction notes ask: one arrives on the path with room above,
+     * the court where the angel comes down is open to the sky, the hall is open inside with a floor, the dome is capped in
+     * gold, the towers (round) are the tallest, and the walls are framed by pillars standing out from them.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testSkySanctuaryPlan(GameTestHelper helper) {
+        java.util.function.Function<BlockPos, net.minecraft.world.level.block.state.BlockState> plan = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan::at;
+        int g = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.G;
+        BlockPos arrival = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.ARRIVAL;
+        helper.assertTrue(plan.apply(arrival.below()) != null && plan.apply(arrival) == null && plan.apply(arrival.above()) == null,
+                "Solid ground and room to stand at the arrival");
+        BlockPos court = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.ANGEL;
+        for (int y = court.getY(); y < g + 120; y++) {
+            var st = plan.apply(new BlockPos(court.getX(), y, court.getZ()));
+            helper.assertTrue(st == null, "The court is open to the sky, " + st + " at " + y);
+        }
+        BlockPos hall = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.HALL;
+        helper.assertTrue(plan.apply(hall) == null && plan.apply(hall.below()) != null, "The hall is open inside, with a floor");
+        var cap = plan.apply(new BlockPos(0, g + 26, -16));
+        helper.assertTrue(cap != null && cap.is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK), "The dome is capped in gold");
+        int tower = 0;
+        int dome = 0;
+        for (int y = g; y < g + 40; y++) {
+            if (plan.apply(new BlockPos(21, y, -31)) != null) {
+                tower = y;
+            }
+            if (plan.apply(new BlockPos(0, y, -16)) != null) {
+                dome = y;
+            }
+        }
+        helper.assertTrue(tower > dome, "The towers are the tallest, " + tower + " over " + dome);
+        var pillar = plan.apply(new BlockPos(11, g + 8, -22));
+        helper.assertTrue(pillar != null && pillar.is(net.minecraft.world.level.block.Blocks.QUARTZ_PILLAR) && plan.apply(new BlockPos(11, g + 8, -20)) == null,
+                "Pillars stand out a block from the hall's wall (depth)");
+        helper.assertTrue(com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.top(0, 30) == g
+                        && com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.top(0, 60) == Integer.MIN_VALUE,
+                "The island ends: sky all round");
+        helper.succeed();
     }
 
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */

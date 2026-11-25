@@ -40,14 +40,24 @@ public final class StarAtlas {
     /** Client: opens the atlas's galaxy (set by the client setup). */
     public static Runnable clientOpen = () -> {
     };
+    /** Client: the places the player has opened (bits by ordinal), as the server last said. */
+    public static int clientOpened = 0b11;
+    /** Client: called when the server says a place has just been opened (for the atlas's unseal animation). */
+    public static java.util.function.IntConsumer clientUnsealed = i -> {
+    };
+
+    /** Where the places one has opened are kept on the player. */
+    private static final String OPENED = "otherside_atlas_opened";
 
     /**
      * The places in the galaxy: their world, where they shine (x, y, z in the galaxy's own units, its middle at 0) and how big,
      * and their colour.
      */
     public enum Place {
-        OVERWORLD(Level.OVERWORLD, 64.0F, 3.0F, 38.0F, 9.0F, 0x4FA3FF),
-        VOID_CASTLE(VoidCastle.LEVEL, -126.0F, 16.0F, -46.0F, 10.0F, 0x9A6BFF);
+        OVERWORLD(Level.OVERWORLD, 64.0F, 3.0F, 38.0F, 9.0F, 0x4FA3FF, false),
+        VOID_CASTLE(VoidCastle.LEVEL, -126.0F, 16.0F, -46.0F, 10.0F, 0x9A6BFF, false),
+        /** 1.57.0: sealed until a Celestial Key opens it. */
+        SKY_SANCTUARY(SkySanctuary.LEVEL, 112.0F, -12.0F, -128.0F, 12.0F, 0xFFD46B, true);
 
         public final ResourceKey<Level> dimension;
         public final float x;
@@ -55,8 +65,11 @@ public final class StarAtlas {
         public final float z;
         public final float size;
         public final int color;
+        /** Sealed until the player opens it with a Celestial Key. */
+        public final boolean sealed;
 
-        Place(ResourceKey<Level> dimension, float x, float y, float z, float size, int color) {
+        Place(ResourceKey<Level> dimension, float x, float y, float z, float size, int color, boolean sealed) {
+            this.sealed = sealed;
             this.dimension = dimension;
             this.x = x;
             this.y = y;
@@ -85,8 +98,94 @@ public final class StarAtlas {
     }
 
     public static void register(IEventBus modEventBus) {
-        modEventBus.addListener((RegisterPayloadHandlersEvent event) ->
-                event.registrar("1").playToServer(Travel.TYPE, Travel.CODEC, StarAtlas::handle));
+        modEventBus.addListener((RegisterPayloadHandlersEvent event) -> {
+            var registrar = event.registrar("1");
+            registrar.playToServer(Travel.TYPE, Travel.CODEC, StarAtlas::handle);
+            registrar.playToServer(Unseal.TYPE, Unseal.CODEC, StarAtlas::handleUnseal);
+            registrar.playToClient(Opened.TYPE, Opened.CODEC, (p, c) -> {
+                int before = clientOpened;
+                clientOpened = p.mask;
+                if (p.just >= 0 && (before & 1 << p.just) == 0) {
+                    clientUnsealed.accept(p.just);
+                }
+            });
+        });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) {
+                sync(p, -1);
+            }
+        });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone e) -> {
+            // what one has opened stays opened after dying
+            net.minecraft.nbt.CompoundTag old = e.getOriginal().getPersistentData();
+            if (old.contains(OPENED)) {
+                e.getEntity().getPersistentData().putInt(OPENED, old.getInt(OPENED));
+            }
+        });
+    }
+
+    /** The places {@code player} has opened (bits by ordinal; the unsealed ones are always open). */
+    public static int opened(ServerPlayer player) {
+        int mask = player.getPersistentData().getInt(OPENED);
+        for (Place p : Place.values()) {
+            if (!p.sealed) {
+                mask |= 1 << p.ordinal();
+            }
+        }
+        return mask;
+    }
+
+    public static boolean isOpen(ServerPlayer player, Place place) {
+        return (opened(player) & 1 << place.ordinal()) != 0;
+    }
+
+    /** Opens {@code place} for {@code player} (no key needed: see {@link #unseal}). */
+    public static void open(ServerPlayer player, Place place) {
+        player.getPersistentData().putInt(OPENED, player.getPersistentData().getInt(OPENED) | 1 << place.ordinal());
+        sync(player, place.ordinal());
+    }
+
+    /** Tells the player's client which places are open ({@code just}: the one opened now, or -1). */
+    public static void sync(ServerPlayer player, int just) {
+        if (player.connection != null && player.connection.hasChannel(Opened.TYPE)) {
+            player.connection.send(new Opened(opened(player), just));
+        }
+    }
+
+    /** Uses up a Celestial Key from the player's inventory to open {@code place}. False when it cannot be done. */
+    public static boolean unseal(ServerPlayer player, Place place) {
+        if (!place.sealed || isOpen(player, place)) {
+            return false;
+        }
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            net.minecraft.world.item.ItemStack stack = inventory.getItem(i);
+            if (stack.is(OtherSide.CELESTIAL_KEY.get())) {
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(1);
+                }
+                open(player, place);
+                ServerLevel level = player.serverLevel();
+                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.VAULT_OPEN_SHUTTER, SoundSource.PLAYERS, 1.2F, 1.0F);
+                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5F, 1.3F);
+                level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.2D, player.getZ(), 30, 0.4D, 0.6D, 0.4D, 0.08D);
+                player.displayClientMessage(Component.translatable("atlas.otherside.unsealed", Component.translatable("atlas.otherside.place." + place.key()))
+                        .withStyle(ChatFormatting.GOLD), true);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void handleUnseal(Unseal p, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player) || p.place < 0 || p.place >= Place.values().length) {
+            return;
+        }
+        boolean holding = player.getItemInHand(InteractionHand.MAIN_HAND).is(OtherSide.STAR_ATLAS.get())
+                || player.getItemInHand(InteractionHand.OFF_HAND).is(OtherSide.STAR_ATLAS.get());
+        if (holding && !unseal(player, Place.values()[p.place])) {
+            sync(player, -1);
+        }
     }
 
     private static void handle(Travel p, IPayloadContext context) {
@@ -99,6 +198,9 @@ public final class StarAtlas {
             return;
         }
         Place place = Place.values()[p.place];
+        if (!isOpen(player, place)) {
+            return;
+        }
         if (travel(player, place)) {
             player.getCooldowns().addCooldown(OtherSide.STAR_ATLAS.get(), COOLDOWN);
             player.displayClientMessage(Component.translatable("atlas.otherside.place." + place.key()).withStyle(ChatFormatting.AQUA), true);
@@ -126,7 +228,7 @@ public final class StarAtlas {
             return false;
         }
         // only the Overworld is left besides the castle: home, to one's bed or the world's spawn
-        Vec3 dest = place == Place.OVERWORLD ? home(player, target) : null;
+        Vec3 dest = place == Place.OVERWORLD ? home(player, target) : place == Place.SKY_SANCTUARY ? SkySanctuary.arrival() : null;
         if (dest == null) {
             return false;
         }
@@ -134,7 +236,8 @@ public final class StarAtlas {
         from.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(), 40, 0.3D, 0.9D, 0.3D, 0.08D);
         from.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8F, 0.7F);
         Vec3 at = dest;
-        player.changeDimension(new DimensionTransition(target, dest, Vec3.ZERO, player.getYRot(), player.getXRot(),
+        float yaw = place == Place.SKY_SANCTUARY ? 180.0F : player.getYRot(); // facing the temple
+        player.changeDimension(new DimensionTransition(target, dest, Vec3.ZERO, yaw, player.getXRot(),
                 DimensionTransition.PLACE_PORTAL_TICKET.then(entity -> {
                     if (entity.level() instanceof ServerLevel arrived) {
                         arrived.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1.0D, at.z, 50, 0.4D, 1.0D, 0.4D, 0.06D);
@@ -168,6 +271,33 @@ public final class StarAtlas {
     /** Where the spawn of the Void Castle is (where the atlas brings one). */
     public static BlockPos castleSpawn() {
         return CastlePlan.ARRIVAL;
+    }
+
+    /** Client to server (1.57.0): open the sealed place of this index with a Celestial Key. */
+    public record Unseal(int place) implements CustomPacketPayload {
+        public static final Type<Unseal> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "star_atlas_unseal"));
+        public static final StreamCodec<FriendlyByteBuf, Unseal> CODEC = CustomPacketPayload.codec(
+                (p, buf) -> buf.writeVarInt(p.place), buf -> new Unseal(buf.readVarInt()));
+
+        @Override
+        public Type<Unseal> type() {
+            return TYPE;
+        }
+    }
+
+    /** Server to client (1.57.0): the places the player has opened, and the one just opened (-1: none). */
+    public record Opened(int mask, int just) implements CustomPacketPayload {
+        public static final Type<Opened> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "star_atlas_opened"));
+        public static final StreamCodec<FriendlyByteBuf, Opened> CODEC = CustomPacketPayload.codec(
+                (p, buf) -> {
+                    buf.writeVarInt(p.mask);
+                    buf.writeVarInt(p.just);
+                }, buf -> new Opened(buf.readVarInt(), buf.readVarInt()));
+
+        @Override
+        public Type<Opened> type() {
+            return TYPE;
+        }
     }
 
     /** Client to server: go to the place of this index. */

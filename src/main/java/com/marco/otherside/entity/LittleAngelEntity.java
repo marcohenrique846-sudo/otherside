@@ -154,6 +154,9 @@ public class LittleAngelEntity extends Monster {
     /** Ticks left of the intro cutscene: no attacks yet. */
     private int introHold;
     private float orbitAngle;
+    /** 1.57.0: the Seraph Wing it calls up once the fight begins (see {@link SeraphWingEntity}). */
+    @Nullable
+    private UUID wing;
     /** Where it was called down (it hovers there with nobody to fight). */
     @Nullable
     private Vec3 home;
@@ -404,6 +407,10 @@ public class LittleAngelEntity extends Monster {
             this.noTargetTicks = 0;
         }
 
+        if (this.introHold <= 0 && target != null && this.tickCount % 20 == 0) {
+            callWing(level);
+        }
+
         if (state != STATE_IDLE) {
             this.stateTicks++;
             tickState(level, state, target);
@@ -430,6 +437,21 @@ public class LittleAngelEntity extends Monster {
             return;
         }
         chooseAttack(target);
+    }
+
+    /** Calls up its wing if it has none (or the old one is gone: unloaded, or killed off by a command). */
+    private void callWing(ServerLevel level) {
+        if (this.wing != null && level.getEntity(this.wing) instanceof SeraphWingEntity w && w.isAlive()
+                && w.getWingState() != SeraphWingEntity.STATE_GONE) {
+            return;
+        }
+        this.wing = SeraphWingEntity.summon(level, this).getUUID();
+    }
+
+    /** Its wing, if it has called one (server). */
+    @Nullable
+    public SeraphWingEntity getWing() {
+        return this.wing != null && this.level() instanceof ServerLevel level && level.getEntity(this.wing) instanceof SeraphWingEntity w ? w : null;
     }
 
     private void chooseAttack(LivingEntity target) {

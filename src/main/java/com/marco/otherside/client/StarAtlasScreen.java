@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -33,6 +34,9 @@ import java.util.List;
  * nebulae along them) turning slowly in the dark, seen from a camera that flies in when the atlas opens. The worlds one can go
  * to are planets on faint orbits; one's own world is marked. Drag to turn it, scroll to come closer; pointing at a planet shows
  * its name and what it is, and clicking it flies the camera into it and takes one there.
+ * <p>1.57.0: a sealed world (the Sky Sanctuary) is dark, bound by a ring of gold with a padlock on it; clicking it opens the
+ * seal's panel, which shows the Celestial Key and how many one carries, and a button that spends one to break the seal: the
+ * padlock shakes, its shackle springs open, it falls away in pieces and a ring of gold light rolls out as the world lights up.
  */
 public class StarAtlasScreen extends Screen {
 
@@ -105,6 +109,21 @@ public class StarAtlasScreen extends Screen {
     private int flying;
     @Nullable
     private final Place here;
+    /** The sealed place whose panel is open (null: none). */
+    @Nullable
+    private Place panel;
+    private int panelTicks;
+    @Nullable
+    private Button unsealButton;
+    @Nullable
+    private Button cancelButton;
+    /** The place being unsealed and how far its animation is (ticks; -1: none). */
+    @Nullable
+    private Place unsealing;
+    private int unsealTicks = -1;
+    /** The padlock's pieces flying off: x, y, vx, vy, spin, size. */
+    private final List<float[]> shards = new ArrayList<>();
+    public static final int UNSEAL_TICKS = 34;
 
     public StarAtlasScreen() {
         super(Component.translatable("item.otherside.star_atlas"));
@@ -122,7 +141,93 @@ public class StarAtlasScreen extends Screen {
 
     @Override
     protected void init() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 0.7F, 1.0F));
+        if (this.ticks == 0) {
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 0.7F, 1.0F));
+        }
+        this.unsealButton = null;
+        this.cancelButton = null;
+        if (this.panel != null) {
+            this.addPanelButtons();
+        }
+    }
+
+    /** Opened for this player (the unsealed places are always open). */
+    public static boolean isOpen(Place place) {
+        return !place.sealed || (StarAtlas.clientOpened & 1 << place.ordinal()) != 0;
+    }
+
+    /** How many Celestial Keys the player carries. */
+    private static int keys() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return 0;
+        }
+        int n = 0;
+        var inventory = mc.player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (inventory.getItem(i).is(OtherSide.CELESTIAL_KEY.get())) {
+                n += inventory.getItem(i).getCount();
+            }
+        }
+        return n;
+    }
+
+    private int panelX() {
+        return this.width / 2 - 130;
+    }
+
+    private int panelY() {
+        return this.height - 118;
+    }
+
+    /** Demo only: opens a sealed place's panel. */
+    public void demoOpenPanel(Place place) {
+        this.openPanel(place);
+    }
+
+    private void openPanel(Place place) {
+        this.panel = place;
+        this.panelTicks = 0;
+        this.addPanelButtons();
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.CHAIN_PLACE, 1.0F, 0.8F));
+    }
+
+    private void addPanelButtons() {
+        int x = this.panelX();
+        int y = this.panelY();
+        this.unsealButton = this.addRenderableWidget(Button.builder(Component.translatable("atlas.otherside.seal.unlock"), b -> {
+            if (this.panel != null && keys() > 0) {
+                PacketDistributor.sendToServer(new StarAtlas.Unseal(this.panel.ordinal()));
+                b.active = false;
+            }
+        }).bounds(x + 20, y + 74, 104, 20).build());
+        this.cancelButton = this.addRenderableWidget(Button.builder(Component.translatable("atlas.otherside.seal.cancel"), b -> this.closePanel())
+                .bounds(x + 136, y + 74, 104, 20).build());
+        this.unsealButton.active = keys() > 0;
+    }
+
+    private void closePanel() {
+        this.panel = null;
+        if (this.unsealButton != null) {
+            this.removeWidget(this.unsealButton);
+        }
+        if (this.cancelButton != null) {
+            this.removeWidget(this.cancelButton);
+        }
+        this.unsealButton = null;
+        this.cancelButton = null;
+    }
+
+    /** The server opened {@code index}: break its seal. */
+    public void onUnsealed(int index) {
+        if (index < 0 || index >= Place.values().length) {
+            return;
+        }
+        this.closePanel();
+        this.unsealing = Place.values()[index];
+        this.unsealTicks = 0;
+        this.shards.clear();
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VAULT_INSERT_ITEM, 1.0F, 1.0F));
     }
 
     @Override
@@ -133,6 +238,31 @@ public class StarAtlasScreen extends Screen {
     @Override
     public void tick() {
         this.ticks++;
+        this.panelTicks++;
+        if (this.unsealButton != null) {
+            this.unsealButton.active = this.unsealButton.active && keys() > 0;
+        }
+        if (this.unsealTicks >= 0) {
+            this.unsealTicks++;
+            if (this.unsealTicks == UNSEAL_TICKS / 3) {
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1.2F, 1.0F));
+            }
+            if (this.unsealTicks == UNSEAL_TICKS / 2) {
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.4F, 1.0F));
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.CHAIN_BREAK, 1.0F, 1.0F));
+            }
+            if (this.unsealTicks > UNSEAL_TICKS) {
+                this.unsealTicks = -1;
+                this.unsealing = null;
+            }
+        }
+        for (float[] sh : this.shards) {
+            sh[0] += sh[2];
+            sh[1] += sh[3];
+            sh[3] += 0.35F;
+            sh[4] += 0.2F;
+        }
+        this.shards.removeIf(sh -> sh[1] > this.height + 20);
         this.distanceBefore = this.distance;
         if (this.chosen != null) {
             this.flying++;
@@ -277,12 +407,28 @@ public class StarAtlasScreen extends Screen {
                     quad(buf, m, p[1] + Mth.cos(a) * rad * 2.0F, p[2] + Mth.sin(a) * rad * 0.55F, Math.max(2.0F, rad * 0.35F), 0.8F, 0.7F, 1.0F, 0.5F * fade);
                 }
             }
+            if (!isOpen(pl) || pl == this.unsealing) {
+                // the seal: a ring of gold bound round it, turning slowly (it rolls out and fades as it breaks)
+                float burst = pl == this.unsealing && this.unsealTicks >= 0
+                        ? Mth.clamp((this.unsealTicks + partial - UNSEAL_TICKS / 2.0F) / 14.0F, 0.0F, 1.0F) : 0.0F;
+                for (int k = 0; k < 36; k++) {
+                    float a = k * Mth.TWO_PI / 36.0F - time * 0.015F;
+                    float rr = rad * (1.45F + burst * 3.0F);
+                    quad(buf, m, p[1] + Mth.cos(a) * rr, p[2] + Mth.sin(a) * rr * 0.35F, Math.max(2.0F, rad * 0.2F),
+                            1.0F, 0.82F, 0.35F, 0.7F * fade * (1.0F - burst));
+                }
+            }
             draw(buf);
             // its body
             RenderSystem.defaultBlendFunc();
             RenderSystem.setShaderTexture(0, planet(pl));
             buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            quad(buf, m, p[1], p[2], rad * 2.0F, 1.0F, 1.0F, 1.0F, fade);
+            float lightUp = isOpen(pl) ? 1.0F : 0.3F;
+            if (pl == this.unsealing && this.unsealTicks >= 0) {
+                float k = Mth.clamp((this.unsealTicks + partial - UNSEAL_TICKS / 2.0F) / 10.0F, 0.0F, 1.0F);
+                lightUp = Mth.lerp(k * k * (3.0F - 2.0F * k), 0.3F, 1.0F);
+            }
+            quad(buf, m, p[1], p[2], rad * 2.0F, lightUp, lightUp, lightUp * 1.05F, fade);
             draw(buf);
         }
         RenderSystem.defaultBlendFunc();
@@ -298,14 +444,33 @@ public class StarAtlasScreen extends Screen {
                         (lit ? 0xFFFFFF : pl.color & 0xFFFFFF) | alpha);
             }
         }
+        for (float[] p : planets) {
+            Place pl = Place.values()[(int) p[0]];
+            if (!isOpen(pl) || pl == this.unsealing) {
+                this.drawPadlock(graphics, pl, p[1], p[2], p[3], time, partial, fade);
+            }
+        }
+        this.drawShards(graphics, partial);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 12, 0xE0D6FF);
         graphics.drawCenteredString(this.font, Component.translatable("atlas.otherside.hint"), this.width / 2, this.height - 16, 0x8A80A8);
-        if (this.hovered != null && this.chosen == null) {
+        if (this.panel != null) {
+            // (on a layer above the names drawn so far, which would show through it)
+            graphics.flush();
+            graphics.pose().pushPose();
+            graphics.pose().translate(0.0F, 0.0F, 400.0F);
+            this.drawPanel(graphics, partial, mouseX, mouseY);
+            graphics.pose().popPose();
+        }
+        if (this.hovered != null && this.chosen == null && this.panel == null) {
             List<Component> lines = new ArrayList<>();
             lines.add(Component.translatable("atlas.otherside.place." + this.hovered.key()).withColor(this.hovered.color));
             lines.add(Component.translatable("atlas.otherside.place." + this.hovered.key() + ".desc").withColor(0xB8B0D0));
-            lines.add(this.hovered == this.here ? Component.translatable("atlas.otherside.here").withColor(0xFFE08A)
-                    : Component.translatable("atlas.otherside.go").withColor(0x8AF0FF));
+            if (!isOpen(this.hovered)) {
+                lines.add(Component.translatable("atlas.otherside.sealed").withColor(0xFFC04A));
+            } else {
+                lines.add(this.hovered == this.here ? Component.translatable("atlas.otherside.here").withColor(0xFFE08A)
+                        : Component.translatable("atlas.otherside.go").withColor(0x8AF0FF));
+            }
             graphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
         }
         if (this.chosen != null) {
@@ -313,6 +478,108 @@ public class StarAtlasScreen extends Screen {
             float k = Mth.clamp((this.flying + partial - 14.0F) / 12.0F, 0.0F, 1.0F);
             int a = (int) (k * k * 255.0F);
             graphics.fill(0, 0, this.width, this.height, a << 24 | 0xEAF4FF);
+        }
+    }
+
+    /**
+     * The padlock on a sealed world: gold, its shackle over it. While it is being broken it shakes (anticipation), its shackle
+     * springs up past open and settles, then the lock bursts into pieces.
+     */
+    private void drawPadlock(GuiGraphics graphics, Place pl, float x, float y, float rad, float time, float partial, float fade) {
+        float t = pl == this.unsealing && this.unsealTicks >= 0 ? this.unsealTicks + partial : -1.0F;
+        float burstAt = UNSEAL_TICKS / 2.0F;
+        if (t >= burstAt) {
+            if (this.shards.isEmpty() && t < burstAt + 2.0F) {
+                RandomSource r = RandomSource.create();
+                for (int i = 0; i < 14; i++) {
+                    float a = r.nextFloat() * Mth.TWO_PI;
+                    float v = 2.0F + r.nextFloat() * 4.0F;
+                    this.shards.add(new float[]{x, y, Mth.cos(a) * v, Mth.sin(a) * v - 3.0F, r.nextFloat() * 6.0F, 2.0F + r.nextFloat() * 3.0F});
+                }
+            }
+            return;
+        }
+        float w = Math.max(8.0F, rad * 0.62F);
+        float h = w * 0.78F;
+        float shake = 0.0F;
+        float lift = 0.0F;
+        if (t >= 0.0F) {
+            // shakes harder and harder, then the shackle springs open (out past, back a little)
+            float shakeK = Mth.clamp(t / (UNSEAL_TICKS / 3.0F), 0.0F, 1.0F);
+            shake = Mth.sin(t * 2.6F) * 2.2F * shakeK;
+            float open = Mth.clamp((t - UNSEAL_TICKS / 3.0F) / 4.0F, 0.0F, 1.0F) - 1.0F;
+            lift = (open * open * (2.9F * open + 1.9F) + 1.0F) * h * 0.45F;
+        } else {
+            shake = Mth.sin(time * 0.1F) * 0.4F;
+        }
+        int alpha = (int) (fade * 255.0F) << 24;
+        int gold = alpha | 0xE8B83A;
+        int dark = alpha | 0x7A5410;
+        int bx0 = Math.round(x - w / 2.0F + shake);
+        y += rad * 0.55F; // hung on the front of the planet, low, so the planet shows above it
+        int by0 = Math.round(y - h / 2.0F + h * 0.25F);
+        int bx1 = Math.round(x + w / 2.0F + shake);
+        int by1 = Math.round(y + h / 2.0F + h * 0.25F);
+        // the shackle: an arch of three bars over the body
+        int sw = Math.max(2, Math.round(w * 0.14F));
+        int sx0 = Math.round(x - w * 0.32F + shake);
+        int sx1 = Math.round(x + w * 0.32F + shake);
+        int sTop = Math.round(by0 - h * 0.6F - lift);
+        graphics.fill(sx0, sTop, sx0 + sw, by0 + Math.round(lift > 0.5F ? -lift + h * 0.25F : 0), gold);
+        graphics.fill(sx1 - sw, sTop, sx1, by0, gold);
+        graphics.fill(sx0, sTop, sx1, sTop + sw, gold);
+        // the body, rimmed darker, with its keyhole
+        graphics.fill(bx0 - 1, by0 - 1, bx1 + 1, by1 + 1, dark);
+        graphics.fill(bx0, by0, bx1, by1, gold);
+        int kx = Math.round(x + shake);
+        int ky = Math.round(y + h * 0.18F);
+        int kr = Math.max(1, Math.round(w * 0.09F));
+        graphics.fill(kx - kr, ky - kr, kx + kr, ky + kr, alpha | 0x2A1A06);
+        graphics.fill(kx - Math.max(1, kr / 2), ky, kx + Math.max(1, kr / 2), ky + kr * 3, alpha | 0x2A1A06);
+    }
+
+    private void drawShards(GuiGraphics graphics, float partial) {
+        for (float[] sh : this.shards) {
+            int x = Math.round(sh[0] + sh[2] * partial);
+            int y = Math.round(sh[1] + sh[3] * partial);
+            int r = Math.round(sh[5]);
+            graphics.fill(x - r, y - r, x + r, y + r, 0xFFE8B83A);
+            graphics.fill(x - r + 1, y - r + 1, x + r - 1, y + r - 1, 0xFFFFE08A);
+        }
+    }
+
+    /** The seal's panel: what it is, the key it asks for, how many one carries. Slides up as it opens. */
+    private void drawPanel(GuiGraphics graphics, float partial, int mouseX, int mouseY) {
+        Place pl = this.panel;
+        float k = Mth.clamp((this.panelTicks + partial) / 6.0F, 0.0F, 1.0F);
+        k = 1.0F - (1.0F - k) * (1.0F - k);
+        int x = this.panelX();
+        int y = this.panelY() + Math.round((1.0F - k) * 30.0F);
+        int w = 260;
+        int h = 102;
+        int a = (int) (k * 230.0F) << 24;
+        graphics.fill(x - 1, y - 1, x + w + 1, y + h + 1, a | 0xC89A2E);
+        graphics.fill(x, y, x + w, y + h, a | 0x0E0A1C);
+        graphics.fill(x, y, x + w, y + 16, a | 0x241A3A);
+        graphics.drawCenteredString(this.font, Component.translatable("atlas.otherside.seal.title",
+                Component.translatable("atlas.otherside.place." + pl.key())), x + w / 2, y + 4, 0xFFD46B);
+        // the key it asks for, gently turning to catch the light
+        graphics.pose().pushPose();
+        float bob = Mth.sin((this.ticks + partial) * 0.15F) * 1.5F;
+        graphics.pose().translate(x + 14.0F, y + 26.0F + bob, 0.0F);
+        graphics.pose().scale(2.0F, 2.0F, 1.0F);
+        graphics.renderItem(new net.minecraft.world.item.ItemStack(OtherSide.CELESTIAL_KEY.get()), 0, 0);
+        graphics.pose().popPose();
+        int keys = keys();
+        graphics.drawWordWrap(this.font, Component.translatable("atlas.otherside.seal.text"), x + 54, y + 24, w - 64, 0xD8D0F0);
+        graphics.drawString(this.font, Component.translatable("atlas.otherside.seal.keys", keys), x + 54, y + 56,
+                keys > 0 ? 0x8AF0A0 : 0xFF7A7A);
+        // (the screen draws its widgets first, under the galaxy: again on top of the panel)
+        if (this.unsealButton != null) {
+            this.unsealButton.render(graphics, mouseX, mouseY, partial);
+        }
+        if (this.cancelButton != null) {
+            this.cancelButton.render(graphics, mouseX, mouseY, partial);
         }
     }
 
@@ -345,7 +612,21 @@ public class StarAtlasScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && this.hovered != null && this.chosen == null) {
+        if (this.panel != null) {
+            if (super.mouseClicked(mouseX, mouseY, button)) {
+                return true;
+            }
+            boolean inside = mouseX >= this.panelX() && mouseX < this.panelX() + 260 && mouseY >= this.panelY() && mouseY < this.panelY() + 102;
+            if (!inside) {
+                this.closePanel();
+            }
+            return true;
+        }
+        if (button == 0 && this.hovered != null && this.chosen == null && this.unsealTicks < 0) {
+            if (!isOpen(this.hovered)) {
+                this.openPanel(this.hovered);
+                return true;
+            }
             if (this.hovered == this.here) {
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6F, 1.0F));
                 return true;

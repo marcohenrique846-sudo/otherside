@@ -560,6 +560,18 @@ DATA[(I, 'star_atlas')][2].append(('1.52.0', 'Ganhou um modelo 3D: um livro gros
 DATA[(I, 'surgery_table')][2].append(('1.52.0', 'Modelo novo, mais perto da cadeira de um ripperdoc: estofado acolchoado com sombras, base de metal com grade de ventilação, apoios de braço com painel de botões e uma tela, cabos até o chão e luzes ciano que brilham no escuro.',
                                       "A new model, closer to a ripperdoc's chair: quilted padding with shadows, a metal base with a vent grille, armrests with a button pad and a screen, cables to the floor and cyan lights that glow in the dark."))
 
+# 1.57.0: the Seraph Wing, the Celestial Key, the Sky Sanctuary
+DATA[(C, 'little_angel')][2].append(('1.57.0', 'Agora mora num templo no Santuário Celeste, uma ilha no céu aberta com a Chave Celestial no Atlas Estelar, e desce no pátio quando alguém chega perto. No começo da luta chama a Asa Serafim, um par de asas de luz violeta que flutua ao lado dele e ataca sozinho: rajadas de penas, cortes em meia-lua, um círculo mágico com um vórtice escuro que puxa tudo e explode em penas, e uma batida de asas que joga todos para trás.',
+                                     'He now dwells in a temple in the Sky Sanctuary, an island in the sky opened with the Celestial Key in the Star Atlas, and comes down into its court when someone draws near. At the start of the fight he calls the Seraph Wing, a pair of wings of violet light that floats beside him and attacks on its own: volleys of feathers, crescent cuts, a magic circle with a dark vortex that drags everything in and bursts into feathers, and a wing beat that throws everyone back.'))
+DATA[(C, 'silhouette')][2].append(('1.57.0', 'Sempre deixa uma Chave Celestial quando se desfaz.',
+                                   'Always leaves a Celestial Key when he comes apart.'))
+DATA[(I, 'star_atlas')][2].append(('1.57.0', 'Ganhou um terceiro mundo, o Santuário Celeste, que começa selado com um cadeado de ouro: clique nele e gaste uma Chave Celestial para quebrar o selo e abrir o caminho para sempre.',
+                                   'Got a third world, the Sky Sanctuary, which starts sealed by a golden padlock: click it and spend a Celestial Key to break the seal and open the way for good.'))
+DATA[(I, 'celestial_key')] = (
+  'Uma chave de ouro com um par de asinhas em volta de uma gema azul. The Silhouette deixa uma sempre que se desfaz. No Atlas Estelar, clique no Santuário Celeste selado e gaste a chave para quebrar o selo: o caminho fica aberto para sempre.',
+  'A gold key with a pair of little wings round a blue gem. The Silhouette leaves one every time he comes apart. In the Star Atlas, click the sealed Sky Sanctuary and spend the key to break the seal: the way stays open for good.',
+  [('1.57.0', 'Chegou como a chave do Santuário Celeste.', 'Came as the key to the Sky Sanctuary.')])
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -573,7 +585,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24', '1.57.0': '2026-11-25',
 }
 
 

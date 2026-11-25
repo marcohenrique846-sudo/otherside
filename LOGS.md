@@ -5,16 +5,81 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.56.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.56.0.jar` (gerado 2026-11-24)
+- **Versão:** 1.57.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.57.0.jar` (gerado 2026-11-25)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — GameTests e testes unitários passando (1.56.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.57.0: 235 GameTests, com `testSeraphWingFightsBesideTheAngel`, `testCelestialKeyOpensTheSanctuary` e `testSkySanctuaryPlan`; 1.56.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
 
-Pedido de 2026-11-25 ("1.56.0") **concluído**: o nó novo ligado a "Adicione" em `Mods/Otherside/Adicionar.canvas`, com a lista de correções do shader (com 3 imagens). O outro nó novo (ilha do Little Angel no Atlas Estelar) vira a 1.57.0.
+Pedido de 2026-11-25 ("1.57.0") **concluído**: o outro nó novo ligado a "Adicione" em `Mods/Otherside/Adicionar.canvas`, que pede um lugar novo no Atlas Estelar e uma asa com poderes para o Little Angel. O pedido:
+- O lugar novo abre com uma chave que The Silhouette dropa.
+- Na ilha há um templo onde o Little Angel nasce.
+- Um HUD para desbloquear a ilha com a chave.
+- A asa com poderes usa como referência a primeira parte de https://www.youtube.com/watch?v=g79UhTJYMVc.
+- O usuário pediu ainda: "use blockbench para modelos".
+
+**Asa Serafim** (`entity/SeraphWingEntity`, `client/model/SeraphWingModel`, `client/renderer/SeraphWingRenderer`):
+- **Modelo:** feito no Blockbench pelo MCP (`blockbench/seraph_wing.bbmodel`, 50 cubos, textura 128×256 pintada por script) e convertido com `tools/bbmodel_to_java.py`. Tem um `core` (gema e anel) e, de cada lado, `wing_*` → `arm_*` (osso, 6 coberteiras, 6 secundárias) → `fore_*` (osso, 10 primárias em leque).
+  - **Armadilha:** o grupo de topo não pode se chamar `root`, porque o gerador declara `PartDefinition root` duas vezes. Ele foi renomeado para `body`.
+  - **Armadilha:** o `risky_eval` do MCP recusa código com `//` ou `console.`.
+- **Animação:** procedural, pose a pose:
+  - antecipação em cada poder;
+  - golpe sem desaceleração (`pulse` com subida quadrática);
+  - passada do ponto (`backOut` na entrada);
+  - o `fore` atrasado em relação ao braço;
+  - os lados levemente defasados, sem twinning.
+- **Desenho:** `entityTranslucentEmissive` em luz cheia, com uma cópia 6% maior e fraca como halo, que fica forte no clarão da batida.
+- **Entidade:** `Entity` (MISC, `noSave`), invulnerável. Segue o anjo de lado e acima, virada para o alvo dele.
+  - Fica em `STATE_IDLE` com recarga de 110 ticks (80 na primeira) e roda os poderes `FEATHERS`/`CRESCENTS`/`ABYSS`/`BEAT`, às vezes pulando um.
+  - Penas e meias-luas são `Shot`s do servidor desenhados com partículas. A meia-lua atravessa e acerta cada um uma vez.
+  - Fica `STATE_GONE` (some em 20 ticks) quando o dono não existe, está morto ou não está `isAwake()`.
+- **No anjo:** `LittleAngelEntity.callWing` roda a cada 20 ticks, depois da intro e com alvo, e guarda o UUID da asa. Se a asa sumiu, chama outra.
+
+**Chave Celestial** (`item/CelestialKeyItem`): é o primeiro pool, garantido, de `loot_table/entities/silhouette.json`. Textura 16×16 e modelo gerados por `tools/sky_sanctuary_157_assets.py`.
+
+**Atlas Estelar** (`world/StarAtlas`, `client/StarAtlasScreen`):
+- `Place` ganhou `sealed`, e há `SKY_SANCTUARY` (tamanho 12, cor 0xFFD46B).
+- **Guarda:** o que o jogador abriu fica no `persistentData` (`otherside_atlas_opened`, bits por ordinal), copiado no `PlayerEvent.Clone`.
+- **Pacotes:** `Unseal` (C→S) e `Opened(mask, just)` (S→C).
+  - O `Opened` é mandado no login, ao usar o atlas e ao abrir um lugar.
+  - O cliente guarda `StarAtlas.clientOpened` e chama `clientUnsealed`, que dispara a animação na tela.
+- `travel` recusa um lugar fechado.
+- **HUD:**
+  - planeta escurecido, anel de ouro e cadeado (`drawPadlock`);
+  - painel com a chave girando, o texto e quantas chaves há, e os botões Desbloquear/Cancelar;
+  - animação de 34 ticks: treme, a argola abre com passada do ponto, o cadeado estoura em pedaços, o anel se expande e o planeta acende.
+- **Armadilhas:**
+  - A tela desenha os widgets antes da galáxia, então os botões são desenhados de novo por cima do painel.
+  - O painel vai em z=400, senão os nomes dos planetas aparecem através dele.
+
+**Santuário Celeste** (`world/SkySanctuary`, `worldgen/sanctuary/SanctuaryPlan` e `SkySanctuaryGenerator`):
+- **Dimensão** `otherside:sky_sanctuary`: `min_y` 0, altura 384 (assim o shader não confunde com o Castelo no Vazio), efeitos do Overworld, `fixed_time` 5000. O bioma é claro e não tem spawns. Os JSONs vêm do script.
+- **Planta** fixa, igual em todo mundo, seguindo a skill de construção:
+  - **Ilha:** grama em y=100, raio de ~46 com borda ondulada e cone de pedra pendurado (de tufo a calcita).
+  - **Templo:** base de 3 degraus; colunata de colunas a cada 4 blocos com teto em 15; salão de paredes 17 com pilares 1 bloco para fora; cúpula (raio 9, nervuras de ouro, óculo de vidro) até 27; torres redondas até 33.
+  - **Paredes:** degradê de andesito polido → diorito → calcita, com tijolo de quartzo como acento (1 em 9).
+  - **Arredores:** caminho com postes, chafarizes, flores e cerejeiras.
+- **Chegada:** o Atlas leva ao fim do caminho (0, 101, 34), virado para o templo.
+- **O anjo:** `SkySanctuary.tick` roda a cada 20 ticks. Quando um jogador (não criativo) chega a 26 blocos do salão e não há anjo, chama `LittleAngelEntity.summon` no pátio (0, 101, 10). A próxima vez só depois de 6000 ticks, num `WeakHashMap` por nível (só enquanto o servidor roda).
+
+**Demo** `./gradlew runClient -PcutsceneDemo=sanctuary` (`client/cutscene/SanctuaryDemo`), com 21 fotos `sanctuary_*`:
+- o atlas selado, o painel, o tremor, a explosão e o planeta aberto;
+- a frente, o alto, o salão, as torres e a ilha vista de baixo;
+- a asa abrindo, parada e em cada poder.
+- **Visto nas fotos:** tudo aparece. Por baixo, a ilha fica escura porque é a sombra do próprio céu.
+- **Acidente:** apaguei `run/saves/New World` e o recriei copiando `ArenaProbe` (o mesmo mundo, sem os chunks).
+
+**Testes:** novos `testSeraphWingFightsBesideTheAngel`, `testCelestialKeyOpensTheSanctuary` e `testSkySanctuaryPlan`. `testStarAtlasKnowsTheWorlds` agora espera 3 lugares. São 235 GameTests passando. `testCombatGuardFromTheFront` falhou uma vez (instável, já conhecido) e passou na rodada seguinte.
+
+**Não verificado:**
+- a luta completa no Santuário com um jogador de verdade, incluindo a fase do céu a partir da ilha;
+- o desbloqueio em multiplayer;
+- o visual da asa com o shader pack do mod.
+
+Pedido de 2026-11-25 ("1.56.0") **concluído**: o nó novo ligado a "Adicione" em `Mods/Otherside/Adicionar.canvas`, com a lista de correções do shader (com 3 imagens). O outro nó novo (ilha do Little Angel no Atlas Estelar) virou a 1.57.0.
 - **Grama e relevo:**
   - `program/lit.fsh` tirava a altura do relevo do brilho da textura. No `grass_block_side_overlay`, isso puxava a borda verde para o meio da lateral, que aparecia como uma faixa.
   - Agora `heightAt` lê `normals.a` (LabPBR), e as saliências vêm do próprio mapa normal.
@@ -2389,6 +2454,7 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-24 | 1.54.0 | Pacote de shaders próprio para o Iris (sombras, água com reflexos e ondas, parallax, raios de sol, bloom, plantas balançando; perfis Simples e Alto; instalado sozinho e ligado pelo botão na tela de efeitos); chuva cai a favor do vento; chuva fraca vira chuvisco |
 | 2026-11-24 | 1.55.0 | Água dos shaders refeita (cristalina, refração, mais azul com a profundidade, cáusticas, ondas novas, reflexo do céu de verdade; desenhada no próprio passe a partir da cópia do passe deferred); perfis Médio e Ultra e mais de 40 opções em quatro telas |
 | 2026-11-25 | 1.56.0 | Shaders: borda da grama e relevo só com mapas de relevo; reflexo sem pontos pretos; superfície da água que se mexe; luz colorida (grade de blocos marcada no passe de sombra e espalhada por compute); sombra nas partículas; efeitos debaixo d'água; nuvens volumétricas/suaves (também no Castelo no Vazio); racks da Saf opacos |
+| 2026-11-25 | 1.57.0 | Santuário Celeste (dimensão com ilha e templo do Little Angel) aberto no Atlas Estelar com a Chave Celestial (drop de The Silhouette) e HUD de desbloqueio; Asa Serafim (modelo no Blockbench) com tempestade de penas, meias-luas, abismo e batida de asas |
 | 2026-11-23 | 1.49.0 | Atlas Estelar (galáxia em 3D para viajar entre Overworld, Dimensão Espiritual, Nether, End e Castelo no Vazio); Chave do Vazio só abre o selo e vem dos baús do castelo; praça de spawn no castelo e portal do portão retirado; biblioteca gigante e procedural (4 andares, 3 galerias, trechos variados, pontes); escadas da biblioteca e nuvens corrigidas |
 | 2026-11-23 | 1.48.0 | Castelo no Vazio no topo de uma montanha numa ilha maior, com estrada em espiral até o portão; cutscene de chegada com raio de luz azul; portais de volta no chão; grande biblioteca de três andares com galerias; Cavaleiro do Vazio (escudo, cambaleia após 3 bloqueios, estocada); partículas de vento do The Silhouette; nuvens quadradas em vórtice com buraco no meio |
 | 2026-11-23 | 1.47.0 | Chefe The Silhouette (sombra de olhos brancos, controla o tempo: raios, tornado, rajada; rouba vida e embaralha a barra; 10% de teleporte por golpe; sem knockback; não morre, some e dropa) na arena circular fechada no meio do castelo, aberta pela Chave do Vazio com cutscene da tranca; cada sala com a própria parede, paredes com profundidade, escadas em caracol, fachada reta; nuvens que giram em volta do castelo |

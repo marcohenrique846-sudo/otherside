@@ -957,6 +957,21 @@ public class OtherSide {
                     .updateInterval(1)
                     .build("silhouette_tornado")
     );
+    // 1.57.0: the Little Angel's Seraph Wing, the Celestial Key (dropped by The Silhouette) and the Sky Sanctuary
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.SeraphWingEntity>> SERAPH_WING = ENTITY_TYPES.register(
+            "seraph_wing",
+            () -> EntityType.Builder.<com.marco.otherside.entity.SeraphWingEntity>of(com.marco.otherside.entity.SeraphWingEntity::new, MobCategory.MISC)
+                    .sized(4.0F, 2.5F)
+                    .fireImmune()
+                    .noSave()
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build("seraph_wing")
+    );
+    public static final DeferredItem<com.marco.otherside.item.CelestialKeyItem> CELESTIAL_KEY = ITEMS.register(
+            "celestial_key",
+            () -> new com.marco.otherside.item.CelestialKeyItem(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC).fireResistant())
+    );
 
     public static final DeferredBlock<com.marco.otherside.block.SafShutterBlock> SAF_SHUTTER = BLOCKS.registerBlock(
             "saf_shutter",
@@ -1097,6 +1112,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(PORTAL_KEY.get()),
                             () -> new net.minecraft.world.item.ItemStack(VOID_KEY.get()),
                             () -> new net.minecraft.world.item.ItemStack(STAR_ATLAS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(CELESTIAL_KEY.get()),
                             () -> new net.minecraft.world.item.ItemStack(XRAY_MONOCLE.get()),
                             () -> new net.minecraft.world.item.ItemStack(DRUID_NECKLACE.get()),
                             () -> new net.minecraft.world.item.ItemStack(FAIRY.get()),
@@ -1216,6 +1232,7 @@ public class OtherSide {
         com.marco.otherside.reincarnation.Reincarnation.register(modEventBus);
         com.marco.otherside.world.VoidCastle.register(modEventBus);
         com.marco.otherside.world.StarAtlas.register(modEventBus);
+        com.marco.otherside.world.SkySanctuary.register(modEventBus);
         com.marco.otherside.world.VoidArena.register(modEventBus);
         com.marco.otherside.world.VoidKnights.register();
         com.marco.otherside.command.OtsCommand.register();
