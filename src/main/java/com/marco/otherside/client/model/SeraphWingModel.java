@@ -32,7 +32,7 @@ public class SeraphWingModel extends Model {
     private final ModelPart[] fore = new ModelPart[2];
 
     public SeraphWingModel(ModelPart root) {
-        super(RenderType::entityTranslucentEmissive);
+        super(RenderType::entityCutoutNoCull);
         this.root = root;
         this.body = root.getChild("body");
         this.core = this.body.getChild("core");

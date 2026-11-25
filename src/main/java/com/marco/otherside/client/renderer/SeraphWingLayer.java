@@ -15,11 +15,12 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /**
- * 1.58.0: the worn Seraph Wing on a player's back, the same Blockbench model as the Little Angel's (smaller), glowing at
- * full light with a fainter, larger copy round it as a halo. It follows the body (crouching, the glide pose) and takes its
+ * 1.58.0: the worn Seraph Wing on a player's back (the Blockbench model, smaller), drawn solid (1.60.0) at
+ * full light, with a fainter, larger copy round it as a halo in a power. It follows the body (crouching, the glide pose) and takes its
  * pose from {@link SeraphWingClient.WingState}; for the crown it grows huge for a moment.
  */
 public class SeraphWingLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
@@ -58,11 +59,16 @@ public class SeraphWingLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         float s = SCALE * p[3];
         pose.scale(s, s, s);
         pose.translate(0.0D, -0.5D, 0.0D); // (the model's core sits 8 px below its origin)
+        // 1.60.0: drawn solid (cut out, the texture's alpha is only 0 or 255) so the far wing and the inner feathers no longer
+        // show through the near ones, with or without a shader pack; the faint halo copy only appears in a power
         this.model.renderToBuffer(pose, buffer.getBuffer(this.model.renderType(SeraphWingModel.TEXTURE)), LightTexture.FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color(235, 255, 255, 255));
-        pose.scale(1.06F, 1.06F, 1.6F);
-        this.model.renderToBuffer(pose, buffer.getBuffer(RenderType.entityTranslucentEmissive(SeraphWingModel.TEXTURE)), LightTexture.FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color((int) (p[4] * 255.0F), 200, 170, 255));
+                OverlayTexture.NO_OVERLAY, -1);
+        float halo = Mth.clamp((p[4] - 0.45F) / 0.45F, 0.0F, 1.0F);
+        if (halo > 0.02F) {
+            pose.scale(1.06F, 1.06F, 1.3F);
+            this.model.renderToBuffer(pose, buffer.getBuffer(RenderType.entityTranslucentEmissive(SeraphWingModel.TEXTURE)), LightTexture.FULL_BRIGHT,
+                    OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color((int) (halo * 0.6F * 255.0F), 200, 170, 255));
+        }
         pose.popPose();
     }
 }

@@ -6,6 +6,11 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.60.0] - 2026-11-25
+
+### Correção
+- **Asa Serafim transparente:** nas costas, as penas de trás e a outra asa apareciam através das da frente, com e sem shader. Agora a asa é desenhada sólida, e o brilho lilás em volta dela só aparece durante a Investida Serafim e a Coroa de Cristal.
+
 ## [1.59.0] - 2026-11-25
 
 ### Asa Serafim só nas costas
