@@ -2251,6 +2251,109 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /** A player who knows {@code spell} at {@code level}, has it chosen, plenty of mana and Magic Practice 30. */
+    private static net.minecraft.server.level.ServerPlayer casterOf(GameTestHelper helper, BlockPos pos, Spell spell, int level) {
+        var player = mockPlayerAt(helper, pos);
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setPracticeLevel(30);
+        data.setManaRaising(500);
+        data.setLevel(spell, level);
+        data.select(spell);
+        return player;
+    }
+
+    /** A pig with plenty of health (so the spells' damage can be measured). */
+    private static net.minecraft.world.entity.animal.Pig sturdyPig(GameTestHelper helper, BlockPos pos, boolean free) {
+        var pig = free ? helper.spawn(EntityType.PIG, pos) : helper.spawnWithNoFreeWill(EntityType.PIG, pos);
+        pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100.0D);
+        pig.setHealth(100.0F);
+        return pig;
+    }
+
+    /**
+     * 1.63.0, Arcane Tentacles: cast at a creature, the tentacles hold it (lifted a little, it does not move, squeezed
+     * every second); cast again (free) they raise it and slam it into the ground; it is let go.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 120)
+    public static void testArcaneTentaclesHoldAndSlam(GameTestHelper helper) {
+        var player = casterOf(helper, new BlockPos(4, 2, 8), Spell.TENTACLE, 1);
+        MagicData data = Magic.of(player);
+        var pig = sturdyPig(helper, new BlockPos(9, 2, 8), false);
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, pig.getBoundingBox().getCenter());
+        helper.assertTrue(Spell.TENTACLE.parent() == Spell.SPIRIT_ROOTS && Spell.TENTACLE.group == com.marco.otherside.magic.SpellGroup.ADVANCED,
+                "An advanced spell, from Spirit Roots");
+        net.minecraft.world.phys.Vec3 base = pig.position();
+        float mana = data.getMana();
+        helper.assertTrue(Magic.cast(player) && com.marco.otherside.magic.Tentacles.held(player) == pig, "Cast: the pig is held");
+        helper.assertTrue(data.getMana() == mana - Spell.TENTACLE.manaCost, "Its mana spent");
+        helper.assertTrue(com.marco.otherside.magic.Tentacles.holdTicks(1, false) == 60 && com.marco.otherside.magic.Tentacles.holdTicks(3, false) == 100 && com.marco.otherside.magic.Tentacles.holdTicks(3, true) == 20,
+                "Held 3 / 5 seconds, a boss only one");
+        helper.runAfterDelay(12, () -> {
+            helper.assertTrue(pig.position().subtract(base).horizontalDistance() < 0.05D, "It does not move");
+            helper.assertTrue(Math.abs(pig.getY() - base.y - com.marco.otherside.magic.Tentacles.LIFT) < 0.05D, "Lifted a little, at " + (pig.getY() - base.y));
+            float before = pig.getHealth();
+            float manaThen = data.getMana();
+            helper.assertTrue(Magic.cast(player), "Cast again: the slam");
+            helper.assertTrue(Math.abs(data.getMana() - manaThen) < 1.0F, "The slam is free");
+            helper.assertFalse(com.marco.otherside.magic.Tentacles.holding(player), "Slamming, not holding any more");
+            helper.runAfterDelay(4, () -> helper.assertTrue(pig.getY() > base.y + 1.5D, "Raised high, at " + (pig.getY() - base.y)));
+            helper.runAfterDelay(com.marco.otherside.magic.Tentacles.SLAM_LIFT + 3, () -> {
+                helper.assertTrue(before - pig.getHealth() >= 3.0F, "Slammed: hurt, " + before + " -> " + pig.getHealth());
+                helper.assertTrue(pig.getY() < base.y + 1.0D, "Back on the ground, at " + (pig.getY() - base.y));
+                helper.assertTrue(com.marco.otherside.magic.Tentacles.held(player) == null, "Let go");
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * 1.63.0, Arcane Tentacles: cast sneaking, one tentacle lashes the creature (hurt and tossed up) without holding it.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 60)
+    public static void testArcaneTentaclesLash(GameTestHelper helper) {
+        var player = casterOf(helper, new BlockPos(4, 2, 8), Spell.TENTACLE, 2);
+        var pig = sturdyPig(helper, new BlockPos(9, 2, 8), false);
+        double ground = pig.getY();
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, pig.getBoundingBox().getCenter());
+        player.setShiftKeyDown(true);
+        helper.assertTrue(Magic.cast(player), "Sneaking: the lash");
+        helper.assertTrue(com.marco.otherside.magic.Tentacles.held(player) == null, "Nothing held");
+        helper.runAfterDelay(com.marco.otherside.magic.Tentacles.LASH_DELAY + 1, () -> {
+            helper.assertTrue(pig.getHealth() < 100.0F, "Lashed: hurt, " + pig.getHealth());
+            helper.assertTrue(pig.getDeltaMovement().y > 0.0D || pig.getY() > ground + 0.1D, "Tossed up");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * 1.63.0, Magic Lasso: thrown at a creature it drags it to the caster and keeps it tied; cast again (free) it lets
+     * go. No players nor bosses.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 120)
+    public static void testMagicLassoPullsAndTies(GameTestHelper helper) {
+        var player = casterOf(helper, new BlockPos(2, 2, 8), Spell.LASSO, 1);
+        MagicData data = Magic.of(player);
+        helper.assertTrue(Spell.LASSO.group == com.marco.otherside.magic.SpellGroup.UTILITY && Spell.LASSO.parent() == Spell.TRANSFER,
+                "A utility spell, from Item Transfer");
+        helper.assertTrue(Spell.LASSO.power(1) == 12.0F && Spell.LASSO.power(3) == 24.0F, "Range 12 / 24");
+        helper.assertTrue(com.marco.otherside.magic.Lasso.tieTicks(1) == 200 && com.marco.otherside.magic.Lasso.tieTicks(3) == 600, "Tied 10 / 30 seconds");
+        var other = mockPlayerAt(helper, new BlockPos(6, 2, 4));
+        helper.assertFalse(com.marco.otherside.magic.Lasso.takes(other), "Not players");
+        var pig = sturdyPig(helper, new BlockPos(13, 2, 8), true);
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, pig.getBoundingBox().getCenter());
+        double start = pig.distanceTo(player);
+        helper.assertTrue(Magic.cast(player) && com.marco.otherside.magic.Lasso.target(player) == pig, "Cast: the pig is on the lasso");
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(pig.distanceTo(player) < 4.5D, "Dragged from " + start + " to " + pig.distanceTo(player));
+            helper.assertTrue(com.marco.otherside.magic.Lasso.tied(player), "Still tied");
+            float mana = data.getMana();
+            helper.assertTrue(Magic.cast(player) && !com.marco.otherside.magic.Lasso.tied(player), "Cast again: let go");
+            helper.assertTrue(Math.abs(data.getMana() - mana) < 1.0F, "Letting go is free");
+            helper.succeed();
+        });
+    }
+
     /**
      * Pentagram Cataclysm: only learned at Magic Practice 200, costs 500 mana; the pentagram bursts after its fuse,
      * hurting the creatures around but not the caster, and blowing a crater.

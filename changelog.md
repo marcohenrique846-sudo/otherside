@@ -6,6 +6,18 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.63.0] - 2026-11-25
+
+### Magias novas
+- **Tentáculos Arcanos** (magia avançada, nasce das Raízes Espirituais; Prática Mágica 30):
+  - Lance numa criatura (até 16 blocos): três tentáculos violeta saem de rasgos brilhantes no chão e se enrolam nela. Ela é erguida um pouco e fica presa por 3, 4 ou 5 segundos (um chefe se solta em 1), apertada a cada segundo.
+  - Lance de novo enquanto eles a seguram (de graça): os tentáculos a erguem bem alto e a esmagam no chão. São 6, 9 ou 12 de dano.
+  - Lance agachado (ou no chão): um tentáculo enorme sai ao lado, se recolhe para trás e chicoteia o lugar, jogando para cima todas as criaturas ali.
+- **Laço Mágico** (magia utilitária, nasce da Transferência de Itens; Prática Mágica 10):
+  - Lance numa criatura (até 12, 18 ou 24 blocos): um laço de luz dourada voa girando, se fecha em volta dela e a arrasta até os seus pés.
+  - Depois ela fica presa por 10, 20 ou 30 segundos e segue você como numa guia.
+  - Lance de novo para soltá-la (de graça). Não pega jogadores nem chefes.
+
 ## [1.62.0] - 2026-11-25
 
 ### Little Angel refeito

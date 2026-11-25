@@ -5,16 +5,63 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.62.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.62.0.jar` (gerado 2026-11-25)
+- **Versão:** 1.63.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.63.0.jar` (gerado 2026-11-25)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — GameTests e testes unitários passando (1.62.0: 239 GameTests, com `testLittleAngelRemodelTextures`; 1.61.0: 238 GameTests, com `testBuildShapes` e os testes da Construção refeitos; 1.59.0: 237 GameTests, sem o teste da asa de luta; 1.58.0: 238 GameTests, com `testBuildingIsOneSpellWithModes`, `testSeraphWingWorn` e `testSeraphWingIsABackAccessory`; 1.57.0: 235 GameTests, com `testSeraphWingFightsBesideTheAngel`, `testCelestialKeyOpensTheSanctuary` e `testSkySanctuaryPlan`; 1.56.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.63.0: 242 GameTests, com `testArcaneTentaclesHoldAndSlam`, `testArcaneTentaclesLash` e `testMagicLassoPullsAndTies`; 1.62.0: 239 GameTests, com `testLittleAngelRemodelTextures`; 1.61.0: 238 GameTests, com `testBuildShapes` e os testes da Construção refeitos; 1.59.0: 237 GameTests, sem o teste da asa de luta; 1.58.0: 238 GameTests, com `testBuildingIsOneSpellWithModes`, `testSeraphWingWorn` e `testSeraphWingIsABackAccessory`; 1.57.0: 235 GameTests, com `testSeraphWingFightsBesideTheAngel`, `testCelestialKeyOpensTheSanctuary` e `testSkySanctuaryPlan`; 1.56.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
 
-Pedido de 2026-11-25 ("1.62.0") **concluído**: o nó "Adicione" de `Mods/Otherside/Adicionar.canvas` (no Obsidian, `F:\Coisas Do Obsidian\Cofre1`), na parte que o Marco escolheu ("Asa e Little Angel"). Os itens são: "Adicionar mais efeitos visuais na asa" (com o vídeo da 1.58.0), "Alinhar o efeito da asa com a ponta da asa" e "Refazer o modelo do Little Angel com referência e no Blockbench" (3 imagens: anjo sombrio de asas pretas rasgadas, paladino dourado com elmo alado, espada e escudo, e cavaleiro branco tecnológico com auréola azul). O outro nó (magias de tentáculo e de laço) ficou para depois.
+Pedido de 2026-11-25 ("1.63.0") **concluído**: "agora faça o resto", ou seja, o outro nó ligado a "Adicione" em `Mods/Otherside/Adicionar.canvas`: "Adição de magia de tentáculo aonde pode segurar o inimigo ou bater" e "Adição de magia de laço utilitária, aonde pode criar um laço com magia e trazer mob". O nó não tem imagens.
+
+**Tentáculos Arcanos** (`magic/Tentacles`, `Spell.TENTACLE`, `client/magic/TentacleSpellRenderer`):
+- **Magia:** grupo `ADVANCED`, filha de `SPIRIT_ROOTS`, prática 30, 24 de mana, recarga 80, na árvore em (7,0; 2,6). `power` é o dano da esmagada: 6, 9 ou 12. O chicote faz ¾ disso.
+- **Segurar:** `Tentacles.cast` mira até 16 blocos.
+  - Com criatura e sem agachar, chama `grab`: guarda um `Hold` por jogador. A cada tick, `pin` põe a criatura na base + `LIFT` (0,6, subindo em 6 ticks), zera o movimento e para a navegação. Jogadores são teleportados.
+  - O aperto dá 1 + 0,5·nível por segundo. Dura `holdTicks`: 3, 4 ou 5 s, ou 1 s para chefe.
+- **Esmagar:** em `Magic.cast`, se `Tentacles.holding`, chama `slam` antes da recarga e da mana, de graça.
+  - São `SLAM_LIFT` (8) ticks subindo até `SLAM_HEIGHT` (3,2), com desaceleração. Depois a criatura vai ao chão (`ground`), leva o dano e há explosão de partículas e `MACE_SMASH_GROUND_HEAVY`.
+- **Chicote:** agachado, ou sem criatura mas com bloco, chama `lash`. Depois de `LASH_DELAY` (6) ticks, acerta tudo a até 1,6 bloco: dano ¾ e empurrão para cima.
+  - Sem nada à vista, devolve 0 e nada é gasto.
+- **Pacote:** `Tentacles.Shown`, com o tipo (`GRAB`, `SLAM`, `LASH`, `RELEASE`), o id da criatura, o ponto e os ticks.
+- **Desenho:**
+  - Tubos de 6 lados com pele violeta e ventosas (`arcane_tentacle.png`, `entityCutoutNoCull`) e brilho de ventosas, costura e runas (`arcane_tentacle_glow.png`, `eyes`).
+  - Para segurar, são 3 tentáculos que saem do chão, se curvam e enrolam 1,35 volta no corpo, do quadril ao peito, com um aperto que passa do ponto e assenta. Eles se contorcem.
+  - Para chicotear, um tentáculo grande sobe, se inclina para trás e desce com aceleração, sem desacelerar no impacto.
+  - Saem e entram no chão por comprimento (`cut`), em 7 e 9 ticks.
+  - Rasgos de luz violeta giram no chão (`lightning`). Partículas no cliente.
+- **Textura:** gerada por `tools/spell_tentacle_163_assets.py`, de 48×192. u = face/6, v da raiz à ponta.
+
+**Laço Mágico** (`magic/Lasso`, `Spell.LASSO`, `client/magic/LassoRenderer`):
+- **Magia:** grupo `UTILITY`, filha de `TRANSFER`, prática 10, 12 de mana, recarga 30, em (-1,8; 2,2), no lugar da Escavação, que está escondida.
+  - `power` é o alcance: 12, 18 ou 24. Não é reforçado pelo grimório.
+- **Lançar:** `Lasso.cast` pega uma criatura com `takes` (não jogador, não chefe, não imune).
+  - O laço voa por `flyTicks` (distância / 1,6). Depois puxa: velocidade até 0,9 na direção do jogador, com pulinho se bater num degrau, até chegar a `CLOSE` (2,5) ou passar de 60 ticks.
+  - Depois segue o jogador como guia além de `SLACK` (4,5) por `tieTicks` (10, 20 ou 30 s). Arrebenta se ficar longe demais (24 blocos ou 1,5× o alcance) ou trocar de mundo.
+- **Soltar:** lançar de novo solta, de graça (`Magic.cast` chama `Lasso.release`).
+- **Pacote:** `Lasso.Shown`, com `THROW` ou `RELEASE`, o lançador, o alvo e os ticks de voo.
+- **Desenho:**
+  - Fitas de luz dourada voltadas para a câmera (`lightning`), com brilho e núcleo.
+  - O laço aberto voa em arco girando. Ao pegar, se fecha no meio da criatura, passando do ponto e assentando.
+  - A corda sai da mão direita, ou de baixo e à direita da vista na primeira pessoa. Ela fica esticada e vibrando enquanto puxa e cede perto.
+  - Ao soltar, o laço abre e some.
+- **Textos:** os nomes, as descrições e as mensagens (`message.otherside.tentacle.none`, `lasso.none`, `lasso.too_strong`) estão em pt-BR e en-US.
+
+**Menu de magias** (`SpellMenu.PER_ROW` 6 → 7): com os Tentáculos, a fileira de cima (básicas e avançadas) tem 7 cartas, e o `testSpellMenu` exige que cada grupo fique numa fileira só.
+
+**Desenho de luz:** o `RenderType.lightning()` descarta a face de trás. Toda fita precisa ser desenhada dos dois lados, como em `SeraphWingClient.quad` e no `LassoRenderer.strand`. A corda do laço esmaece a menos de 3,5 blocos da câmera.
+
+**Mob sem IA:** um mob com `NoAI` não anda nem quando arrastado (o `travel` não roda), então o laço não o puxa. Na demo, o porco ganha IA antes do laço.
+
+**Demo:** `./gradlew runClient -PcutsceneDemo=tentacles` (`client/cutscene/TentacleDemo`) monta um piso de grama em y 150 e tira as fotos `tentacle_*` (subindo, segurando, de lado, esmagada, chicote) e `lasso_*` (lançando, pego e puxando na primeira pessoa; preso, visto de frente). Ela tira o acessório das costas e apaga os mobs de rodadas anteriores.
+
+**Testes:** novos `testArcaneTentaclesHoldAndSlam`, `testArcaneTentaclesLash` e `testMagicLassoPullsAndTies`. São 242 GameTests passando.
+
+**Não verificado:** com o shader pack do mod (Iris) e em multiplayer. Quem chega perto depois do lançamento não vê os tentáculos e laços que já estavam ativos.
+
+Pedido de 2026-11-25 ("1.62.0") **concluído**: o nó "Adicione" de `Mods/Otherside/Adicionar.canvas` (no Obsidian, `F:\Coisas Do Obsidian\Cofre1`), na parte que o Marco escolheu ("Asa e Little Angel"). Os itens são: "Adicionar mais efeitos visuais na asa" (com o vídeo da 1.58.0), "Alinhar o efeito da asa com a ponta da asa" e "Refazer o modelo do Little Angel com referência e no Blockbench" (3 imagens: anjo sombrio de asas pretas rasgadas, paladino dourado com elmo alado, espada e escudo, e cavaleiro branco tecnológico com auréola azul). O outro nó (magias de tentáculo e de laço) virou a 1.63.0.
 
 **Little Angel** (`tools/little_angel_162_model.py`, `blockbench/little_angel.bbmodel`, `client/model/LittleAngelGeometry`, `LittleAngelModel`):
 - **Geração:** o script escreve os ossos e cubos em espaço de modelo do Minecraft (como `addBox`/`PartPose`) e os converte para o Blockbench.
@@ -2526,6 +2573,8 @@ Para recriar os OGGs do tema (precisa de `pip install numpy imageio-ffmpeg`):
 | Julgamento Celestial (magia segurada, cratera 100×100) | `magic/Judgment.java`, `client/magic/JudgmentRenderer.java` |
 | Meteoro (magia de Grimório) | `magic/Meteor.java`, `client/magic/MeteorRenderer.java` |
 | Construção (magia utilitária avançada, blocos voando) | `magic/Building.java`, `client/magic/BuildRenderer.java` |
+| Tentáculos Arcanos (magia avançada: segurar, esmagar, chicotear) | `magic/Tentacles.java`, `client/magic/TentacleSpellRenderer.java`, `tools/spell_tentacle_163_assets.py` |
+| Laço Mágico (magia utilitária: puxar e prender criaturas) | `magic/Lasso.java`, `client/magic/LassoRenderer.java` |
 
 ## Comandos úteis
 
@@ -2635,6 +2684,7 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-25 | 1.60.0 | Asa Serafim nas costas desenhada sólida (sem ver as penas por trás, com e sem shader); halo só nos poderes |
 | 2026-11-25 | 1.61.0 | Construção como no Effortless Building: 12 formas marcadas com toques de V e prévia fantasma; cheio/oco/esqueleto, construir ou escavar, só ar / ar e blocos / só blocos; espelhos X/Z, radial e repetir; desfazer e refazer (Ctrl+Z/Ctrl+Y); mana pelos blocos |
 | 2026-11-25 | 1.62.0 | Little Angel refeito no Blockbench (armadura branca e dourada, elmo alado sob capuz, auréola azul, capa rasgada, espada de luz e escudo, asas de penas); rastros da Asa Serafim saindo das pontas das penas e efeitos novos (espirais, penas caindo, estrelas, anéis de ar, raios na Investida) |
+| 2026-11-25 | 1.63.0 | Magias novas: Tentáculos Arcanos (seguram a criatura, esmagam no chão ao lançar de novo, chicoteiam agachado) e Laço Mágico (laça uma criatura, arrasta até você e a mantém presa como numa guia) |
 | 2026-11-23 | 1.49.0 | Atlas Estelar (galáxia em 3D para viajar entre Overworld, Dimensão Espiritual, Nether, End e Castelo no Vazio); Chave do Vazio só abre o selo e vem dos baús do castelo; praça de spawn no castelo e portal do portão retirado; biblioteca gigante e procedural (4 andares, 3 galerias, trechos variados, pontes); escadas da biblioteca e nuvens corrigidas |
 | 2026-11-23 | 1.48.0 | Castelo no Vazio no topo de uma montanha numa ilha maior, com estrada em espiral até o portão; cutscene de chegada com raio de luz azul; portais de volta no chão; grande biblioteca de três andares com galerias; Cavaleiro do Vazio (escudo, cambaleia após 3 bloqueios, estocada); partículas de vento do The Silhouette; nuvens quadradas em vórtice com buraco no meio |
 | 2026-11-23 | 1.47.0 | Chefe The Silhouette (sombra de olhos brancos, controla o tempo: raios, tornado, rajada; rouba vida e embaralha a barra; 10% de teleporte por golpe; sem knockback; não morre, some e dropa) na arena circular fechada no meio do castelo, aberta pela Chave do Vazio com cutscene da tranca; cada sala com a própria parede, paredes com profundidade, escadas em caracol, fachada reta; nuvens que giram em volta do castelo |

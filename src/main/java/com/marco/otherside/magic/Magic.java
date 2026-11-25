@@ -93,6 +93,8 @@ public final class Magic {
         NeoForge.EVENT_BUS.addListener(Meteor::onServerTick);
         NeoForge.EVENT_BUS.addListener(Building::onServerTick);
         NeoForge.EVENT_BUS.addListener(Shaping::onServerTick);
+        NeoForge.EVENT_BUS.addListener(Tentacles::onServerTick);
+        NeoForge.EVENT_BUS.addListener(Lasso::onServerTick);
         MagicPower.register();
         MobSpells.register();
         Grounding.register();
@@ -116,6 +118,8 @@ public final class Magic {
         registrar.playToClient(UtilitySpells.Moved.TYPE, UtilitySpells.Moved.CODEC, (payload, context) -> UtilitySpells.clientMoved.accept(payload));
         registrar.playToClient(Meteor.Shown.TYPE, Meteor.Shown.CODEC, (payload, context) -> Meteor.client.accept(payload));
         registrar.playToClient(Building.Built.TYPE, Building.Built.CODEC, (payload, context) -> Building.client.accept(payload));
+        registrar.playToClient(Tentacles.Shown.TYPE, Tentacles.Shown.CODEC, (payload, context) -> Tentacles.client.accept(payload));
+        registrar.playToClient(Lasso.Shown.TYPE, Lasso.Shown.CODEC, (payload, context) -> Lasso.client.accept(payload));
         registrar.playToServer(Building.Request.TYPE, Building.Request.CODEC, Building.Request::handle);
     }
 
@@ -445,6 +449,18 @@ public final class Magic {
             castMotion(player, spell);
             return true;
         }
+        if (spell == Spell.TENTACLE && Tentacles.holding(player)) {
+            // the held creature raised and slammed: free and always allowed
+            Tentacles.slam(player);
+            castMotion(player, spell);
+            return true;
+        }
+        if (spell == Spell.LASSO && Lasso.tied(player)) {
+            // letting the tied creature go is free and always allowed
+            Lasso.release(player);
+            castMotion(player, spell);
+            return true;
+        }
         if (spell.held() && Judgment.isCharging(player)) {
             return false; // already held
         }
@@ -513,12 +529,20 @@ public final class Magic {
                 moved = Building.cast(player, level);
                 yield false;
             }
+            case TENTACLE -> {
+                moved = Tentacles.cast(player, level);
+                yield moved > 1;
+            }
+            case LASSO -> {
+                moved = Lasso.cast(player, level) ? 1 : 0;
+                yield false;
+            }
             case EXCAVATE, SWAP, FLATTEN -> false;
         };
         if (spell == Spell.MORPH && !Morph.isMorphed(player)) {
             return false; // nothing to become: nothing spent
         }
-        if ((spell == Spell.TRANSFER || spell == Spell.BUILD) && moved <= 0) {
+        if ((spell == Spell.TRANSFER || spell == Spell.BUILD || spell == Spell.TENTACLE || spell == Spell.LASSO) && moved <= 0) {
             return false; // nothing went (or was built): nothing spent
         }
         if (spell.held()) {

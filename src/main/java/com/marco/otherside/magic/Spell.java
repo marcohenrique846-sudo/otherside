@@ -88,7 +88,18 @@ public enum Spell {
      * Flattening (1.52.0): levels the ground round the caster at their feet, clearing above and filling below (see
      * {@link Shaping}). The second advanced utility spell (it grows from Excavation).
      */
-    FLATTEN("flatten", Items.IRON_SHOVEL, 60, 120, 140, 70, 0xB0D070, 15, -3.6F, 3.8F, SpellGroup.UTILITY_ADVANCED);
+    FLATTEN("flatten", Items.IRON_SHOVEL, 60, 120, 140, 70, 0xB0D070, 15, -3.6F, 3.8F, SpellGroup.UTILITY_ADVANCED),
+    /**
+     * Arcane Tentacles (1.63.0): violet tentacles rise from the ground and hold the creature looked at (cast again to raise
+     * and slam it), or, sneaking, one great tentacle lashes the spot (see {@link Tentacles}). An advanced spell (it grows
+     * from Spirit Roots).
+     */
+    TENTACLE("tentacle", Items.GLOW_INK_SAC, 24, 80, 32, 30, 0xA05CFF, 4, 7.0F, 2.6F, SpellGroup.ADVANCED),
+    /**
+     * Magic Lasso (1.63.0): a loop of golden light thrown at a creature drags it to the caster and keeps it tied for a
+     * while, following like on a lead (see {@link Lasso}). A utility spell (it grows from Item Transfer).
+     */
+    LASSO("lasso", Items.LEAD, 12, 30, 10, 10, 0xFFD36A, 10, -1.8F, 2.2F, SpellGroup.UTILITY);
 
     public static final int MAX_LEVEL = 3;
     /** Every this many Magic Practice levels shorten all the cooldowns a little ({@link #COOLDOWN_STEP} more of a cut). */
@@ -194,6 +205,8 @@ public enum Spell {
             case EXCAVATE -> 2.0F + l;             // a cube of side 3 / 4 / 5 (a tunnel three times as long)
             case SWAP -> 1.0F + l;                 // radius 2 / 3 / 4
             case FLATTEN -> 1.0F + 2.0F * l;       // radius 3 / 5 / 7
+            case TENTACLE -> 3.0F + 3.0F * l;      // slam damage 6 / 9 / 12 (the lash three quarters of it)
+            case LASSO -> 6.0F + 6.0F * l;         // range 12 / 18 / 24
         };
     }
 
@@ -212,7 +225,7 @@ public enum Spell {
 
     /** Whether a grimoire makes it stronger (not Flight: its number is what it spends; not the building helpers: theirs are sizes). */
     public boolean boosted() {
-        return this != FLIGHT && this != BUILD && this != EXCAVATE && this != SWAP && this != FLATTEN;
+        return this != FLIGHT && this != LASSO && this != BUILD && this != EXCAVATE && this != SWAP && this != FLATTEN;
     }
 
     public static Spell byIndex(int index) {

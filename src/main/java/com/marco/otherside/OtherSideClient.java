@@ -201,6 +201,8 @@ public class OtherSideClient {
         com.marco.otherside.client.magic.TransferRenderer.init();
         com.marco.otherside.client.magic.MeteorRenderer.init();
         com.marco.otherside.client.magic.BuildRenderer.init();
+        com.marco.otherside.client.magic.TentacleSpellRenderer.init();
+        com.marco.otherside.client.magic.LassoRenderer.init();
         // Shapeshift: players drawn as their creature; falling leaves
         com.marco.otherside.client.MorphClient.init();
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.MorphClient::onClientTick);
@@ -253,6 +255,10 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.MeteorRenderer::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.MeteorRenderer::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.BuildRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.TentacleSpellRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.TentacleSpellRenderer::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.LassoRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.LassoRenderer::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.BuildRenderer::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.BuildClicks::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.BuildClicks::onRenderStage);
@@ -418,6 +424,9 @@ public class OtherSideClient {
         }
         if (com.marco.otherside.client.cutscene.SanctuaryDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SanctuaryDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.TentacleDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.TentacleDemo::onClientTick);
         }
         if (com.marco.otherside.client.cutscene.AngelDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDemo::onClientTick);
