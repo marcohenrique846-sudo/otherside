@@ -23,7 +23,7 @@ flat out int blockId;
 /** The sway of a plant at a place in the world (blocks), harder in the rain. */
 vec2 sway(vec3 world) {
     float t = frameTimeCounter * (1.0 + rainStrength * 0.8);
-    float gust = 1.0 + rainStrength * 1.6;
+    float gust = (1.0 + rainStrength * 1.6) * PLANT_SWAY;
     return vec2(sin(t * 1.7 + world.x * 0.6 + world.z * 0.3) + sin(t * 2.9 + world.z * 0.9) * 0.4,
                 cos(t * 1.3 + world.z * 0.7 + world.x * 0.2) * 0.7) * gust;
 }

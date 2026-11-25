@@ -22,7 +22,7 @@ layout(location = 0) out vec4 outColor;
 
 #ifdef TERRAIN
 #ifdef PARALLAX
-const float PARALLAX_FAR = 18.0;
+const float PARALLAX_FAR = PARALLAX_DISTANCE;
 
 /** The height of the texture at a point of its tile (0..1 across it): its brightness (dark cracks lie deeper). */
 float heightAt(vec2 local) {
@@ -43,7 +43,7 @@ void main() {
         mat3 tbn = mat3(normalize(viewTangent), normalize(viewBitangent), n);
         vec3 toEye = normalize(-viewPos) * tbn; // in the surface's own frame
         float depth = PARALLAX_DEPTH * (1.0 - smoothstep(PARALLAX_FAR * 0.6, PARALLAX_FAR, dist));
-        const int STEPS = 16;
+        const int STEPS = PARALLAX_SAMPLES;
         vec2 step = -toEye.xy / max(toEye.z, 0.3) * depth / float(STEPS);
         vec2 local = (texcoord - tileBounds.xy) / tileBounds.zw;
         float layer = 0.0;

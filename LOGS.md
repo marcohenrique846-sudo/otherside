@@ -5,14 +5,45 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.54.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.54.0.jar` (gerado 2026-11-24)
+- **Versão:** 1.55.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.55.0.jar` (gerado 2026-11-24)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — GameTests e testes unitários passando (1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-24 ("1.55.0") **concluído**: o nó novo ligado a "Adicione" em `Mods/Otherside/Adicionar.canvas` pedia melhorar a água do shader e adicionar mais opções de configuração.
+- **Referência:** o vídeo https://www.youtube.com/shorts/iRbohorNFnw compara packs (Noble, Super Duper Vanilla, Derivative) numa estátua de anjo sobre o mar. A água ali é um espelho claro do céu e da estátua, entortado por ondas largas.
+- **Água refeita:**
+  - **Por que não no composite:** a primeira ideia foi desenhar a água no composite (a água deixando só a normal e a cor). Só que partículas, chuva e mão são desenhadas depois da água e sumiriam por baixo dela.
+  - **Como ficou:** o novo `deferred.fsh` copia `colortex0` para `colortex4` (RGBA16F, sem limpar) entre o mundo sólido e o translúcido. Assim, `program/water.fsh` desenha a água inteira, opaca (alfa 1).
+  - **O que o passe da água faz:**
+    - Lê o fundo em `colortex4`, deslocado pela diferença entre a normal das ondas e a normal plana. Só desloca se `depthtex1` no ponto deslocado estiver atrás da superfície.
+    - Mede a distância percorrida dentro da água (de `depthtex1` até a superfície) e aplica absorção `exp(-d × (0,52; 0,17; 0,11) / WATER_CLARITY)`, misturando com a cor do corpo d'água (o antigo `tint × (0,07; 0,17; 0,20) × luz`).
+    - Faz as cáusticas (`lib/water.glsl`: senos dobrados em rede, deslocados na direção do sol, com a sombra do fundo).
+    - Reflete o mundo com SSR em `depthtex1`/`colortex4` (agora com passos configuráveis) e, quando não acerta nada, o céu: `colortex4` na direção refletida, se ela estiver na tela e for céu (`depthtex1 = 1`); senão, `skyAt`. Por fim, o brilho do sol.
+  - Debaixo d'água continua o desenho simples (alfa 0,55).
+  - `composite.fsh` ficou só com os raios de sol. Saíram o `colortex2` e o `blend.gbuffers_water.colortex2`, e entrou `alphaTest.gbuffers_water = off`.
+  - As ondas foram para `lib/water.glsl` (`waveHeight`/`waveNormal`/`caustics`): duas ondulações longas, quatro menores e anéis de chuva, achatadas com a distância.
+- **Opções novas** (`lib/settings.glsl`, telas `LIGHT`/`WATER`/`DETAIL`/`CAMERA` em `shaders.properties` e textos nos dois `.lang`):
+  - `SHADOW_SAMPLES`: as amostras de sombra agora seguem uma espiral de Vogel, então qualquer número funciona; o Poisson fixo de 12 saiu.
+  - Luz: `SUN_BRIGHTNESS`, `AMBIENT_LIGHT`, `BLOCK_LIGHT`, `BLOCK_LIGHT_WARMTH`.
+  - Água: `WATER_REFLECTION_STRENGTH/QUALITY`, `WATER_SKY_REFLECTION`, `WATER_REFRACTION(_STRENGTH)`, `WATER_CAUSTICS(_STRENGTH)`, `WATER_CLARITY`, `WATER_SUN_GLINT`, `WATER_WAVE_SPEED/SIZE`.
+  - Relevo e plantas: `PARALLAX_DISTANCE/SAMPLES`, `PLANT_SWAY`.
+  - Câmera: `VIGNETTE(_STRENGTH)`, `FILM_GRAIN`, `CONTRAST`, `COLOR_TEMPERATURE`.
+  - Perfis novos `MEDIUM` e `ULTRA`.
+- **Testes:**
+  - `testShaderPackFiles` agora inclui o `deferred`; confere os quatro perfis (no `.properties` e nas duas línguas), pelo menos 40 opções e que a água lê `colortex4`/`depthtex1` e tem cáusticas.
+  - Total: 232 GameTests passando.
+- **Demo `shaderpack`:** com Iris e Sodium, não houve erros de compilação. Nas fotos `pack_water`/`pack_noon` aparecem o fundo de areia entortado, as cáusticas, o reflexo do carvalho e o azul mais forte na parte funda. O pôr do sol reflete o sol.
+  - Os pontos brancos na borda do lago são a espuma do próprio mod (`WaterEffects`).
+  - Iris e Sodium voltaram para `$TEMP/irisjars`.
+- **Não verificado:**
+  - Mar fundo e grande (a demo só tem um lago raso).
+  - Os perfis Médio, Ultra e Simples.
+  - O desempenho do Ultra.
 
 Pedido de 2026-11-24 ("1.54.0") **concluído**: os 2 nós laranja novos ligados a "Adicione" em `Mods/Otherside/Adicionar.canvas`. Pediam melhorar o shader com sombras, reflexos, água realista e parallax, como as 4 imagens de referência; arrumar o vento da chuva, que empurrava para o lado contrário ao da chuva inclinada; e que a chuva fraca fosse só um chuvisco.
 - **Direção da chuva (causa):** em `RainClient.slantX/Z` o topo de cada coluna ia para o lado do vento e a base para o outro, então a gota descia **contra** o vento das folhas. Agora `slant = -dir × 0,65 × força`: os topos inclinam contra o vento e a gota cai a favor. Vale para o mixin e para a cortina do aguaceiro. A demo `rain` registra `towards` (direção) e `slant`, com sinais opostos.
@@ -2297,6 +2328,7 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-24 | 1.52.0 | Chuva fraca/média/forte (sorteada; trovoada é forte; `/weather rain light|medium|heavy`; aguaceiro com cortina inclinada, neblina cinza, respingos); magias Escavação, Troca e Aplainar; Mesa de Cirurgia remodelada (cadeira de ripperdoc com sombra e luzes); Atlas Estelar em 3D e só com Overworld e Castelo no Vazio |
 | 2026-11-24 | 1.53.0 | Vento da chuva (mais forte, mais vento: chuva e neve inclinadas, folhas levadas na direção dele); visual cinematográfico opcional (Simples: cores de filme e vinheta; Alto: bloom, raios de sol, sombras de contato e névoa; desligado com shaders do Iris); nuvens do Castelo no Vazio girando ao contrário |
 | 2026-11-24 | 1.54.0 | Pacote de shaders próprio para o Iris (sombras, água com reflexos e ondas, parallax, raios de sol, bloom, plantas balançando; perfis Simples e Alto; instalado sozinho e ligado pelo botão na tela de efeitos); chuva cai a favor do vento; chuva fraca vira chuvisco |
+| 2026-11-24 | 1.55.0 | Água dos shaders refeita (cristalina, refração, mais azul com a profundidade, cáusticas, ondas novas, reflexo do céu de verdade; desenhada no próprio passe a partir da cópia do passe deferred); perfis Médio e Ultra e mais de 40 opções em quatro telas |
 | 2026-11-23 | 1.49.0 | Atlas Estelar (galáxia em 3D para viajar entre Overworld, Dimensão Espiritual, Nether, End e Castelo no Vazio); Chave do Vazio só abre o selo e vem dos baús do castelo; praça de spawn no castelo e portal do portão retirado; biblioteca gigante e procedural (4 andares, 3 galerias, trechos variados, pontes); escadas da biblioteca e nuvens corrigidas |
 | 2026-11-23 | 1.48.0 | Castelo no Vazio no topo de uma montanha numa ilha maior, com estrada em espiral até o portão; cutscene de chegada com raio de luz azul; portais de volta no chão; grande biblioteca de três andares com galerias; Cavaleiro do Vazio (escudo, cambaleia após 3 bloqueios, estocada); partículas de vento do The Silhouette; nuvens quadradas em vórtice com buraco no meio |
 | 2026-11-23 | 1.47.0 | Chefe The Silhouette (sombra de olhos brancos, controla o tempo: raios, tornado, rajada; rouba vida e embaralha a barra; 10% de teleporte por golpe; sem knockback; não morre, some e dropa) na arena circular fechada no meio do castelo, aberta pela Chave do Vazio com cutscene da tranca; cada sala com a própria parede, paredes com profundidade, escadas em caracol, fachada reta; nuvens que giram em volta do castelo |

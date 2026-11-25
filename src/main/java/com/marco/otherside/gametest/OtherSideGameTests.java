@@ -7124,12 +7124,13 @@ public class OtherSideGameTests {
      * 1.54.0: the Other Side shader pack for Iris: every program it gives has both stages, each written for GLSL 330, every
      * include is there, every output a fragment stage writes is listed in its render targets; every option named in its
      * profiles and screens is defined, with a name in both its languages; water has its id; the drizzle has its drops.
+     * 1.55.0: four profiles, 40+ options, the water drawn from the deferred pass's copy of the world.
      */
     @GameTest(template = "empty3x3")
     public static void testShaderPackFiles(GameTestHelper helper) {
         String root = "/shaderpacks/otherside/shaders/";
         try {
-            String[] programs = {"shadow", "composite", "final", "gbuffers_terrain", "gbuffers_block", "gbuffers_entities", "gbuffers_hand",
+            String[] programs = {"shadow", "deferred", "composite", "final", "gbuffers_terrain", "gbuffers_block", "gbuffers_entities", "gbuffers_hand",
                     "gbuffers_hand_water", "gbuffers_textured", "gbuffers_textured_lit", "gbuffers_water", "gbuffers_basic", "gbuffers_skybasic",
                     "gbuffers_skytextured", "gbuffers_clouds", "gbuffers_weather", "gbuffers_spidereyes", "gbuffers_beaconbeam",
                     "gbuffers_armor_glint", "gbuffers_damagedblock"};
@@ -7174,10 +7175,17 @@ public class OtherSideGameTests {
                     }
                 }
             }
-            helper.assertTrue(options.size() >= 10, "The pack's options: " + options);
+            helper.assertTrue(options.size() >= 40, "The pack's options: " + options);
+            // 1.55.0: the water is drawn whole in its own pass from the copy of the solid world the deferred pass makes
+            helper.assertTrue(resource(root + "deferred.fsh").contains("RENDERTARGETS: 4"), "The deferred pass copies the world");
+            String water = resource(root + "program/water.fsh");
+            helper.assertTrue(water.contains("colortex4") && water.contains("depthtex1") && water.contains("caustics("), "The water reads the copy");
             for (String lang : new String[]{"en_us", "pt_br"}) {
                 String texts = resource(root + "lang/" + lang + ".lang");
-                helper.assertTrue(texts.contains("profile.SIMPLE=") && texts.contains("profile.HIGH="), "Profiles named in " + lang);
+                for (String profile : new String[]{"SIMPLE", "MEDIUM", "HIGH", "ULTRA"}) {
+                    helper.assertTrue(texts.contains("profile." + profile + "=") && properties.contains("profile." + profile + " ="),
+                            "Profile " + profile + " in " + lang);
+                }
                 for (String option : options) {
                     helper.assertTrue(java.util.regex.Pattern.compile("(#define|const \\w+) " + option + "\\b").matcher(settings).find(),
                             option + " defined in settings.glsl");

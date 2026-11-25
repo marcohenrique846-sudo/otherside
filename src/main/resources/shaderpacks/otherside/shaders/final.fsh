@@ -39,9 +39,17 @@ void main() {
     c = max(mix(vec3(l), c, SATURATION), 0.0);
     // warm lights, cool shadows (gently)
     c *= mix(vec3(0.97, 0.99, 1.04), vec3(1.03, 1.0, 0.96), smoothstep(0.2, 0.8, l));
-    c = pow(c, vec3(1.0 / 2.2));
+    // colour temperature: warmer (above 0) or cooler (below)
+    c *= vec3(1.0 + COLOR_TEMPERATURE * 0.06, 1.0 + COLOR_TEMPERATURE * 0.01, 1.0 - COLOR_TEMPERATURE * 0.07);
+    c = pow(max(c, 0.0), vec3(1.0 / 2.2));
+    // contrast round the middle grey
+    c = clamp((c - 0.5) * CONTRAST + 0.5, 0.0, 1.0);
+#ifdef VIGNETTE
     vec2 v = texcoord - 0.5;
-    c *= 1.0 - dot(v, v) * 0.35;
+    c *= 1.0 - dot(v, v) * 0.35 * VIGNETTE_STRENGTH;
+#endif
+    // film grain (a new pattern each frame), then a little dither against banding
+    c += (fract(sin(dot(gl_FragCoord.xy + frameTimeCounter * 61.7, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.04 * FILM_GRAIN;
     c += (ign(gl_FragCoord.xy) - 0.5) / 255.0;
     outColor = vec4(c, 1.0);
 }

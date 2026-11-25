@@ -6,6 +6,24 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.55.0] - 2026-11-24
+
+### Água dos Shaders do Other Side
+- A água foi refeita, no estilo do vídeo de referência: agora ela é **cristalina**. Dá para ver o fundo, e ele **se entorta com as ondas** (refração).
+- **Quanto mais funda, mais azul.** Na beira dá para ver a areia; no fundo do lago ou do mar, a água vai ficando azul-escura (o vermelho some primeiro, depois o verde, como na água de verdade).
+- **Luz dançando no fundo** (cáusticas): o sol que passa pelas ondas desenha uma rede de luz que se mexe na areia e nas pedras do fundo, só onde bate sol.
+- **Ondas novas**: ondulações longas, que se cruzam, e ondinhas menores por cima. Elas entortam o reflexo como num lago de verdade e se acalmam ao longe.
+- O reflexo agora mostra o **céu de verdade** (o sol, as estrelas, as cores do pôr do sol) quando essa parte do céu está na tela, e o reflexo do mundo em volta continua.
+- A chuva, as partículas e a espuma da beira continuam aparecendo por cima da água.
+
+### Mais opções nos Shaders do Other Side
+- Agora são **quatro perfis**: **Simples**, **Médio** (sombras e reflexos, sem relevo nem luz no fundo), **Alto** (o padrão) e **Ultra** (tudo mais nítido, para computadores fortes).
+- Mais de **40 opções**, em quatro telas:
+  - **Luz e sombras:** qualidade e suavidade das sombras, força da luz do sol, luz na sombra, luz das tochas e lâmpadas e a cor quente delas.
+  - **Água:** força e qualidade dos reflexos, céu de verdade na água, refração e a força dela, luz no fundo e a força dela, transparência da água, brilho do sol na água, e altura, velocidade e tamanho das ondas.
+  - **Relevo e plantas:** profundidade, distância e qualidade do relevo, e a força do balanço das plantas.
+  - **Câmera:** raios de sol, brilho, vinheta, exposição, contraste, saturação, temperatura da cor (mais quente ou mais fria) e granulado de filme.
+
 ## [1.54.0] - 2026-11-24
 
 ### Shaders do Other Side (pacote para o Iris)

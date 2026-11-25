@@ -1,13 +1,7 @@
 // The light on a surface: the game's own light map (so the night, caves, torches, the Nether, the End and the mod's
 // dimensions keep their own light) with the sun's or the moon's direct light and its shadows laid over the sky's part.
 
-const vec2 POISSON[12] = vec2[](
-    vec2(-0.326, -0.406), vec2(-0.840, -0.074), vec2(-0.696, 0.457), vec2(-0.203, 0.621),
-    vec2(0.962, -0.195), vec2(0.473, -0.480), vec2(0.519, 0.767), vec2(0.185, -0.893),
-    vec2(0.507, 0.064), vec2(0.896, 0.412), vec2(-0.322, -0.933), vec2(-0.792, -0.598)
-);
-
-/** 0 in shadow .. 1 in the light, soft-edged (12 depth comparisons turned a little on each pixel). */
+/** 0 in shadow .. 1 in the light, soft-edged (SHADOW_SAMPLES depth comparisons on a spiral, turned on each pixel). */
 float sunShadow(vec3 playerPos, vec3 worldNormal) {
 #ifdef SHADOWS
     float dist = length(playerPos);
@@ -20,12 +14,14 @@ float sunShadow(vec3 playerPos, vec3 worldNormal) {
     vec3 d = distortShadow(sp.xyz) * 0.5 + 0.5;
     float radius = SHADOW_SOFTNESS * 1.6 / float(shadowMapResolution);
     float a = ign(gl_FragCoord.xy) * 2.0 * PI;
-    mat2 turn = mat2(cos(a), -sin(a), sin(a), cos(a));
     float lit = 0.0;
-    for (int i = 0; i < 12; i++) {
-        lit += step(d.z - 0.0001, textureLod(shadowtex1, d.xy + turn * POISSON[i] * radius, 0.0).r);
+    for (int i = 0; i < SHADOW_SAMPLES; i++) {
+        // a Vogel spiral: evenly spread over the disc whatever the count
+        float r = sqrt((float(i) + 0.5) / float(SHADOW_SAMPLES));
+        float t = float(i) * 2.39996 + a;
+        lit += step(d.z - 0.0001, textureLod(shadowtex1, d.xy + vec2(cos(t), sin(t)) * r * radius, 0.0).r);
     }
-    lit /= 12.0;
+    lit /= float(SHADOW_SAMPLES);
     return mix(lit, 1.0, smoothstep(shadowDistance * 0.8, shadowDistance, dist));
 #else
     return 1.0;
@@ -53,8 +49,9 @@ vec3 sceneLight(vec2 lm, vec3 viewNormal, vec3 playerPos, vec3 worldNormal, floa
     vec3 blockOnly = toLinear(texture(lightmap, vec2(lm.x, 1.0 / 32.0)).rgb);
     vec3 skyOnly = toLinear(texture(lightmap, vec2(1.0 / 32.0, lm.y)).rgb);
     // in the shade a bluish sky light; in the sun its warm direct light (dimmed as the sun sets and in the rain)
-    float ambient = mix(0.3, 1.0, 1.0 - presence);
-    vec3 sky = vec3(0.82, 0.94, 1.2) * ambient + lc * (ndl * sh * presence * 1.5);
+    float ambient = mix(0.3 * AMBIENT_LIGHT, 1.0, 1.0 - presence);
+    vec3 sky = vec3(0.82, 0.94, 1.2) * ambient + lc * (ndl * sh * presence * 1.5 * SUN_BRIGHTNESS);
     vec3 skyLit = skyOnly * mix(vec3(1.0), sky, k);
-    return max(blockOnly * vec3(1.1, 0.96, 0.82), skyLit);
+    vec3 warm = mix(vec3(1.0), vec3(1.1, 0.96, 0.82), BLOCK_LIGHT_WARMTH);
+    return max(blockOnly * warm * BLOCK_LIGHT, skyLit);
 }
