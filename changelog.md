@@ -6,6 +6,29 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.56.0] - 2026-11-25
+
+### Shaders do Other Side: correções e novidades
+- **Grama corrigida:** a lateral do bloco de grama não tem mais aquela faixa verde atravessada no meio da terra.
+- **Relevo só onde existe:** o paralax agora só aparece em blocos de pacotes de textura com mapa de relevo (mapas normais/LabPBR). As texturas normais do Minecraft ficam como são.
+- **Sem pontos pretos na água:** ao longe, as ondas faziam o reflexo apontar para o fundo escuro do lago ou do mar. Agora o reflexo sempre mostra o céu e o mundo.
+- **A água se mexe de verdade:** a superfície sobe e desce com as ondas, e a textura parada da água saiu (as cristas ficam um pouco mais claras que os vales).
+- **Luz colorida:** cada luz ilumina com a sua cor. Fogo das almas e lanterna das almas em azul, redstone em vermelho, ametista e portais em roxo, lanterna do mar e haste do End em ciano, lava em laranja forte, e as luzes do mod (portal espiritual, selos, servidores, computadores) com as cores delas. Funciona com as sombras ligadas; há uma opção para a força das cores.
+- **Sombra nas partículas:** as partículas, as do mod também, ficam mais escuras na sombra.
+- **Debaixo d'água:**
+  - A imagem ondula e feixes de luz descem da superfície.
+  - O longe vai sumindo no azul, mas o fundo perto continua visível (antes a névoa pintava tudo de azul).
+  - Olhando para cima dá para ver o mundo lá fora pela superfície, entortado pelas ondas; de lado, a superfície reflete a água.
+- **Nuvens novas**, com três estilos na tela nova **Céu e nuvens**:
+  - **Volumétricas** (o padrão, estilo Photon): nuvens fofas de verdade, iluminadas por dentro, com borda prateada contra o sol.
+  - **Suaves** (estilo Nostalgia): uma camada leve e macia.
+  - **Do jogo**: as nuvens quadradas normais.
+  - As nuvens agora aparecem refletidas na água.
+  - Também dá para mudar a quantidade, a altura, a qualidade e a velocidade delas.
+  - No Castelo no Vazio, as nuvens que giram em volta do castelo ganham o estilo escolhido (luz do sol e ondulações suaves).
+- **Servidores da Saf corrigidos:** os racks de servidor apareciam pretos e cheios de buracos com o shader. A textura tinha pixels transparentes por engano.
+- **Opções novas:** luz colorida e a força dela, sombra nas partículas, água que se mexe, efeitos debaixo d'água e a névoa deles, e o estilo, a quantidade, a altura, a qualidade e a velocidade das nuvens.
+
 ## [1.55.0] - 2026-11-24
 
 ### Água dos Shaders do Other Side

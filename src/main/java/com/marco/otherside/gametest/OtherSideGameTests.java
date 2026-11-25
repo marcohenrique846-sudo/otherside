@@ -7138,7 +7138,9 @@ public class OtherSideGameTests {
             for (String program : programs) {
                 for (String stage : new String[]{".vsh", ".fsh"}) {
                     String source = resource(root + program + stage);
-                    helper.assertTrue(source.startsWith("#version 330 compatibility"), "GLSL 330: " + program + stage);
+                    // 1.56.0: the shadow pass marks the grid of coloured light (image stores need GLSL 430)
+                    helper.assertTrue(source.startsWith(program.equals("shadow") && stage.equals(".vsh") ? "#version 430 compatibility" : "#version 330 compatibility"),
+                            "GLSL version: " + program + stage);
                     // the whole source, its includes followed
                     StringBuilder all = new StringBuilder();
                     java.util.Deque<String> todo = new java.util.ArrayDeque<>(List.of(source));
@@ -7177,7 +7179,34 @@ public class OtherSideGameTests {
             }
             helper.assertTrue(options.size() >= 40, "The pack's options: " + options);
             // 1.55.0: the water is drawn whole in its own pass from the copy of the solid world the deferred pass makes
-            helper.assertTrue(resource(root + "deferred.fsh").contains("RENDERTARGETS: 4"), "The deferred pass copies the world");
+            // 1.56.0: the deferred pass draws the sky's clouds first, into the picture and its copy (so the water mirrors them)
+            String deferred = resource(root + "deferred.fsh");
+            helper.assertTrue(deferred.contains("RENDERTARGETS: 0,4") && deferred.contains("skyClouds("), "The deferred pass draws the clouds and copies the world");
+            helper.assertTrue(resource(root + "lib/clouds.glsl").contains("CLOUD_STYLE == 2"), "Two cloud styles");
+            helper.assertTrue(resource(root + "program/unlit.fsh").contains("castleCloud("), "The Void Castle's clouds take the style");
+            // coloured light: the shadow pass marks the blocks, a compute pass spreads the colours, the images are declared
+            String comp = resource(root + "shadowcomp.csh") + resource(root + "shadowcomp1.csh");
+            helper.assertTrue(comp.startsWith("#version 430") && comp.contains("workGroups") && comp.contains("imageStore("), "The light spreads");
+            helper.assertTrue(resource(root + "shadow.vsh").contains("imageStore(voxelImg"), "The shadow pass marks the blocks");
+            helper.assertTrue(properties.contains("image.voxelImg") && properties.contains("image.lightImgA") && properties.contains("image.lightImgB"),
+                    "The light's images");
+            helper.assertTrue(resource(root + "block.properties").contains("block.10013 = minecraft:soul_torch"), "Soul fire is blue");
+            // the relief only from a texture pack's height maps (the game's own textures stay flat: the grass's edge tore)
+            String lit = resource(root + "program/lit.fsh");
+            helper.assertTrue(lit.contains("textureLod(normals") && !lit.contains("luma(textureLod(gtexture"), "Relief from height maps only");
+            helper.assertTrue(lit.contains("textureLod(normals"), "Relief from the normal maps");
+            helper.assertTrue(resource(root + "program/water.vsh").contains("waveHeight("), "The water's surface moves");
+            // Saf's server racks: every pixel of their textures opaque (shader packs cut holes where the alpha is 0)
+            for (String texture : new String[]{"server", "server_top"}) {
+                try (var in = OtherSide.class.getResourceAsStream("/assets/otherside/textures/block/" + texture + ".png")) {
+                    java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(in);
+                    for (int y = 0; y < img.getHeight(); y++) {
+                        for (int x = 0; x < img.getWidth(); x++) {
+                            helper.assertTrue((img.getRGB(x, y) >>> 24) == 0xFF, texture + " opaque at " + x + "," + y);
+                        }
+                    }
+                }
+            }
             String water = resource(root + "program/water.fsh");
             helper.assertTrue(water.contains("colortex4") && water.contains("depthtex1") && water.contains("caustics("), "The water reads the copy");
             for (String lang : new String[]{"en_us", "pt_br"}) {

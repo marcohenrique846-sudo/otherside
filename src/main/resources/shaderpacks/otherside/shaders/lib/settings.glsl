@@ -12,6 +12,9 @@ const float sunPathRotation = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25.0 3
 #define AMBIENT_LIGHT 1.0 // [0.5 0.7 0.85 1.0 1.2 1.4 1.7]
 #define BLOCK_LIGHT 1.0 // [0.6 0.8 1.0 1.2 1.4 1.7]
 #define BLOCK_LIGHT_WARMTH 1.0 // [0.0 0.5 1.0 1.5 2.0]
+#define COLORED_LIGHTS // Coloured light: soul fire blue, redstone red, amethyst purple... (needs shadows on).
+#define COLORED_LIGHT_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0]
+#define PARTICLE_SHADOWS // Particles (the mod's too) are darker in the shade.
 
 // --- water
 #define WATER_REFLECTIONS // The water mirrors the world round it.
@@ -27,6 +30,16 @@ const float sunPathRotation = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25.0 3
 #define WATER_WAVE_SPEED 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
 #define WATER_WAVE_SIZE 1.0 // [0.5 0.75 1.0 1.5 2.0 3.0]
 #define WATER_SUN_GLINT 1.0 // [0.0 0.5 1.0 1.5 2.0]
+#define WATER_MOVING_SURFACE // The surface itself rises and falls with the waves.
+#define UNDERWATER_EFFECTS // Under the water: the picture wavers, beams of light come down, the far off fades to blue.
+#define UNDERWATER_FOG 1.0 // [0.5 0.75 1.0 1.5 2.0]
+
+// --- sky
+#define CLOUD_STYLE 1 // [0 1 2]
+#define CLOUD_AMOUNT 1.0 // [0.5 0.75 1.0 1.25 1.5]
+#define CLOUD_HEIGHT 192.0 // [128.0 160.0 192.0 224.0 256.0 320.0]
+#define CLOUD_QUALITY 24 // [12 16 24 32 48]
+#define CLOUD_SPEED 1.0 // [0.0 0.5 1.0 2.0 4.0]
 
 // --- detail
 #define PARALLAX // Relief on the blocks (made from their own textures).

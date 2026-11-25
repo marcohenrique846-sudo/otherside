@@ -3,6 +3,7 @@
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
+#include "/lib/water.glsl"
 
 in vec4 mc_Entity;
 
@@ -22,8 +23,16 @@ void main() {
     blockId = int(mc_Entity.x + 0.5);
     vec4 vp = gl_ModelViewMatrix * gl_Vertex;
     playerPos = (gbufferModelViewInverse * vp).xyz;
-    viewPos = vp.xyz;
-    gl_Position = gl_ProjectionMatrix * vp;
     viewNormal = normalize(gl_NormalMatrix * gl_Normal);
     worldNormal = mat3(gbufferModelViewInverse) * viewNormal;
+#ifdef WATER_MOVING_SURFACE
+    if (blockId == 10008 && worldNormal.y > 0.5) {
+        // the surface itself rises and falls with the waves (a little: it stays within its block), calmer far off
+        float dist = length(playerPos);
+        playerPos.y += waveHeight((playerPos + cameraPosition).xz) * 0.055 * min(WATER_WAVES, 1.5) / (1.0 + dist * 0.02);
+        vp = gbufferModelView * vec4(playerPos, 1.0);
+    }
+#endif
+    viewPos = vp.xyz;
+    gl_Position = gl_ProjectionMatrix * vp;
 }

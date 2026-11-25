@@ -5,14 +5,73 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.55.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.55.0.jar` (gerado 2026-11-24)
+- **Versão:** 1.56.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.56.0.jar` (gerado 2026-11-24)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — GameTests e testes unitários passando (1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.56.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-25 ("1.56.0") **concluído**: o nó novo ligado a "Adicione" em `Mods/Otherside/Adicionar.canvas`, com a lista de correções do shader (com 3 imagens). O outro nó novo (ilha do Little Angel no Atlas Estelar) vira a 1.57.0.
+- **Grama e relevo:**
+  - `program/lit.fsh` tirava a altura do relevo do brilho da textura. No `grass_block_side_overlay`, isso puxava a borda verde para o meio da lateral, que aparecia como uma faixa.
+  - Agora `heightAt` lê `normals.a` (LabPBR), e as saliências vêm do próprio mapa normal.
+  - Sem pacote de textura, o Iris empresta um mapa plano (0x7F7FFFFF, altura 1), então as texturas do jogo ficam como são.
+- **Pontos pretos na água:** ao longe, a normal das ondas virava o raio refletido para baixo, e o SSR acertava o fundo escuro. Em `water.fsh`, o raio refletido agora fica sempre acima do horizonte (`dirWorld.y = max(abs(y), 0.02)`).
+- **Água que se mexe:**
+  - `program/water.vsh` sobe e desce os vértices do topo com `waveHeight` (até 0,055 × `WATER_WAVES`, menos ao longe).
+  - O corpo da água não usa mais a luma da textura parada; usa a crista da onda.
+  - Visto de baixo, a superfície mostra o mundo de cima (`colortex4`, entortado) dentro da janela de Snell, ou a cor da água por reflexão interna total. Alfa 1.
+- **Luz colorida** (`COLORED_LIGHTS`, `lib/voxel.glsl`):
+  - **A grade:** são 128×64×128 blocos em volta do jogador, em imagens do Iris (`image.voxelImg` R8UI e `image.lightImgA/B` RGBA16F em `shaders.properties`, com `iris.features.optional = CUSTOM_IMAGES COMPUTE_SHADERS`).
+  - **Marcação:** `shadow.vsh` (agora `#version 430`) marca cada bloco pelo `at_midBlock`: 10..19 para luzes, pelos ids novos 10010..10019 do `block.properties`; 10 para outras luzes (`at_midBlock.w`); 1 para sólidos (`MC_RENDER_STAGE_TERRAIN_SOLID`).
+  - **Espalhamento:** dois passes de compute por quadro, `shadowcomp.csh` (A→B, deslocando com `previousCameraPosition`) e `shadowcomp1.csh` (B→A). Cada bloco de ar recebe a média dos 6 vizinhos × 0,995.
+  - **Leitura:** `sceneLight` usa só o tom de `lightSamplerA` (trilinear com `texelFetch`). O brilho continua sendo o do lightmap do jogo.
+  - **Armadilhas:**
+    - A primeira versão alternava entre A e B pelo `frameCounter`, mas o compute nunca espalhava. Foi trocada pelos dois passes.
+    - O Iris só reconhece uma opção liga/desliga testada como `#ifdef NOME`. Com `#if defined X && ...`, o log dizia "Invalid pack option" e as imagens não eram criadas.
+  - As pontas das próprias luzes brilham na cor delas.
+- **Partículas:** com `PARTICLE_SHADOWS`, elas usam `sceneLight` (como folhas, sem direção) com sombra.
+- **Debaixo d'água** (`UNDERWATER_EFFECTS`, `composite.fsh`):
+  - A imagem ondula; há absorção `exp(-d × (0,12; 0,05; 0,035) × UNDERWATER_FOG)` misturada à cor da névoa.
+  - Os feixes de luz usam `caustics` projetada na direção do sol, em 16 passos ao longo da vista; os cantos ficam mais escuros.
+  - `applyFog` não aplica mais a névoa do jogo debaixo d'água: ela pintava o fundo próximo todo de azul.
+- **Nuvens** (`CLOUD_STYLE` 0/1/2, `lib/clouds.glsl`):
+  - `deferred.fsh` agora escreve `RENDERTARGETS: 0,4` e desenha as nuvens antes da cópia, então a água as reflete.
+  - **Volumétricas:** camada de `CLOUD_HEIGHT` até +110, `CLOUD_QUALITY` passos, 3 passos de luz, Beer × powder e fase para a frente.
+  - **Suaves:** um plano a +30 com cobertura 2D, mais clara do lado do sol.
+  - **Quando aparecem:** só com `hasSkylight`. No Castelo no Vazio (`heightLimit == 320 && bedrockLevel == 0`) não há nuvens do céu.
+  - As nuvens do jogo são descartadas em `gbuffers_clouds`. As caixas do castelo (cor pura, desenhadas no estágio das nuvens) passam por `castleCloud` em `unlit.fsh`: sol, prata, ruído suave e o topo mais claro.
+  - **Armadilha:** `noise2`/`noise3` são funções embutidas do GLSL (erro "overloaded functions").
+- **Servidores da Saf:**
+  - `server.png` e `server_top.png` tinham 485 pixels com alfa 0. O `SafAssets` escrevia `RACK_DARK` e os LEDs sem o 0xFF. Sem shader o jogo desenha o sólido inteiro, mas o shader cortava buracos.
+  - Agora há `opaque()` no gerador, e as duas texturas foram corrigidas.
+  - **Tentativa descartada:** forçar alfa 1 no estágio sólido. Com o Sodium, o recorte (grama, flores, tochas) passa no mesmo estágio, e tudo virou quadrado.
+- **Demo `shaderpack`:** fotos novas `pack_grass`, `pack_servers`, `pack_clouds`, `pack_lake` (lago de 30×30 com 4 de fundo), `pack_underwater`, `pack_underwater_down`, `pack_lights` (lanterna das almas, tocha de redstone, ametista e lanterna do mar à noite) e `pack_castle`.
+  - **Armadilha:** o mod recopia o pack ao iniciar, mas o Iris já leu a cópia antiga antes. Ele recarrega ao entrar no mundo, então os erros da primeira leitura (às 00:0x do log) podem ser da cópia velha.
+  - **Visto nas fotos:**
+    - A borda da grama limpa e os racks inteiros com LEDs.
+    - As nuvens volumétricas, inclusive refletidas na água.
+    - O lago sem pontos pretos.
+    - Vermelho, roxo e ciano em volta das luzes.
+    - O fundo visível debaixo d'água.
+    - As nuvens do castelo com sombreado suave.
+- **Testes:** `testShaderPackFiles` agora confere:
+  - `#version 430` no `shadow.vsh`;
+  - `RENDERTARGETS: 0,4` e `skyClouds(` no `deferred`;
+  - os dois estilos de nuvem e o `castleCloud(`;
+  - os dois `shadowcomp`, as imagens e o `imageStore`;
+  - a lanterna das almas azul;
+  - o relevo vindo de `normals`;
+  - a água se mexendo;
+  - os racks opacos.
+  - 232 GameTests passando.
+- **Não verificado:**
+  - O desempenho das nuvens volumétricas no Ultra.
+  - A luz colorida em cavernas grandes ou andando rápido.
+  - Pacotes de textura com LabPBR (o relevo foi testado só sem pacote).
 
 Pedido de 2026-11-24 ("1.55.0") **concluído**: o nó novo ligado a "Adicione" em `Mods/Otherside/Adicionar.canvas` pedia melhorar a água do shader e adicionar mais opções de configuração.
 - **Referência:** o vídeo https://www.youtube.com/shorts/iRbohorNFnw compara packs (Noble, Super Duper Vanilla, Derivative) numa estátua de anjo sobre o mar. A água ali é um espelho claro do céu e da estátua, entortado por ondas largas.
@@ -2329,6 +2388,7 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-24 | 1.53.0 | Vento da chuva (mais forte, mais vento: chuva e neve inclinadas, folhas levadas na direção dele); visual cinematográfico opcional (Simples: cores de filme e vinheta; Alto: bloom, raios de sol, sombras de contato e névoa; desligado com shaders do Iris); nuvens do Castelo no Vazio girando ao contrário |
 | 2026-11-24 | 1.54.0 | Pacote de shaders próprio para o Iris (sombras, água com reflexos e ondas, parallax, raios de sol, bloom, plantas balançando; perfis Simples e Alto; instalado sozinho e ligado pelo botão na tela de efeitos); chuva cai a favor do vento; chuva fraca vira chuvisco |
 | 2026-11-24 | 1.55.0 | Água dos shaders refeita (cristalina, refração, mais azul com a profundidade, cáusticas, ondas novas, reflexo do céu de verdade; desenhada no próprio passe a partir da cópia do passe deferred); perfis Médio e Ultra e mais de 40 opções em quatro telas |
+| 2026-11-25 | 1.56.0 | Shaders: borda da grama e relevo só com mapas de relevo; reflexo sem pontos pretos; superfície da água que se mexe; luz colorida (grade de blocos marcada no passe de sombra e espalhada por compute); sombra nas partículas; efeitos debaixo d'água; nuvens volumétricas/suaves (também no Castelo no Vazio); racks da Saf opacos |
 | 2026-11-23 | 1.49.0 | Atlas Estelar (galáxia em 3D para viajar entre Overworld, Dimensão Espiritual, Nether, End e Castelo no Vazio); Chave do Vazio só abre o selo e vem dos baús do castelo; praça de spawn no castelo e portal do portão retirado; biblioteca gigante e procedural (4 andares, 3 galerias, trechos variados, pontes); escadas da biblioteca e nuvens corrigidas |
 | 2026-11-23 | 1.48.0 | Castelo no Vazio no topo de uma montanha numa ilha maior, com estrada em espiral até o portão; cutscene de chegada com raio de luz azul; portais de volta no chão; grande biblioteca de três andares com galerias; Cavaleiro do Vazio (escudo, cambaleia após 3 bloqueios, estocada); partículas de vento do The Silhouette; nuvens quadradas em vórtice com buraco no meio |
 | 2026-11-23 | 1.47.0 | Chefe The Silhouette (sombra de olhos brancos, controla o tempo: raios, tornado, rajada; rouba vida e embaralha a barra; 10% de teleporte por golpe; sem knockback; não morre, some e dropa) na arena circular fechada no meio do castelo, aberta pela Chave do Vazio com cutscene da tranca; cada sala com a própria parede, paredes com profundidade, escadas em caracol, fachada reta; nuvens que giram em volta do castelo |

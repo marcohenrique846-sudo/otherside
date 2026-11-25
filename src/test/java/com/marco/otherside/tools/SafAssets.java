@@ -138,6 +138,19 @@ public final class SafAssets {
                 }
             }
         }
+        return opaque(img);
+    }
+
+    /**
+     * Every pixel fully opaque (1.56.0: some colours above were written without their alpha, so those pixels were see-through;
+     * the game draws solid blocks whole anyway, but shader packs cut holes there).
+     */
+    private static BufferedImage opaque(BufferedImage img) {
+        for (int y = 0; y < img.getHeight(); y++) {
+            for (int x = 0; x < img.getWidth(); x++) {
+                img.setRGB(x, y, img.getRGB(x, y) | 0xFF000000);
+            }
+        }
         return img;
     }
 
@@ -156,7 +169,7 @@ public final class SafAssets {
                 img.setRGB(x, y, RACK_DARK);
             }
         }
-        return img;
+        return opaque(img);
     }
 
     /** A rack fried by one of Saf's lasers: dark, scorched, one red light left. */

@@ -1,5 +1,8 @@
 // The light on a surface: the game's own light map (so the night, caves, torches, the Nether, the End and the mod's
 // dimensions keep their own light) with the sun's or the moon's direct light and its shadows laid over the sky's part.
+// The block light takes the colour of the lights round it (lib/voxel.glsl).
+
+#include "/lib/voxel.glsl"
 
 /** 0 in shadow .. 1 in the light, soft-edged (SHADOW_SAMPLES depth comparisons on a spiral, turned on each pixel). */
 float sunShadow(vec3 playerPos, vec3 worldNormal) {
@@ -53,5 +56,7 @@ vec3 sceneLight(vec2 lm, vec3 viewNormal, vec3 playerPos, vec3 worldNormal, floa
     vec3 sky = vec3(0.82, 0.94, 1.2) * ambient + lc * (ndl * sh * presence * 1.5 * SUN_BRIGHTNESS);
     vec3 skyLit = skyOnly * mix(vec3(1.0), sky, k);
     vec3 warm = mix(vec3(1.0), vec3(1.1, 0.96, 0.82), BLOCK_LIGHT_WARMTH);
-    return max(blockOnly * warm * BLOCK_LIGHT, skyLit);
+    // the colour of the lights round it, read just off the surface (inside a block the grid is dark)
+    vec3 tint = lm.x > 0.07 ? blockLightColor(playerPos + worldNormal * 0.55, warm) : warm;
+    return max(blockOnly * tint * BLOCK_LIGHT, skyLit);
 }

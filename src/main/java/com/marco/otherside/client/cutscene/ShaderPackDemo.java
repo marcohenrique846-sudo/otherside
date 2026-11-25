@@ -102,11 +102,36 @@ public final class ShaderPackDemo {
                 look(server, uuid, origin.offset(6, 2, 6), origin.offset(16, 0, 16));
             }
             case 700 -> shot(mc, "pack_clear");
-            case 701 -> {
+            // 1.56.0: the grass's edge up close (no torn strip), Saf's server racks (whole), the clouds overhead
+            case 701 -> look(server, uuid, origin.offset(5, 0, -3), origin.offset(5, -1, 0));
+            case 760 -> shot(mc, "pack_grass");
+            case 761 -> look(server, uuid, origin.offset(3, 1, 15), origin.offset(3, 1, 20));
+            case 820 -> shot(mc, "pack_servers");
+            case 821 -> look(server, uuid, origin.offset(12, 1, 12), origin.offset(40, 30, 40));
+            case 900 -> shot(mc, "pack_clouds");
+            // the lake: far across it (no dark spots), then under it
+            case 901 -> look(server, uuid, origin.offset(26, 1, 15), origin.offset(56, -1, 15));
+            case 960 -> shot(mc, "pack_lake");
+            case 961 -> look(server, uuid, origin.offset(34, -3, 14), origin.offset(50, -4, 16));
+            case 1040 -> shot(mc, "pack_underwater");
+            case 1041 -> look(server, uuid, origin.offset(34, -2, 14), origin.offset(35, -5, 14));
+            case 1100 -> shot(mc, "pack_underwater_down");
+            // coloured lights by the wall at night
+            case 1101 -> {
+                command(server, "time set 18000");
+                look(server, uuid, origin.offset(16, 2, 6), origin.offset(21, 0, 6));
+            }
+            case 1200 -> shot(mc, "pack_lights");
+            case 1201 -> {
+                command(server, "time set 6000");
                 ParticleSettings.forced = null;
                 server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
             }
-            case 730 -> {
+            // the Void Castle's wheeling clouds in the pack's style
+            case 1210 -> command(server, "execute in otherside:void_castle run tp @a 0 210 -260 0 -10");
+            case 1400 -> shot(mc, "pack_castle");
+            case 1401 -> command(server, "execute in minecraft:overworld run tp @a " + (int) startPos.x + " " + (int) startPos.y + " " + (int) startPos.z);
+            case 1440 -> {
                 OtherSide.LOGGER.info("[pack demo] done");
                 mc.stop();
             }
@@ -213,6 +238,34 @@ public final class ShaderPackDemo {
         place(level, origin.offset(21, 2, 5), Blocks.WALL_TORCH.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.WallTorchBlock.FACING, net.minecraft.core.Direction.WEST));
         place(level, origin.offset(5, 0, 18), Blocks.LANTERN.defaultBlockState());
+        // 1.56.0: lights of colours by the wall (the plants before it cleared)
+        for (int x = 15; x <= 21; x++) {
+            for (int z = 1; z <= 10; z++) {
+                place(level, origin.offset(x, 0, z), Blocks.AIR.defaultBlockState());
+                place(level, origin.offset(x, 1, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        place(level, origin.offset(20, 0, 3), Blocks.SOUL_LANTERN.defaultBlockState());
+        place(level, origin.offset(20, 0, 5), Blocks.REDSTONE_TORCH.defaultBlockState());
+        place(level, origin.offset(20, 0, 7), Blocks.AMETHYST_CLUSTER.defaultBlockState());
+        place(level, origin.offset(21, 0, 9), Blocks.SEA_LANTERN.defaultBlockState());
+        // Saf's server racks
+        for (int x = 2; x <= 4; x++) {
+            for (int y = 0; y <= 1; y++) {
+                place(level, origin.offset(x, y, 20), OtherSide.SERVER.get().defaultBlockState());
+            }
+        }
+        // a lake east of the meadow, four deep, walled in stone
+        for (int x = 25; x <= 56; x++) {
+            for (int z = -1; z <= 30; z++) {
+                boolean rim = x == 25 || x == 56 || z == -1 || z == 30;
+                place(level, origin.offset(x, -5, z), rim ? Blocks.STONE.defaultBlockState() : Blocks.SAND.defaultBlockState());
+                for (int y = -4; y <= -1; y++) {
+                    place(level, origin.offset(x, y, z), rim ? Blocks.STONE.defaultBlockState()
+                            : (y == -4 && (x * 7 + z * 3) % 11 == 0) ? Blocks.SEAGRASS.defaultBlockState() : Blocks.WATER.defaultBlockState());
+                }
+            }
+        }
     }
 
     private static void restore(ServerPlayer player) {

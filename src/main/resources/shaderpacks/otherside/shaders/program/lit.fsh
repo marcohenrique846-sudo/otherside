@@ -1,4 +1,5 @@
-// Lit geometry: the texture, relief (parallax and its bumps, terrain only), the light with shadows, fog.
+// Lit geometry: the texture, relief (parallax and its bumps, terrain only, from a texture pack's height and normal maps), the
+// light with shadows, fog.
 
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
@@ -24,9 +25,15 @@ layout(location = 0) out vec4 outColor;
 #ifdef PARALLAX
 const float PARALLAX_FAR = PARALLAX_DISTANCE;
 
-/** The height of the texture at a point of its tile (0..1 across it): its brightness (dark cracks lie deeper). */
+uniform sampler2D normals;
+
+/**
+ * The height of the surface at a point of its tile (0..1 across it), from the height map a texture pack gives in its normal
+ * maps' alpha (LabPBR). The game's own textures have none (Iris lends them a flat one, all 1), so they are left as they are
+ * (1.56.0: their brightness used to be taken for height, which tore the grass's edge across its side).
+ */
 float heightAt(vec2 local) {
-    return luma(textureLod(gtexture, tileBounds.xy + fract(local) * tileBounds.zw, 0.0).rgb);
+    return textureLod(normals, tileBounds.xy + fract(local) * tileBounds.zw, 0.0).a;
 }
 #endif
 #endif
@@ -54,14 +61,11 @@ void main() {
             surface = 1.0 - heightAt(local);
         }
         uv = tileBounds.xy + fract(local) * tileBounds.zw;
-        // the bumps: the slope of the brightness, one texel either way
-        vec2 texel = 1.0 / vec2(atlasSize) / tileBounds.zw;
-        float hl = heightAt(local - vec2(texel.x, 0.0));
-        float hr = heightAt(local + vec2(texel.x, 0.0));
-        float hd = heightAt(local - vec2(0.0, texel.y));
-        float hu = heightAt(local + vec2(0.0, texel.y));
-        float bump = 2.2 * (1.0 - smoothstep(PARALLAX_FAR * 0.6, PARALLAX_FAR, dist));
-        n = normalize(tbn * normalize(vec3((hl - hr) * bump, (hd - hu) * bump, 1.0)));
+        // the bumps: the texture pack's own normal map
+        vec3 nm = textureLod(normals, uv, 0.0).xyz * 2.0 - 1.0;
+        nm.z = sqrt(max(1.0 - dot(nm.xy, nm.xy), 0.0));
+        float fade = 1.0 - smoothstep(PARALLAX_FAR * 0.6, PARALLAX_FAR, dist);
+        n = normalize(tbn * normalize(mix(vec3(0.0, 0.0, 1.0), nm, fade)));
     }
 #endif
 #endif
@@ -75,7 +79,12 @@ void main() {
     vec3 col = toLinear(albedo.rgb);
 #ifdef PARTICLE
     // particles (the mod's too) keep their own colours in the game's light; bright ones glow
+#ifdef PARTICLE_SHADOWS
+    // lit like a leaf (whatever way it faces), in the shade of what stands between it and the sun
+    vec3 light = sceneLight(lmcoord, n, playerPos, vec3(0.0, 1.0, 0.0), 1.0, true) * 1.1;
+#else
     vec3 light = toLinear(texture(lightmap, lmcoord).rgb) * 1.15;
+#endif
     light *= 1.0 + 1.2 * smoothstep(0.9, 0.97, lmcoord.x);
 #elif defined HAND
     vec3 light = sceneLight(lmcoord, n, vec3(0.0), vec3(0.0, 1.0, 0.0), 0.0, false);
@@ -83,6 +92,12 @@ void main() {
     vec3 light = sceneLight(lmcoord, n, playerPos, worldNormal, foliage ? 1.0 : 0.0, true);
 #endif
     col *= light;
+#ifdef TERRAIN
+    if (blockId >= 10010 && blockId <= 10019) {
+        // the bright parts of a light (a flame, a lamp's glass) shine in their own colour
+        col += col * emitterColor(blockId) * 2.2 * smoothstep(0.45, 0.85, luma(albedo.rgb));
+    }
+#endif
 #ifndef HAND
     col = applyFog(col, playerPos);
 #endif

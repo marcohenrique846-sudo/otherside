@@ -111,13 +111,24 @@ void main() {
     // the water itself: its biome's tint in the light that reaches it (what it looks like where it is deep)
     vec3 tint = toLinear(glcolor.rgb);
     vec3 light = sceneLight(lmcoord, normalize(viewNormal), playerPos, worldNormal, 0.0, false);
-    vec3 body = tint * vec3(0.07, 0.17, 0.20) * light * (0.85 + 0.3 * luma(tex.rgb));
+    // 1.56.0: not the game's water texture (it lay still under the moving waves): the crests a little lighter than the troughs
+    float crest = abs(worldNormal.y) > 0.5 ? waveHeight((playerPos + cameraPosition).xz) : 0.0;
+    vec3 body = tint * vec3(0.07, 0.17, 0.20) * light * (0.95 + 0.14 * crest);
 
     if (isEyeInWater != 0) {
-        // from under the water: its surface overhead, tinted, the sky's light coming through it
-        float facing = max(dot(-viewDir, n), 0.0);
-        vec3 col = body + skyAt(refract(viewDir, -n, 1.33)) * skyL * 0.4 * facing;
-        outColor = vec4(applyFog(col, playerPos), 0.55);
+        // from under the water: within a cone overhead the world above shows through, bent (Snell's window); beyond it the
+        // surface mirrors the water below (total internal reflection)
+        vec3 nf = dot(n, viewDir) < 0.0 ? n : -n; // the surface's normal turned toward the eye
+        vec3 through = refract(viewDir, nf, 1.33);
+        vec2 screenUv = gl_FragCoord.xy / vec2(viewWidth, viewHeight);
+        vec3 col = body;
+        if (dot(through, through) > 0.001) {
+            vec2 bentUv = clamp(screenUv + (worldN.xz - worldNormal.xz) * 0.04, vec2(0.001), vec2(0.999));
+            vec3 above = textureLod(colortex4, bentUv, 0.0).rgb;
+            float edge = smoothstep(0.0, 0.25, dot(-viewDir, nf) - 0.66);
+            col = mix(body, above * vec3(0.55, 0.85, 0.95) + body * 0.3, edge);
+        }
+        outColor = vec4(applyFog(col, playerPos), 1.0);
         return;
     }
 
@@ -155,8 +166,14 @@ void main() {
     vec3 transmit = exp(-through * vec3(0.52, 0.17, 0.11) / WATER_CLARITY);
     vec3 col = under * transmit + body * (1.0 - transmit);
 
-    // over the surface: the world and the sky mirrored, more as the view grazes it
+    // over the surface: the world and the sky mirrored, more as the view grazes it. 1.56.0: never down into the water (far
+    // off, where the view grazes the waves, their slopes turned it down onto the dark bottom: black spots on the water)
     vec3 dir = normalize(reflect(viewDir, n));
+    if (abs(worldNormal.y) > 0.5) {
+        vec3 dirWorld = mat3(gbufferModelViewInverse) * dir;
+        dirWorld.y = max(abs(dirWorld.y), 0.02);
+        dir = normalize(mat3(gbufferModelView) * normalize(dirWorld));
+    }
     float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(-viewDir, n), 0.0), 5.0);
     vec3 refl = mirroredSky(dir, skyL);
 #ifdef WATER_REFLECTIONS

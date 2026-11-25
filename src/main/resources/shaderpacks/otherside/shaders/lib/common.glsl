@@ -39,6 +39,11 @@ vec3 celestialLight(out float strength) {
 
 /** The game's fog (its own start and end, so the mod's thick fog of a downpour and the water's fog show). */
 vec3 applyFog(vec3 color, vec3 playerPos) {
+#ifdef UNDERWATER_EFFECTS
+    if (isEyeInWater == 1) {
+        return color; // under the water the composite pass sinks the far off into blue (the game's fog painted it all blue)
+    }
+#endif
     float dist = fogShape == 1 ? max(length(playerPos.xz), abs(playerPos.y)) : length(playerPos);
     float start = fogStart;
     float end = fogEnd;

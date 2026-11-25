@@ -39,3 +39,7 @@ uniform float fogEnd;
 uniform int fogShape;
 uniform int isEyeInWater;
 uniform int renderStage;
+uniform int heightLimit;
+uniform int bedrockLevel;
+uniform bool hasSkylight;
+uniform ivec2 eyeBrightnessSmooth;
