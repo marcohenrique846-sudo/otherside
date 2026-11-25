@@ -582,6 +582,10 @@ DATA[(I, 'seraph_wing')] = (
   "The Little Angel's wing of violet light, left behind when it is defeated. Worn in the back slot, it gives flight and a glide faster than the Bat Wings', trailing light from its tips. The back accessory key uses its powers: gliding, the Seraph Dash opens a magic circle behind you and shoots you ahead, hurting the monsters in the way; otherwise, the Crystal Crown raises the wings and bursts a crown of violet crystals along the ground, with gold lightning and a halo, hurting and throwing back the monsters around.",
   [('1.58.0', 'Chegou como a asa do Little Angel, para usar nas costas.', "Came as the Little Angel's wing, to wear on the back.")])
 
+# 1.59.0: the Little Angel's fighting wing removed
+DATA[(C, 'little_angel')][2].append(('1.59.0', 'Não chama mais a Asa Serafim para lutar ao lado dele; a asa agora só existe para usar nas costas, deixada quando ele é derrotado.',
+                                     "No longer calls up the Seraph Wing to fight beside him; the wing is now only worn on the back, left behind when he is defeated."))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -595,7 +599,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24', '1.57.0': '2026-11-25', '1.58.0': '2026-11-25',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24', '1.57.0': '2026-11-25', '1.58.0': '2026-11-25', '1.59.0': '2026-11-25',
 }
 
 

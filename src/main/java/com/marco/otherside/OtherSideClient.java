@@ -465,7 +465,6 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.SAF.get(), com.marco.otherside.client.renderer.SafRenderer::new);
         event.registerEntityRenderer(OtherSide.SAF_CORE.get(), com.marco.otherside.client.renderer.SafRenderer::new);
         event.registerEntityRenderer(OtherSide.SAF_ARM.get(), com.marco.otherside.client.renderer.SafArmRenderer::new);
-        event.registerEntityRenderer(OtherSide.SERAPH_WING.get(), com.marco.otherside.client.renderer.SeraphWingRenderer::new);
         event.registerEntityRenderer(OtherSide.SILHOUETTE.get(), com.marco.otherside.client.renderer.SilhouetteRenderer::new);
         event.registerEntityRenderer(OtherSide.SILHOUETTE_TORNADO.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(OtherSide.VOID_KNIGHT.get(), com.marco.otherside.client.renderer.VoidKnightRenderer::new);

@@ -6,6 +6,12 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.59.0] - 2026-11-25
+
+### Asa Serafim só nas costas
+- O Little Angel não chama mais a Asa Serafim para lutar ao lado dele. Sem ela, a luta perde as rajadas de penas, os cortes em meia-lua, o vórtice escuro e a batida de asas que vinham da asa.
+- A Asa Serafim agora só existe como o item que o Little Angel deixa quando é derrotado, para usar nas costas.
+
 ## [1.58.0] - 2026-11-25
 
 ### Asa Serafim para usar, Construção numa magia só e o vento das plantas

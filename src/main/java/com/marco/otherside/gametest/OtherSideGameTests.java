@@ -7411,39 +7411,6 @@ public class OtherSideGameTests {
     }
 
     /**
-     * 1.57.0: once its fight begins the Little Angel calls up the Seraph Wing, which cannot be hurt; its wing beat throws back
-     * and hurts whoever is near the angel (never the angel); and when the angel is gone the wing fades away.
-     */
-    @GameTest(template = "flat17", timeoutTicks = 200)
-    public static void testSeraphWingFightsBesideTheAngel(GameTestHelper helper) {
-        LittleAngelEntity angel = helper.spawn(OtherSide.LITTLE_ANGEL.get(), new BlockPos(8, 2, 8));
-        angel.forceAttack(LittleAngelEntity.STATE_IDLE);
-        var foe = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(10, 2, 8));
-        angel.setTarget(foe);
-        var wing = new java.util.concurrent.atomic.AtomicReference<com.marco.otherside.entity.SeraphWingEntity>();
-        helper.runAfterDelay(45, () -> {
-            var wings = helper.getLevel().getEntitiesOfClass(com.marco.otherside.entity.SeraphWingEntity.class, helper.getBounds().inflate(16.0D));
-            helper.assertTrue(wings.size() == 1, "The angel called up one wing, " + wings.size());
-            wing.set(wings.get(0));
-            helper.assertFalse(wing.get().hurt(helper.getLevel().damageSources().generic(), 50.0F), "The wing cannot be hurt");
-            helper.assertTrue(angel.getUUID().equals(wing.get().getOwnerId()), "The wing is the angel's");
-            float before = foe.getHealth();
-            float angelHealth = angel.getHealth();
-            angel.setTarget(foe);
-            wing.get().forcePower(com.marco.otherside.entity.SeraphWingEntity.STATE_BEAT);
-            helper.runAfterDelay(com.marco.otherside.entity.SeraphWingEntity.BEAT_SLAM + 10, () -> {
-                helper.assertTrue(foe.getHealth() < before, "The wing beat hurt the foe near the angel");
-                helper.assertTrue(angel.getHealth() == angelHealth, "But not the angel");
-                angel.discard();
-            });
-        });
-        helper.runAfterDelay(45 + com.marco.otherside.entity.SeraphWingEntity.BEAT_SLAM + 10 + com.marco.otherside.entity.SeraphWingEntity.FADE + 10, () -> {
-            helper.assertTrue(wing.get().isRemoved(), "With the angel gone the wing fades away");
-            helper.succeed();
-        });
-    }
-
-    /**
      * 1.57.0: the Sky Sanctuary is sealed in the Star Atlas until a Celestial Key is spent on it (the key is used up, and once
      * open it stays open); and The Silhouette always drops a key.
      */

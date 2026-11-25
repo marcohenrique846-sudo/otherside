@@ -3,7 +3,6 @@ package com.marco.otherside.client.cutscene;
 import com.marco.otherside.OtherSide;
 import com.marco.otherside.client.StarAtlasScreen;
 import com.marco.otherside.entity.LittleAngelEntity;
-import com.marco.otherside.entity.SeraphWingEntity;
 import com.marco.otherside.world.SkySanctuary;
 import com.marco.otherside.world.StarAtlas;
 import com.marco.otherside.worldgen.sanctuary.SanctuaryPlan;
@@ -32,7 +31,6 @@ public final class SanctuaryDemo {
 
     private static int ticks;
     private static LittleAngelEntity angel;
-    private static SeraphWingEntity wing;
     private static Mob dummy;
 
     private SanctuaryDemo() {
@@ -95,7 +93,7 @@ public final class SanctuaryDemo {
             case 525 -> server.execute(() -> view(server, uuid, new Vec3(78.0D, g - 34, 30.0D), new Vec3(0.0D, g - 10, 0.0D)));
             case 590 -> shot(mc, "sanctuary_below");
             case 595 -> server.execute(() -> {
-                // the angel in its court, still, with its wing, against a zombie
+                // the angel in its court, still, against a zombie
                 ServerPlayer player = server.getPlayerList().getPlayer(uuid);
                 ServerLevel level = player.serverLevel();
                 level.getEntities(OtherSide.LITTLE_ANGEL.get(), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
@@ -113,25 +111,10 @@ public final class SanctuaryDemo {
                 dummy.moveTo(at.x, g + 1, at.z + 9.0D, 180.0F, 0.0F);
                 level.addFreshEntity(dummy);
                 angel.setTarget(dummy);
-                wing = SeraphWingEntity.summon(level, angel);
                 view(server, uuid, at.add(-13.0D, 3.0D, 12.0D), at.add(1.0D, 4.0D, 2.0D));
             });
-            case 615 -> shot(mc, "sanctuary_wing_unfurl");
-            case 660 -> shot(mc, "sanctuary_wing_idle");
-            case 665 -> server.execute(() -> wing.forcePower(SeraphWingEntity.STATE_FEATHERS));
-            case 675 -> shot(mc, "sanctuary_wing_feathers_gather");
-            case 683 -> shot(mc, "sanctuary_wing_feathers");
-            case 720 -> server.execute(() -> wing.forcePower(SeraphWingEntity.STATE_CRESCENTS));
-            case 734 -> shot(mc, "sanctuary_wing_crescent_wind");
-            case 740 -> shot(mc, "sanctuary_wing_crescent");
-            case 780 -> server.execute(() -> wing.forcePower(SeraphWingEntity.STATE_ABYSS));
-            case 825 -> shot(mc, "sanctuary_wing_abyss");
-            case 844 -> shot(mc, "sanctuary_wing_abyss_burst");
-            case 870 -> server.execute(() -> wing.forcePower(SeraphWingEntity.STATE_BEAT));
-            case 886 -> shot(mc, "sanctuary_wing_beat_rise");
-            case 893 -> shot(mc, "sanctuary_wing_beat_slam");
-            case 900 -> shot(mc, "sanctuary_wing_beat_wave");
-            case 930 -> {
+            case 615 -> shot(mc, "sanctuary_angel_court");
+            case 630 -> {
                 OtherSide.LOGGER.info("[sanctuary demo] done");
                 mc.stop();
             }

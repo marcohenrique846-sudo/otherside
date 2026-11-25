@@ -957,22 +957,15 @@ public class OtherSide {
                     .updateInterval(1)
                     .build("silhouette_tornado")
     );
-    // 1.57.0: the Little Angel's Seraph Wing, the Celestial Key (dropped by The Silhouette) and the Sky Sanctuary
-    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.SeraphWingEntity>> SERAPH_WING = ENTITY_TYPES.register(
-            "seraph_wing",
-            () -> EntityType.Builder.<com.marco.otherside.entity.SeraphWingEntity>of(com.marco.otherside.entity.SeraphWingEntity::new, MobCategory.MISC)
-                    .sized(4.0F, 2.5F)
-                    .fireImmune()
-                    .noSave()
-                    .clientTrackingRange(10)
-                    .updateInterval(1)
-                    .build("seraph_wing")
-    );
-    /** 1.58.0: the Little Angel's wing, worn on the back (see {@link com.marco.otherside.accessory.SeraphWing}). */
+    /**
+     * 1.58.0: the Little Angel's wing, worn on the back (see {@link com.marco.otherside.accessory.SeraphWing}); since 1.59.0
+     * the only Seraph Wing (the one that fought beside the angel is gone).
+     */
     public static final DeferredItem<com.marco.otherside.item.SeraphWingItem> SERAPH_WING_ITEM = ITEMS.register(
             "seraph_wing",
             () -> new com.marco.otherside.item.SeraphWingItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant())
     );
+    /** 1.57.0: the Celestial Key, dropped by The Silhouette, opens the Sky Sanctuary. */
     public static final DeferredItem<com.marco.otherside.item.CelestialKeyItem> CELESTIAL_KEY = ITEMS.register(
             "celestial_key",
             () -> new com.marco.otherside.item.CelestialKeyItem(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC).fireResistant())
