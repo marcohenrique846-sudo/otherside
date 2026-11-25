@@ -59,6 +59,8 @@ public class SeraphWingLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         float s = SCALE * p[3];
         pose.scale(s, s, s);
         pose.translate(0.0D, -0.5D, 0.0D); // (the model's core sits 8 px below its origin)
+        // 1.62.0: where the feather tips really are this frame, so the trails leave from them
+        SeraphWingClient.recordMarks(player, this.model.marks(pose), partialTick);
         // 1.60.0: drawn solid (cut out, the texture's alpha is only 0 or 255) so the far wing and the inner feathers no longer
         // show through the near ones, with or without a shader pack; the faint halo copy only appears in a power
         this.model.renderToBuffer(pose, buffer.getBuffer(this.model.renderType(SeraphWingModel.TEXTURE)), LightTexture.FULL_BRIGHT,

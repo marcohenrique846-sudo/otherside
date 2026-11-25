@@ -6,6 +6,30 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.62.0] - 2026-11-25
+
+### Little Angel refeito
+- **Modelo novo, feito no Blockbench,** a partir das três imagens de referência: o anjo sombrio, o paladino dourado e o cavaleiro branco.
+  - Armadura branca e dourada: peitoral com quilha de ouro, ombreiras grandes, joelheiras com espinho.
+  - Elmo dourado com asinhas, sob um capuz branco, e viseira com uma fenda azul acesa.
+  - Auréola de luz azul atrás da cabeça.
+  - Capa branca longa, forrada de azul e rasgada na barra, que ondula tira por tira.
+  - Espada de luz azul na mão direita e escudo com um emblema de asas no braço esquerdo. A segunda pancada do corte duplo agora é uma batida de escudo.
+  - Asas de penas de verdade: um braço sobe das costas e as penas pendem dele, mais longas e abertas na ponta, com uma camada de penas de bordas douradas por cima. As penas brilham de leve.
+- A espada roubada continua aparecendo na mão esquerda.
+
+### Asa Serafim: efeitos alinhados e mais efeitos
+- **Rastros:** os rastros de luz agora saem das pontas das penas de verdade, onde a asa está desenhada, e não mais de um ponto ao lado do corpo. São três por asa: a ponta, uma pena do meio e a última pena de dentro.
+- **Perto da câmera:** os rastros somem quando passam perto da câmera, para não cobrirem a tela num planar rápido.
+- **Efeitos novos, como no vídeo de referência:**
+  - duas espirais de luz giram em volta do caminho do voo enquanto você plana;
+  - penas brilhantes se soltam da asa e caem balançando;
+  - estrelas piscam nas penas durante o voo;
+  - ao abrir o planar, um anel de ar estoura atrás de você e uma rajada de penas se solta;
+  - ao pousar depois de um voo, as penas se espalham em volta dos pés com um anel de ar no chão;
+  - na Investida, raios azuis estalam entre as pontas das asas, com um anel de ar e penas para trás;
+  - na Coroa de Cristal, uma chuva de penas sobe e cai em volta.
+
 ## [1.61.0] - 2026-11-25
 
 ### Construção como no Effortless Building

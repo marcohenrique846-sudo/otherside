@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Little Angel: the armour, then its glowing parts (eye slit, sword edges, halo and wings of light, brighter in the sky),
+ * Little Angel: the armour, then its glowing parts (visor slit, gems, the halo and the sword of light, brighter in the sky),
  * the stolen Ancient Sword in its left hand, and its sword spinning through the air when thrown.
  */
 public class LittleAngelRenderer extends MobRenderer<LittleAngelEntity, LittleAngelModel> {
@@ -93,7 +93,7 @@ public class LittleAngelRenderer extends MobRenderer<LittleAngelEntity, LittleAn
         poseStack.popPose();
     }
 
-    /** Eye slit, sword edges, halo and wings of light; brighter and whiter while fighting in the sky. */
+    /** Visor slit, gems, halo and the sword of light; brighter and whiter while fighting in the sky. */
     private static class GlowLayer extends RenderLayer<LittleAngelEntity, LittleAngelModel> {
         GlowLayer(RenderLayerParent<LittleAngelEntity, LittleAngelModel> parent) {
             super(parent);

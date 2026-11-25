@@ -89,8 +89,8 @@ DATA = {
    ('1.31.0', 'Cutscene só uma vez; virou a 5ª missão.', 'Cutscene only once; became the 5th mission.')]),
 
  (C, 'little_angel'): (
-  'Um cavaleiro alado gigante de armadura dourada, chamado do céu com a Pena Celestial. Luta com duas espadas, some e reaparece atrás de você e arremessa lanças de luz. Rouba a Espada Ancestral de quem a tiver equipada. Na metade da vida leva todos para uma arena de nuvens no céu, com chuva de lanças, raios de julgamento, uma explosão da auréola e rajadas de penas.',
-  'A giant winged knight in golden armour, called down from the sky with the Celestial Feather. He fights with two swords, vanishes and reappears behind you and hurls spears of light. He steals the Ancient Sword from anyone who has it equipped. At half health he carries everyone up to an arena of clouds in the sky, with a rain of spears, beams of judgment, a burst of his halo and volleys of feathers.',
+  'Um cavaleiro alado gigante de armadura branca e dourada, com uma auréola azul e grandes asas de penas, chamado do céu com a Pena Celestial. Luta com uma espada de luz azul e um escudo, some e reaparece atrás de você e arremessa lanças de luz. Rouba a Espada Ancestral de quem a tiver equipada. Na metade da vida leva todos para uma arena de nuvens no céu, com chuva de lanças, raios de julgamento, uma explosão da auréola e rajadas de penas.',
+  'A giant winged knight in white and gold armour, with a blue halo and great feathered wings, called down from the sky with the Celestial Feather. He fights with a sword of blue light and a shield, vanishes and reappears behind you and hurls spears of light. He steals the Ancient Sword from anyone who has it equipped. At half health he carries everyone up to an arena of clouds in the sky, with a rain of spears, beams of judgment, a burst of his halo and volleys of feathers.',
   [('1.34.0', 'Chegou: 900 de vida e uma segunda fase no céu.', 'Came: 900 health and a second phase in the sky.')]),
 
  (I, 'celestial_feather'): (
@@ -586,6 +586,12 @@ DATA[(I, 'seraph_wing')] = (
 DATA[(C, 'little_angel')][2].append(('1.59.0', 'Não chama mais a Asa Serafim para lutar ao lado dele; a asa agora só existe para usar nas costas, deixada quando ele é derrotado.',
                                      "No longer calls up the Seraph Wing to fight beside him; the wing is now only worn on the back, left behind when he is defeated."))
 
+# 1.62.0: the Little Angel remade in Blockbench; the Seraph Wing's trails from its feather tips, and more light
+DATA[(C, 'little_angel')][2].append(('1.62.0', 'Modelo novo, feito no Blockbench: armadura branca e dourada, elmo com asinhas sob um capuz, viseira com fenda azul, auréola de luz azul, capa longa rasgada na barra, espada de luz azul e escudo, e asas de penas de verdade.',
+                                     'A new model, made in Blockbench: white and gold armour, a little winged helm under a hood, a visor with a blue slit, a halo of blue light, a long cape ragged at the hem, a sword of blue light and a shield, and wings of real feathers.'))
+DATA[(I, 'seraph_wing')][2].append(('1.62.0', 'Os rastros de luz agora saem das pontas das penas, três de cada asa. Novos efeitos: espirais de luz em volta do voo, penas brilhantes que caem, estrelas piscando nas penas, um anel de ar ao abrir o planar e ao pousar, e raios azuis entre as pontas na Investida.',
+                                    'The trails of light now leave from the feather tips, three from each wing. New effects: spirals of light round the flight, glowing feathers drifting down, stars twinkling on the feathers, a ring of air as the glide opens and on landing, and blue lightning between the tips in the Dash.'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -599,7 +605,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24', '1.57.0': '2026-11-25', '1.58.0': '2026-11-25', '1.59.0': '2026-11-25',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24', '1.57.0': '2026-11-25', '1.58.0': '2026-11-25', '1.59.0': '2026-11-25', '1.62.0': '2026-11-25',
 }
 
 

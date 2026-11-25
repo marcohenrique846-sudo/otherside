@@ -5,14 +5,60 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.61.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.61.0.jar` (gerado 2026-11-25)
+- **Versão:** 1.62.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.62.0.jar` (gerado 2026-11-25)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — GameTests e testes unitários passando (1.61.0: 238 GameTests, com `testBuildShapes` e os testes da Construção refeitos; 1.59.0: 237 GameTests, sem o teste da asa de luta; 1.58.0: 238 GameTests, com `testBuildingIsOneSpellWithModes`, `testSeraphWingWorn` e `testSeraphWingIsABackAccessory`; 1.57.0: 235 GameTests, com `testSeraphWingFightsBesideTheAngel`, `testCelestialKeyOpensTheSanctuary` e `testSkySanctuaryPlan`; 1.56.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.62.0: 239 GameTests, com `testLittleAngelRemodelTextures`; 1.61.0: 238 GameTests, com `testBuildShapes` e os testes da Construção refeitos; 1.59.0: 237 GameTests, sem o teste da asa de luta; 1.58.0: 238 GameTests, com `testBuildingIsOneSpellWithModes`, `testSeraphWingWorn` e `testSeraphWingIsABackAccessory`; 1.57.0: 235 GameTests, com `testSeraphWingFightsBesideTheAngel`, `testCelestialKeyOpensTheSanctuary` e `testSkySanctuaryPlan`; 1.56.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-25 ("1.62.0") **concluído**: o nó "Adicione" de `Mods/Otherside/Adicionar.canvas` (no Obsidian, `F:\Coisas Do Obsidian\Cofre1`), na parte que o Marco escolheu ("Asa e Little Angel"). Os itens são: "Adicionar mais efeitos visuais na asa" (com o vídeo da 1.58.0), "Alinhar o efeito da asa com a ponta da asa" e "Refazer o modelo do Little Angel com referência e no Blockbench" (3 imagens: anjo sombrio de asas pretas rasgadas, paladino dourado com elmo alado, espada e escudo, e cavaleiro branco tecnológico com auréola azul). O outro nó (magias de tentáculo e de laço) ficou para depois.
+
+**Little Angel** (`tools/little_angel_162_model.py`, `blockbench/little_angel.bbmodel`, `client/model/LittleAngelGeometry`, `LittleAngelModel`):
+- **Geração:** o script escreve os ossos e cubos em espaço de modelo do Minecraft (como `addBox`/`PartPose`) e os converte para o Blockbench.
+  - Pinta a textura 256×256 por cubo, no layout de box UV: material, bisel, frisos dourados, dobras de pano e penas com ponta rasgada. Também gera o `little_angel_glow.png` no mesmo layout.
+  - Salva o `.bbmodel` com a textura embutida.
+  - Depois, `python tools/bbmodel_to_java.py blockbench/little_angel.bbmodel LittleAngel little_angel` gera o `LittleAngelGeometry`. O `LittleAngelAnimations` vazio é apagado, porque as poses são feitas por código.
+  - O `tools/little_angel_162_model.py` precisa rodar de novo depois do conversor, porque o conversor reescreve só o `little_angel.png`, não o brilho.
+  - A ferramenta antiga `LittleAngelAssets` (test sources) ainda pinta a textura velha. Não rode a parte de textura dela.
+- **Ossos:** os mesmos pivôs e nomes de antes (`body`, `head`, `halo`, `tabard`, `right_arm`/`left_arm`, `right_sword`, `right_wing`/`left_wing`, pernas), então as poses continuam valendo.
+  - Novos: `cape` → `cape_0..3`, `left_shield` (no lugar da espada esquerda), `*_helm_wing`, `halo_seg_*`/`halo_ray_*`, `*_wing_arm`, `*_feather_0..13` e `*_covert_0..9`.
+  - As penas são caixas 8×L×1 pendurando do braço da asa, giradas `side·(π − φ)` com φ crescendo para a ponta.
+  - A auréola é só brilho: transparente na textura e acesa no glow.
+- **Poses:**
+  - em repouso, o braço do escudo fica à frente (`yRot` 0,9);
+  - a segunda pancada do `SLASH` vira batida de escudo;
+  - descida, chuva de lanças e mergulho zeram o `yRot` do escudo;
+  - a capa sobe com o movimento e cada tira ondula fora de fase, mais rápido no céu.
+- **Renderizador:** o mesmo, sem mudanças. Só os comentários mudaram.
+- **Demo `angel`:** agora monta um piso de quartzo limpo em y 150, com tempo limpo, e põe o anjo a 3 blocos. Antes as fotos saíam dentro do mar ou no fim da tarde.
+- **Bestiário:** a descrição e o histórico da 1.62.0 do anjo e da Asa Serafim (`tools/bestiary_texts.py`, rodado).
+
+**Asa Serafim** (`SeraphWingModel.marks`, `SeraphWingLayer`, `SeraphWingClient`):
+- **Alinhamento:**
+  - **Causa:** a ponta do rastro era um palpite: centro do corpo ± 1,35 bloco para o lado. A asa desenhada (escala 0,55, braço e antebraço girados) fica bem menor e mais alta, então os rastros nasciam longe das pontas.
+  - **Correção:** `marks(pose)` percorre os ossos com o `PoseStack` do próprio desenho e devolve, por lado, as pontas de `fore_*_r10` (a pena mais longa), `fore_*_r5` e `arm_*_r11`, mais o núcleo.
+  - `recordMarks` soma a posição da câmera. Ele descarta as marcas se o núcleo não cair a até 2 blocos do jogador, como na prévia do inventário ou no passe de sombra de um shader.
+  - No tick, as marcas andam junto com o jogador (`marksNow`). No desenho, a marca deste quadro (`markFrame == frame`) é posta na frente do rastro, colando a fita na pena.
+  - Na primeira pessoa a própria asa não é desenhada, então os seus rastros não aparecem.
+- **Rastros:** seis fitas (3 por asa, larguras 1 / 0,6 / 0,45), esmaecidas a menos de 6 blocos da câmera (`near`).
+- **Efeitos novos:**
+  - `helix`: duas espirais em volta do caminho do núcleo, no planar.
+  - `Shard`: penas brilhantes desenhadas como losangos voltados para a câmera, até 400.
+  - `Twinkle`: estrelas de 4 pontas nas penas, com os vetores da câmera.
+  - `Wave`: anéis de ar ao abrir o planar, ao pousar (depois de mais de 20 ticks no ar), na Investida, e penas na Coroa.
+  - `arcs`: raios azuis entre as pontas e o núcleo na Investida, refeitos a cada 2 ticks.
+- **Contagem de quadros:** `frame` avança no fim de cada `AFTER_PARTICLES`, mesmo sem nada para desenhar.
+
+**Testes:** novo `testLittleAngelRemodelTextures`. Ele confere que as duas texturas são 256×256, que a armadura enche mais de 12 mil texels e que só a auréola é luz sem armadura (menos de 200 texels). Confere também que as partes muito acesas são poucas. São 239 GameTests passando.
+
+**Verificado nas fotos** (sem Sodium/Iris):
+- `angel_*`: frente, lado, costas e com a espada roubada;
+- `seraph_*`: os rastros saindo das pontas, os raios na Investida, as penas na Coroa e as estrelas e penas no voo.
+
+**Não verificado:** com o shader pack do mod (Iris) e em multiplayer.
 
 Pedido de 2026-11-25 ("1.61.0") **concluído**: "Fazer a magia de contrução baseada nesse mod: https://www.curseforge.com/minecraft/mc-mods/effortless-building". A página do mod (e o README do GitHub `Requios/effortless-building-multi`) lista os modos, a roda (Alt), os modificadores, as opções de troca e o desfazer/refazer. A roda da Construção já existia (V segurado), então a tecla V faz o papel do clique direito do mod.
 
@@ -2404,7 +2450,7 @@ Pendente / ideias:
 Ferramentas de verificação no cliente (abrem o mundo "New World"):
 - `./gradlew runClient -PcutsceneDemo=blade` / `agent` -> screenshots da cutscene.
 - `./gradlew runClient -PcutsceneDemo=saf` -> castelo da Saf posto ao lado: porta, Saf acordando, HUD, conversa, servidores, escada e arena. `saf_world` -> acha um castelo gerado e confere a Saf e o porão.
-- `./gradlew runClient -PcutsceneDemo=angel` -> Little Angel posado (frente, lado, costas, com a espada roubada), depois a luta: subida ao céu, arena de nuvens, morte e volta ao chão. `angel_intro` -> a cutscene.
+- `./gradlew runClient -PcutsceneDemo=angel` -> (num piso de quartzo em y 150 desde a 1.62.0) Little Angel posado (frente, lado, costas, com a espada roubada), depois a luta: subida ao céu, arena de nuvens, morte e volta ao chão. `angel_intro` -> a cutscene.
 - `./gradlew runClient -PcutsceneDemo=showcase` -> screenshots de borboletas, seiva, caldeirão e fada + voo (restaura os blocos depois).
 - `./gradlew runClient -PcutsceneDemo=sentinel` -> coloca o templo do Sentinela ao lado do jogador, fotos das poses do boss e do escudo, e restaura os blocos.
 - `./gradlew runClient -PcutsceneDemo=guardian` -> o Guardião do Portal de perto (estátua, despertar, guarda, investida, pancada, espinhos, cansado, de lado, andando), o escudo na mão (segurando e defendendo) e o Flesh Rat de perto.
@@ -2469,7 +2515,7 @@ Para recriar os OGGs do tema (precisa de `pip install numpy imageio-ffmpeg`):
 | Laboratório de Carne + cartão de acesso | `block/CageGlassBlock.java`, `block/KeycardReaderBlock.java`, `AssetGenerator.buildLab()` (src/test) |
 | Castelo da Saf (estrutura, porão com arena) + Saf (IA, conversa, música) + Servidor, Monitor e Porta de Vidro | `entity/SafEntity.java`, `entity/SafDialogue.java`, `client/SafChat.java`, `client/SafChatScreen.java`, `client/sound/SafMusic.java`, `client/renderer/SafRenderer.java`, `block/MonitorBlock.java`, `block/GlassDoorBlock.java`, `worldgen/LevelledJigsawStructure.java`, `AssetGenerator.buildSafCastle/buildSafBasement`, `tools/SafAssets.java` (testes) |
 | Castelo no Vazio (dimensão `otherside:void_castle`) + Chave do Vazio | `worldgen/castle/CastlePlan.java`, `worldgen/castle/VoidCastleGenerator.java`, `worldgen/castle/Piece.java`, `world/VoidCastle.java`, `item/VoidKeyItem.java`, `tools/void_castle_assets.py`, demo `client/cutscene/VoidCastleDemo.java` |
-| Little Angel (boss) + Pena Celestial + arena de nuvens no céu | `entity/LittleAngelEntity.java`, `client/model/LittleAngelModel.java`, `client/renderer/LittleAngelRenderer.java`, `block/HeavenlyCloudBlock.java`, `item/CelestialFeatherItem.java`, `tools/LittleAngelAssets.java` (testes) |
+| Little Angel (boss) + Pena Celestial + arena de nuvens no céu | `entity/LittleAngelEntity.java`, `client/model/LittleAngelModel.java`, `client/model/LittleAngelGeometry.java` (1.62.0, de `blockbench/little_angel.bbmodel` via `tools/little_angel_162_model.py`), `client/renderer/LittleAngelRenderer.java`, `block/HeavenlyCloudBlock.java`, `item/CelestialFeatherItem.java`, `tools/LittleAngelAssets.java` (testes) |
 | Lâmina Ancestral (boss) + Templo de Pedra (arena: `src/test/resources/structures/ancestral_prison.nbt`) + luzes da arena + tema musical | `entity/AncientBladeEntity.java`, `client/model/AncientBladeModel.java`, `client/BladeArena.java`, `client/sound/*`, `AssetGenerator.buildTemple()` |
 | Cutscenes de entrada dos bosses | `client/cutscene/*`, `entity/BossIntro.java`, `META-INF/accesstransformer.cfg` |
 | Borboleta, árvore caída, Seiva Mística, Caldeirão Místico, Cristal Feérico | `entity/ButterflyEntity.java`, `worldgen/FallenTreeFeature.java`, `block/SapLogBlock.java`, `block/MysticCauldronBlock.java` |
@@ -2588,6 +2634,7 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-25 | 1.59.0 | Asa de luta do Little Angel removida: a Asa Serafim só existe como item das costas |
 | 2026-11-25 | 1.60.0 | Asa Serafim nas costas desenhada sólida (sem ver as penas por trás, com e sem shader); halo só nos poderes |
 | 2026-11-25 | 1.61.0 | Construção como no Effortless Building: 12 formas marcadas com toques de V e prévia fantasma; cheio/oco/esqueleto, construir ou escavar, só ar / ar e blocos / só blocos; espelhos X/Z, radial e repetir; desfazer e refazer (Ctrl+Z/Ctrl+Y); mana pelos blocos |
+| 2026-11-25 | 1.62.0 | Little Angel refeito no Blockbench (armadura branca e dourada, elmo alado sob capuz, auréola azul, capa rasgada, espada de luz e escudo, asas de penas); rastros da Asa Serafim saindo das pontas das penas e efeitos novos (espirais, penas caindo, estrelas, anéis de ar, raios na Investida) |
 | 2026-11-23 | 1.49.0 | Atlas Estelar (galáxia em 3D para viajar entre Overworld, Dimensão Espiritual, Nether, End e Castelo no Vazio); Chave do Vazio só abre o selo e vem dos baús do castelo; praça de spawn no castelo e portal do portão retirado; biblioteca gigante e procedural (4 andares, 3 galerias, trechos variados, pontes); escadas da biblioteca e nuvens corrigidas |
 | 2026-11-23 | 1.48.0 | Castelo no Vazio no topo de uma montanha numa ilha maior, com estrada em espiral até o portão; cutscene de chegada com raio de luz azul; portais de volta no chão; grande biblioteca de três andares com galerias; Cavaleiro do Vazio (escudo, cambaleia após 3 bloqueios, estocada); partículas de vento do The Silhouette; nuvens quadradas em vórtice com buraco no meio |
 | 2026-11-23 | 1.47.0 | Chefe The Silhouette (sombra de olhos brancos, controla o tempo: raios, tornado, rajada; rouba vida e embaralha a barra; 10% de teleporte por golpe; sem knockback; não morre, some e dropa) na arena circular fechada no meio do castelo, aberta pela Chave do Vazio com cutscene da tranca; cada sala com a própria parede, paredes com profundidade, escadas em caracol, fachada reta; nuvens que giram em volta do castelo |

@@ -132,7 +132,7 @@ public final class Additions {
             Map.entry("creature:stone_sentinel", List.of("1.16.0", "1.17.0", "1.23.0", "1.23.1", "1.24.3", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.50.0")),
             Map.entry("creature:red_bat", List.of("1.18.0", "1.23.2")),
             Map.entry("creature:bone_nightmare", List.of("1.18.0", "1.18.1", "1.23.1", "1.28.5", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
-            Map.entry("creature:little_angel", List.of("1.34.0", "1.57.0", "1.58.0", "1.59.0")),
+            Map.entry("creature:little_angel", List.of("1.34.0", "1.57.0", "1.58.0", "1.59.0", "1.62.0")),
             Map.entry("item:celestial_feather", List.of("1.34.0")),
             Map.entry("item:server", List.of("1.35.0", "1.36.0", "1.37.0", "1.38.0", "1.39.0")),
             Map.entry("item:monitor", List.of("1.35.0")),
@@ -219,7 +219,7 @@ public final class Additions {
             Map.entry("creature:void_knight", List.of("1.48.0")),
             Map.entry("item:star_atlas", List.of("1.49.0", "1.52.0", "1.57.0")),
             Map.entry("item:celestial_key", List.of("1.57.0")),
-            Map.entry("item:seraph_wing", List.of("1.58.0")));
+            Map.entry("item:seraph_wing", List.of("1.58.0", "1.62.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
@@ -299,7 +299,8 @@ public final class Additions {
             Map.entry("1.52.0", "2026-11-24"),
             Map.entry("1.57.0", "2026-11-25"),
             Map.entry("1.58.0", "2026-11-25"),
-            Map.entry("1.59.0", "2026-11-25"));
+            Map.entry("1.59.0", "2026-11-25"),
+            Map.entry("1.62.0", "2026-11-25"));
 
     private Additions() {
     }

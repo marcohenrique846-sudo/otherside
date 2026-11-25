@@ -13,7 +13,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
@@ -63,8 +62,20 @@ public final class AngelDemo {
                 level.setDayTime(6000L);
                 level.getEntities(OtherSide.LITTLE_ANGEL.get(), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
                 player.setGameMode(GameType.CREATIVE);
-                Vec3 at = player.position().add(Vec3.directionFromRotation(0.0F, player.getYRot()).scale(10.0D));
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(at.x), Mth.floor(at.z));
+                level.setWeatherParameters(6000, 0, false, false);
+                // 1.62.0: a clean floor of quartz up in the sky, so the shots show the model and not a cave or the sea
+                int y = 150;
+                net.minecraft.core.BlockPos base = new net.minecraft.core.BlockPos(player.getBlockX(), y, player.getBlockZ());
+                for (int dx = -24; dx <= 24; dx++) {
+                    for (int dz = -24; dz <= 24; dz++) {
+                        level.setBlock(base.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.SMOOTH_QUARTZ.defaultBlockState(), 2);
+                        for (int dy = 0; dy < 16; dy++) {
+                            level.setBlock(base.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                        }
+                    }
+                }
+                player.teleportTo(level, base.getX() + 0.5D, y, base.getZ() + 0.5D, 0.0F, 0.0F);
+                Vec3 at = player.position().add(Vec3.directionFromRotation(0.0F, player.getYRot()).scale(3.0D));
                 angel = OtherSide.LITTLE_ANGEL.get().create(level);
                 angel.forceAttack(LittleAngelEntity.STATE_IDLE);
                 angel.setNoAi(true);

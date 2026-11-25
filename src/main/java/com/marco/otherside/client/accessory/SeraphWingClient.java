@@ -48,11 +48,20 @@ import java.util.Map;
  *   <li>For the one dashing: speed lines rushing in from the edges of the screen.</li>
  *   <li>A small HUD under the crosshair with both powers recharging.</li>
  * </ul>
+ * 1.62.0, more of the video: the trails now leave from the feather tips themselves (the layer reports where they are each
+ * frame), three from each wing; two spirals of light wind round the flight path; glowing feathers are shed and drift down;
+ * stars twinkle on the feathers; the glide opens with a sonic ring and a burst of feathers, a landing puffs feathers out,
+ * and blue lightning crackles between the wing tips in the dash.
  */
 public final class SeraphWingClient {
 
     public static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "seraph_wing");
     private static final int TRAIL = 16;
+    /** Trails per wing: the outermost tip, a middle outer feather, the last inner feather; their widths. */
+    private static final int MARKS = 3;
+    private static final float[] TRAIL_WIDTH = {1.0F, 0.6F, 0.45F};
+    private static final int HELIX = 24;
+    private static final int MAX_SHARDS = 400;
     private static final int CIRCLE_LIFE = 22;
     private static final int CROWN_LIFE = 46;
     private static final int SHARDS = 44;
@@ -62,6 +71,11 @@ public final class SeraphWingClient {
     private static final Map<Integer, WingState> STATES = new HashMap<>();
     private static final List<Circle> CIRCLES = new ArrayList<>();
     private static final List<Crown> CROWNS = new ArrayList<>();
+    private static final List<Shard> FEATHERS = new ArrayList<>();
+    private static final List<Wave> WAVES = new ArrayList<>();
+    private static final List<Twinkle> TWINKLES = new ArrayList<>();
+    /** Counts drawn frames, so a mark taken this frame is known to be live. */
+    private static int frame;
     /** The local player's own recharges (game time when ready) and speed lines left (ticks). */
     private static long dashReady;
     private static long crownReady;
@@ -80,11 +94,37 @@ public final class SeraphWingClient {
         int dashT = -1;
         int crownT = -1;
         boolean wasGliding;
+        /** Ticks spent in the air (for the landing puff). */
+        int airTicks;
+        /** Trail {@code side * MARKS + k} (newest first), and the flight path for the spirals. */
         final ArrayDeque<Vec3>[] trail = newTrails();
+        final ArrayDeque<Vec3> path = new ArrayDeque<>();
+        /** The feather tips and the core as last drawn (world), the frame and tick they were taken, and the player then. */
+        Vec3[] marks;
+        int markFrame = -1;
+        int markTick = -1000;
+        Vec3 markPos;
 
         @SuppressWarnings("unchecked")
         private static ArrayDeque<Vec3>[] newTrails() {
-            return new ArrayDeque[]{new ArrayDeque<Vec3>(), new ArrayDeque<Vec3>()};
+            ArrayDeque<Vec3>[] t = new ArrayDeque[2 * MARKS];
+            for (int i = 0; i < t.length; i++) {
+                t[i] = new ArrayDeque<>();
+            }
+            return t;
+        }
+
+        /** The marks carried along with the player since they were taken (null if not drawn lately). */
+        Vec3[] marksNow(Player player) {
+            if (this.marks == null || ticks - this.markTick > 3) {
+                return null;
+            }
+            Vec3 shift = player.position().subtract(this.markPos);
+            Vec3[] out = new Vec3[this.marks.length];
+            for (int i = 0; i < out.length; i++) {
+                out[i] = this.marks[i].add(shift);
+            }
+            return out;
         }
 
         /** The pose at {@code partialTick}: {up, sweep, foreBend, scale, glow}. */
@@ -143,12 +183,61 @@ public final class SeraphWingClient {
     private record Crown(Vec3 at, int start, long seed) {
     }
 
+    /** A glowing feather shed from the wing: drifts, slows, sways down and fades. */
+    private static final class Shard {
+        Vec3 p;
+        Vec3 v;
+        final int born;
+        final int life;
+        final float size;
+        final float sway;
+
+        Shard(Vec3 p, Vec3 v, int life, float size, float sway) {
+            this.p = p;
+            this.v = v;
+            this.born = ticks;
+            this.life = life;
+            this.size = size;
+            this.sway = sway;
+        }
+    }
+
+    /** A ring of air thrown out (the glide opening, a landing): grows from {@code from} to {@code to} and fades. */
+    private record Wave(Vec3 at, Vec3 normal, int start, int life, float from, float to, float[] color) {
+    }
+
+    /** A four-pointed star on a feather, a flash that shrinks away. */
+    private record Twinkle(Vec3 at, int start, float size) {
+    }
+
     public static void init() {
         SeraphWing.client = fx -> Minecraft.getInstance().execute(() -> onFx(fx));
     }
 
     public static WingState state(Player player) {
         return STATES.computeIfAbsent(player.getId(), id -> new WingState());
+    }
+
+    /**
+     * 1.62.0: the layer drew the wing; {@code marks} are its feather tips and core relative to the camera. Kept only if
+     * they really sit on this player (not the inventory preview, nor a shader pack's shadow pass).
+     */
+    public static void recordMarks(Player player, Vec3[] marks, float partialTick) {
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        Vec3 here = player.getPosition(partialTick);
+        Vec3 core = marks[6].add(camera);
+        if (core.distanceToSqr(here.add(0.0D, player.getBbHeight() * 0.5D, 0.0D)) > 4.0D) {
+            return;
+        }
+        WingState s = state(player);
+        Vec3[] world = new Vec3[marks.length];
+        for (int i = 0; i < marks.length; i++) {
+            world[i] = marks[i].add(camera);
+        }
+        s.marks = world;
+        s.markFrame = frame;
+        s.markTick = ticks;
+        s.markPos = here;
     }
 
     /** The back-accessory key with the wing worn: a dash while gliding, the crown otherwise (the server confirms). */
@@ -192,6 +281,11 @@ public final class SeraphWingClient {
                     state(p).dashT = 0;
                 }
                 CIRCLES.add(new Circle(at.subtract(dir.scale(1.4D)), dir, 1.9F, ticks, CIRCLE_LIFE, false));
+                WAVES.add(new Wave(at.subtract(dir.scale(0.8D)), dir, ticks, 10, 0.6F, 3.4F, new float[]{0.75F, 0.95F, 1.0F}));
+                for (int i = 0; i < 26; i++) {
+                    Vec3 v = dir.scale(-0.25D - random.nextDouble() * 0.35D).add(spread(random, 0.35D));
+                    shed(at.add(spread(random, 0.8D)), v, 26 + random.nextInt(16), 0.16F + random.nextFloat() * 0.1F);
+                }
                 level.addParticle(ParticleTypes.FLASH, at.x, at.y, at.z, 0.0D, 0.0D, 0.0D);
                 for (int i = 0; i < 24; i++) {
                     Vec3 v = dir.scale(-0.4D - random.nextDouble() * 0.6D).add((random.nextDouble() - 0.5D) * 0.6D,
@@ -208,6 +302,12 @@ public final class SeraphWingClient {
             }
             case SeraphWing.CROWN_BURST -> {
                 CROWNS.add(new Crown(at, ticks, random.nextLong()));
+                for (int i = 0; i < 46; i++) {
+                    double a = random.nextDouble() * Mth.TWO_PI;
+                    double sp = 0.2D + random.nextDouble() * 0.45D;
+                    shed(at.add(0.0D, 1.2D, 0.0D), new Vec3(Math.cos(a) * sp, 0.25D + random.nextDouble() * 0.4D, Math.sin(a) * sp),
+                            40 + random.nextInt(25), 0.2F + random.nextFloat() * 0.14F);
+                }
                 level.addParticle(ParticleTypes.FLASH, at.x, at.y + 1.0D, at.z, 0.0D, 0.0D, 0.0D);
                 for (int i = 0; i < 60; i++) {
                     double a = random.nextDouble() * Mth.TWO_PI;
@@ -227,6 +327,9 @@ public final class SeraphWingClient {
             STATES.clear();
             CIRCLES.clear();
             CROWNS.clear();
+            FEATHERS.clear();
+            WAVES.clear();
+            TWINKLES.clear();
             return;
         }
         ticks++;
@@ -235,6 +338,15 @@ public final class SeraphWingClient {
         }
         CIRCLES.removeIf(c -> ticks - c.start > c.life);
         CROWNS.removeIf(c -> ticks - c.start > CROWN_LIFE);
+        WAVES.removeIf(w -> ticks - w.start > w.life);
+        TWINKLES.removeIf(t -> ticks - t.start > 8);
+        FEATHERS.removeIf(f -> ticks - f.born > f.life);
+        for (Shard f : FEATHERS) {
+            // slowing quickly, then sinking and swaying like a real feather
+            int age = ticks - f.born;
+            f.p = f.p.add(f.v).add(Math.sin(age * 0.25D + f.sway) * 0.02D, 0.0D, Math.cos(age * 0.21D + f.sway) * 0.02D);
+            f.v = f.v.scale(0.88D).add(0.0D, -0.004D, 0.0D);
+        }
         STATES.keySet().removeIf(id -> !(mc.level.getEntity(id) instanceof Player p) || !SeraphWing.worn(p));
         for (Player other : mc.level.players()) {
             if (SeraphWing.worn(other) && !other.isInvisible()) {
@@ -267,13 +379,14 @@ public final class SeraphWingClient {
         Vec3 forward = gliding ? player.getLookAngle() : Vec3.directionFromRotation(0.0F, player.yBodyRot);
         Vec3 left = new Vec3(forward.z, 0.0D, -forward.x).normalize();
         Vec3 center = player.position().add(0.0D, player.getBbHeight() * (gliding ? 0.3D : 0.65D), 0.0D).subtract(forward.scale(0.3D));
-        // the trails: while gliding or flying fast, else they shrink away
+        // the trails: while gliding or flying fast, from the feather tips as last drawn (not drawn lately, e.g. one's own
+        // wing in first person: they shrink away)
         boolean trailing = gliding || airborne && speed > 0.45D || s.dashT >= 0;
-        for (int side = 0; side < 2; side++) {
-            ArrayDeque<Vec3> trail = s.trail[side];
-            if (trailing) {
-                double reach = 1.35D * (0.4D + 0.6D * s.spread);
-                Vec3 tip = center.add(left.scale(side == 0 ? reach : -reach)).add(0.0D, 0.15D, 0.0D);
+        Vec3[] marks = s.marksNow(player);
+        for (int i = 0; i < s.trail.length; i++) {
+            ArrayDeque<Vec3> trail = s.trail[i];
+            if (trailing && marks != null) {
+                Vec3 tip = marks[i];
                 if (!trail.isEmpty() && trail.peekFirst().distanceToSqr(tip) > 16.0D) {
                     trail.clear(); // a teleport: no streak across the world
                 }
@@ -285,18 +398,77 @@ public final class SeraphWingClient {
                 trail.removeLast();
             }
         }
+        // the flight path, for the spirals round it (gliding only)
+        if (gliding && marks != null) {
+            Vec3 core = marks[6];
+            if (!s.path.isEmpty() && s.path.peekFirst().distanceToSqr(core) > 36.0D) {
+                s.path.clear();
+            }
+            s.path.addFirst(core);
+            while (s.path.size() > HELIX) {
+                s.path.removeLast();
+            }
+        } else if (!s.path.isEmpty()) {
+            s.path.removeLast();
+            if (!s.path.isEmpty()) {
+                s.path.removeLast();
+            }
+        }
         if (gliding && !s.wasGliding) {
-            // the glide opens: a ring of violet sparks thrown off the wings
+            // the glide opens: a ring of violet sparks thrown off the wings, a sonic ring behind and a burst of feathers
             for (int i = 0; i < 24; i++) {
                 double a = Mth.TWO_PI * i / 24.0D;
                 Vec3 out = left.scale(Math.cos(a)).add(0.0D, Math.sin(a), 0.0D);
                 level.addParticle(SPARK, center.x + out.x, center.y + out.y, center.z + out.z, out.x * 0.3D, out.y * 0.3D, out.z * 0.3D);
             }
+            WAVES.add(new Wave(center.subtract(forward.scale(0.6D)), forward, ticks, 12, 0.8F, 4.2F, new float[]{0.85F, 0.8F, 1.0F}));
+            for (int i = 0; i < 30; i++) {
+                Vec3 from = marks != null ? marks[random.nextInt(6)] : center;
+                Vec3 out = from.subtract(center).normalize().scale(0.15D + random.nextDouble() * 0.2D).add(spread(random, 0.08D));
+                shed(from, out, 30 + random.nextInt(20), 0.15F + random.nextFloat() * 0.12F);
+            }
         }
         s.wasGliding = gliding;
+        if (airborne || gliding) {
+            s.airTicks++;
+        } else {
+            if (s.airTicks > 20 && player.onGround()) {
+                // a landing after a flight: feathers puffed out round the feet and a ring of air along the ground
+                Vec3 feet = player.position().add(0.0D, 0.1D, 0.0D);
+                WAVES.add(new Wave(feet, new Vec3(0.0D, 1.0D, 0.0D), ticks, 10, 0.4F, 2.6F, new float[]{0.9F, 0.88F, 1.0F}));
+                for (int i = 0; i < 16; i++) {
+                    double a = Mth.TWO_PI * i / 16.0D + random.nextDouble() * 0.3D;
+                    shed(feet.add(0.0D, 0.3D, 0.0D), new Vec3(Math.cos(a) * 0.22D, 0.12D + random.nextDouble() * 0.1D, Math.sin(a) * 0.22D),
+                            24 + random.nextInt(14), 0.13F + random.nextFloat() * 0.08F);
+                }
+            }
+            s.airTicks = 0;
+        }
         if ((airborne || gliding) && random.nextFloat() < 0.35F) {
             Vec3 tip = center.add(left.scale((random.nextBoolean() ? 1.0D : -1.0D) * (0.4D + random.nextDouble())));
             level.addParticle(SPARK, tip.x, tip.y - 0.2D, tip.z, 0.0D, -0.02D, 0.0D);
+        }
+        if (marks != null && (airborne || gliding)) {
+            // feathers shed now and then, more in the glide; stars twinkling on the feathers
+            if (random.nextFloat() < (gliding ? 0.7F : 0.25F)) {
+                Vec3 from = marks[random.nextInt(6)];
+                shed(from, forward.scale(-0.08D).add(spread(random, 0.05D)), 34 + random.nextInt(20), 0.12F + random.nextFloat() * 0.08F);
+            }
+            if (random.nextFloat() < 0.5F) {
+                Vec3 a = marks[random.nextInt(6)];
+                Vec3 b = marks[6];
+                TWINKLES.add(new Twinkle(b.add(a.subtract(b).scale(0.35D + random.nextDouble() * 0.65D)), ticks, 0.18F + random.nextFloat() * 0.18F));
+            }
+        }
+    }
+
+    private static Vec3 spread(RandomSource random, double r) {
+        return new Vec3((random.nextDouble() - 0.5D) * 2.0D * r, (random.nextDouble() - 0.5D) * 2.0D * r, (random.nextDouble() - 0.5D) * 2.0D * r);
+    }
+
+    private static void shed(Vec3 at, Vec3 v, int life, float size) {
+        if (FEATHERS.size() < MAX_SHARDS) {
+            FEATHERS.add(new Shard(at, v, life, size, (float) (Math.random() * Mth.TWO_PI)));
         }
     }
 
@@ -306,10 +478,20 @@ public final class SeraphWingClient {
 
     public static void onRenderStage(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level == null
-                || STATES.isEmpty() && CIRCLES.isEmpty() && CROWNS.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             return;
         }
+        try {
+            if (mc.level != null && !(STATES.isEmpty() && CIRCLES.isEmpty() && CROWNS.isEmpty() && FEATHERS.isEmpty()
+                    && WAVES.isEmpty() && TWINKLES.isEmpty())) {
+                renderWorld(mc, event);
+            }
+        } finally {
+            frame++;
+        }
+    }
+
+    private static void renderWorld(Minecraft mc, RenderLevelStageEvent event) {
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         float now = ticks + partial;
         Vec3 camera = event.getCamera().getPosition();
@@ -319,10 +501,28 @@ public final class SeraphWingClient {
         Matrix4f m = pose.last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
+        Vector3f left = event.getCamera().getLeftVector();
+        Vector3f up = event.getCamera().getUpVector();
         for (Map.Entry<Integer, WingState> e : STATES.entrySet()) {
-            for (ArrayDeque<Vec3> trail : e.getValue().trail) {
-                ribbon(m, glow, camera, trail);
+            WingState s = e.getValue();
+            // a mark taken this frame joins the trail to the feather exactly where it is drawn
+            boolean live = s.markFrame == frame && s.marks != null;
+            for (int i = 0; i < s.trail.length; i++) {
+                ribbon(m, glow, camera, s.trail[i], live ? s.marks[i] : null, TRAIL_WIDTH[i % MARKS]);
             }
+            helix(m, glow, camera, s, now);
+            if (s.dashT >= 0 && live) {
+                arcs(m, glow, s, e.getKey());
+            }
+        }
+        for (Shard f : FEATHERS) {
+            feather(m, glow, camera, f, now);
+        }
+        for (Twinkle t : TWINKLES) {
+            twinkle(m, glow, t, now, left, up);
+        }
+        for (Wave w : WAVES) {
+            wave(m, glow, w, now);
         }
         for (Circle c : CIRCLES) {
             circle(m, glow, c, now);
@@ -334,19 +534,27 @@ public final class SeraphWingClient {
         pose.popPose();
     }
 
-    /** A ribbon of light along {@code trail}, facing the camera: thin and white at the tip, wide and violet as it fades. */
-    private static void ribbon(Matrix4f m, VertexConsumer b, Vec3 camera, ArrayDeque<Vec3> trail) {
+    /**
+     * A ribbon of light along {@code trail} (from {@code head}, the feather where it is drawn this frame, if given),
+     * facing the camera: thin and white at the tip, wide and violet as it fades; {@code scale} its width.
+     */
+    private static void ribbon(Matrix4f m, VertexConsumer b, Vec3 camera, ArrayDeque<Vec3> trail, Vec3 head, float scale) {
         if (trail.size() < 2) {
             return;
         }
-        Vec3[] p = trail.toArray(new Vec3[0]);
+        List<Vec3> points = new ArrayList<>(trail.size() + 1);
+        if (head != null) {
+            points.add(head);
+        }
+        points.addAll(trail);
+        Vec3[] p = points.toArray(new Vec3[0]);
         int n = p.length;
         for (int pass = 0; pass < 2; pass++) {
             for (int i = 0; i < n - 1; i++) {
                 float f0 = i / (float) (TRAIL - 1);
                 float f1 = (i + 1) / (float) (TRAIL - 1);
-                float w0 = (pass == 0 ? 0.15F : 0.045F) * (1.0F - f0 * 0.7F);
-                float w1 = (pass == 0 ? 0.15F : 0.045F) * (1.0F - f1 * 0.7F);
+                float w0 = (pass == 0 ? 0.15F : 0.045F) * scale * (1.0F - Math.min(1.0F, f0) * 0.7F);
+                float w1 = (pass == 0 ? 0.15F : 0.045F) * scale * (1.0F - Math.min(1.0F, f1) * 0.7F);
                 Vec3 along = p[i + 1].subtract(p[i]);
                 if (along.lengthSqr() < 1.0E-6D) {
                     continue;
@@ -356,14 +564,114 @@ public final class SeraphWingClient {
                     continue;
                 }
                 side = side.normalize();
-                float a0 = (1.0F - f0) * (pass == 0 ? 0.45F : 0.9F);
-                float a1 = (1.0F - f1) * (pass == 0 ? 0.45F : 0.9F);
-                float[] c0 = pass == 0 ? trailColor(f0) : new float[]{1.0F, 1.0F, 1.0F};
-                float[] c1 = pass == 0 ? trailColor(f1) : new float[]{1.0F, 1.0F, 1.0F};
+                // faded out where it passes close to the camera (behind a fast glide it rushes past the lens)
+                float a0 = Math.max(0.0F, 1.0F - f0) * (pass == 0 ? 0.45F : 0.9F) * near(p[i], camera);
+                float a1 = Math.max(0.0F, 1.0F - f1) * (pass == 0 ? 0.45F : 0.9F) * near(p[i + 1], camera);
+                float[] c0 = pass == 0 ? trailColor(Math.min(1.0F, f0)) : new float[]{1.0F, 1.0F, 1.0F};
+                float[] c1 = pass == 0 ? trailColor(Math.min(1.0F, f1)) : new float[]{1.0F, 1.0F, 1.0F};
                 quad(m, b, p[i].add(side.scale(w0)), p[i + 1].add(side.scale(w1)), p[i + 1].subtract(side.scale(w1)), p[i].subtract(side.scale(w0)),
                         c0, a0, c1, a1);
             }
         }
+    }
+
+    /** Two spirals of light winding round the flight path while gliding, turning as they go and widening behind. */
+    private static void helix(Matrix4f m, VertexConsumer b, Vec3 camera, WingState s, float now) {
+        if (s.path.size() < 3) {
+            return;
+        }
+        Vec3[] p = s.path.toArray(new Vec3[0]);
+        for (int k = 0; k < 2; k++) {
+            ArrayDeque<Vec3> strand = new ArrayDeque<>();
+            for (int i = 0; i < p.length; i++) {
+                Vec3 along = i + 1 < p.length ? p[i].subtract(p[i + 1]) : p[i - 1].subtract(p[i]);
+                if (along.lengthSqr() < 1.0E-6D) {
+                    along = new Vec3(0.0D, 0.0D, 1.0D);
+                }
+                along = along.normalize();
+                Vec3 n1 = Math.abs(along.y) > 0.9D ? new Vec3(1.0D, 0.0D, 0.0D) : along.cross(new Vec3(0.0D, 1.0D, 0.0D)).normalize();
+                Vec3 n2 = along.cross(n1).normalize();
+                double ang = now * 0.45D - i * 0.6D + k * Math.PI;
+                double r = 0.7D + i * 0.045D;
+                strand.addLast(p[i].add(n1.scale(Math.cos(ang) * r)).add(n2.scale(Math.sin(ang) * r)));
+            }
+            ribbon(m, b, camera, strand, null, 0.35F);
+        }
+    }
+
+    /** Blue lightning crackling between the two wing tips and the core during the dash, redrawn every other tick. */
+    private static void arcs(Matrix4f m, VertexConsumer b, WingState s, int id) {
+        RandomSource random = RandomSource.create(ticks / 2 * 31L + id);
+        float a = 0.9F * Mth.clamp(1.0F - s.dashT / 16.0F, 0.0F, 1.0F);
+        Vec3 core = s.marks[6];
+        for (Vec3[] pair : new Vec3[][]{{s.marks[0], core}, {core, s.marks[3]}, {s.marks[1], s.marks[2]}, {s.marks[4], s.marks[5]}}) {
+            Vec3 prev = pair[0];
+            for (int k = 1; k <= 5; k++) {
+                Vec3 next = k == 5 ? pair[1] : pair[0].add(pair[1].subtract(pair[0]).scale(k / 5.0D)).add(spread(random, 0.18D));
+                line(m, b, prev, next, new Vec3(0.0D, 1.0D, 0.0D), 0.035F, new float[]{0.55F, 0.85F, 1.0F}, a);
+                line(m, b, prev, next, new Vec3(1.0D, 0.0D, 0.0D), 0.015F, new float[]{1.0F, 1.0F, 1.0F}, a);
+                prev = next;
+            }
+        }
+    }
+
+    /** A shed feather: a long glowing diamond along its drift, white at the heart and violet at the edge. */
+    private static void feather(Matrix4f m, VertexConsumer b, Vec3 camera, Shard f, float now) {
+        float age = now - f.born;
+        float fade = Mth.clamp((f.life - age) / 10.0F, 0.0F, 1.0F) * Mth.clamp(age / 2.0F, 0.0F, 1.0F);
+        if (fade <= 0.0F) {
+            return;
+        }
+        Vec3 dir = f.v.lengthSqr() > 1.0E-4D ? f.v.normalize()
+                : new Vec3(Math.sin(age * 0.2D + f.sway), -0.4D, Math.cos(age * 0.2D + f.sway)).normalize();
+        Vec3 side = dir.cross(f.p.subtract(camera));
+        if (side.lengthSqr() < 1.0E-8D) {
+            return;
+        }
+        side = side.normalize().scale(f.size * 0.32F);
+        Vec3 head = f.p.add(dir.scale(f.size));
+        Vec3 tail = f.p.subtract(dir.scale(f.size * 1.4F));
+        float[] edge = {0.7F, 0.55F, 1.0F};
+        float[] heart = {1.0F, 1.0F, 1.0F};
+        tri(m, b, head, f.p.add(side), f.p.subtract(side), heart, 0.9F * fade, edge, 0.5F * fade, edge, 0.5F * fade);
+        tri(m, b, tail, f.p.subtract(side), f.p.add(side), edge, 0.2F * fade, edge, 0.5F * fade, edge, 0.5F * fade);
+    }
+
+    /** A four-pointed star facing the camera, flashing and shrinking. */
+    private static void twinkle(Matrix4f m, VertexConsumer b, Twinkle t, float now, Vector3f left, Vector3f up) {
+        float age = now - t.start;
+        float k = age < 2.0F ? age / 2.0F : Math.max(0.0F, 1.0F - (age - 2.0F) / 6.0F);
+        if (k <= 0.0F) {
+            return;
+        }
+        float r = t.size * k;
+        Vec3 l = new Vec3(left.x(), left.y(), left.z());
+        Vec3 u = new Vec3(up.x(), up.y(), up.z());
+        float[] white = {1.0F, 0.97F, 1.0F};
+        float[] tint = {0.8F, 0.7F, 1.0F};
+        for (Vec3[] axis : new Vec3[][]{{l, u}, {u, l}}) {
+            Vec3 a = axis[0].scale(r);
+            Vec3 w = axis[1].scale(r * 0.12F);
+            tri(m, b, t.at.add(a), t.at.add(w), t.at.subtract(w), white, 0.95F * k, tint, 0.6F * k, tint, 0.6F * k);
+            tri(m, b, t.at.subtract(a), t.at.subtract(w), t.at.add(w), white, 0.95F * k, tint, 0.6F * k, tint, 0.6F * k);
+        }
+    }
+
+    /** A ring of air flung out: wide and faint as it grows. */
+    private static void wave(Matrix4f m, VertexConsumer b, Wave w, float now) {
+        float t = Mth.clamp((now - w.start) / w.life, 0.0F, 1.0F);
+        float k = 1.0F - (1.0F - t) * (1.0F - t);
+        float r = Mth.lerp(k, w.from, w.to);
+        Vec3 n = w.normal.normalize();
+        Vec3 u = Math.abs(n.y) > 0.9D ? new Vec3(1.0D, 0.0D, 0.0D) : n.cross(new Vec3(0.0D, 1.0D, 0.0D)).normalize();
+        Vec3 v = n.cross(u).normalize();
+        ring(m, b, w.at, u, v, r, 0.08F + 0.12F * k, w.color, 0.75F * (1.0F - t), 0.0F);
+        ring(m, b, w.at, u, v, r * 0.86F, 0.03F, new float[]{1.0F, 1.0F, 1.0F}, 0.6F * (1.0F - t), 0.0F);
+    }
+
+    /** 0 at the camera, 1 from 6 blocks away. */
+    private static float near(Vec3 p, Vec3 camera) {
+        return Mth.clamp(((float) p.distanceTo(camera) - 2.0F) / 4.0F, 0.0F, 1.0F);
     }
 
     /** Cyan near the wing, violet further back. */

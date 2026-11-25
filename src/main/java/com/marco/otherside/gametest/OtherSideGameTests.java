@@ -1690,6 +1690,45 @@ public class OtherSideGameTests {
         }
     }
 
+    /**
+     * 1.62.0: the Little Angel's new Blockbench model is painted at 256x256, its glow texture matches it, the halo is light
+     * only (cut out of the armour texture, lit in the glow one), and the glow lights only a part of it (visor, gems, sword,
+     * halo, a faint light in the feathers), never a texel the armour texture leaves empty except the halo's.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 20)
+    public static void testLittleAngelRemodelTextures(GameTestHelper helper) {
+        java.awt.image.BufferedImage main = texture(helper, "little_angel");
+        java.awt.image.BufferedImage glow = texture(helper, "little_angel_glow");
+        helper.assertTrue(main.getWidth() == 256 && main.getHeight() == 256, "The angel is painted at 256x256");
+        helper.assertTrue(glow.getWidth() == 256 && glow.getHeight() == 256, "Its glow texture has the same size");
+        int painted = 0;
+        int lightOnly = 0;
+        int bright = 0;
+        for (int x = 0; x < 256; x++) {
+            for (int y = 0; y < 256; y++) {
+                boolean solid = (main.getRGB(x, y) >>> 24) > 0;
+                int g = glow.getRGB(x, y);
+                boolean lit = (g >>> 24) > 0;
+                painted += solid ? 1 : 0;
+                lightOnly += lit && !solid ? 1 : 0;
+                bright += lit && ((g >> 16 & 0xFF) + (g >> 8 & 0xFF) + (g & 0xFF)) > 450 ? 1 : 0;
+            }
+        }
+        helper.assertTrue(painted > 12000, "The armour, cape and wings fill much of the texture (" + painted + ")");
+        helper.assertTrue(lightOnly > 0 && lightOnly < 200, "Only the halo is light alone (" + lightOnly + ")");
+        helper.assertTrue(bright > 50 && bright < painted / 4, "The visor, gems, halo and sword burn bright, not the whole knight (" + bright + ")");
+        helper.succeed();
+    }
+
+    private static java.awt.image.BufferedImage texture(GameTestHelper helper, String name) {
+        try (var in = OtherSide.class.getResourceAsStream("/assets/otherside/textures/entity/" + name + ".png")) {
+            helper.assertTrue(in != null, "The texture " + name + " is packed");
+            return javax.imageio.ImageIO.read(in);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** The Little Angel: 900 health, a boss, and it cannot be beaten on the ground (the second half is fought in the sky). */
     @GameTest(template = "flat17", timeoutTicks = 60)
     public static void testLittleAngelHalfOnTheGround(GameTestHelper helper) {
