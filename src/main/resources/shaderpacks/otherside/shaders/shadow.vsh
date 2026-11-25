@@ -17,11 +17,23 @@ layout(r8ui) uniform writeonly uimage3D voxelImg;
 out vec2 texcoord;
 out vec4 glcolor;
 
-vec2 sway(vec3 world) {
-    float t = frameTimeCounter * (1.0 + rainStrength * 0.8);
-    float gust = (1.0 + rainStrength * 1.6) * PLANT_SWAY;
+/** One sway at time {@code t} (seconds). */
+vec2 swayAt(float t, vec3 world) {
     return vec2(sin(t * 1.7 + world.x * 0.6 + world.z * 0.3) + sin(t * 2.9 + world.z * 0.9) * 0.4,
-                cos(t * 1.3 + world.z * 0.7 + world.x * 0.2) * 0.7) * gust;
+                cos(t * 1.3 + world.z * 0.7 + world.x * 0.2) * 0.7);
+}
+
+/**
+ * The sway of a plant at a place in the world (blocks), harder and quicker in the rain. The rain blends a faster sway in
+ * rather than speeding the clock up: a phase of time x (a rate that follows the rain) races while the rain comes and goes,
+ * as its change is multiplied by the whole time since the game started.
+ */
+vec2 sway(vec3 world) {
+    float t = frameTimeCounter;
+    vec2 calm = swayAt(t, world);
+    vec2 storm = swayAt(t * 1.8 + 11.0, world);
+    float gust = (1.0 + rainStrength * 1.6) * PLANT_SWAY;
+    return mix(calm, storm, rainStrength) * gust;
 }
 
 void main() {

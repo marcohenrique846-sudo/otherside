@@ -65,25 +65,49 @@ public final class Building {
     private static final int SPREAD = 30;
     private static final DustParticleOptions GREEN = new DustParticleOptions(new Vector3f(0.5F, 0.95F, 0.65F), 1.0F);
 
-    /** What it builds. */
+    /**
+     * What the spell does, its mode (1.58.0: the four shapes it builds and the four helpers that were spells of their own,
+     * see {@link Shaping}). Each mode has its own mana cost; the size grows with the spell's level as before.
+     */
     public enum Shape {
-        WALL("wall"),
-        FLOOR("floor"),
-        BRIDGE("bridge"),
-        STAIRS("stairs");
+        WALL("wall", net.minecraft.world.item.Items.BRICKS, 30),
+        FLOOR("floor", net.minecraft.world.item.Items.SMOOTH_STONE_SLAB, 30),
+        BRIDGE("bridge", net.minecraft.world.item.Items.OAK_PLANKS, 30),
+        STAIRS("stairs", net.minecraft.world.item.Items.STONE_BRICK_STAIRS, 30),
+        CUBE("cube", net.minecraft.world.item.Items.IRON_PICKAXE, 20),
+        TUNNEL("tunnel", net.minecraft.world.item.Items.MINECART, 20),
+        SWAP("swap", net.minecraft.world.item.Items.BRUSH, 15),
+        FLATTEN("flatten", net.minecraft.world.item.Items.IRON_SHOVEL, 60);
 
         public final String id;
+        public final Item icon;
+        public final int mana;
 
-        Shape(String id) {
+        Shape(String id, Item icon, int mana) {
             this.id = id;
+            this.icon = icon;
+            this.mana = mana;
         }
 
         public String nameKey() {
             return "build.otherside.shape." + this.id;
         }
 
+        public String descKey() {
+            return "build.otherside.shape." + this.id + ".desc";
+        }
+
+        /** Whether it builds with the block in hand (the first four), rather than digging or levelling. */
+        public boolean builds() {
+            return this.ordinal() <= STAIRS.ordinal();
+        }
+
         public Shape next() {
             return values()[(ordinal() + 1) % values().length];
+        }
+
+        public static Shape byIndex(int index) {
+            return index >= 0 && index < values().length ? values()[index] : WALL;
         }
     }
 
@@ -110,13 +134,29 @@ public final class Building {
         SHAPES.put(player.getUUID(), shape);
     }
 
-    /** The next shape for {@code player} (sneaking and casting). */
+    /** The next mode for {@code player} (sneaking and casting). */
     public static void cycle(ServerPlayer player) {
-        Shape next = shape(player).next();
-        setShape(player, next);
-        player.displayClientMessage(Component.translatable("message.otherside.build.shape", Component.translatable(next.nameKey()))
+        choose(player, shape(player).next());
+    }
+
+    /** {@code player} picked {@code shape} (on the wheel, or in turn): it says so, and the HUD shows it. */
+    public static void choose(ServerPlayer player, Shape shape) {
+        setShape(player, shape);
+        player.displayClientMessage(Component.translatable("message.otherside.build.shape", Component.translatable(shape.nameKey()))
                 .withStyle(ChatFormatting.GREEN), true);
         player.level().playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.4F, 1.4F);
+        Magic.sync(player);
+    }
+
+    /** Casts the spell in {@code player}'s mode; returns how many blocks went (0: none, and it says why). */
+    public static int cast(ServerPlayer player, int level) {
+        return switch (shape(player)) {
+            case CUBE -> Shaping.excavate(player, level, false);
+            case TUNNEL -> Shaping.excavate(player, level, true);
+            case SWAP -> Shaping.swap(player, level);
+            case FLATTEN -> Shaping.flatten(player, level);
+            default -> build(player, level);
+        };
     }
 
     /** Blocks flying to their place now (for tests). */

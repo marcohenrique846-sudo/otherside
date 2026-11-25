@@ -1372,6 +1372,7 @@ public class LittleAngelEntity extends Monster {
         loot.add(new ItemStack(Items.GOLD_BLOCK, 2 + this.random.nextInt(3)));
         loot.add(new ItemStack(Items.GOLDEN_APPLE, 2));
         loot.add(new ItemStack(Items.FEATHER, 6 + this.random.nextInt(6)));
+        loot.add(new ItemStack(com.marco.otherside.OtherSide.SERAPH_WING_ITEM.get())); // 1.58.0: its wing, to wear
         if (this.random.nextFloat() < 0.2F) {
             loot.add(new ItemStack(Items.ENCHANTED_GOLDEN_APPLE));
         }

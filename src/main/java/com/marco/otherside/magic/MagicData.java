@@ -214,7 +214,7 @@ public class MagicData implements INBTSerializable<CompoundTag> {
     public boolean train(Spell spell) {
         int level = level(spell);
         int cost = spell.costFrom(level);
-        if (!this.unlocked || level >= Spell.MAX_LEVEL || this.xp < cost || !practiced(spell) || !rooted(spell)) {
+        if (!this.unlocked || spell.merged() || level >= Spell.MAX_LEVEL || this.xp < cost || !practiced(spell) || !rooted(spell)) {
             return false;
         }
         this.xp -= cost;
@@ -227,7 +227,7 @@ public class MagicData implements INBTSerializable<CompoundTag> {
     }
 
     public boolean select(Spell spell) {
-        if (level(spell) <= 0) {
+        if (level(spell) <= 0 || spell.merged()) {
             return false;
         }
         this.selected = spell.ordinal();
@@ -296,5 +296,20 @@ public class MagicData implements INBTSerializable<CompoundTag> {
         }
         this.selected = Mth.clamp(tag.getInt("Selected"), 0, Spell.count() - 1);
         this.noCooldown = tag.getBoolean("NoCooldown");
+        foldMerged();
+    }
+
+    /** 1.58.0: what was learned of Excavation, Swap or Flattening passes to Building, which now holds them as modes. */
+    void foldMerged() {
+        for (Spell spell : Spell.values()) {
+            if (spell.merged() && this.levels[spell.ordinal()] > 0) {
+                int build = Spell.BUILD.ordinal();
+                this.levels[build] = Math.max(this.levels[build], this.levels[spell.ordinal()]);
+                this.levels[spell.ordinal()] = 0;
+            }
+        }
+        if (Spell.byIndex(this.selected).merged()) {
+            this.selected = Spell.BUILD.ordinal();
+        }
     }
 }

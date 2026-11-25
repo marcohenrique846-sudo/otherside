@@ -39,10 +39,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The building helpers among the utility spells (1.52.0), next to {@link Building}:
@@ -76,8 +74,6 @@ public final class Shaping {
     private static final DustParticleOptions SAND = new DustParticleOptions(new Vector3f(0.85F, 0.7F, 0.45F), 1.0F);
     private static final DustParticleOptions BLUE = new DustParticleOptions(new Vector3f(0.6F, 0.82F, 1.0F), 1.0F);
 
-    /** Whether each caster digs tunnels (else cubes); not saved. */
-    private static final Map<UUID, Boolean> TUNNELS = new ConcurrentHashMap<>();
     private static final List<Pending> PENDING = new ArrayList<>();
 
     private enum Kind { BREAK, SWAP, FILL }
@@ -87,19 +83,6 @@ public final class Shaping {
     }
 
     private Shaping() {
-    }
-
-    public static boolean tunnel(ServerPlayer player) {
-        return TUNNELS.getOrDefault(player.getUUID(), false);
-    }
-
-    /** Sneaking and casting Excavation: cube or tunnel (free). */
-    public static void cycle(ServerPlayer player) {
-        boolean tunnel = !tunnel(player);
-        TUNNELS.put(player.getUUID(), tunnel);
-        player.displayClientMessage(Component.translatable("message.otherside.excavate.shape",
-                Component.translatable("excavate.otherside.shape." + (tunnel ? "tunnel" : "cube"))).withStyle(ChatFormatting.GOLD), true);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.4F, 1.4F);
     }
 
     /** Work still waiting (for tests). */
@@ -152,8 +135,8 @@ public final class Shaping {
         return out;
     }
 
-    /** Casts Excavation; returns how many blocks are going (0: none, and it says why). */
-    public static int excavate(ServerPlayer player, int level) {
+    /** Digs a cube or a tunnel (Building's modes); returns how many blocks are going (0: none, and it says why). */
+    public static int excavate(ServerPlayer player, int level, boolean tunnel) {
         BlockHitResult hit = aim(player);
         if (hit == null) {
             player.displayClientMessage(Component.translatable("message.otherside.build.far", (int) RANGE).withStyle(ChatFormatting.GRAY), true);
@@ -161,7 +144,7 @@ public final class Shaping {
         }
         ServerLevel world = player.serverLevel();
         List<BlockPos> going = new ArrayList<>();
-        for (BlockPos pos : excavation(player, hit, Math.round(Spell.EXCAVATE.power(level)), tunnel(player))) {
+        for (BlockPos pos : excavation(player, hit, Math.round(Spell.EXCAVATE.power(level)), tunnel)) {
             if (breakable(world, pos, player)) {
                 going.add(pos.immutable());
             }

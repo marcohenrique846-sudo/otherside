@@ -225,6 +225,9 @@ public class MagicScreen extends Screen {
         float minY = -0.8F;
         float maxY = 0.8F;
         for (Spell spell : Spell.values()) {
+            if (spell.merged()) {
+                continue; // (a mode of Building now)
+            }
             minX = Math.min(minX, spell.treeX - 0.6F);
             maxX = Math.max(maxX, spell.treeX + 0.6F);
             minY = Math.min(minY, spell.treeY - 0.6F);
@@ -332,6 +335,9 @@ public class MagicScreen extends Screen {
     private Spell nodeAt(double mouseX, double mouseY) {
         float r = NODE * this.zoom + 1.0F;
         for (Spell spell : Spell.values()) {
+            if (spell.merged()) {
+                continue; // (a mode of Building now)
+            }
             double dx = mouseX - this.nodeX(spell);
             double dy = mouseY - this.nodeY(spell);
             if (dx * dx + dy * dy <= r * r) {
@@ -2145,6 +2151,9 @@ public class MagicScreen extends Screen {
     private static Spell nextUnlock(int level) {
         Spell best = null;
         for (Spell spell : Spell.values()) {
+            if (spell.merged()) {
+                continue; // (a mode of Building now)
+            }
             if (spell.practice > level && (best == null || spell.practice < best.practice)) {
                 best = spell;
             }
@@ -2156,6 +2165,9 @@ public class MagicScreen extends Screen {
         float time = (Util.getMillis() % 3_600_000L) / 50.0F;
         // the links first, under the nodes: lit links carry a light running out from the book
         for (Spell spell : Spell.values()) {
+            if (spell.merged()) {
+                continue; // (a mode of Building now)
+            }
             Spell parent = spell.parent();
             float x0 = parent == null ? this.rootX : this.nodeX(parent);
             float y0 = parent == null ? this.rootY : this.nodeY(parent);
@@ -2166,6 +2178,9 @@ public class MagicScreen extends Screen {
         this.renderRoot(g, time);
         // the nodes pop in one after another, out from the book
         for (Spell spell : Spell.values()) {
+            if (spell.merged()) {
+                continue; // (a mode of Building now)
+            }
             float k = this.appear(spell.ordinal() + 1);
             if (k <= 0.0F) {
                 continue;

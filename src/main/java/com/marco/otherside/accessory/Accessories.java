@@ -168,6 +168,16 @@ public final class Accessories {
         return of(player).getStackInSlot(BACK).is(OtherSide.BAT_WINGS.get());
     }
 
+    /** Wings that fly and glide: the Bat Wings or (1.58.0) the Seraph Wing. */
+    public static boolean hasWings(Player player) {
+        return hasBatWings(player) || SeraphWing.worn(player);
+    }
+
+    /** Fastest a glide gets on the wings worn. */
+    public static double glideTopSpeed(Player player) {
+        return SeraphWing.worn(player) ? SeraphWing.TOP_SPEED : GLIDE_TOP_SPEED;
+    }
+
     /** True while {@code player} glides on their bat wings. */
     public static boolean isGliding(Player player) {
         return of(player).gliding;
@@ -206,6 +216,7 @@ public final class Accessories {
         tickCompanion(player, inv, BLADE);
         tickTentaclePack(player, inv);
         tickBatWings(player, inv);
+        SeraphWing.tick(player);
         ElectricForm.tick(player, inv);
         XRayVision.tick(player);
         syncIfChanged(player, inv);
@@ -266,7 +277,7 @@ public final class Accessories {
     }
 
     private static void tickBatWings(ServerPlayer player, AccessoryInventory inv) {
-        boolean wings = inv.getStackInSlot(BACK).is(OtherSide.BAT_WINGS.get()) && player.isAlive();
+        boolean wings = hasWings(player) && player.isAlive();
         // Flight for as long as they are worn; taking them off takes it away (NeoForge stops the flying itself)
         toggle(player, NeoForgeMod.CREATIVE_FLIGHT, WINGS_FLIGHT, 1.0D, AttributeModifier.Operation.ADD_VALUE, wings && !player.isSpectator());
         if (inv.gliding) {
@@ -301,8 +312,9 @@ public final class Accessories {
         Vec3 look = player.getLookAngle();
         Vec3 motion = player.getDeltaMovement();
         double along = motion.dot(look);
-        if (along < GLIDE_TOP_SPEED) {
-            player.setDeltaMovement(motion.add(look.scale(Math.min(amount, GLIDE_TOP_SPEED - along))));
+        double top = glideTopSpeed(player);
+        if (along < top) {
+            player.setDeltaMovement(motion.add(look.scale(Math.min(amount, top - along))));
         }
     }
 
@@ -314,7 +326,7 @@ public final class Accessories {
     /** Starts or ends a bat-wing glide (server: what the owner asked for, if the wings allow it). */
     public static void setGliding(Player player, boolean gliding) {
         AccessoryInventory inv = of(player);
-        if (gliding && hasBatWings(player) && !com.marco.otherside.magic.Grounding.isGrounded(player)) {
+        if (gliding && hasWings(player) && !com.marco.otherside.magic.Grounding.isGrounded(player)) {
             if (player.getAbilities().flying) {
                 player.getAbilities().flying = false; // from hovering straight into the glide
                 player.onUpdateAbilities();
@@ -466,6 +478,7 @@ public final class Accessories {
                 (payload, context) -> XRayVision.clientReveal.accept(payload));
         registrar.playToClient(AccessoryPayloads.XRayInspect.TYPE, AccessoryPayloads.XRayInspect.CODEC,
                 (payload, context) -> XRayVision.clientInspect.accept(payload));
+        SeraphWing.register(registrar);
     }
 
     private static void handleSync(AccessoryPayloads.Sync payload, IPayloadContext context) {

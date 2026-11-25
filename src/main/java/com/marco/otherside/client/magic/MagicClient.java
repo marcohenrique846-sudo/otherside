@@ -139,8 +139,9 @@ public final class MagicClient {
         }
         while (CAST_KEY.consumeClick()) {
             if (unlocked() && mc.screen == null) {
-                if (Spell.byIndex(state.selected()) == Spell.MORPH) {
-                    // a tap casts, holding opens the shape menu
+                if (Spell.byIndex(state.selected()) == Spell.MORPH
+                        || Spell.byIndex(state.selected()) == Spell.BUILD && !mc.player.isShiftKeyDown()) {
+                    // a tap casts, holding opens the shape menu (Shapeshift) or the wheel of modes (Building)
                     morphHeld = 0;
                     morphPressed = true;
                 } else if (Spell.byIndex(state.selected()).held()) {
@@ -163,11 +164,11 @@ public final class MagicClient {
             } else if (CAST_KEY.isDown()) {
                 if (++morphHeld >= MORPH_HOLD) {
                     morphPressed = false;
-                    mc.setScreen(new MorphMenuScreen());
+                    mc.setScreen(Spell.byIndex(state.selected()) == Spell.BUILD ? new BuildModeScreen() : new MorphMenuScreen());
                 }
             } else {
                 morphPressed = false;
-                send(MagicPayloads.Action.CAST, Spell.MORPH);
+                send(MagicPayloads.Action.CAST, Spell.byIndex(state.selected()));
             }
         }
         tickHud();
@@ -264,7 +265,7 @@ public final class MagicClient {
     private static void choose(Minecraft mc, Spell next) {
         // shown at once; the server confirms with its next sync
         state = new MagicPayloads.Sync(state.unlocked(), state.mana(), state.maxMana(), state.growth(), state.xp(), state.levels(),
-                next.ordinal(), state.cooldowns(), state.practice(), state.noCooldown(), state.flying());
+                next.ordinal(), state.cooldowns(), state.practice(), state.noCooldown(), state.flying(), state.buildMode());
         SpellMenuRenderer.chosenOwn(next.ordinal());
         send(MagicPayloads.Action.SELECT, next);
         mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_HIT, 1.6F, 0.6F));
@@ -294,7 +295,7 @@ public final class MagicClient {
         int best = 0;
         for (Spell spell : Spell.values()) {
             int level = state.levels()[spell.ordinal()];
-            if (level < Spell.MAX_LEVEL) {
+            if (level < Spell.MAX_LEVEL && !spell.merged()) {
                 int cost = spell.costFrom(level);
                 if (cost > 0 && (best == 0 || cost < best)) {
                     best = cost;
@@ -332,12 +333,15 @@ public final class MagicClient {
         Spell spell = Spell.byIndex(state.selected());
         g.fill(x, y + 1, x + 20, y + 21, 0xC0100A1E);
         g.renderOutline(x, y + 1, 20, 20, (spell.color & 0xFFFFFF) | 0xC0000000);
-        g.renderItem(new ItemStack(spell.icon), x + 2, y + 3);
+        com.marco.otherside.magic.Building.Shape mode = com.marco.otherside.magic.Building.Shape.byIndex(state.buildMode());
+        // Building shows its mode's own icon, and costs what the mode costs
+        g.renderItem(new ItemStack(spell == Spell.BUILD ? mode.icon : spell.icon), x + 2, y + 3);
+        int cost = spell == Spell.BUILD ? mode.mana : spell.manaCost;
         int left = cooldownLeft(spell);
         if (left > 0) {
             int cover = Math.min(18, Math.round(18.0F * left / Math.max(1, cooldownOf(spell))));
             g.fill(x + 1, y + 2, x + 19, y + 2 + cover, 0xA0000000);
-        } else if (state.mana() < spell.manaCost || !castable(mc, spell)) {
+        } else if (state.mana() < cost || !castable(mc, spell)) {
             g.fill(x + 1, y + 2, x + 19, y + 20, 0x70000000);
         }
 

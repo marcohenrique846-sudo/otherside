@@ -968,6 +968,11 @@ public class OtherSide {
                     .updateInterval(1)
                     .build("seraph_wing")
     );
+    /** 1.58.0: the Little Angel's wing, worn on the back (see {@link com.marco.otherside.accessory.SeraphWing}). */
+    public static final DeferredItem<com.marco.otherside.item.SeraphWingItem> SERAPH_WING_ITEM = ITEMS.register(
+            "seraph_wing",
+            () -> new com.marco.otherside.item.SeraphWingItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant())
+    );
     public static final DeferredItem<com.marco.otherside.item.CelestialKeyItem> CELESTIAL_KEY = ITEMS.register(
             "celestial_key",
             () -> new com.marco.otherside.item.CelestialKeyItem(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC).fireResistant())
@@ -1117,6 +1122,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(DRUID_NECKLACE.get()),
                             () -> new net.minecraft.world.item.ItemStack(FAIRY.get()),
                             () -> new net.minecraft.world.item.ItemStack(BAT_WINGS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SERAPH_WING_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(TENTACLE_PACK.get()),
                             () -> new net.minecraft.world.item.ItemStack(ANCIENT_SWORD.get()),
                             () -> new net.minecraft.world.item.ItemStack(LONGSWORD.get()),

@@ -137,6 +137,24 @@ public class SeraphWingModel extends Model {
         this.core.zRot += age * 0.05F;
     }
 
+    /**
+     * 1.58.0: worn on a player's back (see {@link com.marco.otherside.client.accessory.SeraphWingClient.WingState#pose}):
+     * {@code up} raises both wings (left mirrored by right), {@code sweep} turns them back, {@code foreBend} folds the outer
+     * halves; the right side runs a touch behind the left, and the core turns slowly.
+     */
+    public void setupWorn(float up, float sweep, float foreBend, float age) {
+        this.root.getAllParts().forEach(ModelPart::resetPose);
+        float lag = Mth.sin(age * 0.13F - 0.5F) * 0.03F;
+        this.wing[0].zRot = up;
+        this.wing[1].zRot = -(up + lag);
+        this.wing[0].yRot = sweep;
+        this.wing[1].yRot = -sweep * 0.96F;
+        this.fore[0].zRot += foreBend;
+        this.fore[1].zRot -= foreBend * 0.94F;
+        this.core.xRot += Mth.sin(age * 0.07F) * 0.2F;
+        this.core.zRot += age * 0.05F;
+    }
+
     /** Ease in and out (smoothstep). */
     private static float ease(float x) {
         x = Mth.clamp(x, 0.0F, 1.0F);

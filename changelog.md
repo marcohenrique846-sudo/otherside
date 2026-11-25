@@ -6,6 +6,26 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.58.0] - 2026-11-25
+
+### Asa Serafim para usar, Construção numa magia só e o vento das plantas
+- **Asa Serafim agora é um item:**
+  - O Little Angel deixa a asa quando é derrotado. Ela vai no espaço das costas, como as Asas de Morcego.
+  - Dá voo (toque duas vezes no pulo). No ar, a tecla de correr abre um planar mais rápido que o das Asas de Morcego.
+  - Rastros de luz saem das pontas das asas, brancos perto delas, depois ciano e violeta, e faíscas violetas caem delas.
+  - Parada, a asa fica dobrada nas costas. No ar ela bate devagar, e planando fica aberta.
+- **Poderes da asa** (na tecla do acessório das costas, G):
+  - **Investida Serafim**, planando: um círculo mágico se abre atrás de você e você dispara à frente. Linhas de velocidade passam pela tela, e os monstros no caminho são feridos e jogados de lado. Recarrega em 3 segundos.
+  - **Coroa de Cristal**, fora do planar: as asas se erguem sobre um círculo mágico dourado e então se abrem enormes. Uma coroa de cristais violeta explode pelo chão, com raios dourados entre as pontas, uma onda de choque e uma auréola sobre você. Os monstros em até 9 blocos são feridos e empurrados. Recarrega em 15 segundos.
+  - Os poderes só ferem criaturas hostis, nunca jogadores, aldeões ou animais domados.
+  - Dois ícones embaixo da mira mostram a recarga.
+- **Construção é uma magia só:**
+  - Escavação, Troca e Aplainar viraram modos da Construção. Agora ela tem oito: Parede, Piso, Ponte, Escada, Cubo, Túnel, Troca e Aplainar.
+  - **Roda de modos:** segure a tecla de lançar (V) para abrir uma roda com os oito modos. Ela mostra o que cada um faz e quanto custa. Solte a tecla sobre um modo, clique ou aperte de 1 a 8. Um toque rápido lança, e agachar e lançar passa para o próximo modo.
+  - O HUD da magia mostra o ícone do modo escolhido, e cada modo gasta a sua própria mana.
+  - A Construção agora abre com Prática 15. Quem já tinha aprendido Escavação, Troca ou Aplainar passa a ter a Construção no mesmo nível.
+- **Correção:** com o shader do mod, as plantas e folhas balançavam rápido demais quando o tempo mudava (começo ou fim de chuva). Agora a chuva mistura um balanço mais forte em vez de acelerar o relógio do vento.
+
 ## [1.57.0] - 2026-11-25
 
 ### Santuário Celeste, Chave Celestial e a Asa Serafim do Little Angel

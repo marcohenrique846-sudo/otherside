@@ -68,10 +68,12 @@ public enum Spell {
      */
     METEOR("meteor", Items.MAGMA_BLOCK, 300, 1200, 400, 150, 0xFF7A2A, 7, -5.2F, 1.3F, SpellGroup.GRIMOIRE_ADVANCED),
     /**
-     * Building: the block in hand flies out and builds a wall, a floor, a bridge or a staircase, block by block (sneak
-     * and cast to change the shape; see {@link Building}). The advanced utility spell (it grows from Item Transfer).
+     * Building: one spell with eight modes (1.58.0), chosen on a wheel (hold the cast key) or in turn (sneak and cast):
+     * the block in hand flies out and builds a wall, a floor, a bridge or a staircase, block by block; or it digs a cube or
+     * a tunnel, swaps a surface for the block in hand, or flattens the ground (see {@link Building.Shape}, {@link Building}
+     * and {@link Shaping}). The advanced utility spell (it grows from Item Transfer).
      */
-    BUILD("build", Items.BRICKS, 30, 40, 120, 60, 0x7FE0A0, 10, 0.0F, 3.8F, SpellGroup.UTILITY_ADVANCED),
+    BUILD("build", Items.BRICKS, 30, 40, 40, 15, 0x7FE0A0, 10, 0.0F, 3.8F, SpellGroup.UTILITY_ADVANCED),
     /**
      * Excavation (1.52.0): digs a cube into what the caster looks at, or a long tunnel (sneak and cast to switch); what it
      * digs goes into the inventory (see {@link Shaping}). A utility spell (it grows from Item Transfer).
@@ -193,6 +195,14 @@ public enum Spell {
             case SWAP -> 1.0F + l;                 // radius 2 / 3 / 4
             case FLATTEN -> 1.0F + 2.0F * l;       // radius 3 / 5 / 7
         };
+    }
+
+    /**
+     * 1.58.0: Excavation, Swap and Flattening became modes of {@link #BUILD}. They stay in the enum so saved spell levels
+     * keep their places, but are never learned, shown or cast (a saved level of theirs passes to Building when loaded).
+     */
+    public boolean merged() {
+        return this == EXCAVATE || this == SWAP || this == FLATTEN;
     }
 
     /** Whether it is held (the cast key kept down while it charges) rather than cast at once. */

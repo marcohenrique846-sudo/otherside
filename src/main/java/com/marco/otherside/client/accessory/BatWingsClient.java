@@ -99,7 +99,7 @@ public final class BatWingsClient {
             STATES.clear();
             return;
         }
-        boolean wings = Accessories.hasBatWings(player) && !player.isSpectator();
+        boolean wings = Accessories.hasWings(player) && !player.isSpectator(); // (the Seraph Wing glides the same way)
         boolean sprint = mc.options.keySprint.isDown();
         if (wings && sprint && !sprintWasDown && mc.screen == null) {
             toggleGlide(player);

@@ -2803,7 +2803,7 @@ public class OtherSideGameTests {
         data.setXp(10000);
         data.setPracticeLevel(60);
         helper.assertTrue(Spell.BUILD.group == com.marco.otherside.magic.SpellGroup.UTILITY_ADVANCED && Spell.BUILD.group.advanced()
-                && Spell.BUILD.parent() == Spell.TRANSFER && Spell.BUILD.practice == 60, "The advanced utility spell, from Item Transfer");
+                && Spell.BUILD.parent() == Spell.TRANSFER && Spell.BUILD.practice == 15, "The advanced utility spell, from Item Transfer");
         helper.assertTrue(Spell.BUILD.power(1) == 5.0F && Spell.BUILD.power(3) == 9.0F, "Size 5 to 9");
         Magic.train(player, Spell.TRANSFER);
         helper.assertTrue(Magic.train(player, Spell.BUILD) && data.getSelected() == Spell.BUILD, "Learned and chosen");
@@ -6958,9 +6958,9 @@ public class OtherSideGameTests {
     }
 
     /**
-     * 1.52.0: the building helper spells. Excavation digs a 3x3x3 cube where the caster looks and the stone goes into their
-     * inventory; Swap turns a 5 by 5 floor of planks into the block in hand, the planks into the inventory; Flattening takes a
-     * pillar off and fills a hole at the caster's feet (the top layer grassy again).
+     * 1.52.0: the building helpers (1.58.0: Building's modes). The cube digs a 3x3x3 cube where the caster looks and the
+     * stone goes into their inventory; Swap turns a 5 by 5 floor of planks into the block in hand, the planks into the
+     * inventory; Flatten takes a pillar off and fills a hole at the caster's feet (the top layer grassy again).
      */
     @GameTest(template = "flat17", timeoutTicks = 300, batch = "shaping") // alone: a Saf fight beside it locks the blocks
     public static void testBuildingHelperSpells(GameTestHelper helper) {
@@ -6972,10 +6972,10 @@ public class OtherSideGameTests {
         MagicData data = Magic.of(player);
         data.setXp(100000);
         data.setPracticeLevel(80);
-        helper.assertTrue(Spell.EXCAVATE.parent() == Spell.TRANSFER && Spell.SWAP.parent() == Spell.EXCAVATE && Spell.FLATTEN.parent() == Spell.EXCAVATE
-                && Spell.FLATTEN.group.advanced() && !Spell.EXCAVATE.group.advanced(), "Excavation from Item Transfer; Swap and Flattening from it");
+        helper.assertTrue(Spell.EXCAVATE.merged() && Spell.SWAP.merged() && Spell.FLATTEN.merged() && !Spell.BUILD.merged(), "Three modes of Building now");
         Magic.train(player, Spell.TRANSFER);
-        helper.assertTrue(Magic.train(player, Spell.EXCAVATE) && Magic.train(player, Spell.SWAP) && Magic.train(player, Spell.FLATTEN), "All three learned");
+        helper.assertTrue(Magic.train(player, Spell.BUILD) && !Magic.train(player, Spell.EXCAVATE) && !Magic.train(player, Spell.FLATTEN),
+                "Building learned; the old helpers are not spells of their own any more");
         data.setManaRaising(500);
         data.setNoCooldown(true);
         var stone = net.minecraft.world.level.block.Blocks.STONE;
@@ -6986,10 +6986,11 @@ public class OtherSideGameTests {
                 }
             }
         }
-        data.select(Spell.EXCAVATE);
+        data.select(Spell.BUILD);
+        com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.CUBE);
         player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
                 net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(new BlockPos(8, 3, 8))).add(0.0D, 0.0D, -0.49D));
-        helper.assertTrue(Magic.cast(player), "Excavation cast");
+        helper.assertTrue(Magic.cast(player), "The cube cast");
         helper.assertTrue(com.marco.otherside.magic.Shaping.pending() == 27, "27 blocks to dig, " + com.marco.otherside.magic.Shaping.pending());
         helper.runAfterDelay(50, () -> {
             for (int x = 7; x <= 9; x++) {
@@ -7009,7 +7010,7 @@ public class OtherSideGameTests {
             }
                         player.getInventory().selected = 8; // the dug stone stays in the first slot
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STONE_BRICKS, 64));
-            data.select(Spell.SWAP);
+            com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.SWAP);
             player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
                     net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(new BlockPos(8, 1, 6))).add(0.0D, 0.49D, 0.0D));
             helper.assertTrue(Magic.cast(player), "Swap cast");
@@ -7028,7 +7029,7 @@ public class OtherSideGameTests {
                 helper.setBlock(new BlockPos(6, 1, 3), net.minecraft.world.level.block.Blocks.AIR);
                 player.getInventory().add(new ItemStack(net.minecraft.world.item.Items.DIRT, 64)); // the test floor floats over air: the holes under it too
                 player.setOnGround(true);
-                data.select(Spell.FLATTEN);
+                com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.FLATTEN);
                 helper.assertTrue(Magic.cast(player), "Flattening cast");
                 helper.runAfterDelay(80, () -> {
                     for (int y = 2; y <= 4; y++) {
@@ -7041,6 +7042,103 @@ public class OtherSideGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * 1.58.0: Building is one spell with eight modes, each with its own cost (the mana spent is the mode's); what a player
+     * had learned of Excavation, Swap or Flattening passes to Building when their magic is loaded, and the chosen spell
+     * with it; a mode is picked (as from the wheel) and the next comes with sneaking.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 100)
+    public static void testBuildingIsOneSpellWithModes(GameTestHelper helper) {
+        var shapes = com.marco.otherside.magic.Building.Shape.values();
+        helper.assertTrue(shapes.length == 8 && shapes[0].builds() && !shapes[7].builds(), "Eight modes: four that build, four that shape");
+        for (var shape : shapes) {
+            helper.assertTrue(shape.mana > 0 && shape.icon != net.minecraft.world.item.Items.AIR, "A cost and an icon for " + shape);
+        }
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 2));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setLevel(Spell.EXCAVATE, 2);
+        data.setLevel(Spell.FLATTEN, 1);
+        data.select(Spell.ARCANE_BOLT);
+        var tag = data.serializeNBT(helper.getLevel().registryAccess());
+        tag.putInt("Selected", Spell.SWAP.ordinal());
+        data.deserializeNBT(helper.getLevel().registryAccess(), tag);
+        helper.assertTrue(data.level(Spell.BUILD) == 2 && data.level(Spell.EXCAVATE) == 0 && data.level(Spell.FLATTEN) == 0,
+                "The old levels pass to Building: " + data.level(Spell.BUILD));
+        helper.assertTrue(data.getSelected() == Spell.BUILD, "A chosen old helper becomes Building");
+        helper.assertFalse(data.select(Spell.SWAP), "The old helpers cannot be chosen");
+        com.marco.otherside.magic.Building.choose(player, com.marco.otherside.magic.Building.Shape.FLATTEN);
+        helper.assertTrue(com.marco.otherside.magic.Building.shape(player) == com.marco.otherside.magic.Building.Shape.FLATTEN, "Picked on the wheel");
+        player.setShiftKeyDown(true);
+        Magic.cast(player);
+        player.setShiftKeyDown(false);
+        helper.assertTrue(com.marco.otherside.magic.Building.shape(player) == com.marco.otherside.magic.Building.Shape.WALL, "Sneaking: the next mode, round to the first");
+        // the mana spent is the mode's: swapping a floor costs 15
+        com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.SWAP);
+        data.setManaRaising(100);
+        data.setNoCooldown(true);
+        for (int x = 7; x <= 9; x++) {
+            helper.setBlock(new BlockPos(x, 1, 6), net.minecraft.world.level.block.Blocks.OAK_PLANKS);
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STONE_BRICKS, 64));
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(new BlockPos(8, 1, 6))).add(0.0D, 0.49D, 0.0D));
+        helper.assertTrue(Magic.cast(player), "Swap cast");
+        helper.assertTrue(Math.abs(data.getMana() - (100.0F - com.marco.otherside.magic.Building.Shape.SWAP.mana)) < 1.0E-3F, "The mode's mana spent: " + data.getMana());
+        helper.succeed();
+    }
+
+    /**
+     * 1.58.0: the Seraph Wing, the Little Angel's wing worn on the back: it gives flight like the Bat Wings and a faster
+     * glide; its crown (used on the ground) hurts and throws back the monsters round the wearer after its windup but never
+     * a villager, and then recharges; its dash (used while gliding) shoots the wearer ahead and hurts what it passes.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 120)
+    public static void testSeraphWingWorn(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        Accessories.of(player).setStackInSlot(Accessories.BACK, new ItemStack(OtherSide.SERAPH_WING_ITEM.get()));
+        Accessories.tick(player);
+        helper.assertTrue(com.marco.otherside.accessory.SeraphWing.worn(player) && Accessories.hasWings(player), "Worn on the back");
+        helper.assertTrue(player.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT) > 0.0D, "It gives flight");
+        helper.assertTrue(Accessories.glideTopSpeed(player) > Accessories.GLIDE_TOP_SPEED, "A faster glide than the Bat Wings");
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(12, 2, 8));
+        var villager = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(8, 2, 11));
+        float zombieHealth = zombie.getHealth();
+        float villagerHealth = villager.getHealth();
+        helper.assertTrue(com.marco.otherside.accessory.SeraphWing.use(player), "The crown on the ground");
+        helper.assertFalse(com.marco.otherside.accessory.SeraphWing.use(player), "Not again while it recharges");
+        helper.assertTrue(com.marco.otherside.accessory.SeraphWing.cooldown(player, com.marco.otherside.accessory.SeraphWing.CROWN) > 0, "Recharging");
+        for (int i = 0; i <= com.marco.otherside.accessory.SeraphWing.CROWN_WINDUP; i++) {
+            com.marco.otherside.accessory.SeraphWing.tick(player);
+        }
+        helper.assertTrue(zombie.getHealth() < zombieHealth, "The crown hurt the zombie");
+        helper.assertTrue(villager.getHealth() == villagerHealth, "But never the villager");
+        // the dash, while gliding
+        player.startFallFlying();
+        helper.assertTrue(player.isFallFlying(), "Gliding");
+        var husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(9, 2, 8));
+        float huskHealth = husk.getHealth();
+        helper.assertTrue(com.marco.otherside.accessory.SeraphWing.use(player), "The dash while gliding");
+        helper.assertTrue(player.getDeltaMovement().length() >= com.marco.otherside.accessory.SeraphWing.DASH_SPEED - 0.01D, "Shot ahead");
+        com.marco.otherside.accessory.SeraphWing.tick(player);
+        helper.assertTrue(husk.getHealth() < huskHealth, "The dash hurt what it passed");
+        Accessories.of(player).setStackInSlot(Accessories.BACK, ItemStack.EMPTY);
+        Accessories.tick(player);
+        helper.assertFalse(Accessories.hasWings(player), "Taken off");
+        zombie.discard();
+        villager.discard();
+        husk.discard();
+        helper.succeed();
+    }
+
+    /** 1.58.0: the Little Angel leaves its Seraph Wing behind when defeated; the wing goes on the back. */
+    @GameTest(template = "empty3x3")
+    public static void testSeraphWingIsABackAccessory(GameTestHelper helper) {
+        helper.assertTrue(new ItemStack(OtherSide.SERAPH_WING_ITEM.get()).is(Accessories.BACK_ITEMS), "In the back slot's tag");
+        helper.assertTrue(Accessories.fits(Accessories.BACK, new ItemStack(OtherSide.SERAPH_WING_ITEM.get())), "It fits the back slot");
+        helper.succeed();
     }
 
     /**

@@ -226,6 +226,11 @@ public final class Magic {
         switch (action.action()) {
             case MagicPayloads.Action.CAST -> cast(player);
             case MagicPayloads.Action.RELEASE -> Judgment.release(player);
+            case MagicPayloads.Action.BUILD_MODE -> {
+                if (of(player).level(Spell.BUILD) > 0) {
+                    Building.choose(player, Building.Shape.byIndex(action.spell()));
+                }
+            }
             case MagicPayloads.Action.TRAIN -> train(player, spell);
             case MagicPayloads.Action.PRACTICE -> buyPractice(player, Math.max(1, Math.min(10, action.spell())));
             case MagicPayloads.Action.SELECT -> {
@@ -317,7 +322,8 @@ public final class Magic {
             cooldowns[spell.ordinal()] = (int) Math.max(0L, data.readyAt(spell) - now);
         }
         sp.connection.send(new MagicPayloads.Sync(data.isUnlocked(), data.getMana(), data.getMaxMana(), data.getGrowth(), data.getXp(),
-                levels, data.getSelected().ordinal(), cooldowns, data.getPractice(), data.noCooldown(), data.spellFlight()));
+                levels, data.getSelected().ordinal(), cooldowns, data.getPractice(), data.noCooldown(), data.spellFlight(),
+                Building.shape(player).ordinal()));
     }
 
     // ---------------------------------------------------------------------
@@ -427,11 +433,6 @@ public final class Magic {
             Building.cycle(player);
             return true;
         }
-        if (spell == Spell.EXCAVATE && player.isShiftKeyDown()) {
-            // cube or tunnel: free and always allowed
-            Shaping.cycle(player);
-            return true;
-        }
         if (spell == Spell.FLIGHT && data.spellFlight()) {
             // landing is free and always allowed
             UtilitySpells.stopFlight(player, null);
@@ -459,7 +460,10 @@ public final class Magic {
             player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.5F, 0.6F);
             return false;
         }
-        if (data.getMana() < spell.manaCost && !player.getAbilities().instabuild) {
+        if (spell.merged()) {
+            return false; // (a mode of Building now)
+        }
+        if (data.getMana() < cost(player, spell) && !player.getAbilities().instabuild) {
             player.displayClientMessage(Component.translatable("message.otherside.no_mana").withStyle(ChatFormatting.AQUA), true);
             player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.5F, 0.6F);
             return false;
@@ -500,26 +504,15 @@ public final class Magic {
                 yield false;
             }
             case BUILD -> {
-                moved = Building.build(player, level);
+                moved = Building.cast(player, level);
                 yield false;
             }
-            case EXCAVATE -> {
-                moved = Shaping.excavate(player, level);
-                yield false;
-            }
-            case SWAP -> {
-                moved = Shaping.swap(player, level);
-                yield false;
-            }
-            case FLATTEN -> {
-                moved = Shaping.flatten(player, level);
-                yield false;
-            }
+            case EXCAVATE, SWAP, FLATTEN -> false;
         };
         if (spell == Spell.MORPH && !Morph.isMorphed(player)) {
             return false; // nothing to become: nothing spent
         }
-        if ((spell == Spell.TRANSFER || spell == Spell.BUILD || spell == Spell.EXCAVATE || spell == Spell.SWAP || spell == Spell.FLATTEN) && moved <= 0) {
+        if ((spell == Spell.TRANSFER || spell == Spell.BUILD) && moved <= 0) {
             return false; // nothing went (or was built): nothing spent
         }
         if (spell.held()) {
@@ -537,7 +530,7 @@ public final class Magic {
         MagicData data = of(player);
         long now = player.level().getGameTime();
         if (!player.getAbilities().instabuild) {
-            data.spend(spell.manaCost);
+            data.spend(cost(player, spell));
         }
         // a grimoire trains magic faster
         int training = hasGrimoire(player) ? GRIMOIRE_TRAINING : 1;
@@ -554,6 +547,11 @@ public final class Magic {
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         castMotion(player, spell);
         sync(player);
+    }
+
+    /** The mana {@code spell} costs {@code player} now (Building: its mode's). */
+    public static int cost(Player player, Spell spell) {
+        return spell == Spell.BUILD ? Building.shape(player).mana : spell.manaCost;
     }
 
     /** Those around (and the caster) see {@code player} cast {@code spell}: they raise their arm (both, for the big ones). */

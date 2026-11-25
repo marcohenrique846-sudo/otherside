@@ -572,6 +572,16 @@ DATA[(I, 'celestial_key')] = (
   'A gold key with a pair of little wings round a blue gem. The Silhouette leaves one every time he comes apart. In the Star Atlas, click the sealed Sky Sanctuary and spend the key to break the seal: the way stays open for good.',
   [('1.57.0', 'Chegou como a chave do Santuário Celeste.', 'Came as the key to the Sky Sanctuary.')])
 
+# 1.58.0: the Seraph Wing worn on the back
+DATA[(C, 'little_angel')][2].append(('1.58.0', 'Agora deixa a Asa Serafim quando é derrotado: a asa de luz violeta, para usar nas costas.',
+                                     'Now leaves the Seraph Wing behind when defeated: its wing of violet light, to wear on the back.'))
+DATA[(I, 'bat_wings')][2].append(('1.58.0', 'Os chefes que cortam o voo cortam também o da Asa Serafim, que voa e plana do mesmo jeito.',
+                                  'The bosses that cut flight short cut the Seraph Wing\'s too, which flies and glides the same way.'))
+DATA[(I, 'seraph_wing')] = (
+  'A asa de luz violeta do Little Angel, que ele deixa quando é derrotado. Usada no espaço das costas, dá voo e um planar mais rápido que o das Asas de Morcego, com rastros de luz saindo das pontas. A tecla do acessório das costas usa os poderes dela: planando, a Investida Serafim abre um círculo mágico atrás de você e dispara à frente, ferindo os monstros no caminho; fora do planar, a Coroa de Cristal ergue as asas e faz uma coroa de cristais violeta explodir pelo chão, com raios dourados e uma auréola, ferindo e empurrando os monstros em volta.',
+  "The Little Angel's wing of violet light, left behind when it is defeated. Worn in the back slot, it gives flight and a glide faster than the Bat Wings', trailing light from its tips. The back accessory key uses its powers: gliding, the Seraph Dash opens a magic circle behind you and shoots you ahead, hurting the monsters in the way; otherwise, the Crystal Crown raises the wings and bursts a crown of violet crystals along the ground, with gold lightning and a halo, hurting and throwing back the monsters around.",
+  [('1.58.0', 'Chegou como a asa do Little Angel, para usar nas costas.', "Came as the Little Angel's wing, to wear on the back.")])
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -585,7 +595,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24', '1.57.0': '2026-11-25',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24', '1.57.0': '2026-11-25', '1.58.0': '2026-11-25',
 }
 
 

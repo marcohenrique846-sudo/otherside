@@ -17,7 +17,7 @@ public final class MagicPayloads {
      * them away; {@code flying}: the Flight spell is on).
      */
     public record Sync(boolean unlocked, float mana, int maxMana, float growth, int xp, int[] levels, int selected,
-                       int[] cooldowns, int practice, boolean noCooldown, boolean flying) implements CustomPacketPayload {
+                       int[] cooldowns, int practice, boolean noCooldown, boolean flying, int buildMode) implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "magic_sync"));
         public static final StreamCodec<FriendlyByteBuf, Sync> CODEC = CustomPacketPayload.codec(Sync::write, Sync::read);
 
@@ -33,11 +33,13 @@ public final class MagicPayloads {
             buf.writeVarInt(this.practice);
             buf.writeBoolean(this.noCooldown);
             buf.writeBoolean(this.flying);
+            buf.writeVarInt(this.buildMode);
         }
 
         private static Sync read(FriendlyByteBuf buf) {
             return new Sync(buf.readBoolean(), buf.readFloat(), buf.readVarInt(), buf.readFloat(), buf.readVarInt(),
-                    buf.readVarIntArray(), buf.readVarInt(), buf.readVarIntArray(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean());
+                    buf.readVarIntArray(), buf.readVarInt(), buf.readVarIntArray(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean(),
+                    buf.readVarInt());
         }
 
         @Override
@@ -55,6 +57,8 @@ public final class MagicPayloads {
         public static final int PRACTICE = 3;
         /** The cast key let go (a held spell, see {@link Spell#held}). */
         public static final int RELEASE = 4;
+        /** Building's mode chosen on its wheel ({@code spell} holds the mode, a {@link Building.Shape} ordinal). */
+        public static final int BUILD_MODE = 5;
         public static final Type<Action> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "magic_action"));
         public static final StreamCodec<FriendlyByteBuf, Action> CODEC = CustomPacketPayload.codec(
                 (a, buf) -> {

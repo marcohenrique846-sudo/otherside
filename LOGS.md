@@ -5,14 +5,70 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.57.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.57.0.jar` (gerado 2026-11-25)
+- **Versão:** 1.58.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.58.0.jar` (gerado 2026-11-25)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — GameTests e testes unitários passando (1.57.0: 235 GameTests, com `testSeraphWingFightsBesideTheAngel`, `testCelestialKeyOpensTheSanctuary` e `testSkySanctuaryPlan`; 1.56.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.58.0: 238 GameTests, com `testBuildingIsOneSpellWithModes`, `testSeraphWingWorn` e `testSeraphWingIsABackAccessory`; 1.57.0: 235 GameTests, com `testSeraphWingFightsBesideTheAngel`, `testCelestialKeyOpensTheSanctuary` e `testSkySanctuaryPlan`; 1.56.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-25 ("1.58.0") **concluído**: o nó novo ligado a "Adicione" em `Mods/Otherside/Adicionar.canvas`:
+- "Mude a asa que o Little Angel spawna para um item equipável, como no vídeo (https://www.youtube.com/watch?v=g79UhTJYMVc) e adicione aqueles efeitos visuais";
+- "Arrume que quando o tempo é mudado para outro ele acelera muito o movimento de vento das plantas/blocos";
+- "Faça as magias de construção serem uma só, faça um hud podendo mudar o modo".
+
+**Vento das plantas** (`shaderpacks/otherside/shaders/program/lit.vsh` e `shadow.vsh`):
+- **Causa:** a fase era `frameTimeCounter * (1 + rainStrength * 0.8)`. Enquanto a chuva entra ou sai, a fase muda com `frameTimeCounter * d(rainStrength)`, e o `frameTimeCounter` chega a 3600. Por isso o balanço disparava na troca de tempo.
+- **Correção:** `swayAt(t)` em dois ritmos (`t` e `t * 1.8 + 11`) misturados por `mix(calm, storm, rainStrength)`. O caminho sem shader (`PlantSway`) usa o `gameTime` puro e não tinha o problema.
+
+**Construção numa magia só** (`magic/Building`, `Shaping`, `Spell`, `MagicData`, `Magic`, `client/magic/BuildModeScreen`):
+- **Modos:** `Building.Shape` ganhou `CUBE`, `TUNNEL`, `SWAP` e `FLATTEN`, cada um com `icon` e `mana` (30, 30, 30, 30, 20, 20, 15, 60).
+  - `Building.cast` despacha para `build` ou para `Shaping.excavate(player, level, tunnel)`, `swap` e `flatten`.
+  - `Shaping` perdeu o `cycle` e o mapa `TUNNELS`.
+- **Magias antigas:** `EXCAVATE`/`SWAP`/`FLATTEN` ficam no enum (os níveis salvos são por ordinal), com `Spell.merged()`.
+  - Não se aprendem nem se escolhem, e `Magic.cast` as recusa. Somem dos laços da árvore no `MagicScreen`.
+  - `MagicData.foldMerged()`, chamado no `deserializeNBT`, passa o nível delas para `BUILD` (o maior) e troca a escolhida.
+- **Construção:** `BUILD` vai para prática 15 e custo 40.
+  - `Magic.cost(player, spell)` dá a mana do modo, usada na checagem e no `finish`.
+- **Sincronização e roda:**
+  - O `Sync` leva `buildMode`. A ação nova `BUILD_MODE` (5) chama `Building.choose`, que avisa e sincroniza.
+  - **Roda (`BuildModeScreen`):** abre ao segurar V com a Construção escolhida, como no Metamorfose (`MagicClient`). Agachar e lançar ainda passa para o próximo modo.
+    - Oito casas em anel; abre com passada do ponto (`backOut`), e a casa apontada sobe.
+    - No meio aparecem o nome, a descrição e a mana. Os modos que constroem são verdes, os outros dourados.
+    - Escolhe-se soltando V, clicando ou com as teclas 1 a 8.
+  - O HUD da magia desenha o ícone do modo e escurece pela mana dele.
+
+**Asa Serafim equipável** (`accessory/SeraphWing`, `item/SeraphWingItem`, `client/accessory/SeraphWingClient`, `client/renderer/SeraphWingLayer`):
+- **Item `seraph_wing`:** `OtherSide.SERAPH_WING_ITEM`, porque `SERAPH_WING` já é a entidade da luta, que continua. Fica na tag `accessories/back` e cai sempre no `dropReward` do Little Angel. Ícone, tag e textos vêm de `tools/seraph_wing_158_assets.py`.
+- **Voo:** `Accessories.hasWings` (Asas de Morcego ou Serafim) no lugar de `hasBatWings` no voo, no planar e na `FairyFlight`. `glideTopSpeed` é 2,2 com a Serafim e 1,6 com as de morcego.
+- **Poderes:** pela tecla G do acessório das costas (`TentacleClient`, antes da Forma de Energia). O pacote `Use` (C→S), e `Fx` (S→C) vai para todos a até 128 blocos.
+  - **Investida:** só planando. Velocidade de 2,6 no olhar, prevista no cliente. Durante 12 ticks, fere com 8 e empurra de lado cada hostil a até 2 blocos, uma vez cada. Recarga de 60 ticks.
+  - **Coroa:** 10 ticks de preparação, depois fere com 12 e empurra cada hostil a até 9 blocos. Recarga de 300 ticks.
+  - **Alvos:** `SeraphWing.hostile` aceita `Enemy` ou um `Mob` mirando o jogador. Nunca jogadores, aliados ou domados.
+- **Visual:**
+  - A camada no jogador usa o mesmo modelo do Blockbench em escala 0,55, com `setupWorn(up, sweep, foreBend, age)` e uma cópia maior e fraca como halo.
+  - **Pose** (`WingState.pose`):
+    - dobrada nas costas no chão; batendo no ar; aberta planando;
+    - na investida, varrida para trás sem desaceleração antes do golpe;
+    - na coroa, ergue-se na preparação e depois se abre até 2,1× o tamanho, voltando ao normal.
+  - **Efeitos** em `AFTER_PARTICLES`, com `RenderType.lightning()` e os dois lados:
+    - fitas de luz das pontas (16 pontos, voltadas para a câmera, larga e violeta mais uma fina e branca);
+    - círculos mágicos com dois anéis, estrela de seis pontas e runas;
+    - 44 cristais em losango, raios dourados entre as pontas, onda de choque e auréola.
+  - **HUD:** linhas de velocidade na tela por 14 ticks na investida e dois ícones de recarga embaixo da mira.
+
+**Demo** `./gradlew runClient -PcutsceneDemo=seraph` (`client/cutscene/SeraphDemo`): a roda, o HUD com o modo, a asa no chão, voando (de trás e de frente), planando, a investida e a coroa entre 8 zumbis (`seraph_*`).
+
+**Testes:**
+- Novos: `testBuildingIsOneSpellWithModes`, `testSeraphWingWorn` e `testSeraphWingIsABackAccessory`.
+- `testBuilding` agora espera prática 15. `testBuildingHelperSpells` usa os modos.
+- São 238 GameTests passando.
+
+**Interpretação:** o pedido diz "mude a asa que o Little Angel spawna para um item". A asa que luta ao lado do anjo continua, e a do item é a que ele deixa ao ser derrotado.
+
+**Não verificado:** a investida e a coroa em multiplayer (outros jogadores vendo os efeitos) e com o shader pack do mod ligado.
 
 Pedido de 2026-11-25 ("1.57.0") **concluído**: o outro nó novo ligado a "Adicione" em `Mods/Otherside/Adicionar.canvas`, que pede um lugar novo no Atlas Estelar e uma asa com poderes para o Little Angel. O pedido:
 - O lugar novo abre com uma chave que The Silhouette dropa.
@@ -2455,6 +2511,7 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-24 | 1.55.0 | Água dos shaders refeita (cristalina, refração, mais azul com a profundidade, cáusticas, ondas novas, reflexo do céu de verdade; desenhada no próprio passe a partir da cópia do passe deferred); perfis Médio e Ultra e mais de 40 opções em quatro telas |
 | 2026-11-25 | 1.56.0 | Shaders: borda da grama e relevo só com mapas de relevo; reflexo sem pontos pretos; superfície da água que se mexe; luz colorida (grade de blocos marcada no passe de sombra e espalhada por compute); sombra nas partículas; efeitos debaixo d'água; nuvens volumétricas/suaves (também no Castelo no Vazio); racks da Saf opacos |
 | 2026-11-25 | 1.57.0 | Santuário Celeste (dimensão com ilha e templo do Little Angel) aberto no Atlas Estelar com a Chave Celestial (drop de The Silhouette) e HUD de desbloqueio; Asa Serafim (modelo no Blockbench) com tempestade de penas, meias-luas, abismo e batida de asas |
+| 2026-11-25 | 1.58.0 | Asa Serafim como acessório das costas (deixada pelo Little Angel): voo, planar rápido com rastros de luz, Investida Serafim e Coroa de Cristal; Construção numa magia só com 8 modos e roda para escolher; vento das plantas do shader não acelera mais na troca de tempo |
 | 2026-11-23 | 1.49.0 | Atlas Estelar (galáxia em 3D para viajar entre Overworld, Dimensão Espiritual, Nether, End e Castelo no Vazio); Chave do Vazio só abre o selo e vem dos baús do castelo; praça de spawn no castelo e portal do portão retirado; biblioteca gigante e procedural (4 andares, 3 galerias, trechos variados, pontes); escadas da biblioteca e nuvens corrigidas |
 | 2026-11-23 | 1.48.0 | Castelo no Vazio no topo de uma montanha numa ilha maior, com estrada em espiral até o portão; cutscene de chegada com raio de luz azul; portais de volta no chão; grande biblioteca de três andares com galerias; Cavaleiro do Vazio (escudo, cambaleia após 3 bloqueios, estocada); partículas de vento do The Silhouette; nuvens quadradas em vórtice com buraco no meio |
 | 2026-11-23 | 1.47.0 | Chefe The Silhouette (sombra de olhos brancos, controla o tempo: raios, tornado, rajada; rouba vida e embaralha a barra; 10% de teleporte por golpe; sem knockback; não morre, some e dropa) na arena circular fechada no meio do castelo, aberta pela Chave do Vazio com cutscene da tranca; cada sala com a própria parede, paredes com profundidade, escadas em caracol, fachada reta; nuvens que giram em volta do castelo |

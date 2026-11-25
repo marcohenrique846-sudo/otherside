@@ -89,6 +89,7 @@ public class OtherSideClient {
         modEventBus.addListener(XRayMonocleLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.renderer.EtherealGogglesLayer::addLayers);
         modEventBus.addListener(BatWingsLayer::addLayers);
+        modEventBus.addListener(com.marco.otherside.client.renderer.SeraphWingLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.cyber.SpineMarkLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.renderer.ElectricAuraLayer::addLayers);
         // 1.41.0: wounds drawn on the body, the sub-armor under the armor
@@ -136,6 +137,10 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(TentacleClient::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(TentaclePackRenderer::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(BatWingsClient::onClientTick);
+        // 1.58.0: the worn Seraph Wing (its pose, trails, circles, crown and HUD)
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.SeraphWingClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.SeraphWingClient::onRenderStage);
+        com.marco.otherside.client.accessory.SeraphWingClient.init();
         NeoForge.EVENT_BUS.addListener(XRayClient::onClientTick);
         // The Spirit Dimension: roots over the blocks, thick fog, hidden animals (ghosts through the Ethereal Goggles), ghostly monsters
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SpiritClient::onClientTick);
@@ -403,6 +408,9 @@ public class OtherSideClient {
         if (com.marco.otherside.client.cutscene.SafDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SafDemo::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.SeraphDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SeraphDemo::onClientTick);
+        }
         if (com.marco.otherside.client.cutscene.SanctuaryDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SanctuaryDemo::onClientTick);
         }
@@ -492,6 +500,8 @@ public class OtherSideClient {
         event.registerBelowAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "xray_flash"), XRayClient::renderFlash);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR,
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "xray_inspect"), XRayClient::renderInspect);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, com.marco.otherside.client.accessory.SeraphWingClient.LAYER,
+                com.marco.otherside.client.accessory.SeraphWingClient::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.magic.MagicClient.LAYER,
                 com.marco.otherside.client.magic.MagicClient::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.accessory.ElectricClient.LAYER,

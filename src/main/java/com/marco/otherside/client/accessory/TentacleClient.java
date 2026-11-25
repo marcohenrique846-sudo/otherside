@@ -57,6 +57,8 @@ public final class TentacleClient {
         event.register(LIFT_KEY);
         TentaclePackItem.liftKeyName = LIFT_KEY::getTranslatedKeyMessage;
         com.marco.otherside.energy.BatteryPackItem.keyName = LIFT_KEY::getTranslatedKeyMessage;
+        com.marco.otherside.item.SeraphWingItem.powerKeyName = LIFT_KEY::getTranslatedKeyMessage;
+        com.marco.otherside.item.SeraphWingItem.glideKeyName = () -> Minecraft.getInstance().options.keySprint.getTranslatedKeyMessage();
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -70,6 +72,9 @@ public final class TentacleClient {
         while (LIFT_KEY.consumeClick()) {
             if (usable) {
                 toggle(player);
+            } else if (com.marco.otherside.accessory.SeraphWing.worn(player)) {
+                // the same back key: the Seraph Wing's powers
+                SeraphWingClient.onBackKey(player);
             } else {
                 // the same back key: the Battery Pack's Energy Form
                 ElectricClient.onBackKey(player);
