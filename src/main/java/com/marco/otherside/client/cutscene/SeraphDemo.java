@@ -81,7 +81,7 @@ public final class SeraphDemo {
             case 60 -> shot(mc, "seraph_build_wheel");
             case 62 -> {
                 if (mc.screen instanceof BuildModeScreen wheel) {
-                    wheel.pick(5); // the tunnel
+                    wheel.pick(5); // (1.61.0: the diagonal line)
                 }
             }
             case 75 -> shot(mc, "seraph_build_hud");

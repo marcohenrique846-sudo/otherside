@@ -116,6 +116,7 @@ public final class Magic {
         registrar.playToClient(UtilitySpells.Moved.TYPE, UtilitySpells.Moved.CODEC, (payload, context) -> UtilitySpells.clientMoved.accept(payload));
         registrar.playToClient(Meteor.Shown.TYPE, Meteor.Shown.CODEC, (payload, context) -> Meteor.client.accept(payload));
         registrar.playToClient(Building.Built.TYPE, Building.Built.CODEC, (payload, context) -> Building.client.accept(payload));
+        registrar.playToServer(Building.Request.TYPE, Building.Request.CODEC, Building.Request::handle);
     }
 
     /**
@@ -229,6 +230,16 @@ public final class Magic {
             case MagicPayloads.Action.BUILD_MODE -> {
                 if (of(player).level(Spell.BUILD) > 0) {
                     Building.choose(player, Building.Shape.byIndex(action.spell()));
+                }
+            }
+            case MagicPayloads.Action.BUILD_UNDO -> {
+                if (of(player).level(Spell.BUILD) > 0) {
+                    Building.undo(player);
+                }
+            }
+            case MagicPayloads.Action.BUILD_REDO -> {
+                if (of(player).level(Spell.BUILD) > 0) {
+                    Building.redo(player);
                 }
             }
             case MagicPayloads.Action.TRAIN -> train(player, spell);
@@ -428,11 +439,6 @@ public final class Magic {
                 return false;
             }
         }
-        if (spell == Spell.BUILD && player.isShiftKeyDown()) {
-            // changing the shape is free and always allowed
-            Building.cycle(player);
-            return true;
-        }
         if (spell == Spell.FLIGHT && data.spellFlight()) {
             // landing is free and always allowed
             UtilitySpells.stopFlight(player, null);
@@ -549,9 +555,9 @@ public final class Magic {
         sync(player);
     }
 
-    /** The mana {@code spell} costs {@code player} now (Building: its mode's). */
+    /** The mana {@code spell} costs {@code player} now (Building: the marked shape's, by its blocks; 1.61.0). */
     public static int cost(Player player, Spell spell) {
-        return spell == Spell.BUILD ? Building.shape(player).mana : spell.manaCost;
+        return spell == Spell.BUILD ? Building.cost(player) : spell.manaCost;
     }
 
     /** Those around (and the caster) see {@code player} cast {@code spell}: they raise their arm (both, for the big ones). */

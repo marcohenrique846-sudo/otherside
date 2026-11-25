@@ -43,15 +43,11 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The building helpers among the utility spells (1.52.0), next to {@link Building}:
+ * Building's helpers (1.52.0 as spells of their own; modes of {@link Building} since 1.58.0):
  * <ul>
- * <li>{@link Spell#EXCAVATE Excavation}: digs a cube (side 3, 4, 5 with the level) into what the caster looks at, or, sneak
- * and cast to switch, a tunnel 3 by 3 and three times as long. The blocks crumble one after the other, nearest first, and
- * what they drop goes into the caster's inventory (as with a pickaxe; nothing in creative).</li>
- * <li>{@link Spell#SWAP Swap}: the surface of the block looked at (the blocks of that kind joined to it, out to a radius of
- * 2, 3, 4) is changed into the block in hand. The old blocks go into the inventory as themselves; stairs, slabs and logs
- * keep their way round.</li>
- * <li>{@link Spell#FLATTEN Flattening}, the advanced one: levels the ground round the caster (radius 3, 5, 7) at their
+ * <li>{@link #dig Dig} (1.61.0, Building's Dig action): the blocks of a marked shape crumble one after the other, and what
+ * they drop goes into the caster's inventory (as with a pickaxe; nothing in creative).</li>
+ * <li>{@link #flatten Flattening}: levels the ground round the caster (radius 3, 5, 7) at their
  * feet: everything up to 10 blocks over it is taken off (into the inventory) and the holes down to 3 blocks under it are
  * filled with the ground's own block, taken from the inventory (what was dug comes first).</li>
  * </ul>
@@ -61,8 +57,6 @@ import java.util.UUID;
 public final class Shaping {
 
     public static final double RANGE = Building.RANGE;
-    /** A tunnel is this many times as long as the spell's size. */
-    public static final int TUNNEL_LENGTH = 3;
     /** Flattening: how high over the feet it clears, and how deep under them it fills. */
     public static final int CLEAR_HEIGHT = 10;
     public static final int FILL_DEPTH = 3;
@@ -72,14 +66,13 @@ public final class Shaping {
     private static final int SPREAD = 24;
     private static final ItemStack TOOL = new ItemStack(Items.NETHERITE_PICKAXE);
     private static final DustParticleOptions SAND = new DustParticleOptions(new Vector3f(0.85F, 0.7F, 0.45F), 1.0F);
-    private static final DustParticleOptions BLUE = new DustParticleOptions(new Vector3f(0.6F, 0.82F, 1.0F), 1.0F);
 
     private static final List<Pending> PENDING = new ArrayList<>();
 
-    private enum Kind { BREAK, SWAP, FILL }
+    private enum Kind { BREAK, FILL }
 
     private record Pending(ResourceKey<Level> dimension, BlockPos pos, Kind kind, @Nullable BlockState was, @Nullable BlockState state,
-                           @Nullable Item item, long at, UUID caster, boolean creative) {
+                           @Nullable Item item, long at, UUID caster, boolean creative, @Nullable Building.Entry entry) {
     }
 
     private Shaping() {
@@ -88,14 +81,6 @@ public final class Shaping {
     /** Work still waiting (for tests). */
     public static int pending() {
         return PENDING.size();
-    }
-
-    @Nullable
-    private static BlockHitResult aim(ServerPlayer player) {
-        Vec3 eye = player.getEyePosition();
-        HitResult hit = player.level().clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(RANGE)), ClipContext.Block.OUTLINE,
-                ClipContext.Fluid.NONE, player));
-        return hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK ? block : null;
     }
 
     /** Whether the spells may take the block at {@code pos} away. */
@@ -114,38 +99,16 @@ public final class Shaping {
         return !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(world, pos, state, player)).isCanceled();
     }
 
-    /** The cube or tunnel Excavation digs for {@code player} looking at {@code hit}, nearest first. */
-    public static List<BlockPos> excavation(ServerPlayer player, BlockHitResult hit, int size, boolean tunnel) {
-        Direction into = hit.getDirection().getOpposite();
-        Direction u = into.getAxis().isVertical() ? Direction.EAST : into.getClockWise();
-        Direction v = into.getAxis().isVertical() ? Direction.SOUTH : Direction.UP;
-        int across = tunnel ? 3 : size;
-        int depth = tunnel ? size * TUNNEL_LENGTH : size;
-        int lo = -(across - 1) / 2;
-        BlockPos start = hit.getBlockPos();
-        List<BlockPos> out = new ArrayList<>();
-        for (int d = 0; d < depth; d++) {
-            for (int a = lo; a < lo + across; a++) {
-                for (int b = lo; b < lo + across; b++) {
-                    out.add(start.relative(into, d).relative(u, a).relative(v, b));
-                }
-            }
-        }
-        out.sort(Comparator.comparingDouble(p -> p.distSqr(start)));
-        return out;
-    }
-
-    /** Digs a cube or a tunnel (Building's modes); returns how many blocks are going (0: none, and it says why). */
-    public static int excavate(ServerPlayer player, int level, boolean tunnel) {
-        BlockHitResult hit = aim(player);
-        if (hit == null) {
-            player.displayClientMessage(Component.translatable("message.otherside.build.far", (int) RANGE).withStyle(ChatFormatting.GRAY), true);
-            return 0;
-        }
+    /**
+     * 1.61.0: Building's Dig: the blocks of {@code shape} the caster may take away crumble one after the other, nearest the
+     * first corner first, their drops into the caster's inventory (as with a pickaxe; nothing in creative); each one is
+     * written into {@code entry} for undoing. Returns how many are going (0: none, and it says why).
+     */
+    public static int dig(ServerPlayer player, List<BlockPos> shape, Building.Entry entry) {
         ServerLevel world = player.serverLevel();
         List<BlockPos> going = new ArrayList<>();
-        for (BlockPos pos : excavation(player, hit, Math.round(Spell.EXCAVATE.power(level)), tunnel)) {
-            if (breakable(world, pos, player)) {
+        for (BlockPos pos : shape) {
+            if (world.isLoaded(pos) && breakable(world, pos, player)) {
                 going.add(pos.immutable());
             }
         }
@@ -153,51 +116,13 @@ public final class Shaping {
             player.displayClientMessage(Component.translatable("message.otherside.excavate.nothing").withStyle(ChatFormatting.GRAY), true);
             return 0;
         }
-        queue(player, going, Kind.BREAK, null, null);
+        queue(player, going, Kind.BREAK, null, null, 2, entry);
         world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.6F, 0.8F);
-        world.playSound(null, hit.getBlockPos(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.BLOCKS, 1.0F, 0.6F);
-        Vec3 c = Vec3.atCenterOf(hit.getBlockPos());
+        world.playSound(null, going.get(0), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.BLOCKS, 1.0F, 0.6F);
+        Vec3 c = Vec3.atCenterOf(going.get(0));
         world.sendParticles(SAND, c.x, c.y, c.z, 30, 0.8D, 0.8D, 0.8D, 0.0D);
         player.displayClientMessage(Component.translatable("message.otherside.excavate.dug", going.size()).withStyle(ChatFormatting.GOLD), true);
         return going.size();
-    }
-
-    /**
-     * The surface Swap changes: the blocks of the kind looked at joined to it (side by side, or a step up or down) that
-     * face the same way into the open, out to {@code radius} from it.
-     */
-    public static List<BlockPos> surface(ServerLevel world, BlockHitResult hit, int radius) {
-        BlockPos start = hit.getBlockPos();
-        Direction face = hit.getDirection();
-        Block kind = world.getBlockState(start).getBlock();
-        List<Direction> sideways = new ArrayList<>();
-        for (Direction d : Direction.values()) {
-            if (d.getAxis() != face.getAxis()) {
-                sideways.add(d);
-            }
-        }
-        List<BlockPos> out = new ArrayList<>();
-        Set<BlockPos> seen = new HashSet<>();
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        queue.add(start);
-        seen.add(start);
-        while (!queue.isEmpty()) {
-            BlockPos pos = queue.poll();
-            out.add(pos);
-            for (Direction d : sideways) {
-                for (int step = -1; step <= 1; step++) {
-                    BlockPos next = pos.relative(d).relative(face, step);
-                    if (Math.abs(next.getX() - start.getX()) > radius || Math.abs(next.getY() - start.getY()) > radius
-                            || Math.abs(next.getZ() - start.getZ()) > radius || !seen.add(next)) {
-                        continue;
-                    }
-                    if (world.isLoaded(next) && world.getBlockState(next).is(kind) && !world.getBlockState(next.relative(face)).isSolidRender(world, next.relative(face))) {
-                        queue.add(next);
-                    }
-                }
-            }
-        }
-        return out;
     }
 
     /** {@code to} with as much of {@code from}'s way round as it has (stairs, slabs, logs...). */
@@ -212,51 +137,6 @@ public final class Shaping {
 
     private static <T extends Comparable<T>> BlockState copy(BlockState from, BlockState to, Property<T> property) {
         return to.setValue(property, from.getValue(property));
-    }
-
-    /** Casts Swap; returns how many blocks are changing (0: none, and it says why). */
-    public static int swap(ServerPlayer player, int level) {
-        ItemStack held = Building.blocks(player);
-        if (held.isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.otherside.build.no_block").withStyle(ChatFormatting.GRAY), true);
-            return 0;
-        }
-        BlockHitResult hit = aim(player);
-        if (hit == null) {
-            player.displayClientMessage(Component.translatable("message.otherside.build.far", (int) RANGE).withStyle(ChatFormatting.GRAY), true);
-            return 0;
-        }
-        ServerLevel world = player.serverLevel();
-        Item item = held.getItem();
-        Block block = ((BlockItem) item).getBlock();
-        if (world.getBlockState(hit.getBlockPos()).is(block)) {
-            player.displayClientMessage(Component.translatable("message.otherside.swap.same").withStyle(ChatFormatting.GRAY), true);
-            return 0;
-        }
-        boolean creative = player.getAbilities().instabuild;
-        int have = creative ? Integer.MAX_VALUE : player.getInventory().countItem(item);
-        List<BlockPos> going = new ArrayList<>();
-        for (BlockPos pos : surface(world, hit, Math.round(Spell.SWAP.power(level)))) {
-            if (going.size() >= have) {
-                break;
-            }
-            if (breakable(world, pos, player)) {
-                going.add(pos.immutable());
-            }
-        }
-        if (going.isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.otherside.excavate.nothing").withStyle(ChatFormatting.GRAY), true);
-            return 0;
-        }
-        if (!creative) {
-            take(player, held, item, going.size());
-        }
-        BlockPos start = hit.getBlockPos();
-        going.sort(Comparator.comparingDouble(p -> p.distSqr(start)));
-        queue(player, going, Kind.SWAP, block.defaultBlockState(), item);
-        world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.6F, 1.7F);
-        player.displayClientMessage(Component.translatable("message.otherside.swap.swapped", going.size()).withStyle(ChatFormatting.AQUA), true);
-        return going.size();
     }
 
     /** The block the holes are filled with where {@code ground} is the ground (grass and its kin give dirt), or null. */
@@ -338,13 +218,18 @@ public final class Shaping {
     }
 
     private static void queue(ServerPlayer player, List<BlockPos> positions, Kind kind, @Nullable BlockState state, @Nullable Item item, long delay) {
+        queue(player, positions, kind, state, item, delay, null);
+    }
+
+    private static void queue(ServerPlayer player, List<BlockPos> positions, Kind kind, @Nullable BlockState state, @Nullable Item item, long delay,
+                              @Nullable Building.Entry entry) {
         ServerLevel world = player.serverLevel();
         long now = world.getGameTime();
         int perTick = Math.max(1, Mth.ceil(positions.size() / (float) SPREAD));
         boolean creative = player.getAbilities().instabuild;
         for (int i = 0; i < positions.size(); i++) {
             BlockPos pos = positions.get(i);
-            PENDING.add(new Pending(world.dimension(), pos, kind, world.getBlockState(pos), state, item, now + delay + i / perTick, player.getUUID(), creative));
+            PENDING.add(new Pending(world.dimension(), pos, kind, world.getBlockState(pos), state, item, now + delay + i / perTick, player.getUUID(), creative, entry));
         }
     }
 
@@ -408,22 +293,9 @@ public final class Shaping {
                             }
                         }
                         world.destroyBlock(p.pos(), false);
-                    }
-                }
-                case SWAP -> {
-                    if (p.was() != null && now.is(p.was().getBlock()) && p.state() != null) {
-                        if (!p.creative()) {
-                            Item old = now.getBlock().asItem();
-                            if (old != Items.AIR) {
-                                give(server, world, p, new ItemStack(old));
-                            }
+                        if (p.entry() != null) {
+                            p.entry().add(p.pos(), now, world.getBlockState(p.pos()));
                         }
-                        BlockState next = keepShape(now, p.state());
-                        world.setBlock(p.pos(), next.canSurvive(world, p.pos()) ? next : p.state(), 3);
-                        world.levelEvent(2001, p.pos(), Block.getId(now));
-                        world.sendParticles(BLUE, c.x, c.y, c.z, 4, 0.35D, 0.35D, 0.35D, 0.0D);
-                    } else if (!p.creative() && p.item() != null) {
-                        give(server, world, p, new ItemStack(p.item())); // it changed meanwhile: the block back
                     }
                 }
                 case FILL -> {

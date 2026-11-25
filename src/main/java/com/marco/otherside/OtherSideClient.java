@@ -254,6 +254,8 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.MeteorRenderer::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.BuildRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.BuildRenderer::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.BuildClicks::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.BuildClicks::onRenderStage);
         // The Ancient Blade's arena: blue lights going round it
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.BladeArena::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.BladeArena::onRenderStage);
@@ -408,6 +410,9 @@ public class OtherSideClient {
         if (com.marco.otherside.client.cutscene.SafDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SafDemo::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.BuildDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.BuildDemo::onClientTick);
+        }
         if (com.marco.otherside.client.cutscene.SeraphDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SeraphDemo::onClientTick);
         }
@@ -499,6 +504,8 @@ public class OtherSideClient {
         event.registerBelowAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "xray_flash"), XRayClient::renderFlash);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR,
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "xray_inspect"), XRayClient::renderInspect);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, com.marco.otherside.client.magic.BuildClicks.LAYER,
+                com.marco.otherside.client.magic.BuildClicks::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, com.marco.otherside.client.accessory.SeraphWingClient.LAYER,
                 com.marco.otherside.client.accessory.SeraphWingClient::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.magic.MagicClient.LAYER,

@@ -2791,11 +2791,12 @@ public class OtherSideGameTests {
     }
 
     /**
-     * Building: the advanced utility spell, from Item Transfer (Magic Practice 60). The block in hand flies out and builds
-     * a 5 by 5 wall where the caster looks, taken from the inventory; sneaking and casting changes the shape (free); with
-     * no block, nothing is cast; a bridge with too few blocks builds as many as there are.
+     * Building (1.61.0, after Effortless Building): the advanced utility spell, from Item Transfer. A wall marked from
+     * corner to corner (5 by 5) flies out of the block in hand, 25 taken from the inventory and mana by the blocks (5 and 1
+     * for each 8); with no block, nothing is cast or spent. Undo puts the air back and the bricks in the inventory, redo
+     * builds it again; a floor with too few blocks builds as many as there are.
      */
-    @GameTest(template = "flat17", timeoutTicks = 200)
+    @GameTest(template = "flat17", timeoutTicks = 260)
     public static void testBuilding(GameTestHelper helper) {
         var player = mockPlayerAt(helper, new BlockPos(8, 2, 2));
         Magic.unlock(player);
@@ -2804,29 +2805,18 @@ public class OtherSideGameTests {
         data.setPracticeLevel(60);
         helper.assertTrue(Spell.BUILD.group == com.marco.otherside.magic.SpellGroup.UTILITY_ADVANCED && Spell.BUILD.group.advanced()
                 && Spell.BUILD.parent() == Spell.TRANSFER && Spell.BUILD.practice == 15, "The advanced utility spell, from Item Transfer");
-        helper.assertTrue(Spell.BUILD.power(1) == 5.0F && Spell.BUILD.power(3) == 9.0F, "Size 5 to 9");
+        helper.assertTrue(Spell.BUILD.power(1) == 256.0F && Spell.BUILD.power(3) == 2048.0F, "256 to 2048 blocks at a time");
         Magic.train(player, Spell.TRANSFER);
         helper.assertTrue(Magic.train(player, Spell.BUILD) && data.getSelected() == Spell.BUILD, "Learned and chosen");
         data.setManaRaising(200);
-        BlockPos ground = new BlockPos(8, 1, 9);
-        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
-                net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(ground)).add(0.0D, 0.5D, 0.0D));
-        // nothing to build with: not cast
-        helper.assertFalse(Magic.cast(player), "No block: not cast");
+        var wall = new com.marco.otherside.magic.Building.Request(com.marco.otherside.magic.Building.Shape.WALL, com.marco.otherside.magic.BuildShapes.Fill.FULL, com.marco.otherside.magic.BuildShapes.Action.BUILD, com.marco.otherside.magic.BuildShapes.Replace.AIR,
+                java.util.List.of(helper.absolutePos(new BlockPos(6, 2, 9)), helper.absolutePos(new BlockPos(10, 6, 9))), com.marco.otherside.magic.BuildShapes.Modifiers.NONE);
+        helper.assertFalse(com.marco.otherside.magic.Building.request(player, wall), "No block: not cast");
         helper.assertTrue(data.getMana() == 200.0F, "Nothing spent");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STONE_BRICKS, 64));
-        // sneaking: the shape changes, nothing spent
-        helper.assertTrue(com.marco.otherside.magic.Building.shape(player) == com.marco.otherside.magic.Building.Shape.WALL, "A wall at first");
-        player.setShiftKeyDown(true);
-        Magic.cast(player);
-        player.setShiftKeyDown(false);
-        helper.assertTrue(com.marco.otherside.magic.Building.shape(player) == com.marco.otherside.magic.Building.Shape.FLOOR && data.getMana() == 200.0F
-                && player.getMainHandItem().getCount() == 64, "Sneaking: a floor next, nothing spent");
-        com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.WALL);
-        // the wall: 25 blocks taken, flying
-        helper.assertTrue(Magic.cast(player), "Cast at the ground");
+        helper.assertTrue(com.marco.otherside.magic.Building.request(player, wall), "The wall cast");
         helper.assertTrue(player.getMainHandItem().getCount() == 64 - 25, "25 blocks taken, " + player.getMainHandItem().getCount() + " left");
-        helper.assertTrue(data.getMana() == 200.0F - Spell.BUILD.manaCost && com.marco.otherside.magic.Building.pending() == 25, "Its mana spent, 25 flying");
+        helper.assertTrue(com.marco.otherside.magic.Building.costFor(25) == 9 && data.getMana() == 200.0F - 9 && com.marco.otherside.magic.Building.pending() == 25, "Mana by the blocks: " + data.getMana());
         helper.assertTrue(helper.getBlockState(new BlockPos(8, 2, 9)).isAir(), "Not there yet: flying");
         helper.runAfterDelay(60, () -> {
             for (int x = 6; x <= 10; x++) {
@@ -2836,26 +2826,33 @@ public class OtherSideGameTests {
             }
             helper.assertTrue(helper.getBlockState(new BlockPos(5, 2, 9)).isAir() && helper.getBlockState(new BlockPos(8, 7, 9)).isAir()
                     && helper.getBlockState(new BlockPos(8, 2, 10)).isAir(), "A 5 by 5 wall, nothing more");
-            // a bridge over a hole, with 4 blocks: as many as there are
+            // undo: the air back, the bricks back
+            helper.assertTrue(com.marco.otherside.magic.Building.undoable(player) == 1 && com.marco.otherside.magic.Building.undo(player) == 25, "Undone");
+            helper.assertTrue(helper.getBlockState(new BlockPos(8, 4, 9)).isAir() && player.getInventory().countItem(net.minecraft.world.item.Items.STONE_BRICKS) == 64,
+                    "The wall gone, its bricks back: " + player.getInventory().countItem(net.minecraft.world.item.Items.STONE_BRICKS));
+            helper.assertTrue(com.marco.otherside.magic.Building.redo(player) == 25 && helper.getBlockState(new BlockPos(8, 4, 9)).is(net.minecraft.world.level.block.Blocks.STONE_BRICKS)
+                    && player.getInventory().countItem(net.minecraft.world.item.Items.STONE_BRICKS) == 39, "Redone");
+            // a floor over a hole, with 4 planks: as many as there are
             for (int x = 7; x <= 9; x++) {
                 for (int z = 0; z <= 1; z++) {
                     helper.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.AIR);
                 }
             }
+            player.getInventory().clearContent();
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 4));
-            player.setYRot(180.0F); // away from the wall
-            player.setXRot(0.0F);
-            com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.BRIDGE);
             data.setNoCooldown(true);
-            helper.assertTrue(Magic.cast(player), "The bridge");
-            helper.assertTrue(player.getMainHandItem().isEmpty() && com.marco.otherside.magic.Building.pending() == 4, "The blocks ran out: 4 flying");
+            var floor = new com.marco.otherside.magic.Building.Request(com.marco.otherside.magic.Building.Shape.FLOOR, com.marco.otherside.magic.BuildShapes.Fill.FULL, com.marco.otherside.magic.BuildShapes.Action.BUILD, com.marco.otherside.magic.BuildShapes.Replace.AIR,
+                    java.util.List.of(helper.absolutePos(new BlockPos(7, 1, 1)), helper.absolutePos(new BlockPos(9, 1, 0))), com.marco.otherside.magic.BuildShapes.Modifiers.NONE);
+            helper.assertTrue(com.marco.otherside.magic.Building.request(player, floor), "The floor");
+            helper.assertTrue(player.getMainHandItem().isEmpty() && com.marco.otherside.magic.Building.pending() == 4, "The blocks ran out: 4 flying, " + com.marco.otherside.magic.Building.pending());
             helper.runAfterDelay(40, () -> {
+                int planks = 0;
                 for (int x = 7; x <= 9; x++) {
-                    helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.OAK_PLANKS, new BlockPos(x, 1, 1));
+                    for (int z = 0; z <= 1; z++) {
+                        planks += helper.getBlockState(new BlockPos(x, 1, z)).is(net.minecraft.world.level.block.Blocks.OAK_PLANKS) ? 1 : 0;
+                    }
                 }
-                helper.assertTrue(helper.getBlockState(new BlockPos(7, 1, 0)).is(net.minecraft.world.level.block.Blocks.OAK_PLANKS)
-                        && helper.getBlockState(new BlockPos(8, 1, 0)).isAir() && helper.getBlockState(new BlockPos(9, 1, 0)).isAir(),
-                        "The first row, then one more: 4 in all, " + helper.getBlockState(new BlockPos(7, 1, 0)));
+                helper.assertTrue(planks == 4, "4 planks laid: " + planks);
                 helper.succeed();
             });
         });
@@ -6958,11 +6955,11 @@ public class OtherSideGameTests {
     }
 
     /**
-     * 1.52.0: the building helpers (1.58.0: Building's modes). The cube digs a 3x3x3 cube where the caster looks and the
-     * stone goes into their inventory; Swap turns a 5 by 5 floor of planks into the block in hand, the planks into the
-     * inventory; Flatten takes a pillar off and fills a hole at the caster's feet (the top layer grassy again).
+     * 1.61.0: Building's options. Digging a cube marked in three taps takes the 27 stones away, into the inventory; "only
+     * blocks" swaps a 5 by 5 floor of planks for the bricks in hand, the planks into the inventory; a mirror across x builds
+     * the single block on the other side too; Flattening still levels the ground at once.
      */
-    @GameTest(template = "flat17", timeoutTicks = 300, batch = "shaping") // alone: a Saf fight beside it locks the blocks
+    @GameTest(template = "flat17", timeoutTicks = 360, batch = "shaping") // alone: a Saf fight beside it locks the blocks
     public static void testBuildingHelperSpells(GameTestHelper helper) {
         // a Saf core left over from an earlier batch would still lock its arena's blocks
         helper.getLevel().getEntitiesOfClass(com.marco.otherside.entity.SafCoreEntity.class,
@@ -6972,7 +6969,7 @@ public class OtherSideGameTests {
         MagicData data = Magic.of(player);
         data.setXp(100000);
         data.setPracticeLevel(80);
-        helper.assertTrue(Spell.EXCAVATE.merged() && Spell.SWAP.merged() && Spell.FLATTEN.merged() && !Spell.BUILD.merged(), "Three modes of Building now");
+        helper.assertTrue(Spell.EXCAVATE.merged() && Spell.SWAP.merged() && Spell.FLATTEN.merged() && !Spell.BUILD.merged(), "Folded into Building");
         Magic.train(player, Spell.TRANSFER);
         helper.assertTrue(Magic.train(player, Spell.BUILD) && !Magic.train(player, Spell.EXCAVATE) && !Magic.train(player, Spell.FLATTEN),
                 "Building learned; the old helpers are not spells of their own any more");
@@ -6987,10 +6984,9 @@ public class OtherSideGameTests {
             }
         }
         data.select(Spell.BUILD);
-        com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.CUBE);
-        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
-                net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(new BlockPos(8, 3, 8))).add(0.0D, 0.0D, -0.49D));
-        helper.assertTrue(Magic.cast(player), "The cube cast");
+        var dig = new com.marco.otherside.magic.Building.Request(com.marco.otherside.magic.Building.Shape.CUBE, com.marco.otherside.magic.BuildShapes.Fill.FULL, com.marco.otherside.magic.BuildShapes.Action.DIG, com.marco.otherside.magic.BuildShapes.Replace.AIR, java.util.List.of(helper.absolutePos(new BlockPos(7, 2, 8)),
+                helper.absolutePos(new BlockPos(9, 2, 10)), helper.absolutePos(new BlockPos(9, 4, 10))), com.marco.otherside.magic.BuildShapes.Modifiers.NONE);
+        helper.assertTrue(com.marco.otherside.magic.Building.request(player, dig), "The dig cast");
         helper.assertTrue(com.marco.otherside.magic.Shaping.pending() == 27, "27 blocks to dig, " + com.marco.otherside.magic.Shaping.pending());
         helper.runAfterDelay(50, () -> {
             for (int x = 7; x <= 9; x++) {
@@ -7002,18 +6998,17 @@ public class OtherSideGameTests {
             }
             helper.assertTrue(player.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE) == 27,
                     "The stone in the inventory: " + player.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE));
-            // Swap: a floor of planks into stone bricks
+            // only blocks: a floor of planks swapped for stone bricks
             for (int x = 6; x <= 10; x++) {
                 for (int z = 4; z <= 8; z++) {
                     helper.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.OAK_PLANKS);
                 }
             }
-                        player.getInventory().selected = 8; // the dug stone stays in the first slot
+            player.getInventory().selected = 8; // the dug stone stays in the first slot
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STONE_BRICKS, 64));
-            com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.SWAP);
-            player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
-                    net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(new BlockPos(8, 1, 6))).add(0.0D, 0.49D, 0.0D));
-            helper.assertTrue(Magic.cast(player), "Swap cast");
+            var swap = new com.marco.otherside.magic.Building.Request(com.marco.otherside.magic.Building.Shape.FLOOR, com.marco.otherside.magic.BuildShapes.Fill.FULL, com.marco.otherside.magic.BuildShapes.Action.BUILD, com.marco.otherside.magic.BuildShapes.Replace.BLOCKS,
+                    java.util.List.of(helper.absolutePos(new BlockPos(6, 1, 4)), helper.absolutePos(new BlockPos(10, 1, 8))), com.marco.otherside.magic.BuildShapes.Modifiers.NONE);
+            helper.assertTrue(com.marco.otherside.magic.Building.request(player, swap), "Swap cast");
             helper.assertTrue(player.getMainHandItem().getCount() == 64 - 25, "25 bricks taken, " + player.getMainHandItem().getCount() + " left");
             helper.runAfterDelay(50, () -> {
                 for (int x = 6; x <= 10; x++) {
@@ -7022,39 +7017,46 @@ public class OtherSideGameTests {
                     }
                 }
                 helper.assertTrue(player.getInventory().countItem(net.minecraft.world.item.Items.OAK_PLANKS) == 25, "The planks in the inventory");
-                                // Flattening: a pillar off, a hole filled
-                for (int y = 2; y <= 4; y++) {
-                    helper.setBlock(new BlockPos(10, y, 3), stone);
-                }
-                helper.setBlock(new BlockPos(6, 1, 3), net.minecraft.world.level.block.Blocks.AIR);
-                player.getInventory().add(new ItemStack(net.minecraft.world.item.Items.DIRT, 64)); // the test floor floats over air: the holes under it too
-                player.setOnGround(true);
-                com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.FLATTEN);
-                helper.assertTrue(Magic.cast(player), "Flattening cast");
-                helper.runAfterDelay(80, () -> {
+                // a mirror across x: one block, and its twin
+                var mirror = new com.marco.otherside.magic.BuildShapes.Modifiers(true, false, false, 1, helper.absolutePos(new BlockPos(8, 2, 6)), net.minecraft.core.Direction.NORTH);
+                var single = new com.marco.otherside.magic.Building.Request(com.marco.otherside.magic.Building.Shape.SINGLE, com.marco.otherside.magic.BuildShapes.Fill.FULL, com.marco.otherside.magic.BuildShapes.Action.BUILD, com.marco.otherside.magic.BuildShapes.Replace.AIR,
+                        java.util.List.of(helper.absolutePos(new BlockPos(5, 2, 6))), mirror);
+                helper.assertTrue(com.marco.otherside.magic.Building.request(player, single), "The mirrored block");
+                helper.runAfterDelay(40, () -> {
+                    helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.STONE_BRICKS, new BlockPos(5, 2, 6));
+                    helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.STONE_BRICKS, new BlockPos(11, 2, 6));
+                    // Flattening: a pillar off, a hole filled
                     for (int y = 2; y <= 4; y++) {
-                        helper.assertBlockNotPresent(stone, new BlockPos(10, y, 3));
+                        helper.setBlock(new BlockPos(10, y, 3), stone);
                     }
-                    helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.GRASS_BLOCK, new BlockPos(6, 1, 3));
-                    helper.assertTrue(player.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE) == 30, "The pillar in the inventory: "
-                            + player.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE));
-                    helper.succeed();
+                    helper.setBlock(new BlockPos(6, 1, 3), net.minecraft.world.level.block.Blocks.AIR);
+                    player.getInventory().add(new ItemStack(net.minecraft.world.item.Items.DIRT, 64)); // the test floor floats over air: the holes under it too
+                    player.setOnGround(true);
+                    com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.FLATTEN);
+                    helper.assertTrue(Magic.cast(player), "Flattening cast");
+                    helper.runAfterDelay(80, () -> {
+                        for (int y = 2; y <= 4; y++) {
+                            helper.assertBlockNotPresent(stone, new BlockPos(10, y, 3));
+                        }
+                        helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.GRASS_BLOCK, new BlockPos(6, 1, 3));
+                        helper.succeed();
+                    });
                 });
             });
         });
     }
 
     /**
-     * 1.58.0: Building is one spell with eight modes, each with its own cost (the mana spent is the mode's); what a player
-     * had learned of Excavation, Swap or Flattening passes to Building when their magic is loaded, and the chosen spell
-     * with it; a mode is picked (as from the wheel) and the next comes with sneaking.
+     * 1.58.0: Building is one spell; what a player had learned of Excavation, Swap or Flattening passes to Building when
+     * their magic is loaded, and the chosen spell with it. 1.61.0: its twelve shapes after Effortless Building (all marked
+     * with taps but Flattening, cast at once), picked as from the wheel.
      */
     @GameTest(template = "flat17", timeoutTicks = 100)
     public static void testBuildingIsOneSpellWithModes(GameTestHelper helper) {
         var shapes = com.marco.otherside.magic.Building.Shape.values();
-        helper.assertTrue(shapes.length == 8 && shapes[0].builds() && !shapes[7].builds(), "Eight modes: four that build, four that shape");
+        helper.assertTrue(shapes.length == 12 && shapes[0].marked() && !shapes[11].marked(), "Twelve shapes: eleven marked, Flattening at once");
         for (var shape : shapes) {
-            helper.assertTrue(shape.mana > 0 && shape.icon != net.minecraft.world.item.Items.AIR, "A cost and an icon for " + shape);
+            helper.assertTrue(shape.mana() > 0 && shape.icon != net.minecraft.world.item.Items.AIR && shape.clicks <= 3, "A cost and an icon for " + shape);
         }
         var player = mockPlayerAt(helper, new BlockPos(8, 2, 2));
         Magic.unlock(player);
@@ -7069,24 +7071,73 @@ public class OtherSideGameTests {
                 "The old levels pass to Building: " + data.level(Spell.BUILD));
         helper.assertTrue(data.getSelected() == Spell.BUILD, "A chosen old helper becomes Building");
         helper.assertFalse(data.select(Spell.SWAP), "The old helpers cannot be chosen");
-        com.marco.otherside.magic.Building.choose(player, com.marco.otherside.magic.Building.Shape.FLATTEN);
-        helper.assertTrue(com.marco.otherside.magic.Building.shape(player) == com.marco.otherside.magic.Building.Shape.FLATTEN, "Picked on the wheel");
-        player.setShiftKeyDown(true);
-        Magic.cast(player);
-        player.setShiftKeyDown(false);
-        helper.assertTrue(com.marco.otherside.magic.Building.shape(player) == com.marco.otherside.magic.Building.Shape.WALL, "Sneaking: the next mode, round to the first");
-        // the mana spent is the mode's: swapping a floor costs 15
-        com.marco.otherside.magic.Building.setShape(player, com.marco.otherside.magic.Building.Shape.SWAP);
+        com.marco.otherside.magic.Building.choose(player, com.marco.otherside.magic.Building.Shape.SPHERE);
+        helper.assertTrue(com.marco.otherside.magic.Building.shape(player) == com.marco.otherside.magic.Building.Shape.SPHERE, "Picked on the wheel");
+        // a marked shape cast without its corners: nothing spent
         data.setManaRaising(100);
-        data.setNoCooldown(true);
-        for (int x = 7; x <= 9; x++) {
-            helper.setBlock(new BlockPos(x, 1, 6), net.minecraft.world.level.block.Blocks.OAK_PLANKS);
-        }
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STONE_BRICKS, 64));
-        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
-                net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(new BlockPos(8, 1, 6))).add(0.0D, 0.49D, 0.0D));
-        helper.assertTrue(Magic.cast(player), "Swap cast");
-        helper.assertTrue(Math.abs(data.getMana() - (100.0F - com.marco.otherside.magic.Building.Shape.SWAP.mana)) < 1.0E-3F, "The mode's mana spent: " + data.getMana());
+        helper.assertFalse(Magic.cast(player), "No corners: not cast");
+        helper.assertTrue(data.getMana() == 100.0F, "Nothing spent");
+        // too many blocks for the level: refused
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STONE, 64));
+        var big = new com.marco.otherside.magic.Building.Request(com.marco.otherside.magic.Building.Shape.FLOOR, com.marco.otherside.magic.BuildShapes.Fill.FULL, com.marco.otherside.magic.BuildShapes.Action.BUILD, com.marco.otherside.magic.BuildShapes.Replace.AIR,
+                java.util.List.of(helper.absolutePos(new BlockPos(0, 2, 0)), helper.absolutePos(new BlockPos(40, 2, 40))), com.marco.otherside.magic.BuildShapes.Modifiers.NONE);
+        helper.assertFalse(com.marco.otherside.magic.Building.request(player, big), "1681 blocks at level 2 (1024 at most): refused");
+        helper.assertTrue(data.getMana() == 100.0F, "Nothing spent");
+        helper.succeed();
+    }
+
+    /**
+     * 1.61.0: the geometry of Building's shapes (after Effortless Building): lines, walls (full and hollow), cubes (full,
+     * hollow, a skeleton), a diagonal line, a slope, a circle, a sphere; the modifiers (mirror, radial, array); a shape too
+     * big is not worked out; and where the taps land: on the floor plane, up the height, along an axis.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 20)
+    public static void testBuildShapes(GameTestHelper helper) {
+        BlockPos o = BlockPos.ZERO;
+        java.util.function.Function<int[], BlockPos> at = v -> new BlockPos(v[0], v[1], v[2]);
+        helper.assertTrue(com.marco.otherside.magic.BuildShapes.positions(com.marco.otherside.magic.Building.Shape.LINE, com.marco.otherside.magic.BuildShapes.Fill.FULL, java.util.List.of(o, new BlockPos(4, 0, 0))).size() == 5, "A line of 5");
+        var wallC = java.util.List.of(o, new BlockPos(4, 2, 0));
+        helper.assertTrue(com.marco.otherside.magic.BuildShapes.positions(com.marco.otherside.magic.Building.Shape.WALL, com.marco.otherside.magic.BuildShapes.Fill.FULL, wallC).size() == 15 && com.marco.otherside.magic.BuildShapes.positions(com.marco.otherside.magic.Building.Shape.WALL, com.marco.otherside.magic.BuildShapes.Fill.HOLLOW, wallC).size() == 12,
+                "A 5 by 3 wall, and its frame");
+        var cubeC = java.util.List.of(o, new BlockPos(2, 0, 2), new BlockPos(2, 2, 2));
+        int full = com.marco.otherside.magic.BuildShapes.positions(com.marco.otherside.magic.Building.Shape.CUBE, com.marco.otherside.magic.BuildShapes.Fill.FULL, cubeC).size();
+        int hollow = com.marco.otherside.magic.BuildShapes.positions(com.marco.otherside.magic.Building.Shape.CUBE, com.marco.otherside.magic.BuildShapes.Fill.HOLLOW, cubeC).size();
+        int skeleton = com.marco.otherside.magic.BuildShapes.positions(com.marco.otherside.magic.Building.Shape.CUBE, com.marco.otherside.magic.BuildShapes.Fill.SKELETON, cubeC).size();
+        helper.assertTrue(full == 27 && hollow == 26 && skeleton == 20, "Cube 27 / 26 / 20: " + full + " " + hollow + " " + skeleton);
+        var diag = com.marco.otherside.magic.BuildShapes.positions(com.marco.otherside.magic.Building.Shape.DIAGONAL_LINE, com.marco.otherside.magic.BuildShapes.Fill.FULL, java.util.List.of(o, new BlockPos(3, 0, 3), new BlockPos(3, 3, 3)));
+        helper.assertTrue(diag.size() == 4 && diag.contains(o) && diag.contains(new BlockPos(3, 3, 3)), "A diagonal line of 4: " + diag);
+        var slope = com.marco.otherside.magic.BuildShapes.positions(com.marco.otherside.magic.Building.Shape.SLOPE, com.marco.otherside.magic.BuildShapes.Fill.FULL, java.util.List.of(o, new BlockPos(4, 0, 0), new BlockPos(4, 4, 0)));
+        helper.assertTrue(slope.size() == 5 && slope.contains(new BlockPos(2, 2, 0)) && slope.contains(new BlockPos(4, 4, 0)), "A slope up: " + slope);
+        var circle = com.marco.otherside.magic.BuildShapes.positions(com.marco.otherside.magic.Building.Shape.CIRCLE, com.marco.otherside.magic.BuildShapes.Fill.FULL, java.util.List.of(o, new BlockPos(3, 0, 0)));
+        var ring = com.marco.otherside.magic.BuildShapes.positions(com.marco.otherside.magic.Building.Shape.CIRCLE, com.marco.otherside.magic.BuildShapes.Fill.HOLLOW, java.util.List.of(o, new BlockPos(3, 0, 0)));
+        helper.assertTrue(circle.size() == 37 && ring.size() < circle.size() && circle.containsAll(ring) && !ring.contains(o), "A circle of radius 3: " + circle.size());
+        var sphere = com.marco.otherside.magic.BuildShapes.positions(com.marco.otherside.magic.Building.Shape.SPHERE, com.marco.otherside.magic.BuildShapes.Fill.FULL, java.util.List.of(o, new BlockPos(2, 0, 0), new BlockPos(0, 2, 0)));
+        helper.assertTrue(sphere.contains(new BlockPos(0, 2, 0)) && sphere.contains(new BlockPos(0, -2, 0)) && !sphere.contains(new BlockPos(0, 3, 0))
+                && !sphere.contains(new BlockPos(2, 2, 0)), "A sphere of radius 2");
+        // the modifiers
+        var one = java.util.List.of(new BlockPos(2, 0, 0));
+        helper.assertTrue(com.marco.otherside.magic.BuildShapes.apply(one, new com.marco.otherside.magic.BuildShapes.Modifiers(true, false, false, 1, o, net.minecraft.core.Direction.NORTH))
+                .equals(java.util.List.of(new BlockPos(2, 0, 0), new BlockPos(-2, 0, 0))), "Mirrored across x");
+        helper.assertTrue(com.marco.otherside.magic.BuildShapes.apply(one, new com.marco.otherside.magic.BuildShapes.Modifiers(false, false, true, 1, o, net.minecraft.core.Direction.NORTH)).size() == 4, "Radial: four");
+        var line = com.marco.otherside.magic.BuildShapes.positions(com.marco.otherside.magic.Building.Shape.LINE, com.marco.otherside.magic.BuildShapes.Fill.FULL, java.util.List.of(o, new BlockPos(4, 0, 0)));
+        var east = com.marco.otherside.magic.BuildShapes.apply(line, new com.marco.otherside.magic.BuildShapes.Modifiers(false, false, false, 3, o, net.minecraft.core.Direction.EAST));
+        helper.assertTrue(east.size() == 15 && east.contains(new BlockPos(14, 0, 0)), "An array of three, end to end");
+        helper.assertTrue(com.marco.otherside.magic.BuildShapes.apply(line, new com.marco.otherside.magic.BuildShapes.Modifiers(false, false, false, 3, o, net.minecraft.core.Direction.NORTH)).contains(new BlockPos(0, 0, -2)),
+                "An array of three side by side");
+        // too big: not worked out
+        var huge = java.util.List.of(o, new BlockPos(64, 0, 64), new BlockPos(64, 64, 64));
+        helper.assertTrue(com.marco.otherside.magic.BuildShapes.volume(com.marco.otherside.magic.Building.Shape.CUBE, huge) > com.marco.otherside.magic.BuildShapes.MAX_VOLUME && com.marco.otherside.magic.BuildShapes.positions(com.marco.otherside.magic.Building.Shape.CUBE, com.marco.otherside.magic.BuildShapes.Fill.FULL, huge).isEmpty(), "A huge cube is refused");
+        // the taps: on the floor plane, up the height, along an axis
+        var eye = new net.minecraft.world.phys.Vec3(0.5D, 3.5D, 0.5D);
+        var look = new net.minecraft.world.phys.Vec3(5.0D, -3.0D, 0.0D).normalize();
+        helper.assertTrue(new BlockPos(5, 0, 0).equals(com.marco.otherside.magic.BuildShapes.pick(com.marco.otherside.magic.Building.Shape.FLOOR, 1, java.util.List.of(o), eye, look, null, false, false)), "The floor tap");
+        var eye2 = new net.minecraft.world.phys.Vec3(10.5D, 1.5D, 0.5D);
+        var look2 = new net.minecraft.world.phys.Vec3(4.5D, 6.5D, 0.5D).subtract(eye2).normalize();
+        helper.assertTrue(new BlockPos(4, 6, 0).equals(com.marco.otherside.magic.BuildShapes.pick(com.marco.otherside.magic.Building.Shape.CUBE, 2, java.util.List.of(o, new BlockPos(4, 0, 0)), eye2, look2, null, false, false)),
+                "The height tap");
+        var eye3 = new net.minecraft.world.phys.Vec3(0.5D, 0.5D, 5.5D);
+        var look3 = new net.minecraft.world.phys.Vec3(0.5D, 4.5D, 0.5D).subtract(eye3).normalize();
+        helper.assertTrue(new BlockPos(0, 4, 0).equals(com.marco.otherside.magic.BuildShapes.pick(com.marco.otherside.magic.Building.Shape.LINE, 1, java.util.List.of(o), eye3, look3, null, false, false)), "The line tap, up");
         helper.succeed();
     }
 

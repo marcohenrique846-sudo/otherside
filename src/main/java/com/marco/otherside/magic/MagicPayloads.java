@@ -59,6 +59,9 @@ public final class MagicPayloads {
         public static final int RELEASE = 4;
         /** Building's mode chosen on its wheel ({@code spell} holds the mode, a {@link Building.Shape} ordinal). */
         public static final int BUILD_MODE = 5;
+        /** 1.61.0: undo / redo the last Building cast. */
+        public static final int BUILD_UNDO = 6;
+        public static final int BUILD_REDO = 7;
         public static final Type<Action> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "magic_action"));
         public static final StreamCodec<FriendlyByteBuf, Action> CODEC = CustomPacketPayload.codec(
                 (a, buf) -> {

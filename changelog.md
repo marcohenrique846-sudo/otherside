@@ -6,6 +6,24 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.61.0] - 2026-11-25
+
+### Construção como no Effortless Building
+- **Formas novas:** a Construção agora tem doze formas. São bloco único, linha, parede, piso, cubo, linha diagonal, parede diagonal, rampa, círculo, cilindro, esfera e aplainar. Ponte, escada, túnel, cubo de escavar e troca saíram: viraram formas e opções abaixo.
+- **Marcar com toques:** escolha a forma na roda (segure V) e marque os cantos com toques rápidos de V.
+  - O primeiro toque vai no bloco que você mira.
+  - Os próximos acompanham a mira por uma linha, pelo plano do chão ou por um plano em pé, então dá para puxar uma parede ou um piso no ar.
+  - Nas formas com altura (cubo, diagonais, rampa, cilindro, esfera), o último toque marca a altura.
+  - Agache e toque V para cancelar a marcação.
+- **Prévia:** enquanto você marca, os blocos aparecem como um fantasma, verde para construir, laranja para escavar e azul para trocar. Embaixo da mira aparecem o tamanho, os blocos e a mana.
+- **Opções na roda** (clique nelas com V segurado):
+  - Preenchimento: cheio, oco ou esqueleto (só o cubo).
+  - Construir ou escavar a forma. Escavar põe o que sai no inventário.
+  - Onde constrói: só no ar, no ar e por cima de blocos, ou só trocando blocos.
+- **Modificadores:** espelho X, espelho Z, espelho radial (quatro cópias em volta) e repetir de 1 a 4 vezes. O centro fica onde você estava ao ligar o primeiro, ou em "Centro aqui".
+- **Desfazer e refazer:** Ctrl+Z e Ctrl+Y, ou na roda. Valem para as últimas 20 construções. Sobrevivência: desfazer devolve os blocos colocados ao inventário. Para pôr de volta um bloco tirado é preciso ter esse bloco no inventário.
+- **Custo:** a mana agora cresce com os blocos (5, mais 1 a cada 8 blocos). O limite por vez é de 256, 1024 ou 2048 blocos, conforme o nível.
+
 ## [1.60.0] - 2026-11-25
 
 ### Correção

@@ -87,6 +87,8 @@ public final class MagicClient {
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(SCREEN_KEY);
         event.register(CAST_KEY);
+        event.register(BuildClicks.UNDO_KEY);
+        event.register(BuildClicks.REDO_KEY);
     }
 
     @Nullable
@@ -144,6 +146,8 @@ public final class MagicClient {
                     // a tap casts, holding opens the shape menu (Shapeshift) or the wheel of modes (Building)
                     morphHeld = 0;
                     morphPressed = true;
+                } else if (Spell.byIndex(state.selected()) == Spell.BUILD) {
+                    BuildClicks.cancel(); // sneaking: the corners let go (1.61.0)
                 } else if (Spell.byIndex(state.selected()).held()) {
                     // held: it charges while V stays down
                     holding = true;
@@ -168,7 +172,11 @@ public final class MagicClient {
                 }
             } else {
                 morphPressed = false;
-                send(MagicPayloads.Action.CAST, Spell.byIndex(state.selected()));
+                if (Spell.byIndex(state.selected()) == Spell.BUILD) {
+                    BuildClicks.tap(); // the next corner (1.61.0)
+                } else {
+                    send(MagicPayloads.Action.CAST, Spell.byIndex(state.selected()));
+                }
             }
         }
         tickHud();
@@ -336,7 +344,7 @@ public final class MagicClient {
         com.marco.otherside.magic.Building.Shape mode = com.marco.otherside.magic.Building.Shape.byIndex(state.buildMode());
         // Building shows its mode's own icon, and costs what the mode costs
         g.renderItem(new ItemStack(spell == Spell.BUILD ? mode.icon : spell.icon), x + 2, y + 3);
-        int cost = spell == Spell.BUILD ? mode.mana : spell.manaCost;
+        int cost = spell == Spell.BUILD ? (BuildClicks.previewCost() > 0 ? BuildClicks.previewCost() : mode.mana()) : spell.manaCost;
         int left = cooldownLeft(spell);
         if (left > 0) {
             int cover = Math.min(18, Math.round(18.0F * left / Math.max(1, cooldownOf(spell))));

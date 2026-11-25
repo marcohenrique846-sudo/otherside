@@ -5,20 +5,80 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.60.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.60.0.jar` (gerado 2026-11-25)
+- **Versão:** 1.61.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.61.0.jar` (gerado 2026-11-25)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — GameTests e testes unitários passando (1.59.0: 237 GameTests, sem o teste da asa de luta; 1.58.0: 238 GameTests, com `testBuildingIsOneSpellWithModes`, `testSeraphWingWorn` e `testSeraphWingIsABackAccessory`; 1.57.0: 235 GameTests, com `testSeraphWingFightsBesideTheAngel`, `testCelestialKeyOpensTheSanctuary` e `testSkySanctuaryPlan`; 1.56.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.61.0: 238 GameTests, com `testBuildShapes` e os testes da Construção refeitos; 1.59.0: 237 GameTests, sem o teste da asa de luta; 1.58.0: 238 GameTests, com `testBuildingIsOneSpellWithModes`, `testSeraphWingWorn` e `testSeraphWingIsABackAccessory`; 1.57.0: 235 GameTests, com `testSeraphWingFightsBesideTheAngel`, `testCelestialKeyOpensTheSanctuary` e `testSkySanctuaryPlan`; 1.56.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-25 ("1.61.0") **concluído**: "Fazer a magia de contrução baseada nesse mod: https://www.curseforge.com/minecraft/mc-mods/effortless-building". A página do mod (e o README do GitHub `Requios/effortless-building-multi`) lista os modos, a roda (Alt), os modificadores, as opções de troca e o desfazer/refazer. A roda da Construção já existia (V segurado), então a tecla V faz o papel do clique direito do mod.
+
+**Geometria** (`magic/BuildShapes`, comum a cliente e servidor):
+- **Toques (`pick`):**
+  - o 1º toque é o bloco mirado: a face, ou o próprio bloco se ele é substituível, se a ação é escavar ou se a opção é "só blocos";
+  - o 2º é onde o raio da mira encontra o plano y do canto (piso e as formas com altura), o plano em pé x ou z mais próximo (parede), ou o eixo mais próximo da mira (linha, por `closest`, reta contra raio);
+  - o 3º sobe ou desce a vertical do 2º canto.
+  - Cada canto fica a no máximo 64 blocos do anterior em cada eixo.
+- **Formas (`positions`):**
+  - caixa com `Fill` (cheio, oco = faces ou moldura, esqueleto = arestas);
+  - linha 3D;
+  - parede diagonal: linha no chão estendida na altura;
+  - rampa ao longo do eixo mais longo;
+  - elipse e elipsoide com raio + 0,5.
+  - `volume` recusa caixas acima de 150.000 antes de calcular.
+- **Modificadores (`apply`):** primeiro o array (`array` cópias lado a lado na `arrayDir`), depois os espelhos x/z pelo centro do bloco, depois o radial (4 quartos de volta); sem repetir blocos.
+
+**Servidor** (`magic/Building`):
+- **`Shape`:** 12 formas com `clicks` e `fills`; `FLATTEN` (0 toques) continua lançando na hora pelo `Shaping.flatten`.
+- **Pedido:** o pacote `Request` (C→S) traz a forma, as opções, os cantos e os modificadores.
+  - `Building.request` confere o nível, a magia escolhida, o alcance dos cantos e o limite `maxBlocks` (256/1024/2048, também o `Spell.power`).
+  - Guarda a forma em `PREPARED` e chama `Magic.cast`, que faz as checagens de recarga e mana. `Magic.cost` usa `Building.cost`, que é `costFor(blocos)` = 5 + ⌈n/8⌉; depois do lançamento o custo passa a ser o dos blocos que foram.
+  - Agachar e lançar não troca mais o modo no servidor.
+- **Construir:** `build` com `Replace`:
+  - AIR usa `free`;
+  - ALL usa `free` ou `swappable`;
+  - BLOCKS só `swappable` (bloco sólido, diferente, quebrável pelo `Shaping.breakable`).
+  - Ao pousar, a troca devolve o bloco antigo ao inventário e mantém a orientação (`Shaping.keepShape`).
+- **Escavar:** `Shaping.dig` (novo) põe as quebras na fila com a `Entry` do histórico.
+  - `Shaping.excavate`, `excavation`, `surface` e `swap` foram removidos.
+- **Histórico:** `Entry`/`Change` por lançamento, preenchidos quando cada bloco pousa ou quebra. `UNDO`/`REDO` guardam até 20 por jogador.
+  - `undo`/`redo` (ações `BUILD_UNDO` 6 e `BUILD_REDO` 7) só mexem no bloco que ainda é o que o lançamento deixou.
+  - Em sobrevivência, desfazer devolve o item do bloco colocado e pega do inventário o bloco a repor (se não houver, pula).
+
+**Cliente:**
+- **`client/magic/BuildClicks`:**
+  - guarda as opções e os modificadores;
+  - toque de V (`MagicClient`: antes mandava CAST) chama `tap` e marca o canto; agachar + V chama `cancel`;
+  - a prévia é recalculada a cada tick;
+  - fantasma em `AFTER_PARTICLES` com `RenderType.debugQuads()` (só as faces externas, até 30.000), caixa de linhas em volta, canto seguinte em branco e planos dos espelhos;
+  - linha no HUD (camada `build_preview` acima da mira);
+  - teclas Ctrl+Z e Ctrl+Y (`KeyModifier.CONTROL`).
+  - O HUD da magia mostra o custo da prévia.
+- **`BuildModeScreen`:** anel de 12 formas (1 a 9 pelo teclado).
+  - Painel direito: preenchimento, ação, onde constrói.
+  - Painel esquerdo: desfazer, refazer, espelho X/Z, radial, repetir (1 a 4), centro aqui.
+  - Clicar nos painéis não fecha a roda; soltar V sobre eles fecha sem trocar a forma.
+
+**Demo** `./gradlew runClient -PcutsceneDemo=build` (`client/cutscene/BuildDemo`): a roda, a prévia e o resultado de uma parede, de uma esfera oca de vidro e de quatro paredes com o espelho radial, e o desfazer (`build_*`).
+- Na demo, o centro da esfera cai na face da parede recém-construída, então a esfera fica quase na câmera. Os quadrados verdes grandes na foto `build_sphere_built` são as partículas verdes de pouso coladas na lente.
+
+**Testes:**
+- `testBuilding` refeito: parede por pedido, mana pelos blocos, desfazer e refazer, piso com poucos blocos.
+- `testBuildingHelperSpells` refeito: escavar um cubo marcado, trocar um piso com "só blocos", espelho X, aplainar.
+- `testBuildingIsOneSpellWithModes`: 12 formas, sem cantos não lança, grande demais é recusado.
+- Novo `testBuildShapes`: contagens das formas, modificadores e onde caem os toques.
+- 238 GameTests passando. Na primeira rodada falhou só `testCombatGuardFromTheFront`, que já é instável; na segunda passaram todos.
+
+**Não verificado:** a roda e a prévia com o shader do mod (Iris) e em multiplayer; desfazer em sobrevivência depois de escavar pedra (a pedra vira pedregulho no inventário, então a pedra não volta).
 
 Pedido de 2026-11-25 ("1.60.0") **concluído**: o Marco mandou um print da Asa Serafim nas costas com "esta com problema na transparencia, e junto com shaders tem o msm problema".
 - **Causa:** a camada (`client/renderer/SeraphWingLayer`) desenhava a asa com `entityTranslucentEmissive` e alfa 235. Por cima ia sempre uma cópia translúcida maior (o halo, esticada 1,6× em z). Translúcido não ordena as faces do próprio modelo, então as penas de trás e a outra asa apareciam pela frente, e o Iris faz o mesmo.
 - **Correção:** a textura `seraph_wing.png` só tem alfa 0 ou 255, então a asa passou a `entityCutoutNoCull` (no `SeraphWingModel` e na camada), opaca e com a profundidade certa. O halo agora só aparece quando o brilho da pose passa de 0,45 (investida e coroa), com alfa `(brilho - 0,45) / 0,45 × 0,6` e escala z de 1,3.
 - **Verificado:** na demo `seraph` com o shader do mod ligado (Iris) e sem Sodium/Iris, a asa aparece sólida no chão, voando e na coroa.
-- **Testes:** só mudou o desenho no cliente. Os GameTests não foram rodados nesta versão; rodam junto com a próxima.
+- **Testes:** só mudou o desenho no cliente. Os GameTests não foram rodados nesta versão; passaram na 1.61.0, que veio em seguida.
 
 Pedido de 2026-11-25 ("1.59.0") **concluído**: na conversa, depois da 1.58.0, o Marco escolheu "Remover a de luta", ou seja, tirar a asa que luta ao lado do Little Angel e deixar só a que se usa nas costas.
 - **Removidos:** `entity/SeraphWingEntity` e `client/renderer/SeraphWingRenderer`, o registro `OtherSide.SERAPH_WING` (a entidade era `noSave`, então nenhum mundo guardou asas), a chave de idioma `entity.otherside.seraph_wing` e o `callWing`/`getWing` do `LittleAngelEntity`.
@@ -2527,6 +2587,7 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-25 | 1.58.0 | Asa Serafim como acessório das costas (deixada pelo Little Angel): voo, planar rápido com rastros de luz, Investida Serafim e Coroa de Cristal; Construção numa magia só com 8 modos e roda para escolher; vento das plantas do shader não acelera mais na troca de tempo |
 | 2026-11-25 | 1.59.0 | Asa de luta do Little Angel removida: a Asa Serafim só existe como item das costas |
 | 2026-11-25 | 1.60.0 | Asa Serafim nas costas desenhada sólida (sem ver as penas por trás, com e sem shader); halo só nos poderes |
+| 2026-11-25 | 1.61.0 | Construção como no Effortless Building: 12 formas marcadas com toques de V e prévia fantasma; cheio/oco/esqueleto, construir ou escavar, só ar / ar e blocos / só blocos; espelhos X/Z, radial e repetir; desfazer e refazer (Ctrl+Z/Ctrl+Y); mana pelos blocos |
 | 2026-11-23 | 1.49.0 | Atlas Estelar (galáxia em 3D para viajar entre Overworld, Dimensão Espiritual, Nether, End e Castelo no Vazio); Chave do Vazio só abre o selo e vem dos baús do castelo; praça de spawn no castelo e portal do portão retirado; biblioteca gigante e procedural (4 andares, 3 galerias, trechos variados, pontes); escadas da biblioteca e nuvens corrigidas |
 | 2026-11-23 | 1.48.0 | Castelo no Vazio no topo de uma montanha numa ilha maior, com estrada em espiral até o portão; cutscene de chegada com raio de luz azul; portais de volta no chão; grande biblioteca de três andares com galerias; Cavaleiro do Vazio (escudo, cambaleia após 3 bloqueios, estocada); partículas de vento do The Silhouette; nuvens quadradas em vórtice com buraco no meio |
 | 2026-11-23 | 1.47.0 | Chefe The Silhouette (sombra de olhos brancos, controla o tempo: raios, tornado, rajada; rouba vida e embaralha a barra; 10% de teleporte por golpe; sem knockback; não morre, some e dropa) na arena circular fechada no meio do castelo, aberta pela Chave do Vazio com cutscene da tranca; cada sala com a própria parede, paredes com profundidade, escadas em caracol, fachada reta; nuvens que giram em volta do castelo |

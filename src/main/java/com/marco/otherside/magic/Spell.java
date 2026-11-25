@@ -68,10 +68,10 @@ public enum Spell {
      */
     METEOR("meteor", Items.MAGMA_BLOCK, 300, 1200, 400, 150, 0xFF7A2A, 7, -5.2F, 1.3F, SpellGroup.GRIMOIRE_ADVANCED),
     /**
-     * Building: one spell with eight modes (1.58.0), chosen on a wheel (hold the cast key) or in turn (sneak and cast):
-     * the block in hand flies out and builds a wall, a floor, a bridge or a staircase, block by block; or it digs a cube or
-     * a tunnel, swaps a surface for the block in hand, or flattens the ground (see {@link Building.Shape}, {@link Building}
-     * and {@link Shaping}). The advanced utility spell (it grows from Item Transfer).
+     * Building: one spell (1.58.0), after the Effortless Building mod since 1.61.0: a shape picked on a wheel (hold the
+     * cast key) and marked with taps of the cast key, built with the block in hand (or dug), with fills, replace options,
+     * mirrors and an array, undone and redone (see {@link Building.Shape}, {@link BuildShapes}, {@link Building} and
+     * {@link Shaping}). The advanced utility spell (it grows from Item Transfer).
      */
     BUILD("build", Items.BRICKS, 30, 40, 40, 15, 0x7FE0A0, 10, 0.0F, 3.8F, SpellGroup.UTILITY_ADVANCED),
     /**
@@ -190,7 +190,7 @@ public enum Spell {
             case FLIGHT -> 2.0F * (3 - l);         // mana a second 4 / 2 / 0
             case JUDGMENT -> 40.0F + 20.0F * l;    // damage 60 / 80 / 100 (the crater is always 100 blocks across)
             case METEOR -> 30.0F + 10.0F * l;      // damage 40 / 50 / 60 (and 0 / 2 / 4 smaller meteors around)
-            case BUILD -> 3.0F + 2.0F * l;         // size 5 / 7 / 9 (a wall or floor that wide, a bridge three times as long)
+            case BUILD -> Building.maxBlocks(l);   // 1.61.0: the most blocks one cast may take (256 / 1024 / 2048)
             case EXCAVATE -> 2.0F + l;             // a cube of side 3 / 4 / 5 (a tunnel three times as long)
             case SWAP -> 1.0F + l;                 // radius 2 / 3 / 4
             case FLATTEN -> 1.0F + 2.0F * l;       // radius 3 / 5 / 7
