@@ -15,6 +15,10 @@ const float sunPathRotation = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25.0 3
 #define COLORED_LIGHTS // Coloured light: soul fire blue, redstone red, amethyst purple... (needs shadows on).
 #define COLORED_LIGHT_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0]
 #define PARTICLE_SHADOWS // Particles (the mod's too) are darker in the shade.
+#define HANDHELD_LIGHT // A torch, a lantern or any light held in a hand lights up round the player.
+#define VOLUMETRIC_LIGHT // Volumetric light: beams of the sun (and the moon) in the air, cut by what stands in their way (needs shadows on).
+#define VOLUMETRIC_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
+#define VOLUMETRIC_SAMPLES 12 // [6 8 12 16 24 32]
 
 // --- water
 #define WATER_REFLECTIONS // The water mirrors the world round it.
@@ -33,6 +37,9 @@ const float sunPathRotation = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25.0 3
 #define WATER_MOVING_SURFACE // The surface itself rises and falls with the waves.
 #define UNDERWATER_EFFECTS // Under the water: the picture wavers, beams of light come down, the far off fades to blue.
 #define UNDERWATER_FOG 1.0 // [0.5 0.75 1.0 1.5 2.0]
+#define UNDERWATER_BLUR // Under the water what is far off is blurred.
+#define RAIN_PUDDLES // In the rain, puddles gather on the ground and mirror the world (and the ground darkens, wet).
+#define PUDDLE_AMOUNT 1.0 // [0.5 0.75 1.0 1.5 2.0]
 
 // --- sky
 #define CLOUD_STYLE 1 // [0 1 2]
@@ -40,6 +47,9 @@ const float sunPathRotation = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25.0 3
 #define CLOUD_HEIGHT 192.0 // [128.0 160.0 192.0 224.0 256.0 320.0]
 #define CLOUD_QUALITY 24 // [12 16 24 32 48]
 #define CLOUD_SPEED 1.0 // [0.0 0.5 1.0 2.0 4.0]
+#define CLOUD_HIGH_LAYER // A second layer of thin, high clouds above the others.
+#define CLOUD_SHADOWS // The clouds cast their shadows on the ground.
+#define CLOUD_SHADOW_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5]
 
 // --- detail
 #define PARALLAX // Relief on the blocks (made from their own textures).

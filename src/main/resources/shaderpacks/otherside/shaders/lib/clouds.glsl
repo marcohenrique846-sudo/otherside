@@ -3,6 +3,10 @@
 // soft (one thin layer, fluffy and light: the Nostalgia look). 0 leaves the game's own. The Void Castle draws its own
 // wheeling clouds (shaded in its style by gbuffers_basic), so the sky's are left out there; and none where there is no sky.
 
+// (included by the deferred pass and, for the clouds' shadows and the puddles' noise, by lib/lighting.glsl)
+#ifndef CLOUDS_GLSL
+#define CLOUDS_GLSL
+
 const float CLOUD_THICK = 110.0;
 
 float cloudHash(vec3 p) {
@@ -158,3 +162,81 @@ vec4 skyClouds(vec3 dir, float maxDist) {
     return vec4(0.0);
 #endif
 }
+
+/** Whether this world's sky has the pack's clouds (not in the Void Castle, which draws its own, nor where there is no sky). */
+bool skyHasClouds() {
+    return hasSkylight && !(heightLimit == 320 && bedrockLevel == 0);
+}
+
+/**
+ * 1.64.0: the high layer, far above the others: thin streaks of cloud drawn out along the wind (cirrus), lit by the sun
+ * and the sky, fading toward the horizon. Its colour (rgb) and how much it hides (a), in a direction (world space).
+ */
+vec4 highClouds(vec3 dir, float maxDist) {
+#ifdef CLOUD_HIGH_LAYER
+    if (dir.y < 0.01) {
+        return vec4(0.0);
+    }
+    float plane = CLOUD_HEIGHT + 560.0;
+    float t = (plane - cameraPosition.y) / dir.y;
+    if (t <= 0.0 || t > maxDist) {
+        return vec4(0.0);
+    }
+    vec2 xz = cameraPosition.xz + dir.xz * t + cloudWind() * 1.7;
+    // stretched along the wind, a little bent, in patches over the sky
+    vec2 warp = vec2(cloudNoise2(xz * 0.0006), cloudNoise2(xz * 0.0006 + 5.2)) * 1.6;
+    vec2 q = vec2(xz.x * 0.0010 + xz.y * 0.0003, xz.y * 0.0046 - xz.x * 0.0011) + warp;
+    float n = cloudNoise2(q) * 0.55 + cloudNoise2(q * 2.2 + 3.3) * 0.3 + cloudNoise2(q * 5.3 - 1.9) * 0.15;
+    float patches = cloudNoise2(xz * 0.00032 + 9.0);
+    float amount = clamp(0.38 * CLOUD_AMOUNT + rainStrength * 0.3, 0.0, 0.9);
+    float c = smoothstep(1.0 - amount, 1.0 - amount + 0.32, n * (0.55 + 0.9 * patches));
+    if (c <= 0.0) {
+        return vec4(0.0);
+    }
+    float strength;
+    vec3 lc = celestialLight(strength);
+    vec3 toLight = normalize(mat3(gbufferModelViewInverse) * shadowLightPosition);
+    float cosT = max(dot(dir, toLight), 0.0);
+    vec3 ambient = mix(toLinear(fogColor), toLinear(skyColor), 0.6) * 1.15 + 0.003;
+    vec3 col = ambient + lc * strength * (1.0 - rainStrength * 0.7) * (0.9 + 2.2 * pow(cosT, 10.0));
+    float haze = exp(-t * 0.0002) * smoothstep(0.01, 0.14, dir.y);
+    // at night only faint
+    return vec4(col, c * 0.55 * haze * mix(0.35, 1.0, smoothstep(-0.1, 0.1, sunElevation())));
+#else
+    return vec4(0.0);
+#endif
+}
+
+/**
+ * 1.64.0: how much of the sun's (or the moon's) light the clouds let through to a point (player space): 1 under clear sky,
+ * less under a cloud. The cover is read where the light's way up from the point crosses the clouds, so the shadows drift
+ * with them.
+ */
+float cloudShadow(vec3 playerPos) {
+#ifdef CLOUD_SHADOWS
+#if CLOUD_STYLE != 0
+    if (!skyHasClouds()) {
+        return 1.0;
+    }
+    vec3 w = playerPos + cameraPosition;
+    vec3 toLight = normalize(mat3(gbufferModelViewInverse) * shadowLightPosition);
+    if (toLight.y < 0.05) {
+        return 1.0;
+    }
+#if CLOUD_STYLE == 2
+    float h = CLOUD_HEIGHT + 30.0;
+#else
+    float h = CLOUD_HEIGHT + CLOUD_THICK * 0.3;
+#endif
+    float t = (h - w.y) / toLight.y;
+    if (t < 0.0) {
+        return 1.0; // above the clouds
+    }
+    float c = cloudCover(w.xz + toLight.xz * t);
+    return 1.0 - smoothstep(0.1, 0.65, c) * clamp(0.75 * CLOUD_SHADOW_STRENGTH, 0.0, 0.95);
+#endif
+#endif
+    return 1.0;
+}
+
+#endif

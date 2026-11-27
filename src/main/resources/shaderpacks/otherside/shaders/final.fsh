@@ -29,6 +29,20 @@ vec3 aces(vec3 x) {
 
 void main() {
     vec3 c = texture(colortex0, texcoord).rgb;
+#ifdef UNDERWATER_EFFECTS
+    if (isEyeInWater == 1) {
+        // 1.64.0: under the water the colours part a little toward the edges (red outward, blue inward)
+        vec2 off = (texcoord - 0.5) * 0.006;
+        c = vec3(texture(colortex0, texcoord + off).r, c.g, texture(colortex0, texcoord - off).b);
+#ifdef UNDERWATER_BLUR
+        // and what is far off is blurred
+        float depth = texture(depthtex0, texcoord).r;
+        float dist = depth >= 1.0 ? 64.0 : length(screenToView(texcoord, depth));
+        float soft = smoothstep(8.0, 40.0, dist) * 0.6;
+        c = mix(c, blurred(1.0) * 0.45 + blurred(2.0) * 0.35 + blurred(3.0) * 0.2, soft);
+#endif
+    }
+#endif
 #ifdef BLOOM
     vec3 glow = blurred(2.0) * 0.30 + blurred(3.0) * 0.26 + blurred(4.0) * 0.20 + blurred(5.0) * 0.14 + blurred(6.0) * 0.10;
     // only what shines brighter than sunlit ground glows (the sun, its glint, fire, glowing things)

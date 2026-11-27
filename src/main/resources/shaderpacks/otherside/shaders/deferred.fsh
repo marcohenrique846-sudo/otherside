@@ -1,5 +1,5 @@
 #version 330 compatibility
-// Between the solid world and the translucent one: the sky's clouds (lib/clouds.glsl) over what lies behind them, then a copy
+// Between the solid world and the translucent one: the sky's clouds (lib/clouds.glsl; 1.64.0: two layers) over what lies behind them, then a copy
 // of the picture so far (the sky, the clouds, the terrain, the creatures), which the water reads to show what lies under it
 // and to mirror the world.
 
@@ -18,12 +18,15 @@ void main() {
     vec3 color = texture(colortex0, texcoord).rgb;
 #if CLOUD_STYLE != 0
     // not in the Void Castle (its own clouds wheel round it), nor where there is no sky (the Nether, the End)
-    bool voidCastle = heightLimit == 320 && bedrockLevel == 0;
-    if (hasSkylight && !voidCastle) {
+    if (skyHasClouds()) {
         float depth = texture(depthtex0, texcoord).r;
         vec3 view = screenToView(texcoord, depth);
         vec3 dir = normalize(mat3(gbufferModelViewInverse) * view);
-        vec4 clouds = skyClouds(dir, depth < 1.0 ? length(view) : 1.0e6);
+        float maxDist = depth < 1.0 ? length(view) : 1.0e6;
+        // 1.64.0: the high layer first, behind the others
+        vec4 high = highClouds(dir, maxDist);
+        color = mix(color, high.rgb, high.a);
+        vec4 clouds = skyClouds(dir, maxDist);
         color = mix(color, clouds.rgb, clouds.a);
     }
 #endif

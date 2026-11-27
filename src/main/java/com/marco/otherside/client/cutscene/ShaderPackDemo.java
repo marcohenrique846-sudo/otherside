@@ -28,7 +28,8 @@ import java.util.UUID;
  * 1.54.0: a meadow high over the player with a pond, an oak, tall grass and flowers and a stone wall, seen through the Other
  * Side shader pack. Screenshots ({@code run/screenshots/pack_*.png}): noon across the pond (shadows, reflections, waves),
  * the wall up close (relief), into the morning sun through the oak (rays), the sunset, the night by a torch, a downpour, and
- * the mod's particles over the water. Then removes everything and quits.
+ * the mod's particles over the water. 1.64.0: the night with a torch in the hand, the puddles of the rain, the lights by the
+ * wall with a soul torch in the hand. Then removes everything and quits.
  */
 public final class ShaderPackDemo {
 
@@ -89,6 +90,8 @@ public final class ShaderPackDemo {
             case 420 -> shot(mc, "pack_sunset");
             case 421 -> {
                 command(server, "time set 18000");
+                // 1.64.0: a torch in the hand lights round the player
+                command(server, "item replace entity @a weapon.mainhand with minecraft:torch");
                 look(server, uuid, origin.offset(4, 3, 4), origin.offset(16, 1, 16));
             }
             case 480 -> shot(mc, "pack_night");
@@ -97,13 +100,14 @@ public final class ShaderPackDemo {
                 command(server, "weather rain heavy 6000");
             }
             case 640 -> shot(mc, "pack_rain");
-            case 641 -> {
-                command(server, "weather clear");
-                look(server, uuid, origin.offset(6, 2, 6), origin.offset(16, 0, 16));
-            }
-            case 700 -> shot(mc, "pack_clear");
+            // 1.64.0: low over the wet meadow: its puddles mirror the oak and the sky
+            case 641 -> look(server, uuid, origin.offset(14, 3, 1), origin.offset(20, 0, 8));
+            case 700 -> shot(mc, "pack_puddles");
             // 1.56.0: the grass's edge up close (no torn strip), Saf's server racks (whole), the clouds overhead
-            case 701 -> look(server, uuid, origin.offset(5, 0, -3), origin.offset(5, -1, 0));
+            case 701 -> {
+                command(server, "weather clear");
+                look(server, uuid, origin.offset(5, 0, -3), origin.offset(5, -1, 0));
+            }
             case 760 -> shot(mc, "pack_grass");
             case 761 -> look(server, uuid, origin.offset(3, 1, 15), origin.offset(3, 1, 20));
             case 820 -> shot(mc, "pack_servers");
@@ -119,16 +123,22 @@ public final class ShaderPackDemo {
             // coloured lights by the wall at night
             case 1101 -> {
                 command(server, "time set 18000");
+                // 1.64.0: a soul torch in the hand: its light is blue
+                command(server, "item replace entity @a weapon.mainhand with minecraft:soul_torch");
                 look(server, uuid, origin.offset(16, 2, 6), origin.offset(21, 0, 6));
             }
             case 1200 -> shot(mc, "pack_lights");
-            case 1201 -> {
+            // 1.64.0: down at the ground away from the lamps, the soul torch's blue light round the player
+            case 1201 -> look(server, uuid, origin.offset(4, 3, 4), origin.offset(5, 0, 6));
+            case 1240 -> shot(mc, "pack_held_soul");
+            case 1241 -> {
                 command(server, "time set 6000");
+                command(server, "item replace entity @a weapon.mainhand with minecraft:air");
                 ParticleSettings.forced = null;
                 server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
             }
             // the Void Castle's wheeling clouds in the pack's style
-            case 1210 -> command(server, "execute in otherside:void_castle run tp @a 0 210 -260 0 -10");
+            case 1250 -> command(server, "execute in otherside:void_castle run tp @a 0 210 -260 0 -10");
             case 1400 -> shot(mc, "pack_castle");
             case 1401 -> command(server, "execute in minecraft:overworld run tp @a " + (int) startPos.x + " " + (int) startPos.y + " " + (int) startPos.z);
             case 1440 -> {

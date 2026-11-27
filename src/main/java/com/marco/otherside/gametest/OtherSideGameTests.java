@@ -6304,8 +6304,9 @@ public class OtherSideGameTests {
         back.moveTo(player.getX(), player.getY(), player.getZ() - 1.5D, 0.0F, 0.0F);
         player.setHealth(player.getMaxHealth());
         player.invulnerableTime = 0;
-        player.hurt(player.damageSources().mobAttack(back), 6.0F);
-        helper.assertTrue(player.getMaxHealth() - player.getHealth() >= 5.0F, "No guard from behind, took " + (player.getMaxHealth() - player.getHealth()) + " difficulty " + helper.getLevel().getDifficulty() + " at " + player.position() + " back " + back.position());
+        float before = player.getHealth();
+        boolean hit = player.hurt(player.damageSources().mobAttack(back), 6.0F);
+        helper.assertTrue(player.getMaxHealth() - player.getHealth() >= 5.0F, "No guard from behind, took " + (player.getMaxHealth() - player.getHealth()) + " before " + before + " max " + player.getMaxHealth() + " hit " + hit + " absorb " + player.getAbsorptionAmount() + " yhead " + player.getYHeadRot() + " armor " + player.getArmorValue() + " effects " + player.getActiveEffects() + " difficulty " + helper.getLevel().getDifficulty() + " at " + player.position() + " back " + back.position());
         helper.succeed();
     }
 
@@ -7500,6 +7501,17 @@ public class OtherSideGameTests {
             }
             String water = resource(root + "program/water.fsh");
             helper.assertTrue(water.contains("colortex4") && water.contains("depthtex1") && water.contains("caustics("), "The water reads the copy");
+            // 1.64.0: light in the air, puddles in the rain, a second layer of clouds and their shadows, light in the hand
+            String composite = resource(root + "composite.fsh");
+            helper.assertTrue(composite.contains("volumetricLight(") && composite.contains("puddles(") && composite.contains("colortex5Format"),
+                    "Volumetric light and puddles");
+            helper.assertTrue(lit.contains("outPuddle") && lit.contains("RENDERTARGETS: 0,5"), "The ground marks its puddles");
+            String clouds = resource(root + "lib/clouds.glsl");
+            helper.assertTrue(clouds.contains("highClouds(") && clouds.contains("cloudShadow(") && deferred.contains("highClouds("),
+                    "Two layers of clouds and their shadows");
+            helper.assertTrue(resource(root + "lib/lighting.glsl").contains("heldBlockLightValue")
+                    && resource(root + "item.properties").contains("item.10013 = minecraft:soul_torch"), "Light in the hand");
+            helper.assertTrue(resource(root + "final.fsh").contains("UNDERWATER_BLUR"), "Blurred under the water");
             for (String lang : new String[]{"en_us", "pt_br"}) {
                 String texts = resource(root + "lang/" + lang + ".lang");
                 for (String profile : new String[]{"SIMPLE", "MEDIUM", "HIGH", "ULTRA"}) {

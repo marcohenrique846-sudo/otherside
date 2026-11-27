@@ -4,6 +4,7 @@ uniform sampler2D gtexture;
 uniform sampler2D lightmap;
 uniform sampler2D colortex0;
 uniform sampler2D colortex4;
+uniform sampler2D colortex5;
 uniform sampler2D depthtex0;
 uniform sampler2D depthtex1;
 #ifdef SHADOWS
@@ -29,6 +30,7 @@ uniform ivec2 atlasSize;
 
 uniform float frameTimeCounter;
 uniform float rainStrength;
+uniform float wetness;
 uniform float sunAngle;
 uniform float viewWidth;
 uniform float viewHeight;
@@ -43,3 +45,7 @@ uniform int heightLimit;
 uniform int bedrockLevel;
 uniform bool hasSkylight;
 uniform ivec2 eyeBrightnessSmooth;
+uniform int heldBlockLightValue;
+uniform int heldBlockLightValue2;
+uniform int heldItemId;
+uniform int heldItemId2;

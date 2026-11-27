@@ -1,5 +1,7 @@
 // Lit geometry: the texture, relief (parallax and its bumps, terrain only, from a texture pack's height and normal maps), the
-// light with shadows, fog.
+// light with shadows, fog. 1.64.0: in the rain the ground open to the sky darkens, wet, and puddles gather on it: their
+// amount and depth go to colortex5, and the composite pass mirrors the world in them (every lit program writes it, so a
+// creature or the hand in front of a puddle hides it).
 
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
@@ -18,8 +20,9 @@ in vec3 viewBitangent;
 in vec4 tileBounds;
 flat in int blockId;
 
-/* RENDERTARGETS: 0 */
+/* RENDERTARGETS: 0,5 */
 layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outPuddle;
 
 #ifdef TERRAIN
 #ifdef PARALLAX
@@ -77,6 +80,24 @@ void main() {
     albedo.rgb = mix(albedo.rgb, entityColor.rgb, entityColor.a);
 #endif
     vec3 col = toLinear(albedo.rgb);
+    float puddle = 0.0;
+#ifdef TERRAIN
+#ifdef RAIN_PUDDLES
+    if (wetness > 0.01 && worldNormal.y > 0.9 && !foliage && blockId != 10008) {
+        float skyL = clamp((lmcoord.y - 1.0 / 32.0) * 16.0 / 15.0, 0.0, 1.0);
+        float open = smoothstep(0.86, 0.97, skyL); // only where the rain falls
+        if (open > 0.0) {
+            vec2 w = (playerPos + cameraPosition).xz;
+            float n = cloudNoise2(w * 0.16) * 0.6 + cloudNoise2(w * 0.43 + 3.1) * 0.28 + cloudNoise2(w * 1.3 - 7.7) * 0.12;
+            // the longer it rains the more they spread
+            float fill = clamp(wetness * 0.5 * PUDDLE_AMOUNT, 0.0, 0.9);
+            puddle = smoothstep(1.0 - fill, 1.0 - fill + 0.07, n) * open;
+            // wet ground is darker; under a puddle darker still
+            col *= 1.0 - wetness * open * 0.28 - puddle * 0.3;
+        }
+    }
+#endif
+#endif
 #ifdef PARTICLE
     // particles (the mod's too) keep their own colours in the game's light; bright ones glow
 #ifdef PARTICLE_SHADOWS
@@ -86,6 +107,13 @@ void main() {
     vec3 light = toLinear(texture(lightmap, lmcoord).rgb) * 1.15;
 #endif
     light *= 1.0 + 1.2 * smoothstep(0.9, 0.97, lmcoord.x);
+#ifdef UNDERWATER_EFFECTS
+    if (isEyeInWater == 1) {
+        // 1.64.0: under the water the specks floating in it are dim and soft, not bright squares
+        light *= 0.45;
+        albedo.a *= 0.7;
+    }
+#endif
 #elif defined HAND
     vec3 light = sceneLight(lmcoord, n, vec3(0.0), vec3(0.0, 1.0, 0.0), 0.0, false);
 #else
@@ -102,4 +130,6 @@ void main() {
     col = applyFog(col, playerPos);
 #endif
     outColor = vec4(col, albedo.a);
+    // how much puddle, and how far (the composite pass checks it is still what is seen there)
+    outPuddle = vec4(puddle, -viewPos.z, 0.0, 1.0);
 }

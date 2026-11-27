@@ -6,6 +6,17 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.64.0] - 2026-11-27
+
+### Shaders (Other Side Shaders)
+- **Debaixo d'água mais bonito:** a água agora é verde-azulada e límpida perto de você, com raios de sol atravessando a superfície, cáusticas (o desenho da luz) no chão e nas paredes, uma leve separação de cores nas bordas da tela e o que está longe fica desfocado (opção **Desfoque debaixo d'água**). As partículas brancas que boiavam na água ficaram mais discretas.
+- **Mais uma camada de nuvens:** nuvens finas e altas (cirros), bem acima das outras, que andam com o vento e ficam mais apagadas à noite (opção **Camada alta de nuvens**).
+- **Sombra das nuvens:** as nuvens fazem sombra no chão, que corre pelo terreno com elas (opção **Sombra das nuvens**, com força ajustável; dá para desligar).
+- **Luz volumétrica:** raios de luz visíveis no ar, saindo por entre as árvores e as construções, mais fortes no nascer e no pôr do sol e com chuva (opção **Luz volumétrica**, com força e qualidade ajustáveis).
+- **Poças na chuva:** quando chove, o chão a céu aberto escurece de molhado e se formam poças que refletem o céu e o que está em volta, com anéis das gotas caindo; secam aos poucos quando a chuva para (opção **Poças na chuva**, com quantidade ajustável).
+- **Luz na mão:** segurar tocha, lanterna, tocha de alma, glowstone e outros blocos de luz ilumina em volta de você, com a cor da luz (a tocha de alma ilumina de azul) e um leve tremular nas tochas (opção **Luz na mão**).
+- Os perfis Simples, Médio, Alto e Ultra já vêm com essas opções ajustadas (no Simples, a luz volumétrica, a camada alta e as poças vêm desligadas).
+
 ## [1.63.0] - 2026-11-25
 
 ### Magias novas
