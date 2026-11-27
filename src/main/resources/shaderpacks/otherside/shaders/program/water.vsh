@@ -27,9 +27,10 @@ void main() {
     worldNormal = mat3(gbufferModelViewInverse) * viewNormal;
 #ifdef WATER_MOVING_SURFACE
     if (blockId == 10008 && worldNormal.y > 0.5) {
-        // the surface itself rises and falls with the waves (a little: it stays within its block), calmer far off
+        // 1.65.0: the surface itself rolls with the swell (long waves, sharp crests, wide troughs), calmer far off
         float dist = length(playerPos);
-        playerPos.y += waveHeight((playerPos + cameraPosition).xz) * 0.055 * min(WATER_WAVES, 1.5) / (1.0 + dist * 0.02);
+        vec2 at = (playerPos + cameraPosition).xz;
+        playerPos.y += swellOffset(at, dist) + waveHeight(at) * 0.02 * min(WATER_WAVES, 1.5) / (1.0 + dist * 0.02) - 0.02;
         vp = gbufferModelView * vec4(playerPos, 1.0);
     }
 #endif

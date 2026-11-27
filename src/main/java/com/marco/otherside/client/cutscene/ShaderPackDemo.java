@@ -140,8 +140,21 @@ public final class ShaderPackDemo {
             // the Void Castle's wheeling clouds in the pack's style
             case 1250 -> command(server, "execute in otherside:void_castle run tp @a 0 210 -260 0 -10");
             case 1400 -> shot(mc, "pack_castle");
-            case 1401 -> command(server, "execute in minecraft:overworld run tp @a " + (int) startPos.x + " " + (int) startPos.y + " " + (int) startPos.z);
-            case 1440 -> {
+            // 1.65.0: the Spirit Dimension's haunted ground, on a clean floor in the sky, at night
+            case 1401 -> {
+                command(server, "execute in otherside:spirit run fill 0 280 0 30 280 30 minecraft:grass_block");
+                command(server, "execute in otherside:spirit run weather clear");
+                command(server, "time set 18000");
+                command(server, "execute in otherside:spirit run tp @a 15 284 34 180 30");
+            }
+            case 1540 -> shot(mc, "pack_spirit_ghosts");
+            case 1600 -> shot(mc, "pack_spirit_ghosts_2");
+            case 1601 -> {
+                command(server, "execute in otherside:spirit run fill 0 280 0 30 280 30 minecraft:air");
+                command(server, "time set 6000");
+                command(server, "execute in minecraft:overworld run tp @a " + (int) startPos.x + " " + (int) startPos.y + " " + (int) startPos.z);
+            }
+            case 1640 -> {
                 OtherSide.LOGGER.info("[pack demo] done");
                 mc.stop();
             }

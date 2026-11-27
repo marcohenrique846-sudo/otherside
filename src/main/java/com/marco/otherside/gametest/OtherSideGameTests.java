@@ -1242,7 +1242,8 @@ public class OtherSideGameTests {
         helper.assertTrue(sentinels.size() == 1, "The temple must hold exactly one Stone Sentinel, found " + sentinels.size());
         StoneSentinelEntity sentinel = sentinels.get(0);
         helper.assertTrue(sentinel.isDormant(), "The sentinel starts as a statue");
-        Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(16, 2, 26)); // on the plaza, in front of the dais
+        // 1.65.0: on the round floor, in front of the dais
+        Zombie husk = helper.spawn(EntityType.HUSK, com.marco.otherside.world.GuardianTemple.HOME.offset(0, -1, 7));
         husk.setNoAi(true);
         float before = sentinel.getHealth();
         sentinel.hurt(sentinel.damageSources().mobAttack(husk), 10.0F);
@@ -5341,6 +5342,121 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /**
+     * 1.65.0: the Guardian's arena: a round floor with the Guardian on its dais in the middle, eight pillars round it (one
+     * broken, shorter), and the gate on the north side whose opening the key fills (35 blocks, in the x plane).
+     */
+    @GameTest(template = "sentinel_temple", timeoutTicks = 100)
+    public static void testGuardianArenaShape(GameTestHelper helper) {
+        // the test structure stands one block above the helper's origin: structure y + 1
+        int fy = com.marco.otherside.world.GuardianTemple.FLOOR_Y + 1;
+        BlockPos home = com.marco.otherside.world.GuardianTemple.HOME.above();
+        helper.assertBlockPresent(Blocks.CHISELED_STONE_BRICKS, home.below());
+        var sentinels = helper.getLevel().getEntitiesOfClass(StoneSentinelEntity.class, helper.getBounds());
+        helper.assertTrue(sentinels.size() == 1 && sentinels.get(0).blockPosition().closerThan(helper.absolutePos(home), 1.5D),
+                "The Guardian stands on the dais");
+        // round: the middle of the floor's edge is floor, the corners of its box are not
+        int r = com.marco.otherside.world.GuardianTemple.FLOOR_RADIUS;
+        helper.assertFalse(helper.getBlockState(home.offset(r - 1, -2, 0).atY(fy)).isAir(), "Floor at the edge of the circle");
+        helper.assertTrue(helper.getBlockState(new BlockPos(1, fy, com.marco.otherside.world.GuardianTemple.SIZE_Z - 2)).isAir(),
+                "Nothing in the corners: the arena is round");
+        int standing = 0;
+        int broken = 0;
+        for (int i = 0; i < com.marco.otherside.world.GuardianTemple.PILLARS; i++) {
+            BlockPos p = com.marco.otherside.world.GuardianTemple.pillar(i).above();
+            helper.assertFalse(helper.getBlockState(p.above(3)).isAir(), "Pillar " + i + " stands");
+            if (!helper.getBlockState(p.above(com.marco.otherside.world.GuardianTemple.PILLAR_HEIGHT - 2)).isAir()) {
+                standing++;
+            } else {
+                broken++;
+            }
+            double d = Math.sqrt(p.distSqr(new BlockPos(home.getX(), p.getY(), home.getZ())));
+            helper.assertTrue(d < StoneSentinelEntity.ARENA_RADIUS, "Pillar " + i + " within the Guardian's reach, at " + d);
+        }
+        helper.assertTrue(standing == 7 && broken == 1, "Seven whole pillars and a broken one: " + standing + " / " + broken);
+        BlockPos gate = new BlockPos(com.marco.otherside.world.GuardianTemple.ARENA_X, com.marco.otherside.world.GuardianTemple.PORTAL_BOTTOM + 1,
+                com.marco.otherside.world.GuardianTemple.PORTAL_Z);
+        int opening = com.marco.otherside.world.GuardianTemple.opening(helper.getLevel(), helper.absolutePos(gate), net.minecraft.core.Direction.Axis.X).size();
+        helper.assertTrue(opening == 35, "The gate's opening is 5 by 7, got " + opening);
+        helper.assertTrue(gate.getZ() < home.getZ(), "The gate is behind the Guardian (north)");
+        helper.succeed();
+    }
+
+    /** 1.65.0: a charge into a pillar of its arena cracks it, and stone already cracked crumbles. */
+    @GameTest(template = "flat17")
+    public static void testGuardianChargeCracksPillar(GameTestHelper helper) {
+        // a 3 by 3 pillar of stone bricks east of the Guardian
+        for (int x = 9; x <= 11; x++) {
+            for (int z = 7; z <= 9; z++) {
+                for (int y = 2; y <= 6; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.STONE_BRICKS);
+                }
+            }
+        }
+        StoneSentinelEntity sentinel = helper.spawn(OtherSide.STONE_SENTINEL.get(), new BlockPos(7, 2, 8));
+        sentinel.setHomePos(helper.absolutePos(new BlockPos(4, 2, 8)), 0.0F);
+        sentinel.setChargeDir(new net.minecraft.world.phys.Vec3(1.0D, 0.0D, 0.0D));
+        int first = sentinel.crackWhatItRammed(helper.getLevel());
+        helper.assertTrue(first > 0, "The first blow cracks the pillar");
+        int cracked = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(9, 2, 7), new BlockPos(11, 6, 9))) {
+            if (helper.getBlockState(pos).is(Blocks.CRACKED_STONE_BRICKS)) {
+                cracked++;
+            }
+        }
+        helper.assertTrue(cracked == first, "Cracked stone bricks where it hit: " + cracked + " of " + first);
+        int gone = 0;
+        for (int blow = 0; blow < 6; blow++) {
+            sentinel.crackWhatItRammed(helper.getLevel());
+        }
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(9, 2, 7), new BlockPos(11, 6, 9))) {
+            if (helper.getBlockState(pos).isAir()) {
+                gone++;
+            }
+        }
+        helper.assertTrue(gone > 0, "Blow after blow the cracked stone crumbles");
+        helper.assertBlockPresent(Blocks.STONE_BRICKS, new BlockPos(11, 6, 9)); // out of its reach (too high)
+        // far from its home it leaves the stone alone
+        sentinel.setHomePos(helper.absolutePos(new BlockPos(4, 2, 8)).offset(200, 0, 0), 0.0F);
+        helper.assertTrue(sentinel.crackWhatItRammed(helper.getLevel()) == 0, "Only in its own arena");
+        helper.succeed();
+    }
+
+    /**
+     * 1.65.0: the key opens the gate slowly: nothing at first (the frame gathers light), then the portal spreads from its
+     * middle, and every block is in by FILLED_TICK.
+     */
+    @GameTest(template = "sentinel_temple", timeoutTicks = com.marco.otherside.world.GuardianTemple.OPEN_TICKS + 60)
+    public static void testPortalOpensSlowly(GameTestHelper helper) {
+        helper.getLevel().getEntitiesOfClass(StoneSentinelEntity.class, helper.getBounds()).forEach(net.minecraft.world.entity.Entity::discard);
+        BlockPos gate = new BlockPos(com.marco.otherside.world.GuardianTemple.ARENA_X, com.marco.otherside.world.GuardianTemple.PORTAL_BOTTOM + 1,
+                com.marco.otherside.world.GuardianTemple.PORTAL_Z); // structure y + 1 in a test
+        BlockPos middle = gate.above(3);
+        int size = com.marco.otherside.world.GuardianTemple.openPortalSlowly(helper.getLevel(), helper.absolutePos(gate.below()));
+        helper.assertTrue(size == 35, "The whole opening will open, " + size);
+        helper.assertTrue(com.marco.otherside.world.GuardianTemple.opening(helper.getLevel()), "It is opening");
+        helper.assertBlockNotPresent(OtherSide.SPIRIT_PORTAL.get(), middle);
+        helper.runAfterDelay(com.marco.otherside.world.GuardianTemple.CHARGE_TICKS - 5, () ->
+                helper.assertBlockNotPresent(OtherSide.SPIRIT_PORTAL.get(), middle)); // still gathering light
+        helper.runAfterDelay(com.marco.otherside.world.GuardianTemple.CHARGE_TICKS + 20, () -> {
+            helper.assertBlockPresent(OtherSide.SPIRIT_PORTAL.get(), middle); // the middle first
+            helper.assertBlockNotPresent(OtherSide.SPIRIT_PORTAL.get(), gate.offset(2, 6, 0)); // the corners last
+        });
+        helper.runAfterDelay(com.marco.otherside.world.GuardianTemple.FILLED_TICK + 3, () -> {
+            int portals = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(gate.offset(-2, 0, 0), gate.offset(2, 6, 0))) {
+                if (helper.getBlockState(pos).is(OtherSide.SPIRIT_PORTAL.get())) {
+                    portals++;
+                }
+            }
+            helper.assertTrue(portals == 35, "Every block of the portal is in, " + portals);
+        });
+        helper.runAfterDelay(com.marco.otherside.world.GuardianTemple.OPEN_TICKS + 5, () -> {
+            helper.assertFalse(com.marco.otherside.world.GuardianTemple.opening(helper.getLevel()), "Done opening");
+            helper.succeed();
+        });
+    }
+
     /** Snow inside the temple's bounds is swept away. */
     @GameTest(template = "flat17")
     public static void testTempleSnowIsCleared(GameTestHelper helper) {
@@ -7472,14 +7588,14 @@ public class OtherSideGameTests {
             helper.assertTrue(options.size() >= 40, "The pack's options: " + options);
             // 1.55.0: the water is drawn whole in its own pass from the copy of the solid world the deferred pass makes
             // 1.56.0: the deferred pass draws the sky's clouds first, into the picture and its copy (so the water mirrors them)
-            String deferred = resource(root + "deferred.fsh");
+            String deferred = resource(root + "program/deferred.fsh");
             helper.assertTrue(deferred.contains("RENDERTARGETS: 0,4") && deferred.contains("skyClouds("), "The deferred pass draws the clouds and copies the world");
             helper.assertTrue(resource(root + "lib/clouds.glsl").contains("CLOUD_STYLE == 2"), "Two cloud styles");
             helper.assertTrue(resource(root + "program/unlit.fsh").contains("castleCloud("), "The Void Castle's clouds take the style");
             // coloured light: the shadow pass marks the blocks, a compute pass spreads the colours, the images are declared
-            String comp = resource(root + "shadowcomp.csh") + resource(root + "shadowcomp1.csh");
-            helper.assertTrue(comp.startsWith("#version 430") && comp.contains("workGroups") && comp.contains("imageStore("), "The light spreads");
-            helper.assertTrue(resource(root + "shadow.vsh").contains("imageStore(voxelImg"), "The shadow pass marks the blocks");
+            String comp = resource(root + "program/shadowcomp.csh") + resource(root + "program/shadowcomp1.csh");
+            helper.assertTrue(resource(root + "shadowcomp.csh").startsWith("#version 430") && resource(root + "shadowcomp1.csh").startsWith("#version 430") && comp.contains("workGroups") && comp.contains("imageStore("), "The light spreads");
+            helper.assertTrue(resource(root + "program/shadow.vsh").contains("imageStore(voxelImg"), "The shadow pass marks the blocks");
             helper.assertTrue(properties.contains("image.voxelImg") && properties.contains("image.lightImgA") && properties.contains("image.lightImgB"),
                     "The light's images");
             helper.assertTrue(resource(root + "block.properties").contains("block.10013 = minecraft:soul_torch"), "Soul fire is blue");
@@ -7502,7 +7618,7 @@ public class OtherSideGameTests {
             String water = resource(root + "program/water.fsh");
             helper.assertTrue(water.contains("colortex4") && water.contains("depthtex1") && water.contains("caustics("), "The water reads the copy");
             // 1.64.0: light in the air, puddles in the rain, a second layer of clouds and their shadows, light in the hand
-            String composite = resource(root + "composite.fsh");
+            String composite = resource(root + "program/composite.fsh");
             helper.assertTrue(composite.contains("volumetricLight(") && composite.contains("puddles(") && composite.contains("colortex5Format"),
                     "Volumetric light and puddles");
             helper.assertTrue(lit.contains("outPuddle") && lit.contains("RENDERTARGETS: 0,5"), "The ground marks its puddles");
@@ -7511,7 +7627,22 @@ public class OtherSideGameTests {
                     "Two layers of clouds and their shadows");
             helper.assertTrue(resource(root + "lib/lighting.glsl").contains("heldBlockLightValue")
                     && resource(root + "item.properties").contains("item.10013 = minecraft:soul_torch"), "Light in the hand");
-            helper.assertTrue(resource(root + "final.fsh").contains("UNDERWATER_BLUR"), "Blurred under the water");
+            helper.assertTrue(resource(root + "program/final.fsh").contains("UNDERWATER_BLUR"), "Blurred under the water");
+            // 1.65.0: the Spirit Dimension draws from spirit/ (the same programs, SPIRIT_WORLD defined): ghosts on its ground
+            helper.assertTrue(resource(root + "dimension.properties").contains("dimension.spirit = otherside:spirit"), "The Spirit Dimension's folder");
+            for (String program : programs) {
+                for (String stage : new String[]{".vsh", ".fsh"}) {
+                    String twin = resource(root + "spirit/" + program + stage);
+                    String own = resource(root + program + stage);
+                    helper.assertTrue(twin.contains("#define SPIRIT_WORLD") && twin.replace("\r", "").replace("#define SPIRIT_WORLD\n", "").equals(own.replace("\r", "")),
+                            "spirit/" + program + stage + " is the root's with SPIRIT_WORLD");
+                }
+            }
+            helper.assertTrue(lit.contains("spiritGround(") && lit.contains("#ifdef SPIRIT_WORLD")
+                    && resource(root + "lib/spirit.glsl").contains("spiritSouls("), "Ghosts drift over the Spirit Dimension's ground");
+            // 1.65.0: the water's surface rolls with the swell, foam on the crests and the shore
+            helper.assertTrue(resource(root + "lib/water.glsl").contains("waveSwell(") && resource(root + "program/water.vsh").contains("swellOffset(")
+                    && water.contains("WATER_FOAM"), "The water really moves");
             for (String lang : new String[]{"en_us", "pt_br"}) {
                 String texts = resource(root + "lang/" + lang + ".lang");
                 for (String profile : new String[]{"SIMPLE", "MEDIUM", "HIGH", "ULTRA"}) {

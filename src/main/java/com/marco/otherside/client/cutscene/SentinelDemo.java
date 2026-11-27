@@ -57,9 +57,13 @@ public final class SentinelDemo {
         switch (ticks) {
             case 80 -> server.execute(() -> place(server.getPlayerList().getPlayer(uuid)));
             case 120 -> shot(mc, "sentinel_temple_front");
-            case 122 -> server.execute(() -> view(server.getPlayerList().getPlayer(uuid), new Vec3(28.0D, 8.0D, 40.0D), new Vec3(16.5D, 3.0D, 14.0D)));
+            case 122 -> server.execute(() -> view(server.getPlayerList().getPlayer(uuid), new Vec3(50.0D, 24.0D, 56.0D), new Vec3(25.5D, 5.0D, 30.0D)));
             case 140 -> shot(mc, "sentinel_temple_side");
-            case 142 -> server.execute(() -> view(server.getPlayerList().getPlayer(uuid), new Vec3(16.5D, 4.5D, 26.5D), new Vec3(16.5D, 3.5D, 18.5D)));
+            case 141 -> server.execute(() -> view(server.getPlayerList().getPlayer(uuid), new Vec3(25.5D, 9.0D, 18.0D), new Vec3(25.5D, 10.0D, 6.0D)));
+            case 151 -> shot(mc, "sentinel_temple_gate");
+            case 152 -> server.execute(() -> view(server.getPlayerList().getPlayer(uuid), new Vec3(33.0D, 7.5D, 40.0D), new Vec3(37.0D, 9.0D, 27.0D)));
+            case 157 -> shot(mc, "sentinel_temple_pillar");
+            case 158 -> server.execute(() -> view(server.getPlayerList().getPlayer(uuid), new Vec3(25.5D, 8.5D, 42.5D), new Vec3(25.5D, 7.5D, 34.5D)));
             case 160 -> shot(mc, "sentinel_statue");
             case 162 -> server.execute(() -> sentinel().ifPresent(s -> s.wakeUp(null)));
             case 215 -> shot(mc, "sentinel_awake");
@@ -67,14 +71,14 @@ public final class SentinelDemo {
             case 234 -> shot(mc, "sentinel_slam");
             case 250 -> server.execute(() -> sentinel().ifPresent(s -> s.forceState(StoneSentinelEntity.STATE_TIRED, null)));
             case 268 -> shot(mc, "sentinel_tired");
-            case 270 -> server.execute(() -> view(server.getPlayerList().getPlayer(uuid), new Vec3(21.5D, 4.5D, 13.0D), new Vec3(16.5D, 3.0D, 18.5D)));
+            case 270 -> server.execute(() -> view(server.getPlayerList().getPlayer(uuid), new Vec3(30.5D, 8.5D, 28.0D), new Vec3(25.5D, 6.0D, 34.5D)));
             case 285 -> shot(mc, "sentinel_tired_back");
             case 288 -> server.execute(() -> {
                 ServerPlayer player = server.getPlayerList().getPlayer(uuid);
                 if (player != null) {
                     offhand = player.getOffhandItem().copy();
                     player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(OtherSide.SENTINEL_SHIELD.get()));
-                    view(player, new Vec3(16.5D, 4.0D, 30.5D), new Vec3(16.5D, 3.0D, 40.0D));
+                    view(player, new Vec3(25.5D, 8.0D, 46.5D), new Vec3(25.5D, 7.0D, 56.0D));
                 }
             });
             case 300 -> shot(mc, "sentinel_shield_first_person");
@@ -110,7 +114,9 @@ public final class SentinelDemo {
         level.setDayTime(5000L);
         startPos = player.position();
         BlockPos ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, player.blockPosition());
-        origin = new BlockPos(ground.getX() - 16, ground.getY() - 1, ground.getZ() - 55);
+        // 1.65.0: the round arena, its floor on the ground (its foundation sunk below)
+        origin = new BlockPos(ground.getX() - com.marco.otherside.world.GuardianTemple.ARENA_X, ground.getY() - 1 - com.marco.otherside.world.GuardianTemple.FLOOR_Y,
+                ground.getZ() - 75);
         StructureTemplate template = level.getStructureManager()
                 .get(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "sentinel_temple")).orElseThrow();
         var size = template.getSize();
@@ -122,7 +128,7 @@ public final class SentinelDemo {
         OtherSide.LOGGER.info("[sentinel demo] temple placed at {}, sentinel {}", origin, sentinel != null);
         player.getAbilities().flying = true;
         player.onUpdateAbilities();
-        view(player, new Vec3(16.5D, 9.0D, 50.0D), new Vec3(16.5D, 3.0D, 12.0D));
+        view(player, new Vec3(25.5D, 15.0D, 66.0D), new Vec3(25.5D, 6.0D, 30.0D));
     }
 
     /** Puts the player at {@code eye} (relative to the temple) looking at {@code target}. */
@@ -139,7 +145,8 @@ public final class SentinelDemo {
     }
 
     private static AABB box() {
-        return new AABB(Vec3.atLowerCornerOf(origin), Vec3.atLowerCornerOf(origin).add(33.0D, 9.0D, 35.0D)).inflate(4.0D);
+        return new AABB(Vec3.atLowerCornerOf(origin), Vec3.atLowerCornerOf(origin).add(com.marco.otherside.world.GuardianTemple.SIZE_X,
+                com.marco.otherside.world.GuardianTemple.SIZE_Y, com.marco.otherside.world.GuardianTemple.SIZE_Z)).inflate(4.0D);
     }
 
     private static void restore(ServerPlayer player) {

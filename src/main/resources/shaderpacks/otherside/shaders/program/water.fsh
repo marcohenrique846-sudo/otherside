@@ -181,6 +181,20 @@ void main() {
     refl = mix(refl, hit.rgb, hit.a);
 #endif
     col = mix(col, refl, fresnel * WATER_REFLECTION_STRENGTH);
+#ifdef WATER_FOAM
+    if (abs(worldNormal.y) > 0.5) {
+        // 1.65.0: white foam where a crest breaks, and lapping the shore (where the water is shallow over what it meets),
+        // coming and going with the swell
+        vec2 wp = (playerPos + cameraPosition).xz;
+        float swell = waveSwell(wp);
+        float speck = cloudNoise2(wp * 1.7 + vec2(frameTimeCounter * 0.35, 0.0)) * 0.65 + cloudNoise2(wp * 4.3 - frameTimeCounter * 0.2) * 0.35;
+        float crestFoam = smoothstep(-0.12, -0.01, swell) * smoothstep(0.45, 0.7, speck) * WATER_WAVE_HEIGHT;
+        float reach = 0.35 + 0.45 * (swell + 1.25);
+        float shoreFoam = (1.0 - smoothstep(0.05, reach, through)) * smoothstep(0.3, 0.6, speck + 0.15);
+        float foam = clamp(crestFoam * 0.7 + shoreFoam * 0.8, 0.0, 0.85) / (1.0 + length(playerPos) * 0.02);
+        col = mix(col, vec3(0.85, 0.92, 0.95) * light, foam);
+    }
+#endif
 
     // the glint of the sun (or the moon) on the waves, where it is not in shadow
     float strength;

@@ -2195,29 +2195,321 @@ public final class AssetGenerator {
     // ------------------------------------------------------------------
 
     public static final String SENTINEL_STRUCTURE = "data/otherside/structure/sentinel_temple.nbt";
-    /** The portal temple as built by hand (src/test/resources/structures/portal_temple.nbt). */
-    public static final String SENTINEL_SOURCE = "/structures/portal_temple.nbt";
-    public static final int SENTINEL_X = 33;
-    public static final int SENTINEL_Y = 9;
-    public static final int SENTINEL_Z = 35;
-    /** Where the statue stands: on top of the central dais, its back to the portal (north), facing south (+z). */
-    public static final int[] SENTINEL_SPOT = {16, 2, 18};
+    public static final int SENTINEL_X = com.marco.otherside.world.GuardianTemple.SIZE_X;
+    public static final int SENTINEL_Y = com.marco.otherside.world.GuardianTemple.SIZE_Y;
+    public static final int SENTINEL_Z = com.marco.otherside.world.GuardianTemple.SIZE_Z;
+    /** The pillar left broken (a charge long ago): shorter, its top torn, rubble round it. */
+    public static final int BROKEN_PILLAR = 6;
+
+    /** A steady hash of a block (0..1): the same block always gets the same texture. */
+    private static double arenaHash(int x, int y, int z, int salt) {
+        long h = x * 73856093L ^ y * 19349663L ^ z * 83492791L ^ salt * 2654435761L;
+        h ^= h >>> 13;
+        h *= 0x5bd1e995L;
+        h ^= h >>> 15;
+        return (h & 0xFFFFFFL) / (double) 0x1000000L;
+    }
+
+    /** Stone bricks textured as worn: a cracked one here and there, moss creeping in toward the edge (outward 0..1). */
+    private static String wornBricks(int x, int y, int z, double outward) {
+        double r = arenaHash(x, y, z, 7);
+        if (r < 0.07D) {
+            return "minecraft:cracked_stone_bricks";
+        }
+        if (r < 0.07D + 0.10D * outward) {
+            return "minecraft:mossy_stone_bricks";
+        }
+        return "minecraft:stone_bricks";
+    }
+
+    private static String stairs(String block, String facing, boolean top) {
+        return "minecraft:" + block + "[facing=" + facing + ",half=" + (top ? "top" : "bottom") + ",shape=straight,waterlogged=false]";
+    }
+
+    /** Which way a block at (dx, dz) from a centre looks toward it (the high side of a stair climbing to the centre). */
+    private static String toward(int dx, int dz) {
+        if (Math.abs(dx) >= Math.abs(dz)) {
+            return dx < 0 ? "east" : "west";
+        }
+        return dz < 0 ? "south" : "north";
+    }
 
     /**
-     * The hand-built portal temple (open square plaza, corner pillars, raised central dais, the dormant portal on the
-     * north edge) with the Stone Sentinel added on the dais. Saved for Minecraft 1.21.1 (it was exported from a newer
-     * version; every block it uses exists in 1.21.1).
+     * 1.65.0: the Portal Guardian's arena, built from {@link com.marco.otherside.world.GuardianTemple}'s measures (the old
+     * hand-built square temple is replaced). Following the building rules (circle and rectangles, the tallest towers by the
+     * gate, frame and recessed panel, worn texture by position):
+     * <ul>
+     *   <li>a round floor of stone bricks (radius 21) on a foundation sunk into the ground, with rings of polished andesite,
+     *       deepslate and chiseled bricks and eight spokes running to a raised dais in the middle, where the Guardian
+     *       stands;</li>
+     *   <li>a low ring wall with crenels and sixteen posts carrying soul lanterns, open to the south (the way in) and to
+     *       the north (the gate);</li>
+     *   <li>eight great pillars (3 by 3, 11 tall, base and capital of stairs) on a ring of 14 between the four winds, for
+     *       the Guardian to be lured into; one is already broken, its rubble round it;</li>
+     *   <li>the gate of the portal on the north side: a raised deepslate dais, a frame of deepslate with a 5 by 7 opening
+     *       and a crown, and two obelisks either side, the tallest things there.</li>
+     * </ul>
      */
-    public static CompoundTag buildSentinelTemple() throws IOException {
-        CompoundTag source;
-        try (var in = AssetGenerator.class.getResourceAsStream(SENTINEL_SOURCE)) {
-            if (in == null) {
-                throw new IOException("Missing " + SENTINEL_SOURCE);
+    public static CompoundTag buildSentinelTemple() {
+        StructureBuilder s = new StructureBuilder(SENTINEL_X, SENTINEL_Y, SENTINEL_Z);
+        int cx = com.marco.otherside.world.GuardianTemple.ARENA_X;
+        int cz = com.marco.otherside.world.GuardianTemple.ARENA_Z;
+        int fy = com.marco.otherside.world.GuardianTemple.FLOOR_Y;
+        int fr = com.marco.otherside.world.GuardianTemple.FLOOR_RADIUS;
+        double outer = fr + 2.5D;
+        int pz = com.marco.otherside.world.GuardianTemple.PORTAL_Z;
+        int half = com.marco.otherside.world.GuardianTemple.PORTAL_HALF_WIDTH;
+        int pBottom = com.marco.otherside.world.GuardianTemple.PORTAL_BOTTOM;
+        int pTop = pBottom + com.marco.otherside.world.GuardianTemple.PORTAL_HEIGHT; // the lintel
+        // --- foundation and floor of the round arena
+        for (int x = 0; x < SENTINEL_X; x++) {
+            for (int z = 0; z < SENTINEL_Z; z++) {
+                int dx = x - cx;
+                int dz = z - cz;
+                double d = Math.sqrt(dx * dx + dz * dz);
+                boolean gatePlatform = z >= pz - 4 && z <= cz - fr + 1 && Math.abs(dx) <= 9;
+                if (d > outer && !gatePlatform) {
+                    continue;
+                }
+                double outward = Math.min(1.0D, d / outer);
+                for (int y = 0; y < fy; y++) {
+                    // dark and rough below, cleaner up toward the floor
+                    double r = arenaHash(x, y, z, 3);
+                    String block = switch (y) {
+                        case 0 -> r < 0.45D ? "minecraft:cobblestone" : r < 0.75D ? "minecraft:mossy_cobblestone" : "minecraft:tuff";
+                        case 1 -> r < 0.5D ? "minecraft:cobblestone" : r < 0.8D ? "minecraft:stone" : "minecraft:mossy_cobblestone";
+                        case 2 -> r < 0.6D ? "minecraft:stone_bricks" : r < 0.85D ? "minecraft:cobblestone" : "minecraft:mossy_stone_bricks";
+                        default -> "minecraft:polished_andesite"; // a band under the floor's edge
+                    };
+                    s.set(x, y, z, block);
+                }
+                String floor;
+                if (gatePlatform && d > fr + 0.5D) {
+                    floor = arenaHash(x, fy, z, 5) < 0.3D ? "minecraft:cracked_deepslate_tiles" : "minecraft:deepslate_tiles";
+                } else if (d >= fr + 0.5D) {
+                    floor = wornBricks(x, fy, z, 1.0D);
+                } else if (d >= 16.5D && d < 17.5D) {
+                    floor = "minecraft:deepslate_tiles";
+                } else if (d >= 10.0D && d < 11.0D) {
+                    floor = "minecraft:chiseled_stone_bricks";
+                } else if (d >= 4.5D && d < 5.5D) {
+                    floor = "minecraft:polished_deepslate";
+                } else {
+                    double a = Math.atan2(dz, dx);
+                    double spoke = Math.abs(Math.IEEEremainder(a, Math.PI / 4.0D)) * d;
+                    floor = d >= 5.5D && d < 16.5D && spoke < 0.6D ? "minecraft:polished_andesite" : wornBricks(x, fy, z, outward);
+                }
+                s.set(x, fy, z, floor);
             }
-            source = NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
         }
-        CompoundTag temple = source.copy();
-        temple.putInt("DataVersion", 3955);
+        // --- the dais in the middle: a disc one block up, stairs climbing to it, chiseled bricks under the Guardian
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                double d = Math.sqrt(dx * dx + dz * dz);
+                if (d < 1.5D) {
+                    s.set(cx + dx, fy + 1, cz + dz, "minecraft:chiseled_stone_bricks");
+                } else if (d < 2.6D) {
+                    s.set(cx + dx, fy + 1, cz + dz, "minecraft:polished_andesite");
+                } else if (d < 3.6D) {
+                    boolean diagonal = Math.abs(Math.abs(dx) - Math.abs(dz)) <= 1;
+                    s.set(cx + dx, fy + 1, cz + dz, diagonal ? "minecraft:polished_andesite_slab[type=bottom,waterlogged=false]"
+                            : stairs("polished_andesite_stairs", toward(dx, dz), false));
+                }
+            }
+        }
+        // --- the ring wall: two courses of brick, crenels on top, posts with soul lanterns; open south and north
+        for (int x = 0; x < SENTINEL_X; x++) {
+            for (int z = 0; z < SENTINEL_Z; z++) {
+                int dx = x - cx;
+                int dz = z - cz;
+                double d = Math.sqrt(dx * dx + dz * dz);
+                if (d < fr + 0.5D || d > outer) {
+                    continue;
+                }
+                if ((dz > 0 && Math.abs(dx) <= 2) || (dz < 0 && Math.abs(dx) <= 5)) {
+                    continue; // the way in and the gate
+                }
+                s.set(x, fy + 1, z, wornBricks(x, fy + 1, z, 1.0D));
+                s.set(x, fy + 2, z, wornBricks(x, fy + 2, z, 0.8D));
+                boolean crenel = (Math.floorMod((int) Math.round(Math.atan2(dz, dx) * outer), 2) == 0) && d > fr + 1.5D;
+                if (crenel) {
+                    s.set(x, fy + 3, z, "minecraft:stone_brick_slab[type=bottom,waterlogged=false]");
+                }
+            }
+        }
+        for (int i = 0; i < 16; i++) {
+            double a = Math.toRadians(11.25D + 22.5D * i);
+            int x = cx + (int) Math.round(Math.cos(a) * (fr + 1.5D));
+            int z = cz + (int) Math.round(Math.sin(a) * (fr + 1.5D));
+            int dx = x - cx;
+            int dz = z - cz;
+            if ((dz > 0 && Math.abs(dx) <= 3) || (dz < 0 && Math.abs(dx) <= 6)) {
+                continue;
+            }
+            for (int y = fy + 1; y <= fy + 4; y++) {
+                s.set(x, y, z, y == fy + 4 ? "minecraft:chiseled_stone_bricks" : "minecraft:polished_andesite");
+            }
+            s.set(x, fy + 5, z, "minecraft:soul_lantern[hanging=false,waterlogged=false]");
+        }
+        // --- the pillars
+        int top = fy + com.marco.otherside.world.GuardianTemple.PILLAR_HEIGHT;
+        for (int i = 0; i < com.marco.otherside.world.GuardianTemple.PILLARS; i++) {
+            net.minecraft.core.BlockPos p = com.marco.otherside.world.GuardianTemple.pillar(i);
+            boolean broken = i == BROKEN_PILLAR;
+            int shaftTop = broken ? fy + 5 : top - 1;
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    int x = p.getX() + dx;
+                    int z = p.getZ() + dz;
+                    boolean core = Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
+                    boolean ring = !core && !(Math.abs(dx) == 2 && Math.abs(dz) == 2);
+                    if (ring) {
+                        // the base's stairs, and the capital's overhang (upside down)
+                        String facing = toward(dx, dz);
+                        s.set(x, fy + 1, z, stairs("stone_brick_stairs", facing, false));
+                        if (!broken) {
+                            s.set(x, top, z, stairs("stone_brick_stairs", facing, true));
+                        }
+                        continue;
+                    }
+                    if (!core) {
+                        continue;
+                    }
+                    boolean corner = Math.abs(dx) == 1 && Math.abs(dz) == 1;
+                    s.set(x, fy + 1, z, "minecraft:polished_andesite");
+                    for (int y = fy + 2; y <= shaftTop; y++) {
+                        if (broken && y == shaftTop && arenaHash(x, y, z, 11) < 0.45D) {
+                            continue; // torn off
+                        }
+                        String block;
+                        if (y == fy + 6) {
+                            block = "minecraft:chiseled_stone_bricks"; // a carved band
+                        } else if (corner) {
+                            block = "minecraft:polished_andesite"; // the frame
+                        } else if (dx == 0 && dz == 0) {
+                            block = "minecraft:stone_bricks";
+                        } else {
+                            block = broken ? "minecraft:cracked_stone_bricks" : wornBricks(x, y, z, 0.6D);
+                        }
+                        s.set(x, y, z, block);
+                    }
+                    if (!broken) {
+                        s.set(x, top, z, "minecraft:polished_andesite");
+                        s.set(x, top + 1, z, dx == 0 && dz == 0 ? "minecraft:chiseled_stone_bricks" : "minecraft:stone_brick_slab[type=bottom,waterlogged=false]");
+                    }
+                }
+            }
+            if (!broken) {
+                s.set(p.getX(), top + 2, p.getZ(), "minecraft:soul_lantern[hanging=false,waterlogged=false]");
+            } else {
+                // its rubble, fallen toward the middle
+                for (int n = 0; n < 14; n++) {
+                    double a = arenaHash(i, n, 1, 13) * Math.PI * 2.0D;
+                    double r = 2.0D + arenaHash(i, n, 2, 13) * 3.5D;
+                    int x = p.getX() + (int) Math.round(Math.cos(a) * r);
+                    int z = p.getZ() + (int) Math.round(Math.sin(a) * r);
+                    if (s.get(x, fy + 1, z) == null) {
+                        double k = arenaHash(x, n, z, 17);
+                        s.set(x, fy + 1, z, k < 0.4D ? "minecraft:cobblestone_slab[type=bottom,waterlogged=false]"
+                                : k < 0.7D ? "minecraft:stone_brick_slab[type=bottom,waterlogged=false]" : "minecraft:cracked_stone_bricks");
+                    }
+                }
+            }
+        }
+        // --- the gate: a raised dais, the frame, its crown, two obelisks
+        for (int x = cx - 9; x <= cx + 9; x++) {
+            for (int z = pz - 3; z <= pz + 3; z++) {
+                s.set(x, fy + 1, z, Math.abs(x - cx) <= 1 && z > pz ? "minecraft:chiseled_deepslate" : "minecraft:polished_deepslate");
+            }
+            s.set(x, fy + 1, pz + 4, stairs("polished_deepslate_stairs", "north", false));
+        }
+        for (int x = cx - half - 2; x <= cx + half + 2; x++) {
+            for (int z = pz - 1; z <= pz + 1; z++) {
+                boolean side = Math.abs(x - cx) > half;
+                for (int y = pBottom - 1; y <= pTop; y++) {
+                    boolean opening = !side && y >= pBottom && y < pTop;
+                    if (opening) {
+                        continue;
+                    }
+                    if (!side && z != pz && y < pTop) {
+                        continue;
+                    }
+                    String block;
+                    if (y == pBottom - 1) {
+                        block = side ? "minecraft:polished_deepslate" : "minecraft:chiseled_deepslate"; // the threshold
+                    } else if (y == pTop) {
+                        block = z == pz ? "minecraft:polished_deepslate" : "minecraft:deepslate_tiles";
+                    } else if (Math.abs(x - cx) == half + 1 && z == pz) {
+                        block = (y - pBottom) % 3 == 1 ? "minecraft:chiseled_deepslate" : "minecraft:polished_deepslate";
+                    } else {
+                        block = arenaHash(x, y, z, 19) < 0.15D ? "minecraft:cracked_deepslate_bricks" : "minecraft:deepslate_bricks";
+                    }
+                    s.set(x, y, z, block);
+                }
+            }
+        }
+        // the crown over the lintel
+        for (int x = cx - half - 3; x <= cx + half + 3; x++) {
+            int dx = x - cx;
+            String block = Math.abs(dx) == half + 3 ? stairs("deepslate_tile_stairs", dx < 0 ? "east" : "west", false) : "minecraft:deepslate_tiles";
+            s.set(x, pTop + 1, pz, block);
+            if (Math.abs(dx) <= 1) {
+                s.set(x, pTop + 2, pz, dx == 0 ? "minecraft:chiseled_deepslate" : "minecraft:deepslate_tile_slab[type=bottom,waterlogged=false]");
+            }
+        }
+        s.set(cx, pTop + 3, pz, "minecraft:soul_lantern[hanging=false,waterlogged=false]");
+        // the obelisks
+        for (int side = -1; side <= 1; side += 2) {
+            int ox = cx + side * 7;
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    boolean corner = Math.abs(dx) == 1 && Math.abs(dz) == 1;
+                    for (int y = fy + 2; y <= SENTINEL_Y - 5; y++) {
+                        String block;
+                        if (y == fy + 6 || y == fy + 11) {
+                            block = "minecraft:chiseled_deepslate";
+                        } else if (corner) {
+                            block = "minecraft:polished_deepslate";
+                        } else {
+                            block = arenaHash(ox + dx, y, pz + dz, 23) < 0.12D ? "minecraft:cracked_deepslate_bricks" : "minecraft:deepslate_bricks";
+                        }
+                        s.set(ox + dx, y, pz + dz, block);
+                    }
+                    int capital = SENTINEL_Y - 4;
+                    s.set(ox + dx, capital, pz + dz, corner ? "minecraft:deepslate_tile_slab[type=bottom,waterlogged=false]" : "minecraft:polished_deepslate");
+                }
+            }
+            s.set(ox, SENTINEL_Y - 3, pz, "minecraft:chiseled_deepslate");
+            s.set(ox, SENTINEL_Y - 2, pz, "minecraft:soul_lantern[hanging=false,waterlogged=false]");
+            // soul lanterns lighting the way up to the gate
+            s.set(cx + side * 4, fy + 2, pz + 3, "minecraft:soul_lantern[hanging=false,waterlogged=false]");
+        }
+        // --- moss creeping over the outer floor
+        for (int x = 0; x < SENTINEL_X; x++) {
+            for (int z = 0; z < SENTINEL_Z; z++) {
+                int dx = x - cx;
+                int dz = z - cz;
+                double d = Math.sqrt(dx * dx + dz * dz);
+                if (d > 17.5D && d < fr + 0.5D && s.get(x, fy + 1, z) == null && arenaHash(x / 2, 0, z / 2, 29) < 0.18D
+                        && arenaHash(x, 1, z, 31) < 0.7D) {
+                    s.set(x, fy + 1, z, "minecraft:moss_carpet");
+                }
+            }
+        }
+        // --- air over all of it (the mountain's rock and snow cleared away); nothing is placed outside its shape
+        for (int x = 0; x < SENTINEL_X; x++) {
+            for (int z = 0; z < SENTINEL_Z; z++) {
+                if (s.get(x, fy, z) == null) {
+                    continue;
+                }
+                for (int y = fy + 1; y < SENTINEL_Y; y++) {
+                    if (s.get(x, y, z) == null) {
+                        s.set(x, y, z, AIR);
+                    }
+                }
+            }
+        }
+        // --- the Guardian on its dais, facing south (its back to the portal)
         CompoundTag sentinel = new CompoundTag();
         sentinel.putString("id", "otherside:stone_sentinel");
         ListTag rotation = new ListTag();
@@ -2225,22 +2517,9 @@ public final class AssetGenerator {
         rotation.add(FloatTag.valueOf(0.0F));
         sentinel.put("Rotation", rotation);
         sentinel.putBoolean("PersistenceRequired", true);
-        CompoundTag entry = new CompoundTag();
-        ListTag pos = new ListTag();
-        pos.add(DoubleTag.valueOf(SENTINEL_SPOT[0] + 0.5D));
-        pos.add(DoubleTag.valueOf(SENTINEL_SPOT[1]));
-        pos.add(DoubleTag.valueOf(SENTINEL_SPOT[2] + 0.5D));
-        entry.put("pos", pos);
-        ListTag blockPos = new ListTag();
-        blockPos.add(IntTag.valueOf(SENTINEL_SPOT[0]));
-        blockPos.add(IntTag.valueOf(SENTINEL_SPOT[1]));
-        blockPos.add(IntTag.valueOf(SENTINEL_SPOT[2]));
-        entry.put("blockPos", blockPos);
-        entry.put("nbt", sentinel);
-        ListTag entities = new ListTag();
-        entities.add(entry);
-        temple.put("entities", entities);
-        return temple;
+        net.minecraft.core.BlockPos home = com.marco.otherside.world.GuardianTemple.HOME;
+        s.addEntity(home.getX() + 0.5D, home.getY(), home.getZ() + 0.5D, sentinel);
+        return s.build();
     }
 
     private static int shade(int rgb, double amount) {

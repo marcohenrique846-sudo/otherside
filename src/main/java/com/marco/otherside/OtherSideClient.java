@@ -286,6 +286,16 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(BossCutscene::onRenderHand);
         NeoForge.EVENT_BUS.addListener(BossCutscene::onRenderGuiLayer);
         // 1.47.0: The Silhouette's arena (the lock's cutscene, his marks on the HUD, the castle's clouds)
+        // 1.65.0: the Guardian's portal opening, watched
+        com.marco.otherside.world.GuardianTemple.clientScene = com.marco.otherside.client.cutscene.PortalCutscene::start;
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PortalCutscene::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PortalCutscene::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PortalCutscene::onComputeFov);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PortalCutscene::onMovementInput);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PortalCutscene::onInteractionKey);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PortalCutscene::onPlayerTurn);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PortalCutscene::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PortalCutscene::onRenderGuiLayer);
         com.marco.otherside.world.VoidArena.clientLock = com.marco.otherside.client.cutscene.LockCutscene::start;
         com.marco.otherside.world.VoidArena.clientHud = com.marco.otherside.client.SilhouetteHud::receive;
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.LockCutscene::onClientTick);
@@ -499,6 +509,7 @@ public class OtherSideClient {
                 com.marco.otherside.client.combat.CombatClient::renderHud);
         event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.LockCutscene.LAYER, com.marco.otherside.client.cutscene.LockCutscene::render);
+        event.registerAboveAll(com.marco.otherside.client.cutscene.PortalCutscene.LAYER, com.marco.otherside.client.cutscene.PortalCutscene::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.ArrivalCutscene.LAYER, com.marco.otherside.client.cutscene.ArrivalCutscene::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.SilhouetteHud.LAYER,
                 com.marco.otherside.client.SilhouetteHud::render);

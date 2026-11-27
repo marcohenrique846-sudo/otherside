@@ -239,7 +239,7 @@ DATA = {
   [('1.24.0', 'Chegou com o sistema de magia e a Casa Abandonada.', 'Came with the magic system and the Abandoned House.'),
    ('1.31.0', 'O F6 abre sem ele; só a guia Magia precisa do livro.', 'F6 opens without it; only the Magic tab needs the book.')]),
  (I, 'portal_key'): (
-  'Acende o portal no arco do templo do Guardião do Portal, levando à Dimensão Espiritual.', 'Lights the portal in the Portal Guardian\'s temple arch, leading to the Spirit Dimension.',
+  'Acende o portal no portão da arena do Guardião do Portal, levando à Dimensão Espiritual.', 'Lights the portal in the Portal Guardian\'s arena gate, leading to the Spirit Dimension.',
   [('1.24.1', 'Chegou com o portal do templo.', 'Came with the temple\'s portal.'),
    ('1.28.5', 'Sprite novo.', 'New sprite.')]),
  (I, 'soul'): (
@@ -592,6 +592,12 @@ DATA[(C, 'little_angel')][2].append(('1.62.0', 'Modelo novo, feito no Blockbench
 DATA[(I, 'seraph_wing')][2].append(('1.62.0', 'Os rastros de luz agora saem das pontas das penas, três de cada asa. Novos efeitos: espirais de luz em volta do voo, penas brilhantes que caem, estrelas piscando nas penas, um anel de ar ao abrir o planar e ao pousar, e raios azuis entre as pontas na Investida.',
                                     'The trails of light now leave from the feather tips, three from each wing. New effects: spirals of light round the flight, glowing feathers drifting down, stars twinkling on the feathers, a ring of air as the glide opens and on landing, and blue lightning between the tips in the Dash.'))
 
+# 1.65.0: the Portal Guardian's round arena; its portal opens slowly, watched
+DATA[(C, 'stone_sentinel')][2].append(('1.65.0', 'Mora numa arena redonda maior, com oito pilares em volta (uma Investida contra um deles racha a pedra e o deixa tonto por mais tempo; pedra já rachada desmorona) e o portão do portal ao norte, entre dois obeliscos.',
+                                       'Dwells in a bigger round arena, with eight pillars round it (a Shield Charge into one cracks its stone and leaves him dazed for longer; stone already cracked crumbles) and the gate of the portal to the north, between two obelisks.'))
+DATA[(I, 'portal_key')][2].append(('1.65.0', 'O portal agora se abre devagar, numa cutscene: o portão junta luz de alma, o portal se espalha do meio para as bordas e acende num clarão.',
+                                   'The portal now opens slowly, in a cutscene: the gate gathers soul light, the portal spreads from its middle to its edges and lights up in a flash.'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -605,7 +611,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24', '1.57.0': '2026-11-25', '1.58.0': '2026-11-25', '1.59.0': '2026-11-25', '1.62.0': '2026-11-25',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24', '1.57.0': '2026-11-25', '1.58.0': '2026-11-25', '1.59.0': '2026-11-25', '1.62.0': '2026-11-25', '1.65.0': '2026-11-27',
 }
 
 

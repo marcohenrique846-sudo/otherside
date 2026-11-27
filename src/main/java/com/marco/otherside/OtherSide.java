@@ -1237,7 +1237,7 @@ public class OtherSide {
         com.marco.otherside.command.OtsCommand.register();
         com.marco.otherside.world.WaterParticles.register(modEventBus);
         SpiritDimension.register();
-        com.marco.otherside.world.GuardianTemple.register();
+        com.marco.otherside.world.GuardianTemple.register(modEventBus);
         com.marco.otherside.world.SpiritWeather.register(modEventBus);
         com.marco.otherside.world.WindWeather.register(modEventBus);
         com.marco.otherside.world.RainWeather.register(modEventBus);

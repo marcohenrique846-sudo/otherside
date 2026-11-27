@@ -20,7 +20,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=portal}): places the Portal Guardian's temple ahead
- * of the player, opens its arch with the key (closed / open shots), steps through into the Spirit Dimension, puts a
+ * of the player, opens its gate with the key (1.65.0: slowly, its cutscene shot as the light gathers, as the portal spreads
+ * and at the flash; closed / open shots), steps through into the Spirit Dimension, puts a
  * few mobs ahead (cyan ghosts there), raises rain and the Soul Force there with {@code /weather} (shots of both) and looks down at the roots twice, three seconds apart (their slow
  * animation). Screenshots {@code run/screenshots/portal_*.png}; then goes home, removes the temple and quits.
  */
@@ -32,6 +33,7 @@ public final class PortalDemo {
     private static float startYaw;
     private static GameType previousMode = GameType.SURVIVAL;
     private static BlockPos temple;
+    private static final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> ORIGINAL = new java.util.HashMap<>();
 
     private PortalDemo() {
     }
@@ -49,7 +51,7 @@ public final class PortalDemo {
         MinecraftServer server = mc.getSingleplayerServer();
         var uuid = mc.player.getUUID();
         ticks++;
-        if (ticks <= 120) {
+        if (ticks <= 210) {
             switch (ticks) {
                 case 20 -> {
                     mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
@@ -58,12 +60,17 @@ public final class PortalDemo {
                 }
                 case 30 -> server.execute(() -> setUp(server.getPlayerList().getPlayer(uuid)));
                 case 80 -> shot(mc, "portal_closed");
-                case 82 -> server.execute(() -> GuardianTemple.openPortal(server.overworld(), temple.offset(13, 3, 2)));
-                case 100 -> shot(mc, "portal_open");
-                case 102 -> server.execute(() -> {
+                case 82 -> server.execute(() -> GuardianTemple.openPortalSlowly(server.overworld(),
+                        temple.offset(GuardianTemple.ARENA_X, GuardianTemple.PORTAL_BOTTOM - 1, GuardianTemple.PORTAL_Z)));
+                case 102 -> shot(mc, "portal_opening_charge");
+                case 132 -> shot(mc, "portal_opening_spread");
+                case 163 -> shot(mc, "portal_opening_flash");
+                case 200 -> shot(mc, "portal_open");
+                case 202 -> server.execute(() -> {
                     ServerPlayer player = server.getPlayerList().getPlayer(uuid);
                     if (player != null) {
-                        player.teleportTo(temple.getX() + 16.5D, temple.getY() + 1.0D, temple.getZ() + 2.5D);
+                        player.teleportTo(temple.getX() + GuardianTemple.ARENA_X + 0.5D, temple.getY() + GuardianTemple.PORTAL_BOTTOM,
+                                temple.getZ() + GuardianTemple.PORTAL_Z + 0.5D);
                         SpiritDimension.travelByPortal(player);
                     }
                 });
@@ -161,14 +168,20 @@ public final class PortalDemo {
         player.setGameMode(GameType.CREATIVE);
         int ground = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (int) player.getX(), (int) player.getZ() - 22);
-        temple = BlockPos.containing(player.getX() - 16.0D, ground, player.getZ() - 30.0D);
+        // 1.65.0: the round arena, its floor on the ground, the player on the gate's platform
+        temple = BlockPos.containing(player.getX() - GuardianTemple.ARENA_X, ground - 1 - GuardianTemple.FLOOR_Y, player.getZ() - 34.0D);
+        ORIGINAL.clear();
+        for (BlockPos pos : BlockPos.betweenClosed(temple, temple.offset(GuardianTemple.SIZE_X - 1, GuardianTemple.SIZE_Y - 1, GuardianTemple.SIZE_Z - 1))) {
+            ORIGINAL.put(pos.immutable(), level.getBlockState(pos));
+        }
         level.getStructureManager().get(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "sentinel_temple")).ifPresent(t -> {
             t.placeInWorld(level, temple, temple, new StructurePlaceSettings(), level.random, 2);
         });
         // no Guardian for this one
         level.getEntitiesOfClass(com.marco.otherside.entity.StoneSentinelEntity.class, new net.minecraft.world.phys.AABB(temple).inflate(40.0D))
                 .forEach(net.minecraft.world.entity.Entity::discard);
-        player.teleportTo(level, temple.getX() + 16.5D, temple.getY() + 1.0D, temple.getZ() + 12.5D, 180.0F, -8.0F);
+        player.teleportTo(level, temple.getX() + GuardianTemple.ARENA_X + 3.5D, temple.getY() + GuardianTemple.FLOOR_Y + 1.0D,
+                temple.getZ() + GuardianTemple.PORTAL_Z + 9.5D, 165.0F, -6.0F);
     }
 
     private static void restore(ServerPlayer player) {
@@ -176,9 +189,8 @@ public final class PortalDemo {
             return;
         }
         ServerLevel overworld = player.server.overworld();
-        for (BlockPos pos : BlockPos.betweenClosed(temple, temple.offset(32, 8, 34))) {
-            overworld.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
-        }
+        ORIGINAL.forEach((pos, state) -> overworld.setBlock(pos, state, 2 | 16));
+        ORIGINAL.clear();
         ServerLevel spirit = player.server.getLevel(SpiritDimension.SPIRIT);
         if (spirit != null) {
             spirit.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.Mob.class),

@@ -6,8 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -38,13 +36,12 @@ public class PortalKeyItem extends Item {
             message(player, "message.otherside.portal_key.not_temple", ChatFormatting.GRAY);
             return InteractionResult.FAIL;
         }
-        if (GuardianTemple.openPortal(level, pos) == 0) {
+        // 1.65.0: the portal opens slowly, those near watching it (GuardianTemple.openPortalSlowly)
+        if (GuardianTemple.openPortalSlowly(level, pos) == 0) {
             message(player, "message.otherside.portal_key.no_frame", ChatFormatting.GRAY);
             return InteractionResult.FAIL;
         }
-        level.playSound(null, pos, SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 0.8F, 1.4F);
-        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.2F, 0.6F);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 60, 1.5D, 1.5D, 1.5D, 0.1D);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 30, 1.0D, 1.0D, 1.0D, 0.1D);
         message(player, "message.otherside.portal_key.opened", ChatFormatting.AQUA);
         return InteractionResult.CONSUME;
     }

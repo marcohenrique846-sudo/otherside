@@ -19,13 +19,38 @@ float waveHeight(vec2 p) {
     return h;
 }
 
+/**
+ * 1.65.0: the swell that lifts the surface itself, as real water moves: long waves rolling in from two ways and a shorter
+ * third, their crests sharp and their troughs wide and flat. 0 at the crests' top, down to about -1.25 in the troughs (the
+ * surface only ever sinks below its block's level, so it never pokes into a block over it).
+ */
+float waveSwell(vec2 p) {
+    float t = frameTimeCounter * WATER_WAVE_SPEED;
+    p /= WATER_WAVE_SIZE;
+    float a = sin(dot(p, vec2(0.36, 0.15)) + t * 0.95 + sin(p.y * 0.19 + t * 0.27));
+    float b = sin(dot(p, vec2(-0.14, 0.44)) - t * 0.83 + sin(p.x * 0.15));
+    float c = sin(dot(p, vec2(0.71, -0.47)) + t * 1.45);
+    return pow(a * 0.5 + 0.5, 2.2) * 0.62 + pow(b * 0.5 + 0.5, 2.2) * 0.43 + pow(c * 0.5 + 0.5, 2.0) * 0.2 - 1.25;
+}
+
+/** How far the swell lowers the surface (in blocks, 0 or less) at a point, the waves calmer far off. */
+float swellOffset(vec2 p, float dist) {
+    return waveSwell(p) * 0.2 * WATER_WAVE_HEIGHT / (1.0 + dist * 0.015);
+}
+
 /** The surface's normal in the world at (x, z), its waves flattened far off (where they would only shimmer). */
 vec3 waveNormal(vec2 p, float dist) {
     float e = 0.06;
     float strength = 0.26 * WATER_WAVES / (1.0 + dist * 0.012);
-    float dx = (waveHeight(p + vec2(e, 0.0)) - waveHeight(p - vec2(e, 0.0))) / (2.0 * e);
-    float dz = (waveHeight(p + vec2(0.0, e)) - waveHeight(p - vec2(0.0, e))) / (2.0 * e);
-    return normalize(vec3(-dx * strength, 1.0, -dz * strength));
+    float dx = (waveHeight(p + vec2(e, 0.0)) - waveHeight(p - vec2(e, 0.0))) / (2.0 * e) * strength;
+    float dz = (waveHeight(p + vec2(0.0, e)) - waveHeight(p - vec2(0.0, e))) / (2.0 * e) * strength;
+#ifdef WATER_MOVING_SURFACE
+    // the slopes of the swell itself (the surface is bent by it), smooth across the blocks
+    float s = 0.25;
+    dx += (swellOffset(p + vec2(s, 0.0), dist) - swellOffset(p - vec2(s, 0.0), dist)) / (2.0 * s);
+    dz += (swellOffset(p + vec2(0.0, s), dist) - swellOffset(p - vec2(0.0, s), dist)) / (2.0 * s);
+#endif
+    return normalize(vec3(-dx, 1.0, -dz));
 }
 
 /** Ripples of light on the bottom (0..1): a web of bright lines drifting with the waves above. */

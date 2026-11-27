@@ -129,7 +129,7 @@ public final class Additions {
             Map.entry("creature:blade_familiar", List.of("1.8.0", "1.9.0", "1.13.0", "1.23.1")),
             Map.entry("creature:butterfly", List.of("1.11.0", "1.22.0")),
             Map.entry("creature:fairy", List.of("1.12.0", "1.13.0", "1.15.0", "1.20.0", "1.21.2", "1.32.1")),
-            Map.entry("creature:stone_sentinel", List.of("1.16.0", "1.17.0", "1.23.0", "1.23.1", "1.24.3", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.50.0")),
+            Map.entry("creature:stone_sentinel", List.of("1.16.0", "1.17.0", "1.23.0", "1.23.1", "1.24.3", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.50.0", "1.65.0")),
             Map.entry("creature:red_bat", List.of("1.18.0", "1.23.2")),
             Map.entry("creature:bone_nightmare", List.of("1.18.0", "1.18.1", "1.23.1", "1.28.5", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
             Map.entry("creature:little_angel", List.of("1.34.0", "1.57.0", "1.58.0", "1.59.0", "1.62.0")),
@@ -166,7 +166,7 @@ public final class Additions {
             Map.entry("item:otherside", List.of("1.22.0", "1.24.3")),
             Map.entry("item:ethereal_goggles", List.of("1.23.0", "1.30.2")),
             Map.entry("item:magic_book", List.of("1.24.0", "1.31.0", "1.32.3", "1.32.4", "1.32.5", "1.35.0", "1.36.0", "1.37.0")),
-            Map.entry("item:portal_key", List.of("1.24.1", "1.28.5")),
+            Map.entry("item:portal_key", List.of("1.24.1", "1.28.5", "1.65.0")),
             Map.entry("item:soul", List.of("1.24.3", "1.30.2", "1.31.0")),
             Map.entry("item:grimoire", List.of("1.25.0", "1.28.1", "1.28.5", "1.28.6", "1.31.0", "1.32.2", "1.32.4", "1.32.5")),
             Map.entry("item:solar_panel", List.of("1.26.0", "1.28.0", "1.28.2")),
@@ -300,7 +300,8 @@ public final class Additions {
             Map.entry("1.57.0", "2026-11-25"),
             Map.entry("1.58.0", "2026-11-25"),
             Map.entry("1.59.0", "2026-11-25"),
-            Map.entry("1.62.0", "2026-11-25"));
+            Map.entry("1.62.0", "2026-11-25"),
+            Map.entry("1.65.0", "2026-11-27"));
 
     private Additions() {
     }

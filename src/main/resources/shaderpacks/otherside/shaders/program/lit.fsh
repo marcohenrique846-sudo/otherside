@@ -7,6 +7,7 @@
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
 #include "/lib/lighting.glsl"
+#include "/lib/spirit.glsl"
 
 in vec2 texcoord;
 in vec2 lmcoord;
@@ -125,6 +126,16 @@ void main() {
         // the bright parts of a light (a flame, a lamp's glass) shine in their own colour
         col += col * emitterColor(blockId) * 2.2 * smoothstep(0.45, 0.85, luma(albedo.rgb));
     }
+#endif
+#ifdef SPIRIT_WORLD
+#ifdef SPIRIT_GHOSTS
+#ifdef TERRAIN
+    if (blockId != 10008 && !foliage) {
+        // 1.65.0: the haunted ground of the Spirit Dimension
+        col += spiritGround(playerPos + cameraPosition, worldNormal);
+    }
+#endif
+#endif
 #endif
 #ifndef HAND
     col = applyFog(col, playerPos);

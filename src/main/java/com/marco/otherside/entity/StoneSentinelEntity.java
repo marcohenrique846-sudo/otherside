@@ -609,6 +609,7 @@ public class StoneSentinelEntity extends Monster {
             this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.2F, 0.7F);
             this.playSound(SoundEvents.ANVIL_LAND, 2.0F, 0.4F);
             this.setDeltaMovement(Vec3.ZERO);
+            this.crackWhatItRammed(level);
             this.setTiredFor(TIRED_WALL_TICKS);
             this.setState(STATE_TIRED);
             return;
@@ -618,6 +619,51 @@ public class StoneSentinelEntity extends Monster {
             this.setTiredFor(TIRED_TICKS);
             this.setState(STATE_TIRED);
         }
+    }
+
+    /**
+     * 1.65.0: a charge run into a pillar (or the ring wall) of its arena cracks the stone it hit; stone already cracked
+     * crumbles away. Only near its home (its own arena), and only the arena's stone.
+     */
+    public int crackWhatItRammed(ServerLevel level) {
+        if (this.homePos == null) {
+            return 0;
+        }
+        double reach = this.getBbWidth() * 0.5D + 0.6D;
+        BlockPos front = BlockPos.containing(this.getX() + this.chargeDir.x * reach, this.getY(), this.getZ() + this.chargeDir.z * reach);
+        int changed = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(front.offset(-1, 0, -1), front.offset(1, 3, 1))) {
+            double dx = pos.getX() + 0.5D - (this.homePos.getX() + 0.5D);
+            double dz = pos.getZ() + 0.5D - (this.homePos.getZ() + 0.5D);
+            if (dx * dx + dz * dz > (ARENA_RADIUS + 4.0D) * (ARENA_RADIUS + 4.0D)) {
+                continue;
+            }
+            BlockState state = level.getBlockState(pos);
+            if (state.is(Blocks.CRACKED_STONE_BRICKS)) {
+                if (this.random.nextFloat() < 0.45F) {
+                    level.destroyBlock(pos, false, this);
+                    changed++;
+                }
+            } else if (state.is(Blocks.STONE_BRICKS) || state.is(Blocks.MOSSY_STONE_BRICKS) || state.is(Blocks.CHISELED_STONE_BRICKS)
+                    || state.is(Blocks.POLISHED_ANDESITE)) {
+                if (this.random.nextFloat() < 0.6F) {
+                    level.setBlock(pos, Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), 3);
+                    level.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(state)); // its dust
+                    changed++;
+                }
+            }
+        }
+        if (changed > 0) {
+            this.playSound(SoundEvents.DEEPSLATE_BRICKS_BREAK, 2.0F, 0.6F);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE_BRICKS.defaultBlockState()),
+                    front.getX() + 0.5D, this.getY() + 1.5D, front.getZ() + 0.5D, 40, 0.8D, 1.0D, 0.8D, 0.15D);
+        }
+        return changed;
+    }
+
+    /** Test hook: the way of its charge. */
+    public void setChargeDir(Vec3 dir) {
+        this.chargeDir = dir;
     }
 
     // --- Quake Slam: lifts the shield overhead and slams it down; the shockwave only hits those on the ground

@@ -6,6 +6,21 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.65.0] - 2026-11-27
+
+### Guardião do Portal
+- **Arena nova, redonda e maior:** o templo quadrado deu lugar a uma arena circular de pedra (raio 21) no alto das montanhas, com anéis e raios desenhados no chão, um estrado no meio onde o Guardião fica de estátua, um muro baixo com ameias e lanternas de alma em volta, entrada pelo sul e musgo tomando as bordas.
+- **Pilares para ele bater:** oito pilares grandes cercam o estrado. Se você desviar da Investida do Guardião e ele acertar um pilar, a pedra racha e ele fica tonto por mais tempo; bater de novo onde já está rachado faz a pedra desmoronar. Um dos pilares já está quebrado, com os destroços em volta.
+- **O portão do portal:** ao norte, atrás do Guardião, um portão de ardósia em cima de um estrado com degraus, coroado e entre dois obeliscos com lanternas de alma (as coisas mais altas da arena).
+
+### Portal
+- **Abertura animada com cutscene:** ao usar a Chave do Portal no portão, a câmera sai dos seus olhos para um plano baixo na frente do portão e vai chegando perto: o portão junta chamas de alma no meio, o portal se espalha do centro para as bordas com faíscas correndo pela beira, e quando o último bloco acende vem um tranco e um clarão ciano. Quem estiver perto (até 48 blocos) vê a cena junto.
+
+### Shaders (Other Side Shaders)
+- **Fantasmas no chão da Dimensão Espiritual:** no other_side, uma névoa fantasma ciano corre pelo chão em faixas rasgadas, e almas deslizam por ele (uma cabeça brilhante com um rastro longo que ondula), aparecendo, atravessando uns vinte blocos e sumindo. Opção **Fantasmas no chão** e **Força dos fantasmas**, numa tela nova, **Dimensão Espiritual**.
+- **Água que se mexe de verdade:** a superfície da água agora rola com ondas longas, de crista pontuda e vale largo, que andam pela água (antes era quase só a textura que mexia). O reflexo e o brilho seguem as ondas. Opção **Altura das ondas**.
+- **Espuma:** espuma branca nas cristas das ondas e na beira da água, indo e voltando com as ondas (opção **Espuma**; desligada no perfil Simples).
+
 ## [1.64.0] - 2026-11-27
 
 ### Shaders (Other Side Shaders)

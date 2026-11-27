@@ -34,12 +34,18 @@ const float sunPathRotation = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25.0 3
 #define WATER_WAVE_SPEED 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
 #define WATER_WAVE_SIZE 1.0 // [0.5 0.75 1.0 1.5 2.0 3.0]
 #define WATER_SUN_GLINT 1.0 // [0.0 0.5 1.0 1.5 2.0]
-#define WATER_MOVING_SURFACE // The surface itself rises and falls with the waves.
+#define WATER_MOVING_SURFACE // The surface itself rolls with the swell, as real water does.
+#define WATER_WAVE_HEIGHT 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
+#define WATER_FOAM // White foam on the crests and along the shore.
 #define UNDERWATER_EFFECTS // Under the water: the picture wavers, beams of light come down, the far off fades to blue.
 #define UNDERWATER_FOG 1.0 // [0.5 0.75 1.0 1.5 2.0]
 #define UNDERWATER_BLUR // Under the water what is far off is blurred.
 #define RAIN_PUDDLES // In the rain, puddles gather on the ground and mirror the world (and the ground darkens, wet).
 #define PUDDLE_AMOUNT 1.0 // [0.5 0.75 1.0 1.5 2.0]
+
+// --- the Spirit Dimension (other_side)
+#define SPIRIT_GHOSTS // A ghostly mist and souls drift over the ground of the Spirit Dimension.
+#define SPIRIT_GHOST_STRENGTH 1.0 // [0.5 0.75 1.0 1.5 2.0 3.0]
 
 // --- sky
 #define CLOUD_STYLE 1 // [0 1 2]
