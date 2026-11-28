@@ -119,9 +119,11 @@ for name, img in textures.items():
     # a look at it, four times bigger, for checking
     img.resize((64, 64), Image.NEAREST).save(os.environ.get('PREVIEW_DIR', '.') + '/%s_preview.png' % name) if os.environ.get('PREVIEW_DIR') else None
 
-# Item models: held like a sword, the big ones bigger in the hand
+# Item models: since 1.66.0 the weapons are 3D, made by tools/combat_weapons_166_model.py (Blockbench projects in
+# blockbench/); these flat models are only written with --flat-models (the 16x16 sprites above are kept for reference)
+import sys
 scale = {'longsword': 1.0, 'greatsword': 1.25, 'spear': 1.3, 'daggers': 0.8}
-for name, s in scale.items():
+for name, s in (scale.items() if '--flat-models' in sys.argv else ()):
     model = {'parent': 'minecraft:item/handheld', 'textures': {'layer0': 'otherside:item/' + name}}
     if s != 1.0:
         third = [round(0.85 * s, 3)] * 3

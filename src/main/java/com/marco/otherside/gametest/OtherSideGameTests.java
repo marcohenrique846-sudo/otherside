@@ -5382,6 +5382,53 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /**
+     * 1.66.0: the combat mode's weapons are 3D models (made in Blockbench, blockbench/<weapon>.bbmodel): cubes, not the flat
+     * handheld sprite; their own 64x64 texture; held, framed and shown in the inventory by their own displays; tipped 45
+     * degrees in the hand (the vanilla handheld turn minus 45 on z); the greatsword and the spear longer than the longsword,
+     * the dagger the shortest.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testCombatWeaponModels(GameTestHelper helper) {
+        java.util.Map<String, Float> length = new java.util.HashMap<>();
+        try {
+            for (String name : new String[]{"longsword", "greatsword", "spear", "daggers"}) {
+                com.google.gson.JsonObject model = com.google.gson.JsonParser.parseString(
+                        resource("/assets/otherside/models/item/" + name + ".json")).getAsJsonObject();
+                helper.assertFalse(model.has("parent"), name + ": no flat sprite parent");
+                var elements = model.getAsJsonArray("elements");
+                helper.assertTrue(elements != null && elements.size() >= 6, name + ": made of cubes");
+                helper.assertTrue(("otherside:item/" + name + "_3d").equals(model.getAsJsonObject("textures").get("0").getAsString()), name + ": its 3D texture");
+                helper.assertTrue(OtherSideGameTests.class.getResource("/assets/otherside/textures/item/" + name + "_3d.png") != null, name + ": texture file");
+                var display = model.getAsJsonObject("display");
+                for (String key : new String[]{"thirdperson_righthand", "firstperson_righthand", "gui", "ground", "fixed"}) {
+                    helper.assertTrue(display.has(key), name + ": display " + key);
+                }
+                helper.assertTrue(display.getAsJsonObject("thirdperson_righthand").getAsJsonArray("rotation").get(2).getAsFloat() == 10.0F,
+                        name + ": tipped in the hand");
+                float lo = Float.MAX_VALUE;
+                float hi = -Float.MAX_VALUE;
+                for (var e : elements) {
+                    var o = e.getAsJsonObject();
+                    for (String k : new String[]{"from", "to"}) {
+                        for (var v : o.getAsJsonArray(k)) {
+                            helper.assertTrue(v.getAsFloat() >= -16.0F && v.getAsFloat() <= 32.0F, name + ": inside the model's bounds");
+                        }
+                        float y = o.getAsJsonArray(k).get(1).getAsFloat();
+                        lo = Math.min(lo, y);
+                        hi = Math.max(hi, y);
+                    }
+                }
+                length.put(name, hi - lo);
+            }
+        } catch (java.io.IOException e) {
+            throw new net.minecraft.gametest.framework.GameTestAssertException("Missing model: " + e.getMessage());
+        }
+        helper.assertTrue(length.get("daggers") < length.get("longsword") && length.get("longsword") < length.get("greatsword")
+                && length.get("greatsword") < length.get("spear"), "Sizes: dagger < longsword < greatsword < spear, " + length);
+        helper.succeed();
+    }
+
     /** 1.65.0: a charge into a pillar of its arena cracks it, and stone already cracked crumbles. */
     @GameTest(template = "flat17")
     public static void testGuardianChargeCracksPillar(GameTestHelper helper) {

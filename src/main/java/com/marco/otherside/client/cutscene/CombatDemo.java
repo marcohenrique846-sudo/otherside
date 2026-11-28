@@ -264,7 +264,28 @@ public final class CombatDemo {
             case 628 -> shot(mc, "combat_tab_weapons_4");
             case 645 -> shot(mc, "combat_tab_weapons_5");
             case 655 -> mc.setScreen(null);
-            case 675 -> {
+            // 1.66.0: the four 3D models up close, in item frames on a wall (2 by 2)
+            case 657 -> server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                var level = player.serverLevel();
+                net.minecraft.core.BlockPos at = player.blockPosition();
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dy = 0; dy <= 3; dy++) {
+                        level.setBlockAndUpdate(at.offset(dx, dy, 4), net.minecraft.world.level.block.Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+                    }
+                }
+                Item[] weapons = {OtherSide.LONGSWORD.get(), OtherSide.GREATSWORD.get(), OtherSide.SPEAR.get(), OtherSide.DAGGERS.get()};
+                for (int i = 0; i < weapons.length; i++) {
+                    var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, at.offset(i % 2 == 0 ? 1 : -1, 2 - i / 2, 3),
+                            net.minecraft.core.Direction.NORTH);
+                    frame.setItem(new ItemStack(weapons[i]), false);
+                    level.addFreshEntity(frame);
+                }
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                player.teleportTo(level, at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D, 0.0F, 12.0F);
+            });
+            case 672 -> shot(mc, "combat_models_frames");
+            case 690 -> {
                 OtherSide.LOGGER.info("[combat demo] done");
                 mc.stop();
             }

@@ -94,6 +94,7 @@ public class OtherSideClient {
         modEventBus.addListener(com.marco.otherside.client.renderer.ElectricAuraLayer::addLayers);
         // 1.41.0: wounds drawn on the body, the sub-armor under the armor
         modEventBus.addListener(com.marco.otherside.client.injury.InjuryLayer::addLayers);
+        modEventBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers e) -> com.marco.otherside.client.combat.PairedDaggerLayer.addLayers(e));
         modEventBus.addListener(com.marco.otherside.client.armor.SubArmorLayer::addLayers);
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) -> {
             event.register(com.marco.otherside.energy.Energy.SOLAR_PANEL_MENU.get(), com.marco.otherside.client.energy.SolarPanelScreen::new);

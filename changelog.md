@@ -6,6 +6,16 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.66.0] - 2026-11-27
+
+### Modo de combate
+- **Armas em 3D:** a Espada Longa, o Montante, a Lança e as Adagas deixaram de ser desenhos chatos e ganharam modelos 3D (feitos no Blockbench), na mão, no chão, na moldura e no inventário.
+  - **Espada Longa:** lâmina com bisel e sulco, guarda dourada com as pontas viradas para cima, cabo de couro comprido para as duas mãos e uma gema de alma no pomo.
+  - **Montante:** lâmina larga com sulco fundo e base escura, guarda dourada pesada com as pontas caídas e uma gema de alma no pomo.
+  - **Lança:** haste comprida de madeira com ponteira de ferro, couro onde vão as mãos, anéis de ferro, pequenas asas e uma ponta em forma de folha.
+  - **Adagas:** agora aparecem as duas, uma em cada mão (a segunda vai na mão livre), em terceira pessoa, nos monstros armados e em primeira pessoa no modo de combate.
+- O rastro dos golpes acompanha o novo tamanho de cada lâmina.
+
 ## [1.65.0] - 2026-11-27
 
 ### Guardião do Portal

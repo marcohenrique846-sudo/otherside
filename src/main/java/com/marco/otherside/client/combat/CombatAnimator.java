@@ -817,10 +817,11 @@ public final class CombatAnimator {
             case FISTS -> 0.0F;
             case SWORD -> 13.0F;
             case AXE -> 11.0F;
-            case LONGSWORD -> 16.0F;
-            case GREATSWORD -> 19.0F;
-            case SPEAR -> 20.0F;
-            case DAGGERS -> 9.0F;
+            // 1.66.0: the 3D models' tips past the hand (tip y - 1) x 0.85, the display scale
+            case LONGSWORD -> 19.5F;
+            case GREATSWORD -> 25.0F;
+            case SPEAR -> 26.0F;
+            case DAGGERS -> 9.5F;
         };
     }
 
@@ -961,7 +962,8 @@ public final class CombatAnimator {
         }
         HumanoidArm mainArm = player.getMainArm();
         held(model, player, player.getMainHandItem(), mainArm, pose, buffer, light);
-        held(model, player, player.getOffhandItem(), mainArm.getOpposite(), pose, buffer, light);
+        ItemStack other = player.getOffhandItem().isEmpty() ? PairedDaggerLayer.pairedDagger(player) : player.getOffhandItem();
+        held(model, player, other, mainArm.getOpposite(), pose, buffer, light);
         if (trail) {
             trail(model, player, active, t, true, age, pose, buffer, base, yaw, 0.7F, true);
         }

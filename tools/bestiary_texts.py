@@ -597,6 +597,15 @@ DATA[(C, 'stone_sentinel')][2].append(('1.65.0', 'Mora numa arena redonda maior,
                                        'Dwells in a bigger round arena, with eight pillars round it (a Shield Charge into one cracks its stone and leaves him dazed for longer; stone already cracked crumbles) and the gate of the portal to the north, between two obelisks.'))
 DATA[(I, 'portal_key')][2].append(('1.65.0', 'O portal agora se abre devagar, numa cutscene: o portão junta luz de alma, o portal se espalha do meio para as bordas e acende num clarão.',
                                    'The portal now opens slowly, in a cutscene: the gate gathers soul light, the portal spreads from its middle to its edges and lights up in a flash.'))
+# 1.66.0: the combat mode's weapons in 3D (Blockbench)
+DATA[(I, 'longsword')][2].append(('1.66.0', 'Ganhou um modelo 3D: lâmina com bisel e sulco, guarda dourada de pontas viradas, cabo de couro comprido e uma gema de alma no pomo.',
+                                  'Got a 3D model: a bevelled blade with a fuller, a gold cross with upturned tips, a long leather grip and a soul gem in the pommel.'))
+DATA[(I, 'greatsword')][2].append(('1.66.0', 'Ganhou um modelo 3D: lâmina larga com sulco fundo, base escura, guarda dourada pesada de pontas caídas e uma gema de alma no pomo.',
+                                   'Got a 3D model: a wide blade with a deep fuller, a dark ricasso, a heavy gold cross bent down at the ends and a soul gem in the pommel.'))
+DATA[(I, 'spear')][2].append(('1.66.0', 'Ganhou um modelo 3D: haste comprida de madeira com ponteira de ferro, couro onde vão as mãos, anéis de ferro e uma ponta em forma de folha.',
+                              'Got a 3D model: a long wooden shaft with an iron butt, leather where the hands go, iron bands and a leaf-shaped head.'))
+DATA[(I, 'daggers')][2].append(('1.66.0', 'Ganharam um modelo 3D, e agora aparecem as duas: uma em cada mão (a segunda na mão livre).',
+                                'Got a 3D model, and now both show: one in each hand (the second in the empty hand).'))
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
@@ -611,7 +620,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24', '1.57.0': '2026-11-25', '1.58.0': '2026-11-25', '1.59.0': '2026-11-25', '1.62.0': '2026-11-25', '1.65.0': '2026-11-27',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24', '1.57.0': '2026-11-25', '1.58.0': '2026-11-25', '1.59.0': '2026-11-25', '1.62.0': '2026-11-25', '1.65.0': '2026-11-27', '1.66.0': '2026-11-27',
 }
 
 

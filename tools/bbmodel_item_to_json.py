@@ -159,8 +159,10 @@ def main(src, name, texture, blocking, glow=False):
         textures["glow"] = f"{tex_ref}_glow"
         elements += glow_overlays(elements, TEXTURES / f"{texture}_glow.png", tw, th)
     display = {k: v for k, v in model.get("display", {}).items() if k in DISPLAY_KEYS}
-    for key, change in HELD.items():
-        display[key] = {**display.get(key, {}), **change}
+    if blocking:
+        # the shield's own first-person spot (1.66.0: only for it; the combat weapons keep their own displays)
+        for key, change in HELD.items():
+            display[key] = {**display.get(key, {}), **change}
     out = {
         "credit": f"Made with Blockbench; converted by tools/bbmodel_item_to_json.py from {Path(src).name}",
         "texture_size": [tw, th],
@@ -168,6 +170,8 @@ def main(src, name, texture, blocking, glow=False):
         "elements": elements,
         "display": display,
     }
+    if model.get("front_gui_light"):
+        out["gui_light"] = "front"
     if blocking:
         out["overrides"] = [{"predicate": {"minecraft:blocking": 1}, "model": f"otherside:item/{name}_blocking"}]
         held = {"parent": f"otherside:item/{name}", "display": {}}

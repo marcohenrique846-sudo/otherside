@@ -187,10 +187,10 @@ public final class Additions {
             Map.entry("item:solid_soul", List.of("1.31.0")),
             Map.entry("item:grappling_hook", List.of("1.31.0")),
             Map.entry("item:training_dummy", List.of("1.32.4")),
-            Map.entry("item:longsword", List.of("1.40.0", "1.41.0")),
-            Map.entry("item:greatsword", List.of("1.40.0")),
-            Map.entry("item:spear", List.of("1.40.0")),
-            Map.entry("item:daggers", List.of("1.40.0")),
+            Map.entry("item:longsword", List.of("1.40.0", "1.41.0", "1.66.0")),
+            Map.entry("item:greatsword", List.of("1.40.0", "1.66.0")),
+            Map.entry("item:spear", List.of("1.40.0", "1.66.0")),
+            Map.entry("item:daggers", List.of("1.40.0", "1.66.0")),
             Map.entry("item:vampire_blood", List.of("1.40.2")),
             Map.entry("item:data_server", List.of("1.40.2")),
             Map.entry("item:holo_projector", List.of("1.40.2", "1.41.0", "1.42.0")),
@@ -301,7 +301,8 @@ public final class Additions {
             Map.entry("1.58.0", "2026-11-25"),
             Map.entry("1.59.0", "2026-11-25"),
             Map.entry("1.62.0", "2026-11-25"),
-            Map.entry("1.65.0", "2026-11-27"));
+            Map.entry("1.65.0", "2026-11-27"),
+            Map.entry("1.66.0", "2026-11-27"));
 
     private Additions() {
     }
