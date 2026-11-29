@@ -314,6 +314,7 @@ public class OtherSideClient {
         com.marco.otherside.world.VoidCastle.clientArrival = com.marco.otherside.client.cutscene.ArrivalCutscene::start;
         // 1.49.0: the Star Atlas's galaxy
         com.marco.otherside.world.StarAtlas.clientOpen = () -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.marco.otherside.client.StarAtlasScreen());
+        com.marco.otherside.world.MitQuest.clientTalk = talk -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.marco.otherside.client.MitDialogueScreen(talk));
         com.marco.otherside.world.StarAtlas.clientUnsealed = i -> {
             if (net.minecraft.client.Minecraft.getInstance().screen instanceof com.marco.otherside.client.StarAtlasScreen atlas) {
                 atlas.onUnsealed(i);
@@ -433,6 +434,9 @@ public class OtherSideClient {
         if (com.marco.otherside.client.cutscene.SeraphDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SeraphDemo::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.PlazaDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PlazaDemo::onClientTick);
+        }
         if (com.marco.otherside.client.cutscene.SanctuaryDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SanctuaryDemo::onClientTick);
         }
@@ -495,6 +499,8 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.VOID_KNIGHT.get(), com.marco.otherside.client.renderer.VoidKnightRenderer::new);
         event.registerEntityRenderer(OtherSide.CONJURED_BLOCK.get(), ConjuredBlockRenderer::new);
         event.registerEntityRenderer(OtherSide.TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.client.renderer.TrainingDummyRenderer::new);
+        event.registerEntityRenderer(OtherSide.MIT.get(), com.marco.otherside.client.renderer.MitRenderer::new);
+        event.registerEntityRenderer(OtherSide.PLAZA_MERCHANT.get(), com.marco.otherside.client.renderer.PlazaMerchantRenderer::new);
     }
 
     private void registerShaders(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {

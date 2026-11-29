@@ -30,7 +30,8 @@ import javax.annotation.Nullable;
  * The Star Atlas (1.49.0): used, it opens a galaxy in 3D where the worlds one can go to shine as planets among the stars;
  * picking one takes its holder there. The Void Castle is reached only this way (the Void Key now only opens the Void Seal).
  * Since 1.52.0 it knows only the Overworld and the Void Castle: the Nether, the End and the Spirit Dimension are reached the
- * old ways (portals, the Soul Force).
+ * old ways (portals, the Soul Force). 1.57.0 added the Sky Sanctuary (sealed: a Celestial Key opens it); 1.68.0 the Fountain
+ * Plaza (open), and sealed the Void Castle (an Astral Key, from Mit, opens it).
  */
 public final class StarAtlas {
 
@@ -41,7 +42,7 @@ public final class StarAtlas {
     public static Runnable clientOpen = () -> {
     };
     /** Client: the places the player has opened (bits by ordinal), as the server last said. */
-    public static int clientOpened = 0b11;
+    public static int clientOpened = 0b1001;
     /** Client: called when the server says a place has just been opened (for the atlas's unseal animation). */
     public static java.util.function.IntConsumer clientUnsealed = i -> {
     };
@@ -54,10 +55,13 @@ public final class StarAtlas {
      * and their colour.
      */
     public enum Place {
-        OVERWORLD(Level.OVERWORLD, 64.0F, 3.0F, 38.0F, 9.0F, 0x4FA3FF, false),
-        VOID_CASTLE(VoidCastle.LEVEL, -126.0F, 16.0F, -46.0F, 10.0F, 0x9A6BFF, false),
-        /** 1.57.0: sealed until a Celestial Key opens it. */
-        SKY_SANCTUARY(SkySanctuary.LEVEL, 112.0F, -12.0F, -128.0F, 12.0F, 0xFFD46B, true);
+        OVERWORLD(Level.OVERWORLD, 64.0F, 3.0F, 38.0F, 9.0F, 0x4FA3FF, null),
+        /** 1.68.0: sealed until an Astral Key (Mit gives it) opens it. */
+        VOID_CASTLE(VoidCastle.LEVEL, -126.0F, 16.0F, -46.0F, 10.0F, 0x9A6BFF, () -> OtherSide.ASTRAL_KEY.get()),
+        /** 1.57.0: sealed until a Celestial Key opens it (since 1.68.0 Mit gives it, once The Silhouette is beaten). */
+        SKY_SANCTUARY(SkySanctuary.LEVEL, 112.0F, -12.0F, -128.0F, 12.0F, 0xFFD46B, () -> OtherSide.CELESTIAL_KEY.get()),
+        /** 1.68.0: the market square round the giant fountain, where Mit waits; always open. */
+        FOUNTAIN_PLAZA(FountainPlaza.LEVEL, -34.0F, -22.0F, 104.0F, 9.0F, 0x5FE0C8, null);
 
         public final ResourceKey<Level> dimension;
         public final float x;
@@ -65,11 +69,15 @@ public final class StarAtlas {
         public final float z;
         public final float size;
         public final int color;
-        /** Sealed until the player opens it with a Celestial Key. */
+        /** Sealed until the player opens it with its key. */
         public final boolean sealed;
+        @Nullable
+        private final java.util.function.Supplier<net.minecraft.world.item.Item> key;
 
-        Place(ResourceKey<Level> dimension, float x, float y, float z, float size, int color, boolean sealed) {
-            this.sealed = sealed;
+        Place(ResourceKey<Level> dimension, float x, float y, float z, float size, int color,
+              @Nullable java.util.function.Supplier<net.minecraft.world.item.Item> key) {
+            this.sealed = key != null;
+            this.key = key;
             this.dimension = dimension;
             this.x = x;
             this.y = y;
@@ -78,7 +86,13 @@ public final class StarAtlas {
             this.color = color;
         }
 
-        public String key() {
+        /** The key that opens it (null when it is not sealed). */
+        @Nullable
+        public net.minecraft.world.item.Item key() {
+            return this.key == null ? null : this.key.get();
+        }
+
+        public String id() {
             return this.name().toLowerCase(java.util.Locale.ROOT);
         }
 
@@ -152,7 +166,7 @@ public final class StarAtlas {
         }
     }
 
-    /** Uses up a Celestial Key from the player's inventory to open {@code place}. False when it cannot be done. */
+    /** Uses up the place's key (Astral, Celestial) from the player's inventory to open {@code place}. False when it cannot be done. */
     public static boolean unseal(ServerPlayer player, Place place) {
         if (!place.sealed || isOpen(player, place)) {
             return false;
@@ -160,7 +174,7 @@ public final class StarAtlas {
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             net.minecraft.world.item.ItemStack stack = inventory.getItem(i);
-            if (stack.is(OtherSide.CELESTIAL_KEY.get())) {
+            if (stack.is(place.key())) {
                 if (!player.getAbilities().instabuild) {
                     stack.shrink(1);
                 }
@@ -169,7 +183,7 @@ public final class StarAtlas {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.VAULT_OPEN_SHUTTER, SoundSource.PLAYERS, 1.2F, 1.0F);
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5F, 1.3F);
                 level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.2D, player.getZ(), 30, 0.4D, 0.6D, 0.4D, 0.08D);
-                player.displayClientMessage(Component.translatable("atlas.otherside.unsealed", Component.translatable("atlas.otherside.place." + place.key()))
+                player.displayClientMessage(Component.translatable("atlas.otherside.unsealed", Component.translatable("atlas.otherside.place." + place.id()))
                         .withStyle(ChatFormatting.GOLD), true);
                 return true;
             }
@@ -203,7 +217,7 @@ public final class StarAtlas {
         }
         if (travel(player, place)) {
             player.getCooldowns().addCooldown(OtherSide.STAR_ATLAS.get(), COOLDOWN);
-            player.displayClientMessage(Component.translatable("atlas.otherside.place." + place.key()).withStyle(ChatFormatting.AQUA), true);
+            player.displayClientMessage(Component.translatable("atlas.otherside.place." + place.id()).withStyle(ChatFormatting.AQUA), true);
         }
     }
 
@@ -227,8 +241,12 @@ public final class StarAtlas {
         if (target == null) {
             return false;
         }
-        // only the Overworld is left besides the castle: home, to one's bed or the world's spawn
-        Vec3 dest = place == Place.OVERWORLD ? home(player, target) : place == Place.SKY_SANCTUARY ? SkySanctuary.arrival() : null;
+        Vec3 dest = switch (place) {
+            case OVERWORLD -> home(player, target);
+            case SKY_SANCTUARY -> SkySanctuary.arrival();
+            case FOUNTAIN_PLAZA -> FountainPlaza.arrival();
+            default -> null;
+        };
         if (dest == null) {
             return false;
         }
@@ -236,7 +254,8 @@ public final class StarAtlas {
         from.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(), 40, 0.3D, 0.9D, 0.3D, 0.08D);
         from.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8F, 0.7F);
         Vec3 at = dest;
-        float yaw = place == Place.SKY_SANCTUARY ? 180.0F : player.getYRot(); // facing the temple
+        // facing the temple, or the fountain
+        float yaw = place == Place.SKY_SANCTUARY || place == Place.FOUNTAIN_PLAZA ? 180.0F : player.getYRot();
         player.changeDimension(new DimensionTransition(target, dest, Vec3.ZERO, yaw, player.getXRot(),
                 DimensionTransition.PLACE_PORTAL_TICKET.then(entity -> {
                     if (entity.level() instanceof ServerLevel arrived) {
@@ -273,7 +292,7 @@ public final class StarAtlas {
         return CastlePlan.ARRIVAL;
     }
 
-    /** Client to server (1.57.0): open the sealed place of this index with a Celestial Key. */
+    /** Client to server (1.57.0): open the sealed place of this index with its key. */
     public record Unseal(int place) implements CustomPacketPayload {
         public static final Type<Unseal> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "star_atlas_unseal"));
         public static final StreamCodec<FriendlyByteBuf, Unseal> CODEC = CustomPacketPayload.codec(

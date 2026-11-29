@@ -1,0 +1,10 @@
+{
+  "type": "otherside:fountain_plaza",
+  "generator": {
+    "type": "otherside:fountain_plaza",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "otherside:fountain_plaza"
+    }
+  }
+}

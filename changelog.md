@@ -6,6 +6,35 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.68.0] - 2026-11-29
+
+### Praça da Fonte (ilha nova)
+- **Um lugar novo no Atlas Estelar, sempre aberto:** uma ilha no céu com uma praça redonda de pedra, desenhada em anéis e com oito raios de diorito saindo do meio.
+- **Fonte gigante no centro:** um tanque largo e duas bacias, uma acima da outra, sobre colunas de quartzo. A água cai das bacias por quatro aberturas, e no alto há uma ponta de ouro com uma lanterna do mar e uma vara de luz.
+- **Seis barracas de loja em volta da fonte**, cada uma com toldo listrado na cor da loja, balcão com toalha, a bancada da profissão, barris e prateleiras no fundo e uma lanterna pendurada. Atrás de cada balcão fica um vendedor que nunca acaba o estoque. Todos vendem por esmeraldas e também compram algumas coisas.
+  - **Armeiro:** Espada Longa, Montante, Lança, Adagas, escudo e flechas. Compra ferro.
+  - **Mago:** Almas, Alma Sólida, Seiva Mística, Cristal de Fada, frascos de experiência e lápis-lazúli. Compra ametista.
+  - **Cartógrafo:** Atlas Estelar, Gancho, luneta, bússola, mapa e pérolas do Ender. Compra couro.
+  - **Boticário:** Bandagens, poções de cura e de regeneração, maçã dourada e mel. Compra melancia reluzente.
+  - **Cozinheiro:** pão, carne assada, torta de abóbora, cenoura dourada e bolo. Compra trigo e cenoura.
+  - **Técnico:** Painel Solar, Cabos, Processador Básico, Bateria, Chip de Velocidade e Fornalha Elétrica. Compra redstone.
+- Ao norte fica uma torre do sino redonda, a construção mais alta da ilha. Em volta da praça há postes com lanternas, bancos, canteiros de rosas e azaleias, e árvores (carvalhos e cerejeiras).
+- Os vendedores e a Mit ficam sempre no lugar: não andam, não são empurrados e não levam dano, a não ser de um jogador no criativo.
+
+### Mit (personagem nova)
+- **A Mit fica perto da fonte, flutuando um pouco acima do chão.** Ela usa o modelo feito no Blockbench, com auréola, capa e a chave gigante nas costas.
+- Ela sobe e desce devagar, com as pernas soltas e umas faíscas de luz caindo dos pés. Também respira, vira a cabeça para quem chega perto e acena quando fala.
+- **Clique nela para conversar.** As falas aparecem numa caixa de diálogo com o retrato dela, letra por letra. Clique, Espaço ou Enter avançam.
+  - **Primeira conversa:** "Olá, amigo! Eu sou a Mit. Vim de outro mundo para te ajudar." Ela fala do castelo no vazio e de The Silhouette e te dá a **Chave Astral**.
+  - **Depois de vencer The Silhouette:** quem estava na luta quando ele se desfaz pode voltar e falar com ela, e ela dá a **Chave Celestial**, que abre a ilha do anjo.
+  - Se você perder uma das chaves antes de usar, ela dá outra. Depois disso, ela conversa sobre a praça.
+
+### Atlas Estelar e chaves
+- **Chave Astral (item novo):** é uma chave de prata com uma estrela violeta. No Atlas Estelar, abre o caminho para o **Castelo no Vazio**, que agora começa selado, com o mesmo cadeado de ouro do Santuário Celeste.
+- O painel do selo mostra a chave certa para cada lugar.
+- **The Silhouette não deixa mais a Chave Celestial.** Agora quem dá a chave é a Mit.
+- **Atenção, mundos antigos:** quem já ia ao Castelo no Vazio pelo Atlas precisa primeiro falar com a Mit para pegar a Chave Astral.
+
 ## [1.67.0] - 2026-11-29
 
 ### Shaders (Other Side Shaders)

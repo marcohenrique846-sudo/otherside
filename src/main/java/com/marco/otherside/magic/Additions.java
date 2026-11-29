@@ -116,6 +116,7 @@ public final class Additions {
             Map.entry("void_key", "1.44.0"),
             Map.entry("star_atlas", "1.49.0"),
             Map.entry("celestial_key", "1.57.0"),
+            Map.entry("astral_key", "1.68.0"),
             Map.entry("seraph_wing", "1.58.0"));
 
     // generated from the bestiary texts: the updates that changed each entry (the first is when it came)
@@ -215,11 +216,12 @@ public final class Additions {
             Map.entry("item:subdermal_plating", List.of("1.42.0")),
             Map.entry("item:reinforced_tendons", List.of("1.42.0")),
             Map.entry("item:void_key", List.of("1.44.0", "1.45.0", "1.46.0", "1.47.0", "1.48.0", "1.49.0")),
-            Map.entry("creature:silhouette", List.of("1.47.0", "1.48.0", "1.57.0")),
+            Map.entry("creature:silhouette", List.of("1.47.0", "1.48.0", "1.57.0", "1.68.0")),
             Map.entry("creature:void_knight", List.of("1.48.0")),
-            Map.entry("item:star_atlas", List.of("1.49.0", "1.52.0", "1.57.0")),
-            Map.entry("item:celestial_key", List.of("1.57.0")),
-            Map.entry("item:seraph_wing", List.of("1.58.0", "1.62.0")));
+            Map.entry("item:star_atlas", List.of("1.49.0", "1.52.0", "1.57.0", "1.68.0")),
+            Map.entry("item:celestial_key", List.of("1.57.0", "1.68.0")),
+            Map.entry("item:seraph_wing", List.of("1.58.0", "1.62.0")),
+            Map.entry("item:astral_key", List.of("1.68.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
@@ -302,7 +304,8 @@ public final class Additions {
             Map.entry("1.59.0", "2026-11-25"),
             Map.entry("1.62.0", "2026-11-25"),
             Map.entry("1.65.0", "2026-11-27"),
-            Map.entry("1.66.0", "2026-11-27"));
+            Map.entry("1.66.0", "2026-11-27"),
+            Map.entry("1.68.0", "2026-11-29"));
 
     private Additions() {
     }

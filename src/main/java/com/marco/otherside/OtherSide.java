@@ -971,6 +971,31 @@ public class OtherSide {
             () -> new com.marco.otherside.item.CelestialKeyItem(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC).fireResistant())
     );
 
+    /** 1.68.0: the Astral Key, given by Mit, opens the Void Castle in the Star Atlas. */
+    public static final DeferredItem<com.marco.otherside.item.CelestialKeyItem> ASTRAL_KEY = ITEMS.register(
+            "astral_key",
+            () -> new com.marco.otherside.item.CelestialKeyItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE).fireResistant())
+    );
+    /** 1.68.0: Mit, by the fountain of the Fountain Plaza. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.MitEntity>> MIT = ENTITY_TYPES.register(
+            "mit",
+            () -> EntityType.Builder.<com.marco.otherside.entity.MitEntity>of(com.marco.otherside.entity.MitEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("mit")
+    );
+    /** 1.68.0: the shopkeepers of the Fountain Plaza's stalls. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.PlazaMerchantEntity>> PLAZA_MERCHANT = ENTITY_TYPES.register(
+            "plaza_merchant",
+            () -> EntityType.Builder.<com.marco.otherside.entity.PlazaMerchantEntity>of(com.marco.otherside.entity.PlazaMerchantEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("plaza_merchant")
+    );
+
     public static final DeferredBlock<com.marco.otherside.block.SafShutterBlock> SAF_SHUTTER = BLOCKS.registerBlock(
             "saf_shutter",
             com.marco.otherside.block.SafShutterBlock::new,
@@ -1110,6 +1135,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(PORTAL_KEY.get()),
                             () -> new net.minecraft.world.item.ItemStack(VOID_KEY.get()),
                             () -> new net.minecraft.world.item.ItemStack(STAR_ATLAS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(ASTRAL_KEY.get()),
                             () -> new net.minecraft.world.item.ItemStack(CELESTIAL_KEY.get()),
                             () -> new net.minecraft.world.item.ItemStack(XRAY_MONOCLE.get()),
                             () -> new net.minecraft.world.item.ItemStack(DRUID_NECKLACE.get()),
@@ -1232,6 +1258,8 @@ public class OtherSide {
         com.marco.otherside.world.VoidCastle.register(modEventBus);
         com.marco.otherside.world.StarAtlas.register(modEventBus);
         com.marco.otherside.world.SkySanctuary.register(modEventBus);
+        com.marco.otherside.world.FountainPlaza.register(modEventBus);
+        com.marco.otherside.world.MitQuest.register(modEventBus);
         com.marco.otherside.world.VoidArena.register(modEventBus);
         com.marco.otherside.world.VoidKnights.register();
         com.marco.otherside.command.OtsCommand.register();
@@ -1272,6 +1300,8 @@ public class OtherSide {
         event.put(BONE_NIGHTMARE.get(), BoneNightmareEntity.createAttributes().build());
         event.put(LITTLE_ANGEL.get(), com.marco.otherside.entity.LittleAngelEntity.createAttributes().build());
         event.put(TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.entity.TrainingDummyEntity.createAttributes().build());
+        event.put(MIT.get(), com.marco.otherside.entity.MitEntity.createAttributes().build());
+        event.put(PLAZA_MERCHANT.get(), com.marco.otherside.entity.PlazaMerchantEntity.createAttributes().build());
         event.put(STONE_MIMIC.get(), com.marco.otherside.entity.StoneMimicEntity.createAttributes().build());
         event.put(SILHOUETTE.get(), com.marco.otherside.entity.SilhouetteEntity.createAttributes().build());
         event.put(VOID_KNIGHT.get(), com.marco.otherside.entity.VoidKnightEntity.createAttributes().build());

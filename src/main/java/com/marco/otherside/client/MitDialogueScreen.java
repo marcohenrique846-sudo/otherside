@@ -1,0 +1,173 @@
+package com.marco.otherside.client;
+
+import com.marco.otherside.entity.MitEntity;
+import com.marco.otherside.world.MitQuest;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import org.lwjgl.glfw.GLFW;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+/**
+ * Mit's dialogue box (1.68.0): a panel at the foot of the screen with her portrait (her model, following the mouse), her name
+ * and her lines typed out a letter at a time. A click (or space, or enter) shows the whole line, then the next; after the last
+ * the box closes. It slides up into place with a small overshoot and does not pause the game.
+ */
+public class MitDialogueScreen extends Screen {
+
+    private static final int PANEL_H = 78;
+    /** Letters typed per tick. */
+    private static final float SPEED = 1.4F;
+
+    private final int entityId;
+    private final List<String> lines;
+    private int line;
+    private int ticks;
+    /** Ticks since the line began. */
+    private int lineTicks;
+    private boolean full;
+    private int typedSound;
+
+    public MitDialogueScreen(MitQuest.Talk talk) {
+        super(Component.translatable("entity.otherside.mit"));
+        this.entityId = talk.entity();
+        this.lines = talk.lines();
+    }
+
+    @Nullable
+    private MitEntity mit() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level != null && mc.level.getEntity(this.entityId) instanceof MitEntity m ? m : null;
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    private String text() {
+        return Component.translatable(this.lines.get(this.line)).getString();
+    }
+
+    @Override
+    public void tick() {
+        this.ticks++;
+        this.lineTicks++;
+        String text = this.text();
+        int shown = Math.min(text.length(), (int) (this.lineTicks * SPEED));
+        if (!this.full && shown >= text.length()) {
+            this.full = true;
+        }
+        // a soft blip as letters appear
+        if (!this.full && shown / 3 != this.typedSound) {
+            this.typedSound = shown / 3;
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.9F, 0.12F));
+        }
+        Minecraft mc = Minecraft.getInstance();
+        MitEntity mit = this.mit();
+        if (mc.player != null && (mit == null || mit.distanceToSqr(mc.player) > 12.0D * 12.0D)) {
+            this.onClose();
+        }
+    }
+
+    private void advance() {
+        if (!this.full) {
+            this.full = true;
+            this.lineTicks = (int) Math.ceil(this.text().length() / SPEED) + 1;
+            return;
+        }
+        if (this.line + 1 >= this.lines.size()) {
+            this.onClose();
+            return;
+        }
+        this.line++;
+        this.lineTicks = 0;
+        this.full = false;
+        this.typedSound = 0;
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5F, 0.5F));
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        this.advance();
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+            this.advance();
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+        // no blur: the world stays in view
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+        int w = Math.min(380, this.width - 24);
+        int x = (this.width - w) / 2;
+        // slides up with a little overshoot (ease out back)
+        float k = Mth.clamp((this.ticks + partial) / 7.0F, 0.0F, 1.0F);
+        float c1 = 1.70158F;
+        float back = 1.0F + (c1 + 1.0F) * (float) Math.pow(k - 1.0F, 3) + c1 * (float) Math.pow(k - 1.0F, 2);
+        int y = this.height - PANEL_H - 10 + Math.round((1.0F - back) * 40.0F);
+        int alpha = (int) (Mth.clamp(k * 1.5F, 0.0F, 1.0F) * 235.0F) << 24;
+
+        // the panel: a pale blue edge, deep blue inside, a lighter band at the top
+        graphics.fill(x - 2, y - 2, x + w + 2, y + PANEL_H + 2, alpha | 0x9FD8FF);
+        graphics.fill(x - 1, y - 1, x + w + 1, y + PANEL_H + 1, alpha | 0x24345A);
+        graphics.fill(x, y, x + w, y + PANEL_H, alpha | 0x10182C);
+        graphics.fill(x, y, x + w, y + 2, alpha | 0x2C4472);
+
+        // the portrait
+        int px = x + 6;
+        int py = y + 6;
+        int pw = 58;
+        int ph = PANEL_H - 12;
+        graphics.fill(px, py, px + pw, py + ph, alpha | 0x1C2A48);
+        MitEntity mit = this.mit();
+        if (mit != null && k > 0.3F) {
+            // close on her head and shoulders (she floats: her chest is about 1.4 above her feet)
+            InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, px, py, px + pw, py + ph, 50, 0.55F, mouseX, mouseY, mit);
+        }
+        graphics.renderOutline(px, py, pw, ph, alpha | 0x5E86C2);
+
+        // the name tag
+        Component name = Component.translatable("entity.otherside.mit");
+        int nw = this.font.width(name) + 12;
+        graphics.fill(px + pw + 8, y - 8, px + pw + 8 + nw, y + 6, alpha | 0x3D6FB8);
+        graphics.fill(px + pw + 9, y - 7, px + pw + 7 + nw, y + 5, alpha | 0x5B8FD9);
+        graphics.drawString(this.font, name, px + pw + 14, y - 4, 0xFFFFFF, true);
+
+        // the line, typed out
+        String text = this.text();
+        int shown = this.full ? text.length() : Math.min(text.length(), (int) ((this.lineTicks + partial) * SPEED));
+        int tx = px + pw + 10;
+        int ty = y + 12;
+        List<FormattedCharSequence> wrapped = this.font.split(Component.literal(text.substring(0, shown)), x + w - tx - 10);
+        for (FormattedCharSequence seq : wrapped) {
+            graphics.drawString(this.font, seq, tx, ty, 0xEAF4FF, false);
+            ty += 11;
+        }
+
+        // where one is in what she says, and how to go on (blinking once the line is all there)
+        graphics.drawString(this.font, (this.line + 1) + "/" + this.lines.size(), x + w - 24, y + 6, 0x6F8FC0, false);
+        if (this.full && (this.ticks / 8) % 2 == 0) {
+            Component hint = Component.translatable(this.line + 1 >= this.lines.size() ? "dialogue.otherside.close" : "dialogue.otherside.next");
+            graphics.drawString(this.font, hint, x + w - 8 - this.font.width(hint), y + PANEL_H - 12, 0x9FD8FF, false);
+        }
+    }
+}

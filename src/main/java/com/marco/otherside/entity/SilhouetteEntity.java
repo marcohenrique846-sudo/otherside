@@ -288,6 +288,8 @@ public class SilhouetteEntity extends Monster {
             ExperienceOrb.award(level, c, 160);
             for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(48.0D))) {
                 p.displayClientMessage(Component.translatable("message.otherside.silhouette.vanish").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), true);
+                // 1.68.0: Mit gives the Celestial Key to whoever was there
+                com.marco.otherside.world.MitQuest.markBeaten(p);
             }
             VoidArena.defeated(level);
         }

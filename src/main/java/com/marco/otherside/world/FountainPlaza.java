@@ -1,0 +1,127 @@
+package com.marco.otherside.world;
+
+import com.marco.otherside.OtherSide;
+import com.marco.otherside.entity.MitEntity;
+import com.marco.otherside.entity.PlazaMerchantEntity;
+import com.marco.otherside.worldgen.plaza.PlazaGenerator;
+import com.marco.otherside.worldgen.plaza.PlazaPlan;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.List;
+
+/**
+ * The Fountain Plaza (1.68.0): an island in the sky with a market square round a giant fountain ({@link PlazaPlan}), reached by
+ * the Star Atlas (always open). Its shopkeepers keep the stalls and Mit waits by the fountain: whenever someone is there, any
+ * of them missing is brought back to their place (and any one too many sent away).
+ */
+public final class FountainPlaza {
+
+    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "fountain_plaza"));
+    public static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS = DeferredRegister.create(Registries.CHUNK_GENERATOR, OtherSide.MODID);
+
+    static {
+        GENERATORS.register("fountain_plaza", () -> PlazaGenerator.CODEC);
+    }
+
+    private FountainPlaza() {
+    }
+
+    public static void register(IEventBus modEventBus) {
+        GENERATORS.register(modEventBus);
+        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
+            if (event.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL && level.getGameTime() % 40 == 0
+                    && !level.players().isEmpty()) {
+                tick(level);
+            }
+        });
+    }
+
+    public static boolean inPlaza(Level level) {
+        return level.dimension() == LEVEL;
+    }
+
+    /** Where the Star Atlas brings one: the end of the path, facing the fountain. */
+    public static Vec3 arrival() {
+        return Vec3.atBottomCenterOf(PlazaPlan.ARRIVAL);
+    }
+
+    /** Where Mit stands. */
+    public static Vec3 mitHome() {
+        return Vec3.atBottomCenterOf(PlazaPlan.MIT);
+    }
+
+    /** Puts back whoever is missing (once their chunk's creatures are loaded, so as not to make a second one). */
+    public static void tick(ServerLevel level) {
+        populate(level);
+    }
+
+    /** Puts Mit and the shopkeepers where they belong if they are not there. Kept public for the tests and the demo. */
+    public static void populate(ServerLevel level) {
+        BlockPos mitPos = PlazaPlan.MIT;
+        if (loaded(level, mitPos)) {
+            List<MitEntity> mits = level.getEntitiesOfClass(MitEntity.class, new AABB(mitPos).inflate(64.0D));
+            if (mits.isEmpty()) {
+                MitEntity mit = OtherSide.MIT.get().create(level);
+                if (mit != null) {
+                    Vec3 at = mitHome();
+                    mit.moveTo(at.x, at.y, at.z, 0.0F, 0.0F); // facing the path (south)
+                    mit.setYHeadRot(0.0F);
+                    mit.setYBodyRot(0.0F);
+                    mit.setHome(at);
+                    mit.finalizeSpawn(level, level.getCurrentDifficultyAt(mitPos), MobSpawnType.STRUCTURE, null);
+                    level.addFreshEntity(mit);
+                }
+            } else {
+                for (int i = 1; i < mits.size(); i++) {
+                    mits.get(i).discard();
+                }
+                mits.get(0).setHome(mitHome());
+            }
+        }
+        for (PlazaPlan.Stall stall : PlazaPlan.STALLS) {
+            BlockPos pos = stall.keeper();
+            if (!loaded(level, pos)) {
+                continue;
+            }
+            Vec3 at = Vec3.atBottomCenterOf(pos);
+            List<PlazaMerchantEntity> here = level.getEntitiesOfClass(PlazaMerchantEntity.class, new AABB(pos).inflate(64.0D),
+                    m -> m.shop() == stall.shop());
+            if (here.isEmpty()) {
+                PlazaMerchantEntity m = OtherSide.PLAZA_MERCHANT.get().create(level);
+                if (m != null) {
+                    float yaw = (float) Math.toDegrees(Math.atan2(stall.dx(), -stall.dz())); // facing the fountain
+                    m.moveTo(at.x, at.y, at.z, yaw, 0.0F);
+                    m.setYHeadRot(yaw);
+                    m.setYBodyRot(yaw);
+                    m.setShop(stall.shop());
+                    m.setHome(at);
+                    level.addFreshEntity(m);
+                }
+            } else {
+                for (int i = 1; i < here.size(); i++) {
+                    here.get(i).discard();
+                }
+                here.get(0).setHome(at);
+            }
+        }
+    }
+
+    private static boolean loaded(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) && level.areEntitiesLoaded(ChunkPos.asLong(pos));
+    }
+}

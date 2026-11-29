@@ -3876,7 +3876,8 @@ public class OtherSideGameTests {
         }
         helper.assertTrue(recipe, "The atlas can be crafted");
         // since 1.52.0 only the Overworld and the castle (and, since 1.57.0, the Sky Sanctuary): the other worlds are reached the old ways
-        helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.values().length == 3, "Only the Overworld, the Void Castle and the Sky Sanctuary");
+        // (and, since 1.68.0, the Fountain Plaza)
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.values().length == 4, "Only the Overworld, the Void Castle, the Sky Sanctuary and the Fountain Plaza");
         for (var gone : java.util.List.of(net.minecraft.world.level.Level.NETHER, net.minecraft.world.level.Level.END, com.marco.otherside.world.SpiritDimension.SPIRIT)) {
             helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.of(gone) == null, "Not in the atlas any more: " + gone.location());
         }
@@ -7836,7 +7837,8 @@ public class OtherSideGameTests {
 
     /**
      * 1.57.0: the Sky Sanctuary is sealed in the Star Atlas until a Celestial Key is spent on it (the key is used up, and once
-     * open it stays open); and The Silhouette always drops a key.
+     * open it stays open). Since 1.68.0 the Void Castle is sealed too (the Astral Key opens it) and The Silhouette no longer
+     * drops the key (Mit gives it).
      */
     @GameTest(template = "empty3x3")
     public static void testCelestialKeyOpensTheSanctuary(GameTestHelper helper) {
@@ -7844,7 +7846,9 @@ public class OtherSideGameTests {
         player.getAbilities().instabuild = false;
         var place = com.marco.otherside.world.StarAtlas.Place.SKY_SANCTUARY;
         helper.assertTrue(place.sealed && !com.marco.otherside.world.StarAtlas.isOpen(player, place), "The sanctuary starts sealed");
-        helper.assertTrue(com.marco.otherside.world.StarAtlas.isOpen(player, com.marco.otherside.world.StarAtlas.Place.VOID_CASTLE), "The castle is always open");
+        helper.assertFalse(com.marco.otherside.world.StarAtlas.isOpen(player, com.marco.otherside.world.StarAtlas.Place.VOID_CASTLE), "The castle starts sealed (1.68.0)");
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.isOpen(player, com.marco.otherside.world.StarAtlas.Place.FOUNTAIN_PLAZA), "The plaza is always open");
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.VOID_CASTLE.key() == OtherSide.ASTRAL_KEY.get(), "The castle's key is the Astral Key");
         helper.assertFalse(com.marco.otherside.world.StarAtlas.unseal(player, place), "No key, no way");
         player.getInventory().add(new ItemStack(OtherSide.CELESTIAL_KEY.get(), 2));
         helper.assertTrue(com.marco.otherside.world.StarAtlas.unseal(player, place), "The key breaks the seal");
@@ -7853,7 +7857,15 @@ public class OtherSideGameTests {
         helper.assertFalse(com.marco.otherside.world.StarAtlas.unseal(player, place), "Already open: no second key spent");
         helper.assertTrue(player.getInventory().countItem(OtherSide.CELESTIAL_KEY.get()) == 1, "Still one key");
 
-        // The Silhouette's loot always holds a key
+        // a Celestial Key does not open the castle; an Astral Key does
+        var castle = com.marco.otherside.world.StarAtlas.Place.VOID_CASTLE;
+        helper.assertFalse(com.marco.otherside.world.StarAtlas.unseal(player, castle), "The Celestial Key does not fit the castle");
+        player.getInventory().add(new ItemStack(OtherSide.ASTRAL_KEY.get(), 1));
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.unseal(player, castle), "The Astral Key opens the castle");
+        helper.assertTrue(player.getInventory().countItem(OtherSide.ASTRAL_KEY.get()) == 0
+                && player.getInventory().countItem(OtherSide.CELESTIAL_KEY.get()) == 1, "Only the Astral Key spent");
+
+        // since 1.68.0 The Silhouette's loot holds no key
         var silhouette = helper.spawnWithNoFreeWill(OtherSide.SILHOUETTE.get(), new BlockPos(1, 1, 1));
         var table = helper.getLevel().getServer().reloadableRegistries().getLootTable(
                 net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
@@ -7864,9 +7876,202 @@ public class OtherSideGameTests {
                     .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, silhouette.position())
                     .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE, helper.getLevel().damageSources().generic())
                     .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY);
-            helper.assertTrue(table.getRandomItems(params).stream().anyMatch(st -> st.is(OtherSide.CELESTIAL_KEY.get())), "The Silhouette dropped a Celestial Key");
+            helper.assertFalse(table.getRandomItems(params).stream().anyMatch(st -> st.is(OtherSide.CELESTIAL_KEY.get())), "The Silhouette drops no Celestial Key");
         }
         silhouette.discard();
+        helper.succeed();
+    }
+
+    /**
+     * 1.68.0: Mit's quest. The first talk gives the Astral Key (and only once while it is kept); then she points to The
+     * Silhouette; a lost key is given again; once he is beaten (he marks those near him when he comes apart) she gives the
+     * Celestial Key, once; then small talk, by turns. She is not hurt nor pushed.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testMitGivesTheKeys(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(1, 1, 1));
+        player.getAbilities().instabuild = false;
+        var mit = helper.spawnWithNoFreeWill(OtherSide.MIT.get(), new BlockPos(1, 1, 2));
+        var astral = OtherSide.ASTRAL_KEY.get();
+        var celestial = OtherSide.CELESTIAL_KEY.get();
+        helper.assertTrue(com.marco.otherside.world.MitQuest.talk(player, mit) == com.marco.otherside.world.MitQuest.Stage.HELLO, "She says hello");
+        helper.assertTrue(player.getInventory().countItem(astral) == 1, "And gives the Astral Key");
+        helper.assertTrue(mit.talkTicks() > 0, "She talks (waves)");
+        helper.assertTrue(com.marco.otherside.world.MitQuest.talk(player, mit) == com.marco.otherside.world.MitQuest.Stage.WAITING, "Then she waits for the fight");
+        helper.assertTrue(player.getInventory().countItem(astral) == 1, "No second key while one is kept");
+        player.getInventory().clearContent();
+        helper.assertTrue(com.marco.otherside.world.MitQuest.talk(player, mit) == com.marco.otherside.world.MitQuest.Stage.AGAIN_CASTLE, "A lost key...");
+        helper.assertTrue(player.getInventory().countItem(astral) == 1, "...is given again");
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.unseal(player, com.marco.otherside.world.StarAtlas.Place.VOID_CASTLE), "It opens the castle");
+        helper.assertTrue(com.marco.otherside.world.MitQuest.talk(player, mit) == com.marco.otherside.world.MitQuest.Stage.WAITING, "The castle open, no key needed");
+        helper.assertTrue(player.getInventory().countItem(astral) == 0, "No key given");
+        helper.assertTrue(player.getInventory().countItem(celestial) == 0, "No Celestial Key before The Silhouette");
+
+        // The Silhouette comes apart near the player
+        var silhouette = helper.spawnWithNoFreeWill(OtherSide.SILHOUETTE.get(), new BlockPos(1, 1, 0));
+        silhouette.die(helper.getLevel().damageSources().playerAttack(player));
+        helper.assertTrue(com.marco.otherside.world.MitQuest.beaten(player), "Beating him counts");
+        helper.assertTrue(com.marco.otherside.world.MitQuest.talk(player, mit) == com.marco.otherside.world.MitQuest.Stage.VICTORY, "She knows he is beaten");
+        helper.assertTrue(player.getInventory().countItem(celestial) == 1, "And gives the Celestial Key");
+        helper.assertTrue(com.marco.otherside.world.MitQuest.talk(player, mit) == com.marco.otherside.world.MitQuest.Stage.CHAT, "Then small talk");
+        helper.assertTrue(player.getInventory().countItem(celestial) == 1, "Only one Celestial Key");
+        var talk = new com.marco.otherside.world.MitQuest.Talk(mit.getId(), com.marco.otherside.world.MitQuest.Stage.CHAT.ordinal(), 2);
+        helper.assertTrue(talk.lines().equals(java.util.List.of("dialogue.otherside.mit.chat.2")), "Small talk is one line");
+        var hello = new com.marco.otherside.world.MitQuest.Talk(mit.getId(), 0, 0);
+        helper.assertTrue(hello.lines().size() == com.marco.otherside.world.MitQuest.Stage.HELLO.lines, "Hello has all its lines");
+
+        // every line she can say is written in both languages, and the first is her greeting
+        for (String language : new String[]{"pt_br", "en_us"}) {
+            var lang = LANGS.computeIfAbsent(language, OtherSideGameTests::readLang);
+            for (var stage : com.marco.otherside.world.MitQuest.Stage.values()) {
+                int n = stage == com.marco.otherside.world.MitQuest.Stage.CHAT ? com.marco.otherside.world.MitQuest.CHATS : stage.lines;
+                for (int i = 0; i < n; i++) {
+                    helper.assertTrue(lang.has("dialogue.otherside.mit." + stage.key() + "." + i), "Line " + stage.key() + "." + i + " in " + language);
+                }
+            }
+        }
+        var pt = LANGS.computeIfAbsent("pt_br", OtherSideGameTests::readLang);
+        helper.assertTrue(pt.get("dialogue.otherside.mit.hello.0").getAsString().contains("Mit")
+                && pt.get("dialogue.otherside.mit.hello.1").getAsString().contains("outro mundo"), "Hello friend, I am Mit, from another world");
+
+        // she is not hurt (but by a player in creative) and not pushed
+        helper.assertFalse(mit.hurt(helper.getLevel().damageSources().playerAttack(player), 10.0F), "Not hurt");
+        helper.assertFalse(mit.isPushable(), "Not pushed");
+        helper.succeed();
+    }
+
+    /**
+     * 1.68.0: the Fountain Plaza's shopkeepers: each stall's keeper sells its own wares for emeralds, never runs out for long,
+     * and is not hurt.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testPlazaMerchantsSell(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(1, 1, 1));
+        java.util.Set<net.minecraft.world.item.Item> all = new java.util.HashSet<>();
+        for (var shop : com.marco.otherside.entity.PlazaMerchantEntity.Shop.values()) {
+            var m = helper.spawnWithNoFreeWill(OtherSide.PLAZA_MERCHANT.get(), new BlockPos(1, 1, 2));
+            m.setShop(shop);
+            var offers = m.getOffers();
+            helper.assertTrue(offers.size() >= 5, "The " + shop + " stall has wares");
+            boolean sells = false;
+            for (var offer : offers) {
+                boolean buying = offer.getResult().is(net.minecraft.world.item.Items.EMERALD);
+                helper.assertTrue(buying || offer.getBaseCostA().is(net.minecraft.world.item.Items.EMERALD), "Paid in emeralds: " + offer.getResult());
+                helper.assertTrue(offer.getMaxUses() >= 32, "Plenty of stock");
+                if (!buying) {
+                    sells = true;
+                    all.add(offer.getResult().getItem());
+                }
+            }
+            helper.assertTrue(sells, "It sells something");
+            helper.assertTrue(m.getVillagerData().getProfession() == shop.profession, "Dressed for its trade");
+            helper.assertTrue(m.getCustomName() != null && m.isCustomNameVisible(), "Its trade over its head");
+            var first = offers.get(0);
+            for (int i = 0; i < first.getMaxUses(); i++) {
+                first.increaseUses();
+            }
+            helper.assertTrue(first.isOutOfStock(), "Sold out");
+            m.restock();
+            helper.assertFalse(first.isOutOfStock(), "Restocked");
+            helper.assertFalse(m.hurt(helper.getLevel().damageSources().playerAttack(player), 10.0F), "Not hurt");
+            m.discard();
+        }
+        helper.assertTrue(all.contains(OtherSide.LONGSWORD.get()) && all.contains(OtherSide.STAR_ATLAS.get()) && all.contains(OtherSide.SOUL.get()),
+                "The mod's own wares are sold");
+        helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaPlan.STALLS.length == com.marco.otherside.entity.PlazaMerchantEntity.Shop.values().length,
+                "A stall for each trade");
+        helper.succeed();
+    }
+
+    /**
+     * 1.68.0: the Fountain Plaza's island, as the construction notes ask: one arrives on the path with room above and a clear
+     * way to the fountain; the giant fountain has water in its basin and its two bowls, spilling from gaps, and a spire of
+     * light at the top; Mit stands near the fountain with room above; every stall has room for its keeper behind the counter
+     * and before it, an awning higher at the back; the bell tower is the tallest and has a bell; the floor is not one block.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testFountainPlazaPlan(GameTestHelper helper) {
+        java.util.function.Function<BlockPos, net.minecraft.world.level.block.state.BlockState> plan = com.marco.otherside.worldgen.plaza.PlazaPlan::at;
+        int g = com.marco.otherside.worldgen.plaza.PlazaPlan.G;
+        BlockPos arrival = com.marco.otherside.worldgen.plaza.PlazaPlan.ARRIVAL;
+        helper.assertTrue(plan.apply(arrival.below()) != null && plan.apply(arrival) == null && plan.apply(arrival.above()) == null,
+                "Solid ground and room to stand at the arrival");
+        for (int z = arrival.getZ(); z > 12; z--) {
+            BlockPos p = new BlockPos(0, g + 1, z);
+            helper.assertTrue(plan.apply(p.below()) != null && plan.apply(p) == null && plan.apply(p.above()) == null, "A clear path to the fountain at z " + z);
+        }
+        java.util.function.Predicate<BlockPos> water = p -> plan.apply(p) != null && plan.apply(p).is(net.minecraft.world.level.block.Blocks.WATER);
+        helper.assertTrue(water.test(new BlockPos(6, g, 3)), "Water in the basin");
+        helper.assertTrue(water.test(new BlockPos(3, g + 5, 2)), "Water in the first bowl");
+        helper.assertTrue(water.test(new BlockPos(5, g + 5, 0)) && plan.apply(new BlockPos(6, g + 4, 0)) == null, "The first bowl spills from a gap");
+        helper.assertTrue(water.test(new BlockPos(1, g + 9, 1)), "Water in the second bowl");
+        helper.assertTrue(water.test(new BlockPos(3, g + 9, 0)) && plan.apply(new BlockPos(4, g + 8, 0)) == null, "The second bowl spills too");
+        helper.assertTrue(plan.apply(new BlockPos(4, g + 5, 3)) != null && !water.test(new BlockPos(4, g + 5, 3)), "A rim between the gaps");
+        var rod = plan.apply(new BlockPos(0, g + 13, 0));
+        helper.assertTrue(rod != null && rod.is(net.minecraft.world.level.block.Blocks.END_ROD), "A spire of light on top");
+        int fountainTop = 0;
+        int towerTop = 0;
+        int tx = com.marco.otherside.worldgen.plaza.PlazaPlan.TOWER_X;
+        int tz = com.marco.otherside.worldgen.plaza.PlazaPlan.TOWER_Z;
+        for (int y = g; y < g + 30; y++) {
+            if (plan.apply(new BlockPos(0, y, 0)) != null) {
+                fountainTop = y;
+            }
+            if (plan.apply(new BlockPos(tx, y, tz)) != null) {
+                towerTop = y;
+            }
+        }
+        helper.assertTrue(fountainTop - g >= 12, "The fountain is giant (" + (fountainTop - g) + " high)");
+        helper.assertTrue(towerTop > fountainTop, "The bell tower is the tallest");
+        boolean bell = false;
+        for (int y = g; y < g + 22; y++) {
+            var st = plan.apply(new BlockPos(tx, y, tz));
+            bell |= st != null && st.is(net.minecraft.world.level.block.Blocks.BELL);
+        }
+        helper.assertTrue(bell, "A bell in the tower");
+        BlockPos mit = com.marco.otherside.worldgen.plaza.PlazaPlan.MIT;
+        helper.assertTrue(plan.apply(mit.below()) != null && plan.apply(mit) == null && plan.apply(mit.above()) == null, "Room for Mit by the fountain");
+        helper.assertTrue(Math.sqrt(mit.getX() * mit.getX() + mit.getZ() * mit.getZ()) < com.marco.otherside.worldgen.plaza.PlazaPlan.BASIN_R + 4.0D, "Mit is near the fountain");
+        for (var stall : com.marco.otherside.worldgen.plaza.PlazaPlan.STALLS) {
+            BlockPos k = stall.keeper();
+            helper.assertTrue(plan.apply(k.below()) != null && plan.apply(k) == null && plan.apply(k.above()) == null, "Room for the keeper of " + stall.shop());
+            BlockPos f = stall.front();
+            helper.assertTrue(plan.apply(f.below()) != null && plan.apply(f) == null && plan.apply(f.above()) == null, "Room before the counter of " + stall.shop());
+            helper.assertTrue(plan.apply(new BlockPos(stall.x(), g + 1, stall.z())) != null, "A counter at " + stall.shop());
+            int front = -1;
+            int back = -1;
+            for (int y = g + 2; y < g + 9; y++) {
+                if (front < 0 && plan.apply(new BlockPos(stall.x() - stall.dx(), y, stall.z() - stall.dz())) != null) {
+                    front = y;
+                }
+                if (back < 0 && plan.apply(new BlockPos(stall.x() + stall.dx() * 2, y, stall.z() + stall.dz() * 2)) != null) {
+                    back = y;
+                }
+            }
+            helper.assertTrue(front > 0 && back > front, "An awning over " + stall.shop() + ", higher at the back");
+            helper.assertTrue(Math.sqrt(stall.x() * stall.x() + stall.z() * stall.z()) < com.marco.otherside.worldgen.plaza.PlazaPlan.SQUARE_R, "On the square: " + stall.shop());
+        }
+        // the square's floor varies: few 3 x 3 patches of one block
+        int flat = 0;
+        int seen = 0;
+        for (int x = -20; x <= 20; x += 3) {
+            for (int z = -20; z <= 20; z += 3) {
+                double r = Math.sqrt(x * x + z * z);
+                if (r < 12 || r > 20) {
+                    continue;
+                }
+                var first = plan.apply(new BlockPos(x, g, z));
+                boolean same = true;
+                for (int dx = 0; dx < 3 && same; dx++) {
+                    for (int dz = 0; dz < 3 && same; dz++) {
+                        same = plan.apply(new BlockPos(x + dx, g, z + dz)) == first;
+                    }
+                }
+                flat += same ? 1 : 0;
+                seen++;
+            }
+        }
+        helper.assertTrue(flat * 3 <= seen, "The square's floor is not flat of one block (" + flat + " of " + seen + " plain 3x3s)");
         helper.succeed();
     }
 

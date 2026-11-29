@@ -1,0 +1,331 @@
+package com.marco.otherside.entity;
+
+import com.marco.otherside.OtherSide;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.LookAtTradingPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.npc.VillagerData;
+import net.minecraft.world.entity.npc.VillagerDataHolder;
+import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.VillagerType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.trading.ItemCost;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
+
+/**
+ * The Fountain Plaza's shopkeepers (1.68.0): one behind the counter of each stall, selling for emeralds (and buying a little
+ * back). Their wares never run out. Each keeps to their stall, is not hurt (but by a player in creative) and wears the coat of
+ * their trade.
+ */
+public class PlazaMerchantEntity extends AbstractVillager implements VillagerDataHolder {
+
+    private static final EntityDataAccessor<Integer> SHOP = SynchedEntityData.defineId(PlazaMerchantEntity.class, EntityDataSerializers.INT);
+    /** How many times a trade can be made before it rests (it restocks every few minutes, and on each new talk after that). */
+    public static final int STOCK = 64;
+
+    /** The stalls: what each sells, the coat they wear and the colour of their awning. */
+    public enum Shop {
+        WEAPONS(VillagerProfession.WEAPONSMITH, 0xB02E26),
+        MAGIC(VillagerProfession.CLERIC, 0x8932B8),
+        EXPLORER(VillagerProfession.CARTOGRAPHER, 0x3C44AA),
+        APOTHECARY(VillagerProfession.LEATHERWORKER, 0x80C71F),
+        FOOD(VillagerProfession.BUTCHER, 0xF9801D),
+        TECH(VillagerProfession.TOOLSMITH, 0x169C9C);
+
+        public final VillagerProfession profession;
+        public final int color;
+
+        Shop(VillagerProfession profession, int color) {
+            this.profession = profession;
+            this.color = color;
+        }
+
+        public String key() {
+            return this.name().toLowerCase(java.util.Locale.ROOT);
+        }
+
+        public Component title() {
+            return Component.translatable("entity.otherside.plaza_merchant." + this.key());
+        }
+
+        public static Shop of(int i) {
+            Shop[] all = values();
+            return all[Math.floorMod(i, all.length)];
+        }
+
+        /** What the stall sells (and buys). */
+        public List<MerchantOffer> offers() {
+            return switch (this) {
+                case WEAPONS -> List.of(
+                        sell(OtherSide.LONGSWORD::get, 1, 12),
+                        sell(OtherSide.GREATSWORD::get, 1, 16),
+                        sell(OtherSide.SPEAR::get, 1, 10),
+                        sell(OtherSide.DAGGERS::get, 1, 10),
+                        sell(() -> Items.SHIELD, 1, 4),
+                        sell(() -> Items.ARROW, 16, 1),
+                        buy(Items.IRON_INGOT, 4, 1));
+                case MAGIC -> List.of(
+                        sell(OtherSide.SOUL::get, 4, 3),
+                        sell(OtherSide.SOLID_SOUL::get, 1, 8),
+                        sell(OtherSide.MYSTIC_SAP::get, 2, 4),
+                        sell(OtherSide.FAIRY_CRYSTAL::get, 1, 6),
+                        sell(() -> Items.EXPERIENCE_BOTTLE, 3, 2),
+                        sell(() -> Items.LAPIS_LAZULI, 8, 1),
+                        buy(Items.AMETHYST_SHARD, 6, 1));
+                case EXPLORER -> List.of(
+                        sell(OtherSide.STAR_ATLAS::get, 1, 10),
+                        sell(OtherSide.GRAPPLING_HOOK::get, 1, 8),
+                        sell(() -> Items.SPYGLASS, 1, 3),
+                        sell(() -> Items.COMPASS, 1, 2),
+                        sell(() -> Items.MAP, 1, 1),
+                        sell(() -> Items.ENDER_PEARL, 2, 4),
+                        buy(Items.LEATHER, 6, 1));
+                case APOTHECARY -> List.of(
+                        sell(OtherSide.BANDAGE::get, 4, 2),
+                        sellStack(() -> PotionContents.createItemStack(Items.POTION, Potions.HEALING), 3),
+                        sellStack(() -> PotionContents.createItemStack(Items.POTION, Potions.REGENERATION), 5),
+                        sell(() -> Items.GOLDEN_APPLE, 1, 6),
+                        sell(() -> Items.HONEY_BOTTLE, 2, 1),
+                        buy(Items.GLISTERING_MELON_SLICE, 2, 1));
+                case FOOD -> List.of(
+                        sell(() -> Items.BREAD, 6, 1),
+                        sell(() -> Items.COOKED_BEEF, 4, 2),
+                        sell(() -> Items.PUMPKIN_PIE, 3, 1),
+                        sell(() -> Items.GOLDEN_CARROT, 4, 3),
+                        sell(() -> Items.CAKE, 1, 3),
+                        buy(Items.WHEAT, 20, 1),
+                        buy(Items.CARROT, 22, 1));
+                case TECH -> List.of(
+                        sell(OtherSide.SOLAR_PANEL_ITEM::get, 1, 6),
+                        sell(OtherSide.CABLE_ITEM::get, 8, 2),
+                        sell(OtherSide.BASIC_PROCESSOR::get, 1, 5),
+                        sell(OtherSide.BATTERY_PACK::get, 1, 8),
+                        sell(OtherSide.SPEED_CHIP::get, 1, 10),
+                        sell(OtherSide.ELECTRIC_FURNACE_ITEM::get, 1, 8),
+                        buy(Items.REDSTONE, 16, 1));
+            };
+        }
+
+        private static MerchantOffer sell(Supplier<? extends ItemLike> item, int count, int emeralds) {
+            return sellStack(() -> new ItemStack(item.get(), count), emeralds);
+        }
+
+        private static MerchantOffer sellStack(Supplier<ItemStack> stack, int emeralds) {
+            return new MerchantOffer(new ItemCost(Items.EMERALD, emeralds), Optional.empty(), stack.get(), STOCK, 0, 0.0F);
+        }
+
+        private static MerchantOffer buy(ItemLike item, int count, int emeralds) {
+            return new MerchantOffer(new ItemCost(item, count), Optional.empty(), new ItemStack(Items.EMERALD, emeralds), STOCK, 0, 0.0F);
+        }
+    }
+
+    @Nullable
+    private Vec3 home;
+
+    public PlazaMerchantEntity(EntityType<? extends AbstractVillager> type, Level level) {
+        super(type, level);
+        this.setPersistenceRequired();
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 20.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SHOP, 0);
+    }
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(1, new LookAtTradingPlayerGoal(this));
+        this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 8.0F, 0.6F));
+        this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
+    }
+
+    public Shop shop() {
+        return Shop.of(this.entityData.get(SHOP));
+    }
+
+    public void setShop(Shop shop) {
+        this.entityData.set(SHOP, shop.ordinal());
+        this.offers = null;
+        this.setCustomName(shop.title());
+        this.setCustomNameVisible(true);
+    }
+
+    public void setHome(Vec3 home) {
+        this.home = home;
+    }
+
+    @Override
+    public VillagerData getVillagerData() {
+        return new VillagerData(VillagerType.PLAINS, this.shop().profession, 5);
+    }
+
+    @Override
+    public void setVillagerData(VillagerData data) {
+    }
+
+    @Override
+    protected void updateTrades() {
+        MerchantOffers offers = this.getOffers();
+        offers.clear();
+        offers.addAll(this.shop().offers());
+    }
+
+    /** The trades are made again with full stock (they never run out for long). */
+    public void restock() {
+        for (MerchantOffer offer : this.getOffers()) {
+            offer.resetUses();
+        }
+    }
+
+    @Override
+    protected void rewardTradeXp(MerchantOffer offer) {
+    }
+
+    @Override
+    public boolean showProgressBar() {
+        return false;
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (!this.isAlive() || this.isTrading() || player.isSecondaryUseActive()) {
+            return super.mobInteract(player, hand);
+        }
+        if (hand == InteractionHand.MAIN_HAND && !this.level().isClientSide) {
+            if (this.getOffers().isEmpty()) {
+                return InteractionResult.CONSUME;
+            }
+            this.restock();
+            this.setTradingPlayer(player);
+            this.openTradingScreen(player, this.shop().title(), 1);
+        }
+        return InteractionResult.sidedSuccess(this.level().isClientSide);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!this.level().isClientSide && this.home != null && this.position().distanceToSqr(this.home) > 0.25D) {
+            this.teleportTo(this.home.x, this.home.y, this.home.z);
+            this.setDeltaMovement(Vec3.ZERO);
+        }
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (source.isCreativePlayer() || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return super.hurt(source, amount);
+        }
+        return false;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void doPush(Entity entity) {
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    @Nullable
+    @Override
+    public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {
+        return null;
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return this.isTrading() ? SoundEvents.VILLAGER_TRADE : SoundEvents.VILLAGER_AMBIENT;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.VILLAGER_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.VILLAGER_DEATH;
+    }
+
+    @Override
+    public SoundEvent getNotifyTradeSound() {
+        return SoundEvents.VILLAGER_YES;
+    }
+
+    @Override
+    protected SoundEvent getTradeUpdatedSound(boolean yes) {
+        return yes ? SoundEvents.VILLAGER_YES : SoundEvents.VILLAGER_NO;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Shop", this.entityData.get(SHOP));
+        if (this.home != null) {
+            tag.putDouble("HomeX", this.home.x);
+            tag.putDouble("HomeY", this.home.y);
+            tag.putDouble("HomeZ", this.home.z);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.entityData.set(SHOP, tag.getInt("Shop"));
+        if (tag.contains("HomeX")) {
+            this.home = new Vec3(tag.getDouble("HomeX"), tag.getDouble("HomeY"), tag.getDouble("HomeZ"));
+        }
+    }
+}

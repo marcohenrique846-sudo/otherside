@@ -136,7 +136,7 @@ public class StarAtlasScreen extends Screen {
     }
 
     private static ResourceLocation planet(Place p) {
-        return tex("planet_" + p.key());
+        return tex("planet_" + p.id());
     }
 
     @Override
@@ -156,8 +156,8 @@ public class StarAtlasScreen extends Screen {
         return !place.sealed || (StarAtlas.clientOpened & 1 << place.ordinal()) != 0;
     }
 
-    /** How many Celestial Keys the player carries. */
-    private static int keys() {
+    /** How many of the key that opens {@code place} the player carries. */
+    private static int keys(Place place) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
             return 0;
@@ -165,7 +165,7 @@ public class StarAtlasScreen extends Screen {
         int n = 0;
         var inventory = mc.player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (inventory.getItem(i).is(OtherSide.CELESTIAL_KEY.get())) {
+            if (place.key() != null && inventory.getItem(i).is(place.key())) {
                 n += inventory.getItem(i).getCount();
             }
         }
@@ -196,14 +196,14 @@ public class StarAtlasScreen extends Screen {
         int x = this.panelX();
         int y = this.panelY();
         this.unsealButton = this.addRenderableWidget(Button.builder(Component.translatable("atlas.otherside.seal.unlock"), b -> {
-            if (this.panel != null && keys() > 0) {
+            if (this.panel != null && keys(this.panel) > 0) {
                 PacketDistributor.sendToServer(new StarAtlas.Unseal(this.panel.ordinal()));
                 b.active = false;
             }
         }).bounds(x + 20, y + 74, 104, 20).build());
         this.cancelButton = this.addRenderableWidget(Button.builder(Component.translatable("atlas.otherside.seal.cancel"), b -> this.closePanel())
                 .bounds(x + 136, y + 74, 104, 20).build());
-        this.unsealButton.active = keys() > 0;
+        this.unsealButton.active = this.panel != null && keys(this.panel) > 0;
     }
 
     private void closePanel() {
@@ -240,7 +240,7 @@ public class StarAtlasScreen extends Screen {
         this.ticks++;
         this.panelTicks++;
         if (this.unsealButton != null) {
-            this.unsealButton.active = this.unsealButton.active && keys() > 0;
+            this.unsealButton.active = this.unsealButton.active && keys(this.panel) > 0;
         }
         if (this.unsealTicks >= 0) {
             this.unsealTicks++;
@@ -440,7 +440,7 @@ public class StarAtlasScreen extends Screen {
             boolean lit = pl == this.hovered;
             int alpha = (int) (fade * (lit ? 255 : 170)) << 24;
             if (alpha >>> 24 > 8) {
-                graphics.drawCenteredString(this.font, Component.translatable("atlas.otherside.place." + pl.key()), (int) p[1], (int) (p[2] + p[3] + 6),
+                graphics.drawCenteredString(this.font, Component.translatable("atlas.otherside.place." + pl.id()), (int) p[1], (int) (p[2] + p[3] + 6),
                         (lit ? 0xFFFFFF : pl.color & 0xFFFFFF) | alpha);
             }
         }
@@ -463,10 +463,10 @@ public class StarAtlasScreen extends Screen {
         }
         if (this.hovered != null && this.chosen == null && this.panel == null) {
             List<Component> lines = new ArrayList<>();
-            lines.add(Component.translatable("atlas.otherside.place." + this.hovered.key()).withColor(this.hovered.color));
-            lines.add(Component.translatable("atlas.otherside.place." + this.hovered.key() + ".desc").withColor(0xB8B0D0));
+            lines.add(Component.translatable("atlas.otherside.place." + this.hovered.id()).withColor(this.hovered.color));
+            lines.add(Component.translatable("atlas.otherside.place." + this.hovered.id() + ".desc").withColor(0xB8B0D0));
             if (!isOpen(this.hovered)) {
-                lines.add(Component.translatable("atlas.otherside.sealed").withColor(0xFFC04A));
+                lines.add(Component.translatable("atlas.otherside.sealed", this.hovered.key().getDescription()).withColor(0xFFC04A));
             } else {
                 lines.add(this.hovered == this.here ? Component.translatable("atlas.otherside.here").withColor(0xFFE08A)
                         : Component.translatable("atlas.otherside.go").withColor(0x8AF0FF));
@@ -562,17 +562,17 @@ public class StarAtlasScreen extends Screen {
         graphics.fill(x, y, x + w, y + h, a | 0x0E0A1C);
         graphics.fill(x, y, x + w, y + 16, a | 0x241A3A);
         graphics.drawCenteredString(this.font, Component.translatable("atlas.otherside.seal.title",
-                Component.translatable("atlas.otherside.place." + pl.key())), x + w / 2, y + 4, 0xFFD46B);
+                Component.translatable("atlas.otherside.place." + pl.id())), x + w / 2, y + 4, 0xFFD46B);
         // the key it asks for, gently turning to catch the light
         graphics.pose().pushPose();
         float bob = Mth.sin((this.ticks + partial) * 0.15F) * 1.5F;
         graphics.pose().translate(x + 14.0F, y + 26.0F + bob, 0.0F);
         graphics.pose().scale(2.0F, 2.0F, 1.0F);
-        graphics.renderItem(new net.minecraft.world.item.ItemStack(OtherSide.CELESTIAL_KEY.get()), 0, 0);
+        graphics.renderItem(new net.minecraft.world.item.ItemStack(pl.key()), 0, 0);
         graphics.pose().popPose();
-        int keys = keys();
-        graphics.drawWordWrap(this.font, Component.translatable("atlas.otherside.seal.text"), x + 54, y + 24, w - 64, 0xD8D0F0);
-        graphics.drawString(this.font, Component.translatable("atlas.otherside.seal.keys", keys), x + 54, y + 56,
+        int keys = keys(pl);
+        graphics.drawWordWrap(this.font, Component.translatable("atlas.otherside.seal.text", pl.key().getDescription()), x + 54, y + 24, w - 64, 0xD8D0F0);
+        graphics.drawString(this.font, Component.translatable("atlas.otherside.seal.keys", pl.key().getDescription(), keys), x + 54, y + 56,
                 keys > 0 ? 0x8AF0A0 : 0xFF7A7A);
         // (the screen draws its widgets first, under the galaxy: again on top of the panel)
         if (this.unsealButton != null) {

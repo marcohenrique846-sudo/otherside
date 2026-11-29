@@ -607,6 +607,18 @@ DATA[(I, 'spear')][2].append(('1.66.0', 'Ganhou um modelo 3D: haste comprida de 
 DATA[(I, 'daggers')][2].append(('1.66.0', 'Ganharam um modelo 3D, e agora aparecem as duas: uma em cada mão (a segunda na mão livre).',
                                 'Got a 3D model, and now both show: one in each hand (the second in the empty hand).'))
 
+# 1.68.0: the Fountain Plaza and Mit; the Void Castle sealed by the Astral Key; the Celestial Key from Mit
+DATA[(I, 'astral_key')] = (
+  'Uma chave de prata com uma estrela violeta no lugar do anel. A Mit dá uma na primeira vez que você fala com ela, na Praça da Fonte. No Atlas Estelar, clique no Castelo no Vazio selado e gaste a chave para quebrar o selo: o caminho fica aberto para sempre. Se você perder a chave antes de usar, a Mit dá outra.',
+  'A silver key with a violet star for its bow. Mit gives you one the first time you talk to her, on the Fountain Plaza. In the Star Atlas, click the sealed Void Castle and spend the key to break the seal: the way stays open for good. If you lose the key before using it, Mit gives you another.',
+  [('1.68.0', 'Chegou como a chave do Castelo no Vazio, dada pela Mit.', 'Came as the key to the Void Castle, given by Mit.')])
+DATA[(I, 'celestial_key')][2].append(('1.68.0', 'The Silhouette não deixa mais a chave: agora é a Mit quem a dá, quando você fala com ela depois de vencê-lo.',
+                                      'The Silhouette no longer leaves the key: now Mit gives it, when you talk to her after beating him.'))
+DATA[(C, 'silhouette')][2].append(('1.68.0', 'Não deixa mais a Chave Celestial: quem estava na luta quando ele se desfaz pode pedi-la à Mit, na Praça da Fonte.',
+                                   'No longer leaves the Celestial Key: whoever was in the fight when he comes apart can ask Mit for it, on the Fountain Plaza.'))
+DATA[(I, 'star_atlas')][2].append(('1.68.0', 'Ganhou a Praça da Fonte, sempre aberta, onde está a Mit. O Castelo no Vazio agora começa selado: abra com a Chave Astral que a Mit dá.',
+                                   'Got the Fountain Plaza, always open, where Mit is. The Void Castle now starts sealed: open it with the Astral Key Mit gives you.'))
+
 # The date of each update (from the changelog and LOGS)
 DATES = {
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -620,7 +632,7 @@ DATES = {
  '1.28.6': '2026-10-17', '1.30.2': '2026-10-17', '1.31.0': '2026-10-19', '1.31.1': '2026-10-19',
  '1.32.1': '2026-10-19', '1.32.2': '2026-10-19', '1.32.3': '2026-10-19', '1.32.4': '2026-10-19',
  '1.32.5': '2026-10-19', '1.33.0': '2026-10-21', '1.33.1': '2026-10-21', '1.33.2': '2026-10-21',
- '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24', '1.57.0': '2026-11-25', '1.58.0': '2026-11-25', '1.59.0': '2026-11-25', '1.62.0': '2026-11-25', '1.65.0': '2026-11-27', '1.66.0': '2026-11-27',
+ '1.34.0': '2026-10-22', '1.35.0': '2026-10-27', '1.36.0': '2026-10-27', '1.37.0': '2026-10-28', '1.38.0': '2026-10-28', '1.39.0': '2026-10-28', '1.39.1': '2026-10-28', '1.39.2': '2026-10-29', '1.39.3': '2026-10-30', '1.40.0': '2026-11-04', '1.40.2': '2026-11-04', '1.41.0': '2026-11-05', '1.42.0': '2026-11-22', '1.44.0': '2026-11-22', '1.45.0': '2026-11-22', '1.46.0': '2026-11-22', '1.47.0': '2026-11-23', '1.48.0': '2026-11-23', '1.49.0': '2026-11-23', '1.50.0': '2026-11-23', '1.51.0': '2026-11-23', '1.52.0': '2026-11-24', '1.57.0': '2026-11-25', '1.58.0': '2026-11-25', '1.59.0': '2026-11-25', '1.62.0': '2026-11-25', '1.65.0': '2026-11-27', '1.66.0': '2026-11-27', '1.68.0': '2026-11-29',
 }
 
 
