@@ -27,6 +27,28 @@ public final class GlowRenderTypes extends RenderType {
                     .setWriteMaskState(COLOR_DEPTH_WRITE)
                     .createCompositeState(false)));
 
+    /**
+     * 1.72.0: the same model for shader packs. Iris draws the emissive shader with a pack's "eyes" program, which adds its colour
+     * to what is behind (additive blending, as for spiders' eyes): Mit came out white and see-through. The beacon beam's shader
+     * is drawn with the pack's "beaconbeam" program instead: unlit and glowing too (no shading, no shadows), but blended normally,
+     * so she covers what is behind her. (The game's own beacon shader keeps every texel: it is only used under a pack.)
+     */
+    private static final Function<ResourceLocation, RenderType> GLOWING_PACK = Util.memoize(texture -> create("otherside_glowing_pack",
+            DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1536, true, false,
+            CompositeState.builder()
+                    .setShaderState(RENDERTYPE_BEACON_BEAM_SHADER)
+                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTransparencyState(NO_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setWriteMaskState(COLOR_DEPTH_WRITE)
+                    .createCompositeState(false)));
+
+    /**
+     * The vertex colour a glowing model is drawn with under a shader pack: white, its alpha 254 (no pack shows the difference).
+     * The Other Side pack reads it as "a softly glowing model" and does not burn it white like a beam.
+     */
+    public static final int PACK_MARK = 0xFEFFFFFF;
+
     private GlowRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbling, boolean sort,
                             Runnable setup, Runnable clear) {
         super(name, format, mode, size, crumbling, sort, setup, clear);
@@ -34,6 +56,11 @@ public final class GlowRenderTypes extends RenderType {
 
     /** A solid model that shines on its own (cut out where the texture is see-through). */
     public static RenderType glowing(ResourceLocation texture) {
-        return GLOWING.apply(texture);
+        return com.marco.otherside.client.CinematicShader.irisShaders() ? GLOWING_PACK.apply(texture) : GLOWING.apply(texture); // (the Other Side pack's)
+    }
+
+    /** The vertex colour to draw a glowing model with ({@link #PACK_MARK} under a shader pack, else plain white). */
+    public static int color() {
+        return com.marco.otherside.client.CinematicShader.irisShaders() ? PACK_MARK : -1;
     }
 }

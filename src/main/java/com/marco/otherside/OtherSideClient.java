@@ -218,6 +218,7 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.WindClient::onRenderStage);
         com.marco.otherside.client.RainClient.init();
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.RainClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.RainClient::onRenderFrame);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.RainClient::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.RainClient::onRenderFog);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.RainClient::onFogColor);
@@ -333,6 +334,13 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onRenderGuiLayer);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onRenderPlayer);
+        // 1.72.0: arriving on an island (the camera sweeping down onto the traveller, the island's name)
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onComputeFov);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onMovementInput);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onRenderGuiLayer);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AgentBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AncientBladeBossBar::onBossBar);
         if (CutsceneDemo.enabled()) {
@@ -521,6 +529,7 @@ public class OtherSideClient {
         event.registerAboveAll(com.marco.otherside.client.cutscene.LockCutscene.LAYER, com.marco.otherside.client.cutscene.LockCutscene::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.PortalCutscene.LAYER, com.marco.otherside.client.cutscene.PortalCutscene::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.ArrivalCutscene.LAYER, com.marco.otherside.client.cutscene.ArrivalCutscene::render);
+        event.registerAboveAll(com.marco.otherside.client.cutscene.IslandIntro.LAYER, com.marco.otherside.client.cutscene.IslandIntro::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.SilhouetteHud.LAYER,
                 com.marco.otherside.client.SilhouetteHud::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT, com.marco.otherside.client.SafChat.LAYER,

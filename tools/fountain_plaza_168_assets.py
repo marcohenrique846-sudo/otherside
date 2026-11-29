@@ -69,8 +69,8 @@ def plaza(v, w, x, y, z):
 
 
 def jsons():
-    # (1.69.0: the dimension is otherside:fountain_island; its type, generator and biome keep the fountain_plaza name)
-    save_json(os.path.join(DATA, 'dimension', 'fountain_island.json'), {
+    # (1.69.0: the dimension is otherside:fountain_island, 1.72.0 otherside:fountain_castle; its type, generator and biome keep the fountain_plaza name)
+    save_json(os.path.join(DATA, 'dimension', 'fountain_castle.json'), {
         'type': 'otherside:fountain_plaza',
         'generator': {
             'type': 'otherside:fountain_plaza',

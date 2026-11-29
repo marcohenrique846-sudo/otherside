@@ -29,7 +29,7 @@ public final class FountainAurora {
 
     public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/environment/fountain_aurora.png");
 
-    private static final int SEGMENTS = 56;
+    private static final int SEGMENTS = 72;
 
     private FountainAurora() {
     }

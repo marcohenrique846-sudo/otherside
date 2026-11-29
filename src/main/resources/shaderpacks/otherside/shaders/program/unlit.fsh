@@ -102,7 +102,13 @@ void main() {
     if (c.a < 0.01) {
         discard;
     }
-    outColor = vec4(toLinear(c.rgb) * 2.4, c.a);
+    // 1.72.0: a whole model glowing softly (Mit: drawn by the mod as a beam, its vertex alpha 254) keeps its colours, only a
+    // little brighter; beams and eyes burn
+    bool model = glcolor.a > 0.99 && glcolor.a < 0.999;
+    if (model && c.a < 0.1) {
+        discard;
+    }
+    outColor = model ? vec4(toLinear(c.rgb / glcolor.a) * 1.2, 1.0) : vec4(toLinear(c.rgb) * 2.4, c.a);
 #elif defined GLINT
     vec4 c = texture(gtexture, texcoord) * glcolor;
     outColor = vec4(toLinear(c.rgb), c.a);

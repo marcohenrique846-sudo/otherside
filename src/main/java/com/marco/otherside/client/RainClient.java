@@ -127,6 +127,29 @@ public final class RainClient {
         return -WindClient.dirZ() * MAX_SLANT * WindClient.strength(partialTick);
     }
 
+    /**
+     * 1.72.0: every frame, before it is drawn. The server sends the rain level every tick while a rain starts or stops, and the
+     * game takes it in before the ticks of a frame; but most frames run no tick, so between a level coming in and the next tick
+     * (which scales it for a drizzle, or puts the Fountain Island's own back) whole frames were drawn with the server's
+     * level: the rain, the sky and a shader pack's light flickered between the two as the rain stopped. Now the level is
+     * put right as soon as it comes in.
+     */
+    public static void onRenderFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || written < 0.0F) {
+            return;
+        }
+        float current = level.getRainLevel(1.0F);
+        if (Math.abs(current - written) <= 1.0E-4F) {
+            return;
+        }
+        if (!com.marco.otherside.world.FountainPlaza.inPlaza(level)) {
+            serverRain = current;
+            written = serverRain * shownScale;
+        }
+        level.setRainLevel(written);
+    }
+
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
@@ -141,16 +164,21 @@ public final class RainClient {
         if (mc.isPaused()) {
             return;
         }
-        Strength now = strength();
-        boolean overworld = level.dimension() == Level.OVERWORLD;
+        // 1.72.0: the Fountain Island has its own weather (a drizzle now and then), whatever the Overworld's
+        boolean plaza = com.marco.otherside.world.FountainPlaza.inPlaza(level);
+        Strength now = plaza ? Strength.LIGHT : strength();
+        boolean overworld = level.dimension() == Level.OVERWORLD || plaza;
         // the server sends the rain level only when it changes: anything other than what was written last is its
         float current = level.getRainLevel(1.0F);
-        if (Math.abs(current - written) > 1.0E-4F) {
+        if (plaza) {
+            serverRain = com.marco.otherside.world.PlazaRain.demoLevel >= 0.0F ? com.marco.otherside.world.PlazaRain.demoLevel
+                    : com.marco.otherside.world.PlazaRain.level(level.getGameTime());
+        } else if (Math.abs(current - written) > 1.0E-4F) {
             serverRain = current;
         }
         float scaleTarget = overworld && now == Strength.LIGHT ? LIGHT : 1.0F;
         shownScale += Mth.clamp(scaleTarget - shownScale, -0.01F, 0.01F);
-        if (shownScale < 0.999F || written >= 0.0F && Math.abs(written - serverRain) > 1.0E-4F) {
+        if (plaza || shownScale < 0.999F || written >= 0.0F && Math.abs(written - serverRain) > 1.0E-4F) {
             written = serverRain * shownScale;
             level.setRainLevel(written);
         }

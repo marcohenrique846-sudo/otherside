@@ -4,7 +4,7 @@ import com.marco.otherside.worldgen.plaza.PlazaPlan;
 import net.minecraft.util.Mth;
 
 /**
- * The shape of the Fountain Island's aurora (1.71.0; {@link FountainAurora} draws it): its curtains, where each stands and
+ * The shape of the Fountain Island's aurora (1.71.0; 1.72.0 all round it, the island always at night; {@link FountainAurora} draws it): its curtains, where each stands and
  * how it waves and glows. Kept apart from the drawing, which is client only, so the tests can check it.
  */
 public final class AuroraShape {
@@ -13,12 +13,19 @@ public final class AuroraShape {
     public record Curtain(float from, float to, float radius, float bottom, float height, float speed, float phase) {
     }
 
-    /** The curtains, over the north of the island (the bell tower's side) and arching overhead. */
+    /**
+     * The curtains (1.72.0: all round the island, beyond its walls and the castles behind them, in three rings: a near high one,
+     * a middle one and a far one, their arcs overlapping so the sky is never bare).
+     */
     public static final Curtain[] CURTAINS = {
-            new Curtain(-2.6F, -0.55F, 120.0F, PlazaPlan.G + 70.0F, 48.0F, 1.0F, 0.0F),
-            new Curtain(-2.9F, -1.2F, 92.0F, PlazaPlan.G + 78.0F, 38.0F, 1.3F, 2.1F),
-            new Curtain(-2.2F, -0.2F, 150.0F, PlazaPlan.G + 64.0F, 56.0F, 0.8F, 4.0F),
-            new Curtain(-1.9F, -0.9F, 70.0F, PlazaPlan.G + 86.0F, 30.0F, 1.6F, 5.3F),
+            new Curtain(0.0F, 2.2F, 265.0F, PlazaPlan.G + 104.0F, 62.0F, 1.0F, 0.0F),
+            new Curtain(2.1F, 4.3F, 255.0F, PlazaPlan.G + 98.0F, 66.0F, 0.9F, 1.4F),
+            new Curtain(4.2F, 6.4F, 270.0F, PlazaPlan.G + 108.0F, 58.0F, 1.1F, 2.7F),
+            new Curtain(1.0F, 3.3F, 320.0F, PlazaPlan.G + 96.0F, 78.0F, 0.8F, 4.0F),
+            new Curtain(3.2F, 5.4F, 315.0F, PlazaPlan.G + 92.0F, 80.0F, 0.75F, 5.3F),
+            new Curtain(5.3F, 7.4F, 325.0F, PlazaPlan.G + 100.0F, 74.0F, 0.85F, 0.7F),
+            new Curtain(-0.6F, 1.5F, 215.0F, PlazaPlan.G + 128.0F, 42.0F, 1.4F, 2.1F),
+            new Curtain(2.5F, 4.7F, 220.0F, PlazaPlan.G + 132.0F, 40.0F, 1.3F, 3.6F),
     };
 
     private AuroraShape() {

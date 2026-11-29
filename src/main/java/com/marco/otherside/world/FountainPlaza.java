@@ -31,7 +31,7 @@ import java.util.List;
  */
 public final class FountainPlaza {
 
-    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "fountain_island")); // (1.69.0: was fountain_plaza; renamed so worlds that saw the small plaza get the new island whole)
+    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "fountain_castle")); // (1.69.0: was fountain_plaza, then fountain_island; 1.72.0 renamed again so worlds that saw the island get it whole, inside its castle)
     public static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS = DeferredRegister.create(Registries.CHUNK_GENERATOR, OtherSide.MODID);
 
     static {
@@ -69,6 +69,23 @@ public final class FountainPlaza {
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) -> {
             if (inPlaza(event.getLevel()) && pours(event.getItemStack())) {
+                event.setCanceled(true);
+            }
+        });
+        // 1.72.0: no ender pearl there (thrown nor landing), and nobody flies but in creative (magic.Grounding.noFlight)
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event) -> {
+            if (inPlaza(event.getLevel()) && event.getItemStack().is(net.minecraft.world.item.Items.ENDER_PEARL)) {
+                event.setCanceled(true);
+            }
+        });
+        // its rain is its own and never stormy (world.PlazaRain): no lightning strikes it when the Overworld thunders
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) -> {
+            if (event.getEntity() instanceof net.minecraft.world.entity.LightningBolt && inPlaza(event.getLevel())) {
+                event.setCanceled(true);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl event) -> {
+            if (inPlaza(event.getEntity().level())) {
                 event.setCanceled(true);
             }
         });

@@ -6,6 +6,33 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.72.0] - 2026-11-29
+
+### Mit
+- **Corrigido: Mit branca e transparente com shaders.** Com o shader do Other Side ela aparece com as cores de verdade, sólida, ainda brilhando no escuro. Com outros shaders (como o Eclipse) ela é desenhada sólida, iluminada por inteiro, com um brilho leve por cima, em vez de virar um fantasma branco.
+
+### Ilha da Fonte — agora dentro de um castelo
+- **Muito maior:** a ilha cresceu e agora fica toda dentro de uma **muralha** de pedra em círculo, com passarela no alto (dá para andar em cima), ameias, seteiras e lanternas.
+- **12 torres redondas** na muralha, com telhado escuro e ponta dourada, e um **portão ao sul** com duas torres grandes e uma grade de ferro, onde chega o caminho.
+- **Quatro castelinhos dentro** da muralha, com portas viradas para a praça e iluminados por dentro.
+- **Quatro castelos grandes ao fundo**, cada um na sua ilha flutuante fora da muralha, com torres, uma torre central bem alta e janelas acesas.
+- A pedra vai do escuro e musgoso embaixo ao claro em cima.
+- **Sempre de noite**, com a **aurora boreal em volta da ilha inteira** (não só ao norte), passando por trás dos castelos.
+- **Chuva fraca de vez em quando:** mais ou menos uma vez a cada quatro períodos de 5 minutos começa a chuviscar, a chuva vem e vai aos poucos, e nunca cai raio.
+- **Ninguém voa na ilha** (só no criativo): o voo do feitiço, a Metamorfose, o planador e as asas param de funcionar lá. **Pérolas do Ender** também não funcionam.
+- O mundo antigo da ilha foi trocado por um novo (a ilha é gerada de novo ao entrar).
+
+### Ilhas do Atlas Estelar
+- **Animação de entrada em cada ilha:** ao chegar no Santuário do Céu ou na Ilha da Fonte, a câmera começa no alto, olhando o coração da ilha (o templo, a fonte), recua um pouquinho e desce num arco até os seus olhos, enquanto faixas de cinema entram, o nome da ilha aparece com as letras se juntando, uma linha dourada cresce do meio e uma frase da ilha surge embaixo. No Castelo no Vazio aparece só o título, depois do raio de luz.
+- **As chaves são gastas** ao abrir uma ilha, até no criativo.
+- No Atlas, a ilha da Fonte agora mostra a muralha com as torres.
+
+### Shaders (Other Side Shaders)
+- **Poças mais fracas:** o reflexo das poças e o escurecimento do chão molhado ficaram mais suaves.
+- **Corrigido: a tela piscando quando a chuva para.** Às vezes, quando a chuva parava, o brilho do céu pulava por um instante; agora a chuva some de forma contínua.
+
+---
+
 ## [1.71.0] - 2026-11-29
 
 ### Mit

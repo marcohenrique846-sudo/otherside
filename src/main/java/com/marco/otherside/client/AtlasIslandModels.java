@@ -132,14 +132,32 @@ public final class AtlasIslandModels {
                 }
                 box(out, 0, 2, 0, 0, 3, 0, 0xD0CCC0);
                 out.add(new Block(0, 4, 0, 0x7FE8FF));
-                for (int[] t : new int[][]{{-5, -2}, {5, 1}, {-2, 5}, {3, -5}, {-4, 4}}) {
+                for (int[] t : new int[][]{{-4, -1}, {4, 1}, {-2, 4}, {2, -4}, {-3, 3}}) {
                     box(out, t[0], 1, t[1], t[0], 2, t[1], 0x6B4A2A);
                     box(out, t[0] - 1, 3, t[1] - 1, t[0] + 1, 3, t[1] + 1, (t[0] + t[1] & 1) == 0 ? 0x4C9A38 : 0xF0A8C8);
                     out.add(new Block(t[0], 4, t[1], (t[0] + t[1] & 1) == 0 ? 0x5CAE44 : 0xF6BCD6));
                 }
                 // the bell tower
-                box(out, 0, 2, -6, 0, 5, -6, 0xC8B89A);
-                out.add(new Block(0, 6, -6, 0xC0503A));
+                box(out, 0, 2, -5, 0, 5, -5, 0xC8B89A);
+                out.add(new Block(0, 6, -5, 0xC0503A));
+                // 1.72.0: the castle round it: a ring of wall with merlons, a gate at the south, four towers with dark roofs
+                for (int x = -R; x <= R; x++) {
+                    for (int z = -R; z <= R; z++) {
+                        float d = Mth.sqrt(x * x + z * z);
+                        if (d < 5.6F || d > 6.5F || z > 0 && Math.abs(x) <= 1) {
+                            continue;
+                        }
+                        box(out, x, 1, z, x, 2, z, (hash(x, 2, z) & 3) == 0 ? 0x77736B : 0x9A968C);
+                        if ((x + z & 1) == 0) {
+                            out.add(new Block(x, 3, z, 0x9A968C));
+                        }
+                    }
+                }
+                for (int[] t : new int[][]{{-4, -4}, {4, -4}, {-4, 4}, {4, 4}, {-2, 6}, {2, 6}}) {
+                    box(out, t[0], 1, t[1], t[0], 4, t[1], 0xA8A49A);
+                    out.add(new Block(t[0], 5, t[1], 0x3A3F4A));
+                    out.add(new Block(t[0], 6, t[1], 0xE8B83A));
+                }
             }
             default -> {
             }

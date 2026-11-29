@@ -35,7 +35,133 @@ public final class PlazaDemo {
     }
 
     public static boolean enabled() {
-        return "plaza".equals(System.getProperty("otherside.cutsceneDemo", ""));
+        String demo = System.getProperty("otherside.cutsceneDemo", "");
+        return "plaza".equals(demo) || "plazacastle".equals(demo);
+    }
+
+    /** 1.72.0: {@code -PcutsceneDemo=plazacastle}: only the arrival (the entry animation), the castle, the aurora, Mit and the rain. */
+    private static boolean castleOnly() {
+        return "plazacastle".equals(System.getProperty("otherside.cutsceneDemo", ""));
+    }
+
+    private static void castleTick(Minecraft mc, MinecraftServer server, UUID uuid, int g, Vec3 mit) {
+        switch (ticks) {
+            case 20 -> mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+            case 30 -> server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                player.setGameMode(GameType.CREATIVE);
+                player.getPersistentData().remove("otherside_mit");
+            });
+            case 40 -> {
+                mc.options.hideGui = true;
+                OtherSide.LOGGER.info("[plaza demo] shader pack: {}", com.marco.otherside.client.CinematicShader.irisShaders());
+                server.execute(() -> StarAtlas.travel(server.getPlayerList().getPlayer(uuid), StarAtlas.Place.FOUNTAIN_PLAZA));
+            }
+            default -> {
+            }
+        }
+        // the entry animation, a frame every twelve ticks once it starts
+        if (IslandIntro.isActive()) {
+            introFrames++;
+            if (introFrames % 12 == 1) {
+                shot(mc, "plaza_intro_" + (introFrames / 12 + 1));
+            }
+            return;
+        }
+        if (introFrames > 0 && introDone == 0) {
+            introDone = ticks;
+            server.execute(() -> {
+                ServerLevel level = server.getLevel(FountainPlaza.LEVEL);
+                if (level != null) {
+                    FountainPlaza.populate(level);
+                }
+            });
+        }
+        if (introDone == 0) {
+            return;
+        }
+        int t = ticks - introDone;
+        int w = com.marco.otherside.worldgen.plaza.PlazaCastle.WALL_R;
+        int[] far = com.marco.otherside.worldgen.plaza.PlazaCastle.FAR[0];
+        switch (t) {
+            case 5 -> shot(mc, "plaza_arrived");
+            case 10 -> view(server, uuid, new Vec3(0.5D, g + 3.0D, 100.0D), new Vec3(0.5D, g + 9, w));
+            case 70 -> shot(mc, "plaza_castle_gate");
+            case 75 -> view(server, uuid, new Vec3(130.0D, g + 75, 210.0D), new Vec3(0.5D, g, 0.5D));
+            case 150 -> shot(mc, "plaza_castle_air");
+            case 155 -> view(server, uuid, new Vec3(0.5D, g + walk() + 2.6D, -w + 0.5D), new Vec3(40.0D, g + walk() + 2.0D, -w + 6.0D));
+            case 215 -> shot(mc, "plaza_castle_walk");
+            case 220 -> view(server, uuid, new Vec3(104.0D, g + 24, 58.0D), new Vec3(79.0D, g + 12, 79.0D));
+            case 280 -> shot(mc, "plaza_keep");
+            case 285 -> view(server, uuid, new Vec3(132.0D, g + walk() + 3.0D, 46.0D), new Vec3(far[0], g + 32, far[1]));
+            case 345 -> shot(mc, "plaza_far_castle");
+            case 350 -> view(server, uuid, new Vec3(0.5D, g + 3, 40.0D), new Vec3(0.5D, g + 90, -200.0D));
+            case 410 -> shot(mc, "plaza_aurora_north");
+            case 415 -> view(server, uuid, new Vec3(-20.0D, g + 3, -24.0D), new Vec3(180.0D, g + 90, 120.0D));
+            case 470 -> shot(mc, "plaza_aurora_southeast");
+            case 475 -> view(server, uuid, mit.add(0.0D, 1.5D, 3.2D), mit.add(0.0D, 1.2D, 0.0D));
+            case 530 -> shot(mc, "plaza_mit_glow");
+            case 535 -> view(server, uuid, mit.add(2.4D, 1.4D, 1.6D), mit.add(0.0D, 1.1D, 0.0D));
+            case 580 -> shot(mc, "plaza_mit_glow_side");
+            // the drizzle: puddles on the square, then the rain stopping, a frame every two ticks (the flicker)
+            case 585 -> view(server, uuid, new Vec3(12.0D, g + 4, 28.0D), new Vec3(0.5D, g + 1, 6.0D));
+            default -> {
+            }
+        }
+        if (t >= 590 && t < 800) {
+            com.marco.otherside.world.PlazaRain.demoLevel = Math.min(1.0F, (t - 590) / 100.0F);
+        }
+        if (t == 790) {
+            shot(mc, "plaza_rain");
+        }
+        if (t >= 800 && t < 900) {
+            com.marco.otherside.world.PlazaRain.demoLevel = Math.max(0.0F, 1.0F - (t - 800) / 100.0F);
+            if ((t - 800) % 4 == 0) {
+                shot(mc, String.format("plaza_rain_stop_%02d", (t - 800) / 4));
+            }
+            OtherSide.LOGGER.info("[plaza demo] rain {} shown {}", com.marco.otherside.world.PlazaRain.demoLevel, mc.level.getRainLevel(1.0F));
+        }
+        // the Overworld: a light rain stopping, its level logged every frame drawn (it flickered between frames before 1.72.0)
+        if (t == 920) {
+            com.marco.otherside.world.PlazaRain.demoLevel = -1.0F;
+            server.execute(() -> StarAtlas.travel(server.getPlayerList().getPlayer(uuid), StarAtlas.Place.OVERWORLD));
+        }
+        if (t == 980) {
+            server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withPermission(4), "weather rain light 6000"));
+        }
+        if (t == 1160) {
+            frames = new java.util.ArrayList<>();
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) -> {
+                if (frames != null && Minecraft.getInstance().level != null) {
+                    frames.add(Minecraft.getInstance().level.getRainLevel(e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+                }
+            });
+            server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withPermission(4), "weather clear"));
+        }
+        if (t == 1300) {
+            java.util.List<Float> f = frames;
+            frames = null;
+            int up = 0;
+            float max = 0.0F;
+            for (int i = 1; i < f.size(); i++) {
+                if (f.get(i) > f.get(i - 1) + 0.02F) {
+                    up++;
+                }
+                max = Math.max(max, f.get(i));
+            }
+            OtherSide.LOGGER.info("[plaza demo] rain stopping: {} frames, {} jumps up, highest {} (a drizzle shows under {})", f.size(), up, max,
+                    com.marco.otherside.client.RainClient.LIGHT + 0.01F);
+            OtherSide.LOGGER.info("[plaza demo] done");
+            mc.stop();
+        }
+    }
+
+    private static java.util.List<Float> frames;
+    private static int introFrames;
+    private static int introDone;
+
+    private static int walk() {
+        return com.marco.otherside.worldgen.plaza.PlazaCastle.WALK;
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -49,6 +175,10 @@ public final class PlazaDemo {
         ticks++;
         int g = PlazaPlan.G;
         Vec3 mit = Vec3.atBottomCenterOf(PlazaPlan.MIT);
+        if (castleOnly()) {
+            castleTick(mc, server, uuid, g, mit);
+            return;
+        }
         switch (ticks) {
             case 20 -> mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             case 30 -> server.execute(() -> {

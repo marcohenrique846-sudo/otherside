@@ -175,9 +175,7 @@ public final class StarAtlas {
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             net.minecraft.world.item.ItemStack stack = inventory.getItem(i);
             if (stack.is(place.key())) {
-                if (!player.getAbilities().instabuild) {
-                    stack.shrink(1);
-                }
+                stack.shrink(1); // (1.72.0: in creative too: a key opens one island and is gone)
                 open(player, place);
                 ServerLevel level = player.serverLevel();
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.VAULT_OPEN_SHUTTER, SoundSource.PLAYERS, 1.2F, 1.0F);

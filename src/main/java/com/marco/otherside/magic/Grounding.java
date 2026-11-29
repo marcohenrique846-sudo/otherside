@@ -50,7 +50,15 @@ public final class Grounding {
     }
 
     public static boolean isGrounded(Player player) {
-        return player.getPersistentData().getLong(UNTIL) > player.level().getGameTime();
+        return player.getPersistentData().getLong(UNTIL) > player.level().getGameTime() || noFlight(player);
+    }
+
+    /**
+     * 1.72.0: nobody flies on the Fountain Island, whatever would fly them (wings, an elytra, the Flight spell, a flying shape,
+     * the Energy Form), but in creative (or as a spectator).
+     */
+    public static boolean noFlight(Player player) {
+        return com.marco.otherside.world.FountainPlaza.inPlaza(player.level()) && !player.getAbilities().instabuild && !player.isSpectator();
     }
 
     /** Whether {@code player} is flying now, by anything. */
@@ -115,6 +123,18 @@ public final class Grounding {
         if (grounded) {
             if (player.isFallFlying()) {
                 player.stopFallFlying();
+            }
+            if (noFlight(player)) {
+                // on the Fountain Island: the Flight spell ends, the wings' glide stops, a flying shape cannot fly
+                if (Magic.of(player).spellFlight()) {
+                    UtilitySpells.stopFlight(player, "message.otherside.flight.no_flight_here");
+                }
+                Accessories.setGliding(player, false);
+                if (player.getAbilities().mayfly || player.getAbilities().flying) {
+                    player.getAbilities().mayfly = false;
+                    player.getAbilities().flying = false;
+                    player.onUpdateAbilities();
+                }
             }
             return;
         }

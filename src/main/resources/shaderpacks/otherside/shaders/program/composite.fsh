@@ -177,7 +177,8 @@ vec3 puddles(vec3 color, vec2 uv) {
     vec4 hit = traceReflection(view + up * 0.04, dir);
     refl = mix(refl, hit.rgb, hit.a);
     float fresnel = 0.04 + 0.96 * pow(1.0 - max(dot(-viewDir, n), 0.0), 5.0);
-    return mix(color, refl, mark.r * clamp(0.12 + fresnel, 0.0, 0.95));
+    // 1.72.0: fainter: a thin film of water, the ground showing through it (was up to 0.95 of the mirror)
+    return mix(color, refl, mark.r * clamp(0.06 + fresnel * 0.55, 0.0, 0.5));
 }
 #endif
 

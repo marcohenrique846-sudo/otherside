@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -36,6 +37,8 @@ public class MitRenderer extends EntityRenderer<MitEntity> {
     public static final ResourceLocation MESH = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "mit");
     /** Her height in blocks (to the top of her hair). */
     public static final float HEIGHT = 1.75F;
+    /** 1.72.0: the faint glow added over her under other shader packs (a quarter of her colours). */
+    private static final int GLOW_OVER = 0xFF404040;
 
     public MitRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -71,7 +74,16 @@ public class MitRenderer extends EntityRenderer<MitEntity> {
             int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0.0F);
             // 1.71.0: drawn as glowing (emissive) geometry: she shines a little at night, and a shader pack draws her with its unlit
             // "eyes" program, so no pack shades or shadows her
-            mesh.render(stack, buffers.getBuffer(GlowRenderTypes.glowing(TEXTURE)), pose, light, overlay, -1, true);
+            // 1.72.0: under a shader pack the "eyes" program blended her additively (white and see-through). Under the Other Side
+            // pack she is drawn with the beacon's program, which it keeps solid and unlit; other packs (Eclipse, Complementary...)
+            // only add a beam's or eyes' light to the picture, so there she is a solid model at full light, every face turned
+            // alike (no darker side), with a faint glow added over her
+            if (!com.marco.otherside.client.CinematicShader.irisShaders() || com.marco.otherside.client.OtherSideShaderPack.inUse()) {
+                mesh.render(stack, buffers.getBuffer(GlowRenderTypes.glowing(TEXTURE)), pose, light, overlay, GlowRenderTypes.color(), true);
+            } else {
+                mesh.render(stack, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), pose, LightTexture.FULL_BRIGHT, overlay, -1, true);
+                mesh.render(stack, buffers.getBuffer(RenderType.eyes(TEXTURE)), pose, LightTexture.FULL_BRIGHT, overlay, GLOW_OVER, true);
+            }
             stack.popPose();
         }
         super.render(entity, yaw, partial, stack, buffers, light);

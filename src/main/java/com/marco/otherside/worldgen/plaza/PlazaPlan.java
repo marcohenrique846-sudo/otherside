@@ -45,9 +45,10 @@ public final class PlazaPlan {
 
     /** The ground's height (the square's floor). */
     public static final int G = 100;
-    public static final int REACH = 112;
-    public static final int MIN_Y = G - 80;
-    public static final int MAX_Y = G + 40;
+    /** 1.72.0: the island much bigger (inside a castle, {@link PlazaCastle}), with the great castles' islands round it. */
+    public static final int REACH = 262;
+    public static final int MIN_Y = G - 100;
+    public static final int MAX_Y = G + 76;
     /** The square's radius (its border ring). */
     public static final int SQUARE_R = 34;
     /** The fountain's basin's radius. */
@@ -198,13 +199,13 @@ public final class PlazaPlan {
 
     private static double edge(int x, int z) {
         double a = Math.atan2(z, x);
-        return 96.0D + 7.0D * Math.sin(3.0D * a + 2.0D) + 4.0D * Math.sin(5.0D * a + 1.0D) + 2.5D * Math.sin(11.0D * a);
+        return 180.0D + 9.0D * Math.sin(3.0D * a + 2.0D) + 5.0D * Math.sin(5.0D * a + 1.0D) + 3.0D * Math.sin(11.0D * a);
     }
 
     /** How far (x, z) is from the middle line of the nearest path (large where there is none). */
     private static int pathDistance(int x, int z) {
         int d = Integer.MAX_VALUE;
-        if (z >= TOWER_Z && z <= ARRIVAL.getZ() + 6) {
+        if (z >= TOWER_Z && z <= PlazaCastle.GATE_Z) {
             d = Math.abs(x);
         }
         if (Math.abs(x) <= LOOKOUT) {
@@ -218,7 +219,7 @@ public final class PlazaPlan {
         double r = r(x, z);
         double e = edge(x, z);
         if (r > e) {
-            return Integer.MIN_VALUE;
+            return PlazaCastle.islandTop(x, z); // (1.72.0) the great castles' islands
         }
         // low rolling hills in the park, flat on the square, by the paths, round the tower and the lookouts, and at the edge
         double hill = Math.pow(valueNoise(x, z, 22, 31), 1.4D) * 6.0D + valueNoise(x, z, 9, 32) * 1.5D;
@@ -227,6 +228,7 @@ public final class PlazaPlan {
                 * smooth(8.0D, 15.0D, r(x - TOWER_X, z - TOWER_Z))
                 * smooth(8.0D, 14.0D, Math.min(r(x - LOOKOUT, z), r(x + LOOKOUT, z)))
                 * smooth(8.0D, 13.0D, r(x - ARRIVAL.getX(), z - ARRIVAL.getZ()))
+                * smooth(2.0D, 12.0D, PlazaCastle.clearance(x, z))
                 * (1.0D - smooth(e - 14.0D, e - 3.0D, r));
         int drop = r > e - 3.0D ? (int) Math.round((r - (e - 3.0D)) * 0.8D) : 0;
         return G + (int) Math.round(hill * w) - drop;
@@ -234,9 +236,12 @@ public final class PlazaPlan {
 
     private static int bottom(int x, int z) {
         double r = r(x, z);
+        if (r > edge(x, z)) {
+            return PlazaCastle.islandBottom(x, z);
+        }
         double k = Math.max(0.0D, 1.0D - r / edge(x, z));
         double ragged = (unit(x >> 2, 0, z >> 2) - 0.5D) * 8.0D + (unit(x, 1, z) - 0.5D) * 2.0D;
-        return (int) Math.round(G - 3 - Math.pow(k, 0.6D) * 72.0D + ragged);
+        return (int) Math.round(G - 3 - Math.pow(k, 0.6D) * 92.0D + ragged);
     }
 
     private static BlockState island(int x, int y, int z, int top, int bottom) {
@@ -288,6 +293,9 @@ public final class PlazaPlan {
     private static BlockState build(int x, int y, int z, List<Tree> trees) {
         int h = y - G;
         BlockState s;
+        if ((s = PlazaCastle.at(x, y, z)) != null) {
+            return s;
+        }
         if ((s = tower(x, h, z)) != null) {
             return s;
         }
@@ -442,7 +450,7 @@ public final class PlazaPlan {
         }
         int along;
         int across;
-        if (Math.abs(x) <= 3 && z > 0 && z <= ARRIVAL.getZ() + 5) {
+        if (Math.abs(x) <= 3 && z > 0 && z <= PlazaCastle.GATE_Z - 4) { // (1.72.0: on to the gate)
             along = z;
             across = x;
         } else if (Math.abs(x) <= 3 && z < 0 && z >= TOWER_Z + 4) {
@@ -841,7 +849,7 @@ public final class PlazaPlan {
         double r = r(x, z);
         if (r < SQUARE_R + 5.0D || r > edge(x, z) - 6.0D || pathDistance(x, z) < 7
                 || r(x - TOWER_X, z - TOWER_Z) < 11.0D || Math.min(r(x - LOOKOUT, z), r(x + LOOKOUT, z)) < 10.0D
-                || r(x - ARRIVAL.getX(), z - ARRIVAL.getZ()) < 9.0D) {
+                || r(x - ARRIVAL.getX(), z - ARRIVAL.getZ()) < 9.0D || PlazaCastle.clearance(x, z) < 5.0D) {
             return null;
         }
         int base = top(x, z);

@@ -480,7 +480,7 @@ public final class Morph {
                 if (data.fireproof) {
                     player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 40, 0, true, false, true));
                 }
-                if (data.flies && !player.getAbilities().mayfly) {
+                if (data.flies && !player.getAbilities().mayfly && !Grounding.noFlight(player)) {
                     player.getAbilities().mayfly = true;
                     player.onUpdateAbilities();
                     data.gaveFlight = true;

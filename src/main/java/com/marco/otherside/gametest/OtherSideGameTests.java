@@ -8061,6 +8061,148 @@ public class OtherSideGameTests {
     }
 
     /**
+     * 1.72.0: the Fountain Island inside a castle (a curtain wall with a walk, merlons and towers round the whole park, a gate
+     * with a portcullis at the south, four castles inside, four great ones on islands behind), much bigger; its own drizzle now
+     * and then; always night (its aurora all round it); keys spent even in creative; Mit drawn under a shader pack with the
+     * beacon's program (not the additive eyes one) and the pack keeping her colours; fainter puddles; the islands' entry
+     * animation.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testFountainCastleAndIslandEntry(GameTestHelper helper) {
+        int g = com.marco.otherside.worldgen.plaza.PlazaPlan.G;
+        int wall = com.marco.otherside.worldgen.plaza.PlazaCastle.WALL_R;
+        int walk = com.marco.otherside.worldgen.plaza.PlazaCastle.WALK;
+        java.util.function.Function<BlockPos, net.minecraft.world.level.block.state.BlockState> at = com.marco.otherside.worldgen.plaza.PlazaPlan::at;
+        // the island much bigger, the wall on it, the far castles' islands round it
+        helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaPlan.top(0, -158) != Integer.MIN_VALUE
+                && com.marco.otherside.worldgen.plaza.PlazaPlan.top(158, 0) != Integer.MIN_VALUE, "The island reaches past its wall");
+        helper.assertTrue(wall > com.marco.otherside.worldgen.plaza.PlazaPlan.LOOKOUT + 50, "The wall stands well beyond the old island");
+        // the wall (east, between two towers): solid to the walk, the walk clear, merlons on its outer side
+        var body = at.apply(new BlockPos(wall, g + 5, 0));
+        helper.assertTrue(body != null && !body.isAir(), "The wall stands: " + body);
+        var floor = at.apply(new BlockPos(wall, g + walk, 0));
+        helper.assertTrue(floor != null && !floor.isAir(), "Its walk's floor");
+        helper.assertTrue(at.apply(new BlockPos(wall, g + walk + 1, 0)) == null, "The walk is clear to walk on");
+        int merlons = 0;
+        int gaps = 0;
+        for (int z = -6; z <= 6; z++) {
+            int x = (int) Math.round(Math.sqrt(152.0D * 152.0D - z * z));
+            var top = at.apply(new BlockPos(x, g + walk + 2, z));
+            if (top != null && !top.isAir()) {
+                merlons++;
+            } else {
+                gaps++;
+            }
+        }
+        helper.assertTrue(merlons > 2 && gaps > 2, "Merlons and gaps along the parapet: " + merlons + "/" + gaps);
+        // the gate: a portcullis in an arch, the path running up to it
+        var gate = at.apply(new BlockPos(0, g + 3, wall));
+        helper.assertTrue(gate != null && gate.is(Blocks.IRON_BARS), "A portcullis in the gate: " + gate);
+        helper.assertTrue(at.apply(new BlockPos(0, g, com.marco.otherside.worldgen.plaza.PlazaCastle.GATE_Z - 10)) != null, "The path runs to the gate");
+        // the towers: round, taller than the wall, a roof of tiles and a gold point
+        for (int[] t : com.marco.otherside.worldgen.plaza.PlazaCastle.wallTowers()) {
+            int roofAt = -1;
+            for (int y = g + walk; y < g + 60; y++) {
+                var s = at.apply(new BlockPos(t[0], y, t[1]));
+                if (s != null && s.is(Blocks.GOLD_BLOCK)) {
+                    roofAt = y;
+                }
+            }
+            helper.assertTrue(roofAt > g + walk + 15, "A wall tower's gold point high over the wall at " + t[0] + "," + t[1]);
+            helper.assertTrue(Math.abs(Math.sqrt(t[0] * t[0] + t[1] * t[1]) - wall) < 1.5D, "The towers stand on the wall");
+        }
+        // the castles inside: a keep with walls, lit inside, no tree in it
+        for (int[] k : com.marco.otherside.worldgen.plaza.PlazaCastle.KEEPS) {
+            var side = at.apply(new BlockPos(k[0] + 2, g + 7, k[1] + Integer.signum(k[1]) * 7));
+            helper.assertTrue(side != null && !side.isAir(), "A keep's wall at " + k[0] + "," + k[1]);
+            boolean lantern = false;
+            for (int y = g + 1; y < g + 21; y++) {
+                var s = at.apply(new BlockPos(k[0] + 3, y, k[1] + 3));
+                lantern |= s != null && s.is(Blocks.LANTERN);
+            }
+            helper.assertTrue(lantern, "A keep lit inside");
+            helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaCastle.clearance(k[0], k[1]) < 0.0D, "No tree grows in a keep");
+        }
+        // the great castles behind: each on its own island, standing far above the wall
+        for (int[] f : com.marco.otherside.worldgen.plaza.PlazaCastle.FAR) {
+            helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaPlan.top(f[0], f[1]) == g, "A great castle's island");
+            int high = 0;
+            for (int y = g; y < g + 80; y++) {
+                var s = at.apply(new BlockPos(f[0], y, f[1]));
+                if (s != null && !s.isAir()) {
+                    high = y - g;
+                }
+            }
+            helper.assertTrue(high > walk + 40, "A great castle stands over the wall: " + high);
+            double r = Math.sqrt(f[0] * f[0] + f[1] * f[1]);
+            helper.assertTrue(r > wall + 40 && r + 30 <= com.marco.otherside.worldgen.plaza.PlazaPlan.REACH, "Behind the wall, within the island's reach");
+        }
+
+        // always night there, and it can rain
+        helper.assertTrue(readResource("/data/otherside/dimension_type/fountain_plaza.json").contains("\"fixed_time\": 18000"), "Always night on the Fountain Island");
+        helper.assertTrue(readResource("/data/otherside/worldgen/biome/fountain_plaza.json").contains("\"has_precipitation\": true"), "It may rain there");
+        // its own drizzle: now and then, coming and going smoothly
+        int rainy = 0;
+        for (long spell = 0; spell < 400; spell++) {
+            rainy += com.marco.otherside.world.PlazaRain.rains(spell) ? 1 : 0;
+        }
+        helper.assertTrue(rainy > 60 && rainy < 150, "It rains in about one spell in four: " + rainy);
+        float last = 0.0F;
+        float peak = 0.0F;
+        for (long t = 0; t < com.marco.otherside.world.PlazaRain.SPELL * 40L; t += 5) {
+            float l = com.marco.otherside.world.PlazaRain.level(t);
+            helper.assertTrue(l >= 0.0F && l <= 1.0F, "A rain level");
+            helper.assertTrue(Math.abs(l - last) < 0.05F, "The rain comes and goes slowly");
+            peak = Math.max(peak, l);
+            last = l;
+        }
+        helper.assertTrue(peak > 0.99F, "Then it really rains");
+
+        // keys are spent even in creative
+        var player = mockPlayerAt(helper, new BlockPos(1, 1, 1));
+        player.getAbilities().instabuild = true;
+        player.getInventory().add(new ItemStack(OtherSide.ASTRAL_KEY.get(), 1));
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.unseal(player, com.marco.otherside.world.StarAtlas.Place.VOID_CASTLE), "The key opens the castle");
+        helper.assertTrue(player.getInventory().countItem(OtherSide.ASTRAL_KEY.get()) == 0, "and is spent, even in creative");
+        // nobody flies there but in creative (elsewhere one still does)
+        player.getAbilities().instabuild = false;
+        helper.assertFalse(com.marco.otherside.magic.Grounding.noFlight(player), "Flight is only taken away on the Fountain Island");
+
+        // Mit under a shader pack: the pack keeps her colours (the vertex mark), and the puddles are fainter
+        String unlit = readResource("/shaderpacks/otherside/shaders/program/unlit.fsh");
+        helper.assertTrue(unlit.contains("glcolor.a > 0.99 && glcolor.a < 0.999"), "The pack knows a softly glowing model");
+        String composite = readResource("/shaderpacks/otherside/shaders/program/composite.fsh");
+        helper.assertTrue(composite.contains("clamp(0.06 + fresnel * 0.55, 0.0, 0.5)"), "Fainter puddles");
+
+        // the entry animation: anticipation, the sweep down to the eyes, the view handed back, in six seconds
+        helper.assertTrue(com.marco.otherside.client.cutscene.IntroPath.along(com.marco.otherside.client.cutscene.IntroPath.ANTICIPATION / 2.0F) < 0.0F,
+                "The camera drifts back first");
+        helper.assertTrue(Math.abs(com.marco.otherside.client.cutscene.IntroPath.along(com.marco.otherside.client.cutscene.IntroPath.LANDED) - 1.0F) < 1.0E-4F,
+                "and lands at the eyes");
+        helper.assertTrue(com.marco.otherside.client.cutscene.IntroPath.blend(1.0F) < 0.01F
+                && com.marco.otherside.client.cutscene.IntroPath.blend(0.5F) == 1.0F, "The view is handed back at the end");
+        net.minecraft.world.phys.Vec3 from = new net.minecraft.world.phys.Vec3(0, 140, 0);
+        net.minecraft.world.phys.Vec3 to = new net.minecraft.world.phys.Vec3(0, 102, 70);
+        helper.assertTrue(com.marco.otherside.client.cutscene.IntroPath.arc(from, new net.minecraft.world.phys.Vec3(5, 120, 80), to, 1.0F).distanceTo(to) < 1.0E-6D,
+                "The arc ends at the traveller");
+        helper.assertTrue(com.marco.otherside.client.cutscene.IntroPath.TICKS <= 120, "The entry takes six seconds at most");
+        float bounce = 0.0F;
+        for (float t = 0.0F; t <= 1.0F; t += 0.01F) {
+            bounce = Math.max(bounce, com.marco.otherside.client.cutscene.IntroPath.easeOutBack(t));
+        }
+        helper.assertTrue(bounce > 1.02F, "The bars come in with a little overshoot");
+        helper.succeed();
+    }
+
+    private static String readResource(String path) {
+        try (var in = OtherSide.class.getResourceAsStream(path)) {
+            return in == null ? "" : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            return "";
+        }
+    }
+
+    /**
      * 1.71.0: Mit's cyan stars (registered, with their six frames; they pop out past their size and shrink away, the frames
      * played back and forth), her light (a light block where she floats), nothing placed on the Fountain Island (blocks nor
      * buckets), its aurora (shown at night, its curtains high over the island), and the Star Atlas's islands (each a floating
@@ -8119,9 +8261,9 @@ public class OtherSideGameTests {
         for (var c : com.marco.otherside.client.AuroraShape.CURTAINS) {
             for (float s = 0.0F; s <= 1.0F; s += 0.1F) {
                 float[] p = com.marco.otherside.client.AuroraShape.point(c, s, 1234.0F);
-                helper.assertTrue(p[1] > com.marco.otherside.worldgen.plaza.PlazaPlan.G + 55, "The aurora hangs high over the island");
+                helper.assertTrue(p[1] > com.marco.otherside.worldgen.plaza.PlazaPlan.G + 85, "The aurora hangs high over the island (and its castles)");
                 float d = (float) Math.sqrt(p[0] * p[0] + p[2] * p[2]);
-                helper.assertTrue(d > 50.0F && d < 190.0F, "Its curtains stand round the island: " + d);
+                helper.assertTrue(d > 190.0F && d < 360.0F, "Its curtains stand round the island, beyond its walls: " + d);
                 float g = com.marco.otherside.client.AuroraShape.glow(c, s, 1234.0F);
                 helper.assertTrue(g >= 0.0F && g <= 1.0F, "Its glow is a fraction");
             }
