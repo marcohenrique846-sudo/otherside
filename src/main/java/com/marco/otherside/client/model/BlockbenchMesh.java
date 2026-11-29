@@ -155,6 +155,14 @@ public final class BlockbenchMesh {
 
     /** Draws the mesh in {@code pose}; the pose stack is in pixels with y up. */
     public void render(PoseStack stack, VertexConsumer consumer, Pose pose, int light, int overlay, int color) {
+        this.render(stack, consumer, pose, light, overlay, color, false);
+    }
+
+    /**
+     * Draws the mesh in {@code pose}. {@code flat} (1.70.0): every face lit alike, as if it faced the sky (no side darker than
+     * another: the model looks as it does in Blockbench, without shading).
+     */
+    public void render(PoseStack stack, VertexConsumer consumer, Pose pose, int light, int overlay, int color, boolean flat) {
         Matrix4f[] mats = this.matrices(pose);
         Matrix4f base = stack.last().pose();
         Matrix3f baseNormal = stack.last().normal();
@@ -181,7 +189,7 @@ public final class BlockbenchMesh {
                     c[2].sub(c[1], b);
                 }
                 a.cross(b, n);
-                if (n.lengthSquared() < 1.0E-10F) {
+                if (flat || n.lengthSquared() < 1.0E-10F) {
                     n.set(0.0F, 1.0F, 0.0F);
                 }
                 n.normalize();

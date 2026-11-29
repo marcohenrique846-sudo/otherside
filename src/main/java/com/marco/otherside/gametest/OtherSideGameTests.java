@@ -7994,6 +7994,71 @@ public class OtherSideGameTests {
     }
 
     /**
+     * 1.70.0: Mit's animations come from Blockbench (baked into mesh/mit_anim.json): "flutuar" loops seamlessly, "acenar" is
+     * added on top and starts and ends at rest, every animated bone is one of her mesh's; and the plaza keepers' trading screens
+     * are recognised by their titles (the shop screen swaps in for them) and have their words in both languages.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testMitAnimationsAndPlazaShop(GameTestHelper helper) {
+        com.google.gson.JsonObject anim;
+        com.google.gson.JsonObject mesh;
+        try (var a = OtherSide.class.getResourceAsStream("/assets/otherside/mesh/mit_anim.json");
+             var m = OtherSide.class.getResourceAsStream("/assets/otherside/mesh/mit.json")) {
+            helper.assertTrue(a != null && m != null, "Mit's mesh and animations are in the jar");
+            anim = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(a, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            mesh = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(m, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (java.io.IOException e) {
+            throw new net.minecraft.gametest.framework.GameTestAssertException("Cannot read Mit's files: " + e);
+        }
+        java.util.Set<String> bones = new java.util.HashSet<>();
+        mesh.getAsJsonArray("bones").forEach(b -> bones.add(b.getAsJsonObject().get("name").getAsString()));
+        var all = anim.getAsJsonObject("animations");
+        helper.assertTrue(all.has("flutuar") && all.has("acenar"), "Her two animations");
+        for (var e : all.entrySet()) {
+            var clip = e.getValue().getAsJsonObject();
+            int frames = clip.get("frames").getAsInt();
+            for (var b : clip.getAsJsonObject("bones").entrySet()) {
+                helper.assertTrue(bones.contains(b.getKey()), e.getKey() + " moves a bone she has: " + b.getKey());
+                var rot = b.getValue().getAsJsonObject().getAsJsonArray("rot");
+                helper.assertTrue(rot.size() == frames * 3, "A turn for every frame: " + b.getKey());
+                for (int k = 0; k < 3; k++) {
+                    float first = rot.get(k).getAsFloat();
+                    float last = rot.get((frames - 1) * 3 + k).getAsFloat();
+                    if (clip.get("loop").getAsBoolean()) {
+                        helper.assertTrue(Math.abs(first - last) < 1.0E-3F, e.getKey() + " loops without a jump: " + b.getKey());
+                    } else {
+                        helper.assertTrue(Math.abs(first) < 1.0E-3F && Math.abs(last) < 1.0E-3F, e.getKey() + " starts and ends at rest: " + b.getKey());
+                    }
+                }
+            }
+        }
+        var idle = all.getAsJsonObject("flutuar");
+        helper.assertTrue(idle.get("loop").getAsBoolean() && idle.get("frames").getAsInt() == 161, "flutuar: 8 seconds, looping");
+        var legL = idle.getAsJsonObject("bones").getAsJsonObject("perna1").getAsJsonArray("rot");
+        helper.assertTrue(legL.get(0).getAsFloat() > 0.6F, "flying: the left knee drawn up");
+        var wave = all.getAsJsonObject("acenar");
+        helper.assertFalse(wave.get("loop").getAsBoolean(), "acenar plays once");
+        var fore = wave.getAsJsonObject("bones").getAsJsonObject("antebraco2").getAsJsonArray("rot");
+        helper.assertTrue(fore.get(30 * 3 + 2).getAsFloat() > 1.2F, "acenar: the forearm stands up to wave");
+
+        for (var shop : com.marco.otherside.entity.PlazaMerchantEntity.Shop.values()) {
+            helper.assertTrue(shop.title().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                    && t.getKey().equals("entity.otherside.plaza_merchant." + shop.key()), "The shop screen knows the " + shop + " stall by its title");
+        }
+        for (String language : new String[]{"pt_br", "en_us"}) {
+            try (var in = OtherSideGameTests.class.getResourceAsStream("/assets/otherside/lang/" + language + ".json")) {
+                var lang = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                for (String key : new String[]{"pay", "get", "offers", "choose"}) {
+                    helper.assertTrue(lang.has("screen.otherside.plaza_shop." + key), language + ": the shop's " + key);
+                }
+            } catch (java.io.IOException e) {
+                throw new net.minecraft.gametest.framework.GameTestAssertException("Cannot read " + language);
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
      * 1.68.0: the Fountain Plaza's island, as the construction notes ask: one arrives on the path with room above and a clear
      * way to the fountain; the giant fountain has water in its basin and its two bowls, spilling from gaps, and a spire of
      * light at the top; Mit stands near the fountain with room above; every stall has room for its keeper behind the counter

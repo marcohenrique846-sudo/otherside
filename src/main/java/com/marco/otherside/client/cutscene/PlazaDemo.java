@@ -25,7 +25,7 @@ import java.util.UUID;
 /**
  * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=plaza}, 1.68.0): the Star Atlas with the Fountain Plaza
  * and the sealed Void Castle, the journey to the plaza, the square and its giant fountain, the stalls and their keepers, Mit
- * from the front and the side (floating), waving, and her dialogue box ({@code run/screenshots/plaza_*.png}; 1.69.0: the big island from above, the forest and a lookout). Then quits.
+ * from the front and the side (floating), waving, and her dialogue box ({@code run/screenshots/plaza_*.png}; 1.69.0: the big island from above, the forest and a lookout; 1.70.0: the keepers' shop screen). Then quits.
  */
 public final class PlazaDemo {
 
@@ -129,14 +129,44 @@ public final class PlazaDemo {
             });
             case 1100 -> shot(mc, "plaza_dialogue_2");
             case 1105 -> mc.setScreen(null);
-            case 1110 -> server.execute(() -> {
+            // 1.70.0: the keepers' own shop screen: opening, settled, an offer chosen, a purchase
+            case 1106 -> server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                player.setGameMode(GameType.SURVIVAL);
+                player.getInventory().add(new ItemStack(net.minecraft.world.item.Items.EMERALD, 64));
+                ServerLevel level = server.getLevel(FountainPlaza.LEVEL);
+                var keepers = level.getEntitiesOfClass(com.marco.otherside.entity.PlazaMerchantEntity.class,
+                        new net.minecraft.world.phys.AABB(PlazaPlan.MIT).inflate(60.0D),
+                        k -> k.shop() == com.marco.otherside.entity.PlazaMerchantEntity.Shop.WEAPONS);
+                if (!keepers.isEmpty()) {
+                    var k = keepers.get(0);
+                    view(server, uuid, k.position().add(0.0D, 1.6D, 0.0D).add(k.getLookAngle().scale(2.5D)), k.getEyePosition());
+                    k.interact(player, InteractionHand.MAIN_HAND);
+                }
+            });
+            case 1111 -> shot(mc, "plaza_shop_opening");
+            case 1140 -> shot(mc, "plaza_shop");
+            case 1142 -> mc.execute(() -> {
+                if (mc.screen instanceof com.marco.otherside.client.PlazaShopScreen shop) {
+                    shop.mouseClicked(shop.getGuiLeft() + 20, shop.getGuiTop() + 18 + 20 + 6, 0);
+                }
+            });
+            case 1150 -> shot(mc, "plaza_shop_chosen");
+            case 1152 -> mc.execute(() -> {
+                if (mc.screen instanceof com.marco.otherside.client.PlazaShopScreen shop) {
+                    mc.gameMode.handleInventoryMouseClick(shop.getMenu().containerId, 2, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+                }
+            });
+            case 1156 -> shot(mc, "plaza_shop_bought");
+            case 1165 -> mc.setScreen(null);
+            case 1170 -> server.execute(() -> {
                 // (the plaza keeps the Overworld's clock)
                 mc.options.hideGui = true;
                 server.overworld().setDayTime(14000L);
                 view(server, uuid, new Vec3(-30.0D, g + 14, 40.0D), new Vec3(0.5D, g + 6, 0.5D));
             });
-            case 1170 -> shot(mc, "plaza_night");
-            case 1190 -> {
+            case 1230 -> shot(mc, "plaza_night");
+            case 1250 -> {
                 OtherSide.LOGGER.info("[plaza demo] done");
                 mc.stop();
             }

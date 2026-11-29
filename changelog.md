@@ -6,6 +6,29 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.70.0] - 2026-11-29
+
+### Mit
+- **Animações feitas no Blockbench:** o modelo dela (`Mit.bbmodel`) agora tem duas animações de verdade, que o jogo toca:
+  - **flutuar** (8 segundos, em loop): ela sobe e desce devagar, respira, muda o peso de um lado para o outro, a capa acompanha atrasada, um joelho fica levantado e a outra perna solta, e os braços abertos para baixo balançam fora de sincronia;
+  - **acenar** (3,5 segundos, por cima do flutuar quando ela fala): uma pequena descida do braço antes de subir, o antebraço em pé balançando e a mão vindo logo atrás, a cabeça inclinada e o corpo chegando um pouco para a frente.
+  - Dá para abrir as animações no Blockbench, mudar e mandar de novo para o jogo.
+- **Sem sombreado:** os lados do modelo não ficam mais escuros. Ela aparece com as cores iguais às do Blockbench, sem sombras no corpo.
+
+### Vendedores da Praça da Fonte
+- **Tela de loja própria, animada**, no lugar da tela de troca dos aldeões:
+  - um toldo listrado na cor da barraca se desenrola ao abrir, e as pontas dele balançam;
+  - o retrato do vendedor fica num medalhão e acompanha o mouse;
+  - o painel sobe e assenta com um pequeno balanço;
+  - as ofertas chegam uma depois da outra, em cartões que se destacam quando o mouse passa por cima, e a oferta escolhida pulsa na cor da barraca;
+  - o que você não tem como pagar aparece apagado, com a quantidade em vermelho;
+  - quando a troca está pronta, uma seta animada corre até o resultado, que brilha;
+  - cada compra solta faíscas de esmeralda, faz o resultado pular e toca um som de cristal;
+  - faíscas verdes sobem devagar pelo painel o tempo todo.
+- As trocas continuam as mesmas: só a tela mudou.
+
+---
+
 ## [1.69.0] - 2026-11-29
 
 ### Mit
