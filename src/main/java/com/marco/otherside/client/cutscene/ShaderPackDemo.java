@@ -44,7 +44,13 @@ public final class ShaderPackDemo {
     }
 
     public static boolean enabled() {
-        return "shaderpack".equals(System.getProperty("otherside.cutsceneDemo", ""));
+        String demo = System.getProperty("otherside.cutsceneDemo", "");
+        return "shaderpack".equals(demo) || "shaderpackice".equals(demo);
+    }
+
+    /** 1.67.0: {@code -PcutsceneDemo=shaderpackice} shoots only the frozen lake (ice over the water, with a hole) and quits. */
+    private static boolean iceOnly() {
+        return "shaderpackice".equals(System.getProperty("otherside.cutsceneDemo", ""));
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -56,6 +62,10 @@ public final class ShaderPackDemo {
         MinecraftServer server = mc.getSingleplayerServer();
         UUID uuid = mc.player.getUUID();
         ticks++;
+        if (iceOnly() && ticks > 30) {
+            iceTick(mc, server, uuid);
+            return;
+        }
         switch (ticks) {
             case 20 -> {
                 mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
@@ -161,6 +171,103 @@ public final class ShaderPackDemo {
             default -> {
             }
         }
+    }
+
+    private static void iceTick(Minecraft mc, MinecraftServer server, UUID uuid) {
+        switch (ticks) {
+            case 31 -> server.execute(() -> freezeLake(server.getPlayerList().getPlayer(uuid)));
+            // across the frozen lake, as a player walking up to it sees it
+            case 40 -> look(server, uuid, origin.offset(27, 2, 4), origin.offset(40, -1, 15));
+            case 160 -> shot(mc, "pack_ice");
+            // low and close over the hole's edge
+            case 161 -> look(server, uuid, origin.offset(36, 1, 10), origin.offset(40, -1, 14));
+            case 240 -> shot(mc, "pack_ice_hole");
+            // straight down onto the ice
+            case 241 -> look(server, uuid, origin.offset(46, 3, 20), origin.offset(46, -1, 21));
+            case 320 -> shot(mc, "pack_ice_down");
+            // water running off a stone block onto the ice: its thin sheet and its falling sides
+            case 322 -> look(server, uuid, origin.offset(44, 2, 21), origin.offset(48, 0, 25));
+            case 360 -> shot(mc, "pack_ice_fall");
+            case 361 -> server.execute(() -> {
+                restore(server.getPlayerList().getPlayer(uuid));
+                toFrozenWater(server.getPlayerList().getPlayer(uuid));
+                // it has rained a while (the ground is wet), as when the bug was seen
+                server.overworld().setWeatherParameters(0, 6000, true, false);
+            });
+            // a real frozen river or ocean of the world, from four sides, at noon and then with the sun low
+            case 420 -> shot(mc, "pack_ice_world_1");
+            case 421 -> turn(server, uuid, 90.0F);
+            case 470 -> shot(mc, "pack_ice_world_2");
+            case 471 -> turn(server, uuid, 90.0F);
+            case 520 -> shot(mc, "pack_ice_world_3");
+            case 521 -> turn(server, uuid, 90.0F);
+            case 570 -> shot(mc, "pack_ice_world_4");
+            case 571 -> {
+                command(server, "time set 11500");
+                command(server, "weather clear");
+            }
+            case 640 -> shot(mc, "pack_ice_world_5");
+            case 641 -> turn(server, uuid, 180.0F);
+            case 690 -> shot(mc, "pack_ice_world_6");
+            case 700 -> {
+                OtherSide.LOGGER.info("[pack demo] done");
+                mc.stop();
+            }
+            default -> {
+            }
+        }
+    }
+
+    private static void turn(MinecraftServer server, UUID uuid, float by) {
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+            if (player != null) {
+                player.teleportTo(player.serverLevel(), player.getX(), player.getY(), player.getZ(), player.getYRot() + by, player.getXRot());
+            }
+        });
+    }
+
+    /** Into the air over the nearest frozen river (or frozen ocean), looking down at the ice. */
+    private static void toFrozenWater(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        level.setDayTime(6000L);
+        var found = level.findClosestBiome3d(b -> b.is(net.minecraft.world.level.biome.Biomes.FROZEN_RIVER)
+                || b.is(net.minecraft.world.level.biome.Biomes.FROZEN_OCEAN), player.blockPosition(), 6400, 32, 64);
+        if (found == null) {
+            OtherSide.LOGGER.info("[pack demo] no frozen water found");
+            return;
+        }
+        BlockPos at = found.getFirst();
+        level.getChunk(at);
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ());
+        OtherSide.LOGGER.info("[pack demo] frozen water at {} {} {}: {}", at.getX(), y, at.getZ(), level.getBlockState(new BlockPos(at.getX(), y - 1, at.getZ())));
+        player.getAbilities().flying = true;
+        player.onUpdateAbilities();
+        player.teleportTo(level, at.getX() + 0.5D, y + 5.0D, at.getZ() + 0.5D, 0.0F, 35.0F);
+    }
+
+    /** The lake's top layer turned to ice, but for a hole near the middle. */
+    private static void freezeLake(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        for (int x = 26; x <= 55; x++) {
+            for (int z = 0; z <= 29; z++) {
+                double dx = x - 40.5;
+                double dz = z - 14.5;
+                if (dx * dx + dz * dz > 10.0) {
+                    place(level, origin.offset(x, -1, z), Blocks.ICE.defaultBlockState());
+                }
+            }
+        }
+        for (int y = 0; y <= 1; y++) {
+            place(level, origin.offset(48, y, 25), Blocks.STONE_BRICKS.defaultBlockState());
+        }
+        place(level, origin.offset(48, 2, 25), Blocks.WATER.defaultBlockState());
     }
 
     /** Iris's last error loading the pack (empty: none). */

@@ -19,6 +19,7 @@ in vec3 playerPos;
 in vec3 viewNormal;
 in vec3 worldNormal;
 flat in int blockId;
+in float waterFill;
 
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
@@ -129,6 +130,22 @@ void main() {
             col = mix(body, above * vec3(0.55, 0.85, 0.95) + body * 0.3, edge);
         }
         outColor = vec4(applyFog(col, playerPos), 1.0);
+        return;
+    }
+
+    // 1.67.0: the sides of the water and thin flowing water (spreading over ice, running down a slope) are see-through films
+    // over what was drawn before them, as in the game: drawn whole like deep water (from the copy of the solid world, which
+    // has no ice in it) a thin layer of water lying on ice looked like a hole of deep dark water, its sides black lines
+    if (abs(worldNormal.y) < 0.5 || waterFill < WATER_FILM_FILL) {
+        vec3 filmDir = normalize(reflect(viewDir, n));
+        float filmFresnel = 0.02 + 0.98 * pow(1.0 - abs(dot(viewDir, n)), 5.0);
+        vec3 film = tint * vec3(0.22, 0.42, 0.52) * light;
+        if (worldNormal.y > 0.5) {
+            vec3 filmDirWorld = mat3(gbufferModelViewInverse) * filmDir;
+            filmDirWorld.y = max(abs(filmDirWorld.y), 0.02);
+            film = mix(film, mirroredSky(normalize(mat3(gbufferModelView) * normalize(filmDirWorld)), skyL), filmFresnel * WATER_REFLECTION_STRENGTH);
+        }
+        outColor = vec4(applyFog(film, playerPos), clamp(0.42 + filmFresnel * 0.4, 0.0, 0.85));
         return;
     }
 

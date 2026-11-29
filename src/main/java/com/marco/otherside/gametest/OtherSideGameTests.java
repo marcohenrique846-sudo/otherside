@@ -7714,6 +7714,47 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /**
+     * 1.67.0: water on ice. A thin layer of flowing water spreading over ice was drawn as deep dark water (the water is drawn
+     * from the copy of the solid world, which has no ice), the swell sank its surface into the ice under it, and its sides
+     * showed as black zigzag lines along the ice. Now the swell never takes a surface below its own block, thin water does
+     * not roll, and the water's sides and thin flowing water are see-through films over what is behind them.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testWaterOnIceIsAFilm(GameTestHelper helper) {
+        String root = "/shaderpacks/otherside/shaders/";
+        try {
+            String vsh = resource(root + "program/water.vsh");
+            String fsh = resource(root + "program/water.fsh");
+            String settings = resource(root + "lib/settings.glsl");
+            helper.assertTrue(vsh.contains("out float waterFill;") && fsh.contains("in float waterFill;"), "The water knows how full its block is");
+            helper.assertTrue(vsh.contains("waterFill > WATER_FILM_FILL") && vsh.contains("max(lower, 0.04 - waterFill)"),
+                    "The swell stays inside the water's block and leaves thin water still");
+            helper.assertTrue(fsh.contains("abs(worldNormal.y) < 0.5 || waterFill < WATER_FILM_FILL"), "Sides and thin water are films");
+            var film = java.util.regex.Pattern.compile("#define WATER_FILM_FILL ([0-9.]+)").matcher(settings);
+            helper.assertTrue(film.find(), "WATER_FILM_FILL defined");
+            double filmFill = Double.parseDouble(film.group(1));
+            // still water's surface (8/9 of its block) rolls; the thinner flowing levels (7/9 and less) are films
+            helper.assertTrue(8.0 / 9.0 > filmFill && 7.0 / 9.0 < filmFill, "Still water rolls, flowing water is a film: " + filmFill);
+            // the vertex rule: whatever the swell (down to -1.25 x 0.2 x the highest wave setting, 3), the surface stays over
+            // the bottom of its own block
+            for (double fill = filmFill + 0.01; fill <= 8.0 / 9.0 + 1.0e-6; fill += 0.01) {
+                for (double lower = 0.0; lower >= -1.25 * 0.2 * 3.0 - 0.1; lower -= 0.05) {
+                    double surface = fill + Math.max(lower, 0.04 - fill);
+                    helper.assertTrue(surface >= 0.04 - 1.0e-9, "Surface at " + surface + " (fill " + fill + ", swell " + lower + ")");
+                }
+            }
+            // the film is drawn see-through (an alpha under 1), the deep water whole
+            int branch = fsh.indexOf("waterFill < WATER_FILM_FILL");
+            int end = fsh.indexOf("return;", branch);
+            String filmCode = fsh.substring(branch, end);
+            helper.assertTrue(filmCode.contains("clamp(0.42 + filmFresnel * 0.4, 0.0, 0.85)"), "The film lets what is behind show");
+        } catch (java.io.IOException e) {
+            helper.fail("Cannot read the shader pack: " + e);
+        }
+        helper.succeed();
+    }
+
     private static String resource(String path) throws java.io.IOException {
         try (var in = OtherSide.class.getResourceAsStream(path)) {
             if (in == null) {

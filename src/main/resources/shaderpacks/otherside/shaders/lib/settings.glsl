@@ -37,6 +37,8 @@ const float sunPathRotation = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25.0 3
 #define WATER_MOVING_SURFACE // The surface itself rolls with the swell, as real water does.
 #define WATER_WAVE_HEIGHT 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
 #define WATER_FOAM // White foam on the crests and along the shore.
+// 1.67.0: below this fill of its block the water's surface is thin flowing water, drawn as a see-through film (not an option)
+#define WATER_FILM_FILL 0.8
 #define UNDERWATER_EFFECTS // Under the water: the picture wavers, beams of light come down, the far off fades to blue.
 #define UNDERWATER_FOG 1.0 // [0.5 0.75 1.0 1.5 2.0]
 #define UNDERWATER_BLUR // Under the water what is far off is blurred.

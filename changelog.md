@@ -6,6 +6,13 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.67.0] - 2026-11-29
+
+### Shaders (Other Side Shaders)
+- **Água com gelo corrigida:** a água rasa que escorre por cima do gelo (de um buraco no gelo, de uma queda d'água ou de um bloco derretido) aparecia como um poço de água funda e escura refletindo o barranco, com linhas pretas em zigue-zague pelas bordas. Agora ela é uma camada fina e transparente: o gelo aparece por baixo e as bordas não ficam mais pretas.
+- As laterais da água (quedas d'água, água correndo de um bloco para baixo, água encostada em vidro) ficaram translúcidas, como no jogo sem shader, em vez de escuras e opacas.
+- As ondas não afundam mais a superfície da água abaixo do próprio bloco, e a água rasa que corre não ondula.
+
 ## [1.66.0] - 2026-11-27
 
 ### Modo de combate
