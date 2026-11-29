@@ -37,6 +37,10 @@ import java.util.List;
  * <p>1.57.0: a sealed world (the Sky Sanctuary) is dark, bound by a ring of gold with a padlock on it; clicking it opens the
  * seal's panel, which shows the Celestial Key and how many one carries, and a button that spends one to break the seal: the
  * padlock shakes, its shackle springs open, it falls away in pieces and a ring of gold light rolls out as the world lights up.
+ * <p>1.71.0: the islands are little floating islands of blocks ({@link AtlasIslands}), and the atlas opens with an animation:
+ * the book rises before the camera (eased, overshooting), its cover swings open about the spine (in perspective, the near
+ * edge growing as it comes toward one), light and a little turning galaxy pour out of its pages, and the camera dives into
+ * the page, the book swelling past the screen as the real galaxy shows; a click skips it.
  */
 public class StarAtlasScreen extends Screen {
 
@@ -124,6 +128,11 @@ public class StarAtlasScreen extends Screen {
     /** The padlock's pieces flying off: x, y, vx, vy, spin, size. */
     private final List<float[]> shards = new ArrayList<>();
     public static final int UNSEAL_TICKS = 34;
+    /** 1.71.0: the opening animation (ticks): the book rises, its cover opens, the camera dives in; then the galaxy. */
+    public static final int INTRO_OPEN = 9;
+    public static final int INTRO_DIVE = 23;
+    public static final int INTRO = 38;
+    private int intro;
 
     public StarAtlasScreen() {
         super(Component.translatable("item.otherside.star_atlas"));
@@ -178,6 +187,16 @@ public class StarAtlasScreen extends Screen {
 
     private int panelY() {
         return this.height - 118;
+    }
+
+    /** Skips the opening animation (a click does too; the older demos). */
+    public void skipIntro() {
+        this.intro = INTRO;
+    }
+
+    /** Whether the opening animation is over. */
+    public boolean introDone() {
+        return this.intro >= INTRO;
     }
 
     /** Demo only: opens a sealed place's panel. */
@@ -239,6 +258,15 @@ public class StarAtlasScreen extends Screen {
     public void tick() {
         this.ticks++;
         this.panelTicks++;
+        if (this.intro < INTRO) {
+            this.intro++;
+            if (this.intro == INTRO_OPEN) {
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.8F, 1.0F));
+            }
+            if (this.intro == INTRO_DIVE) {
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2F, 0.9F));
+            }
+        }
         if (this.unsealButton != null) {
             this.unsealButton.active = this.unsealButton.active && keys(this.panel) > 0;
         }
@@ -272,8 +300,8 @@ public class StarAtlasScreen extends Screen {
                 return;
             }
             this.distance += (40.0F - this.distance) * 0.16F;
-        } else {
-            // flies in when it opens, eased to a stop
+        } else if (this.intro >= INTRO_DIVE + 6) {
+            // flies in when it opens (once the camera has dived into the book), eased to a stop
             this.distance += (this.target - this.distance) * 0.12F;
             if (!this.dragging) {
                 this.yaw += 0.12F;
@@ -323,7 +351,10 @@ public class StarAtlasScreen extends Screen {
         float[] f = this.focus(partial);
         float time = this.ticks + partial;
         Matrix4f m = graphics.pose().last().pose();
-        float fade = Mth.clamp((900.0F - dist) / 300.0F, 0.0F, 1.0F);
+        float introT = Math.min(INTRO, this.intro + partial);
+        // the galaxy shows as the camera dives into the book (faint while still far, then as it flies in)
+        float shown = Mth.clamp((introT - INTRO_DIVE - 3.0F) / 9.0F, 0.0F, 1.0F);
+        float fade = Math.max(Mth.clamp((900.0F - dist) / 300.0F, 0.0F, 1.0F), 0.6F) * shown;
 
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
@@ -375,11 +406,11 @@ public class StarAtlasScreen extends Screen {
             float dx = mouseX - p[0];
             float dy = mouseY - p[1];
             float d2 = dx * dx + dy * dy;
-            if (this.chosen == null && d2 < Math.max(rad * rad * 1.6F, 100.0F) && d2 < best) {
+            if (this.chosen == null && this.intro >= INTRO && d2 < Math.max(rad * rad * 1.6F, 100.0F) && d2 < best) {
                 best = d2;
                 this.hovered = pl;
             }
-            planets.add(new float[]{pl.ordinal(), p[0], p[1], rad, p[3]});
+            planets.add(new float[]{pl.ordinal(), p[0], p[1], rad, p[3], bob});
         }
         planets.sort(Comparator.comparingDouble(p -> -p[4]));
         for (float[] p : planets) {
@@ -421,13 +452,25 @@ public class StarAtlasScreen extends Screen {
             draw(buf);
             // its body
             RenderSystem.defaultBlendFunc();
-            RenderSystem.setShaderTexture(0, planet(pl));
-            buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             float lightUp = isOpen(pl) ? 1.0F : 0.3F;
             if (pl == this.unsealing && this.unsealTicks >= 0) {
                 float k = Mth.clamp((this.unsealTicks + partial - UNSEAL_TICKS / 2.0F) / 10.0F, 0.0F, 1.0F);
                 lightUp = Mth.lerp(k * k * (3.0F - 2.0F * k), 0.3F, 1.0F);
             }
+            if (AtlasIslands.isIsland(pl)) {
+                // 1.71.0: an island world is a little floating island of blocks, turning slowly
+                RenderSystem.setShader(GameRenderer::getPositionColorShader);
+                RenderSystem.disableCull();
+                buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+                AtlasIslands.draw(buf, m, (x, y, z) -> this.project(x, y, z, f, dist), pl, pl.x, pl.y + p[5], pl.z, pl.size * 1.7F,
+                        time * 0.012F + pl.ordinal() * 1.7F, lightUp, fade);
+                draw(buf);
+                RenderSystem.enableCull();
+                RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+                continue;
+            }
+            RenderSystem.setShaderTexture(0, planet(pl));
+            buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             // (1.69.0: the blue kept at most 1; at 1.05 it overflowed the colour's byte, leaving the planets almost without blue,
             // which made the Overworld look yellow-green)
             quad(buf, m, p[1], p[2], rad * 2.0F, lightUp, lightUp, Math.min(1.0F, lightUp * 1.05F), fade);
@@ -453,6 +496,9 @@ public class StarAtlasScreen extends Screen {
             }
         }
         this.drawShards(graphics, partial);
+        if (this.intro < INTRO) {
+            this.drawIntro(graphics, introT, time);
+        }
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 12, 0xE0D6FF);
         graphics.drawCenteredString(this.font, Component.translatable("atlas.otherside.hint"), this.width / 2, this.height - 16, 0x8A80A8);
         if (this.panel != null) {
@@ -612,8 +658,159 @@ public class StarAtlasScreen extends Screen {
         return (c & 255) / 255.0F;
     }
 
+    private static float easeOutBack(float k) {
+        float t = k - 1.0F;
+        return 1.0F + 2.7F * t * t * t + 1.7F * t * t;
+    }
+
+    private static float smooth(float k) {
+        k = Mth.clamp(k, 0.0F, 1.0F);
+        return k * k * (3.0F - 2.0F * k);
+    }
+
+    /**
+     * The opening animation at {@code t} ticks: the atlas (navy, trimmed with gold, a star on its cover) rises into view,
+     * its cover swings open about the spine, light and a little galaxy pour out of its pages, and the camera dives into the
+     * right-hand page (the book swells past the screen and fades as the galaxy shows), with a flash as it goes through.
+     */
+    private void drawIntro(GuiGraphics graphics, float t, float time) {
+        graphics.flush();
+        Matrix4f m = graphics.pose().last().pose();
+        float h = this.height * 0.46F;
+        float w = h * 0.74F;
+        float rise = easeOutBack(Mth.clamp(t / INTRO_OPEN, 0.0F, 1.0F));
+        float open = smooth((t - INTRO_OPEN) / (INTRO_DIVE - INTRO_OPEN - 2.0F));
+        float dive = Mth.clamp((t - INTRO_DIVE) / (INTRO - INTRO_DIVE), 0.0F, 1.0F);
+        float zoom = 1.0F + 16.0F * dive * dive * dive;
+        float alpha = 1.0F - smooth((dive - 0.45F) / 0.4F);
+        // the spine: left of the middle while shut (the closed book is centred), in the middle once open
+        float spineX = this.width / 2.0F - w / 2.0F * (1.0F - open);
+        float cy = this.height / 2.0F + (1.0F - rise) * this.height * 0.75F + Mth.sin(time * 0.2F) * 1.5F * (1.0F - dive);
+        // anticipation: a small shudder as the cover is about to open
+        float pre = Mth.clamp((t - (INTRO_OPEN - 3.0F)) / 3.0F, 0.0F, 1.0F) * (1.0F - Mth.clamp(open * 4.0F, 0.0F, 1.0F));
+        spineX += Mth.sin(t * 3.1F) * 1.5F * pre;
+        float ox = spineX + w / 2.0F;
+        float oy = cy;
+        float[] xs = new float[4];
+        float[] ys = new float[4];
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        float hh = h / 2.0F;
+        // the back cover and the pages' block (its edge a little darker)
+        this.rect(buf, m, spineX - 1.0F, cy - hh - 3.0F, spineX + w + 3.0F, cy + hh + 3.0F, ox, oy, zoom, 0x18234A, alpha);
+        this.rect(buf, m, spineX + 1.0F, cy - hh + 1.0F, spineX + w, cy + hh - 1.0F, ox, oy, zoom, 0xD8CBA8, alpha);
+        this.rect(buf, m, spineX + 1.0F, cy - hh + 1.0F, spineX + w - 3.0F, cy + hh - 1.0F, ox, oy, zoom, 0xF2E8CC, alpha);
+        // as it opens, the right page darkens into a night sky (its galaxy shows on it)
+        float night = smooth((t - INTRO_OPEN - 4.0F) / 8.0F);
+        this.rect(buf, m, spineX + 6.0F, cy - hh + 6.0F, spineX + w - 8.0F, cy + hh - 6.0F, ox, oy, zoom, 0x0B0E24, night * alpha);
+        // the front cover, swung about the spine by up to half a turn; its free edge comes toward one (grows) on the way
+        float angle = open * Mth.PI;
+        float near = 1.0F + Mth.sin(angle) * 0.32F;
+        float edgeX = spineX + (w + 3.0F) * Mth.cos(angle) * near;
+        float edgeH = (hh + 3.0F) * near;
+        xs[0] = spineX;
+        ys[0] = cy - hh - 3.0F;
+        xs[1] = edgeX;
+        ys[1] = cy - edgeH;
+        xs[2] = edgeX;
+        ys[2] = cy + edgeH;
+        xs[3] = spineX;
+        ys[3] = cy + hh + 3.0F;
+        boolean outside = Mth.cos(angle) > 0.0F;
+        this.poly(buf, m, xs, ys, 0.0F, 0.0F, 1.0F, 1.0F, ox, oy, zoom, outside ? 0x1E2C5E : 0x18234A, alpha);
+        if (outside) {
+            // its gold frame
+            this.poly(buf, m, xs, ys, 0.08F, 0.06F, 0.92F, 0.94F, ox, oy, zoom, 0xE8B83A, alpha);
+            this.poly(buf, m, xs, ys, 0.11F, 0.085F, 0.89F, 0.915F, ox, oy, zoom, 0x1E2C5E, alpha);
+        } else {
+            // the inside: the first page, glued to the cover
+            this.poly(buf, m, xs, ys, 0.04F, 0.03F, 0.96F, 0.97F, ox, oy, zoom, 0xEFE4C6, alpha);
+        }
+        draw(buf);
+
+        // light: the star on the cover, the glow out of the pages and a little galaxy turning in them (light adds up)
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, GLOW);
+        buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        float pageX = spineX + w / 2.0F;
+        float shine = open * open;
+        float[] c = this.zoomed(pageX, cy, ox, oy, zoom);
+        quad(buf, m, c[0], c[1], w * 2.2F * (0.6F + 0.4F * shine) * zoom, 0.45F, 0.75F, 1.0F, 0.28F * shine * alpha);
+        quad(buf, m, c[0], c[1], w * 0.5F * zoom, 1.0F, 0.9F, 0.75F, 0.3F * shine * alpha);
+        float[] star = this.bilinear(xs, ys, 0.5F, 0.42F);
+        float[] sc = this.zoomed(star[0], star[1], ox, oy, zoom);
+        if (outside) {
+            quad(buf, m, sc[0], sc[1], w * 0.55F * zoom * (0.9F + 0.1F * Mth.sin(time * 0.3F)), 1.0F, 0.8F, 0.35F, 0.8F * alpha);
+        }
+        draw(buf);
+        RenderSystem.setShaderTexture(0, STAR);
+        buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        if (outside) {
+            quad(buf, m, sc[0], sc[1], w * 0.3F * zoom, 1.0F, 0.85F, 0.45F, alpha);
+        }
+        // the page's galaxy: two arms of stars winding out of a warm middle, turning
+        float spin = time * 0.05F;
+        float galaxyA = shine * alpha;
+        for (int n = 0; n < 90; n++) {
+            float k = n / 90.0F;
+            float rad = (0.06F + k * 0.4F) * w;
+            float a = (n % 2) * Mth.PI + Mth.sqrt(k) * 4.2F + spin;
+            float[] p = this.zoomed(pageX + Mth.cos(a) * rad, cy + Mth.sin(a) * rad * 0.62F, ox, oy, zoom);
+            float tw = 0.7F + 0.3F * Mth.sin(time * 0.3F + n);
+            quad(buf, m, p[0], p[1], Math.max(2.0F, (7.0F - k * 4.0F) * zoom), 0.75F + 0.25F * (1.0F - k), 0.85F, 1.0F, tw * galaxyA);
+        }
+        draw(buf);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+        // the flash as the camera goes through the page
+        float flash = Mth.clamp(1.0F - Math.abs(dive - 0.5F) / 0.22F, 0.0F, 1.0F);
+        if (flash > 0.0F) {
+            graphics.fill(0, 0, this.width, this.height, (int) (flash * flash * 200.0F) << 24 | 0xDDF6FF);
+        }
+    }
+
+    private float[] zoomed(float x, float y, float ox, float oy, float zoom) {
+        return new float[]{ox + (x - ox) * zoom, oy + (y - oy) * zoom};
+    }
+
+    /** The point at {@code u, v} (0..1) of the quad {@code xs, ys} (top-left, top-right, bottom-right, bottom-left). */
+    private float[] bilinear(float[] xs, float[] ys, float u, float v) {
+        float tx = Mth.lerp(u, xs[0], xs[1]);
+        float ty = Mth.lerp(u, ys[0], ys[1]);
+        float bx = Mth.lerp(u, xs[3], xs[2]);
+        float by = Mth.lerp(u, ys[3], ys[2]);
+        return new float[]{Mth.lerp(v, tx, bx), Mth.lerp(v, ty, by)};
+    }
+
+    /** The part {@code u0..u1, v0..v1} of the quad {@code xs, ys}, filled with {@code color}. */
+    private void poly(BufferBuilder buf, Matrix4f m, float[] xs, float[] ys, float u0, float v0, float u1, float v1, float ox, float oy,
+                      float zoom, int color, float alpha) {
+        float[][] corners = {this.bilinear(xs, ys, u0, v0), this.bilinear(xs, ys, u1, v0), this.bilinear(xs, ys, u1, v1),
+                this.bilinear(xs, ys, u0, v1)};
+        for (float[] p : corners) {
+            float[] z = this.zoomed(p[0], p[1], ox, oy, zoom);
+            buf.addVertex(m, z[0], z[1], 0.0F).setColor(red(color), green(color), blue(color), alpha);
+        }
+    }
+
+    private void rect(BufferBuilder buf, Matrix4f m, float x0, float y0, float x1, float y1, float ox, float oy, float zoom, int color,
+                      float alpha) {
+        this.poly(buf, m, new float[]{x0, x1, x1, x0}, new float[]{y0, y0, y1, y1}, 0.0F, 0.0F, 1.0F, 1.0F, ox, oy, zoom, color, alpha);
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (this.intro < INTRO) {
+            // a click skips the opening
+            this.intro = INTRO;
+            return true;
+        }
         if (this.panel != null) {
             if (super.mouseClicked(mouseX, mouseY, button)) {
                 return true;

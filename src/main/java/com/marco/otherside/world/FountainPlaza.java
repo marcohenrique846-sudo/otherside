@@ -56,6 +56,22 @@ public final class FountainPlaza {
                 event.setCanceled(true);
             }
         });
+        // 1.71.0: nor is any block placed there (not even in creative), nor any liquid poured out of a bucket
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) -> {
+            if (event.getLevel() instanceof Level level && inPlaza(level)) {
+                event.setCanceled(true);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event) -> {
+            if (inPlaza(event.getLevel()) && pours(event.getItemStack())) {
+                event.setCanceled(true);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) -> {
+            if (inPlaza(event.getLevel()) && pours(event.getItemStack())) {
+                event.setCanceled(true);
+            }
+        });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ExplosionEvent.Detonate event) -> {
             if (inPlaza(event.getLevel())) {
                 event.getAffectedBlocks().clear();
@@ -71,6 +87,30 @@ public final class FountainPlaza {
     /** Mit and the plaza's shopkeepers: nobody can strike them (only /kill takes them away). */
     public static boolean isProtected(net.minecraft.world.entity.Entity entity) {
         return entity instanceof MitEntity || entity instanceof PlazaMerchantEntity;
+    }
+
+    /** Whether {@code stack} would pour something out (a bucket of water, lava, powder snow, a fish...). */
+    public static boolean pours(net.minecraft.world.item.ItemStack stack) {
+        return stack.getItem() instanceof net.minecraft.world.item.BucketItem bucket && bucket.content != net.minecraft.world.level.material.Fluids.EMPTY
+                || stack.getItem() instanceof net.minecraft.world.item.SolidBucketItem;
+    }
+
+    /** 1.71.0: Mit's light: a light block where she floats (and one above), so she lights the stones round her. */
+    public static final int MIT_LIGHT = 11;
+
+    public static void lightMit(ServerLevel level) {
+        lightAt(level, PlazaPlan.MIT);
+    }
+
+    /** Puts Mit's light at {@code at} and the block above it, where they are air. */
+    public static void lightAt(Level level, BlockPos at) {
+        for (BlockPos pos : new BlockPos[]{at, at.above()}) {
+            net.minecraft.world.level.block.state.BlockState here = level.getBlockState(pos);
+            if (here.isAir()) {
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.LightBlock.LEVEL, MIT_LIGHT), 3);
+            }
+        }
     }
 
     public static boolean inPlaza(Level level) {
@@ -96,6 +136,7 @@ public final class FountainPlaza {
     public static void populate(ServerLevel level) {
         BlockPos mitPos = PlazaPlan.MIT;
         if (loaded(level, mitPos)) {
+            lightMit(level);
             List<MitEntity> mits = level.getEntitiesOfClass(MitEntity.class, new AABB(mitPos).inflate(64.0D));
             if (mits.isEmpty()) {
                 MitEntity mit = OtherSide.MIT.get().create(level);

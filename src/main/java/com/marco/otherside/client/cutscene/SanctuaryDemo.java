@@ -60,7 +60,11 @@ public final class SanctuaryDemo {
                 player.getPersistentData().remove("otherside_atlas_opened"); // (sealed again, as for a new player)
                 StarAtlas.sync(player, -1);
             });
-            case 40 -> mc.setScreen(new StarAtlasScreen());
+            case 40 -> {
+                StarAtlasScreen atlas = new StarAtlasScreen();
+                atlas.skipIntro();
+                mc.setScreen(atlas);
+            }
             case 90 -> shot(mc, "sanctuary_atlas_sealed");
             case 92 -> {
                 if (mc.screen instanceof StarAtlasScreen atlas) {

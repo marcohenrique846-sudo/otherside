@@ -85,6 +85,15 @@ public class MitEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         int t = this.entityData.get(TALK);
+        if (this.level().isClientSide && this.random.nextInt(3) == 0) {
+            // 1.71.0: cyan stars twinkle out of her, drifting away and up
+            double a = this.random.nextDouble() * Math.PI * 2.0D;
+            double r = 0.2D + this.random.nextDouble() * 0.3D;
+            double s = 0.012D + this.random.nextDouble() * 0.02D;
+            this.level().addParticle(com.marco.otherside.world.WaterParticles.MIT_STAR.get(),
+                    this.getX() + Math.cos(a) * r, this.getY() + 0.5D + this.random.nextDouble() * 1.6D, this.getZ() + Math.sin(a) * r,
+                    Math.cos(a) * s, 0.008D + this.random.nextDouble() * 0.015D, Math.sin(a) * s);
+        }
         if (this.level().isClientSide && this.random.nextInt(9) == 0) {
             // she floats: now and then a mote of light drifts down from under her feet
             this.level().addParticle(net.minecraft.core.particles.ParticleTypes.GLOW,

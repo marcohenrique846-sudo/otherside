@@ -6,6 +6,24 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.71.0] - 2026-11-29
+
+### Mit
+- **Modelo novo:** o jogo agora usa o modelo e as animações que estão no Blockbench (`Mit.bbmodel`), com a textura nova e as animações refeitas (os dedos também se mexem, e o aceno é o novo).
+- **Estrelas ciano:** estrelinhas de quatro pontas saem dela o tempo todo. Cada uma aparece com um pequeno "pop", pisca (as pontas crescem e diminuem), gira devagar, sobe um pouco e some encolhendo.
+- **Brilha:** ela brilha um pouco no escuro e ilumina o chão em volta dela.
+- **Sem sombras em nenhum shader:** com shaders (Iris), ela é desenhada como algo que brilha, então nenhum pacote de shader escurece ou faz sombra nela.
+
+### Ilha da Fonte
+- **Não dá mais para colocar blocos** na ilha (nem no criativo), nem despejar baldes de água, lava ou neve fofa.
+- **Aurora boreal:** à noite, cortinas de luz verde, com o alto em ciano e violeta, ondulam devagar sobre o lado norte da ilha, com raios correndo por elas. Aparece aos poucos no anoitecer, some de dia e quase some com chuva. Funciona com shaders.
+
+### Atlas Estelar
+- **Ilhas em 3D:** o Castelo no Vazio, o Santuário do Céu e a Ilha da Fonte agora são ilhas flutuantes de blocos que giram devagar no mapa (o castelo escuro na montanha, o templo branco com telhado dourado entre nuvens, e a praça com a fonte, as árvores e a torre do sino). O Overworld continua sendo um planeta.
+- **Animação de abertura:** ao abrir o Atlas, o livro sobe na frente da câmera, a capa abre em perspectiva, a página vira um céu com uma galáxia girando e a câmera mergulha nela até a galáxia de verdade. Um clique pula a animação.
+
+---
+
 ## [1.70.0] - 2026-11-29
 
 ### Mit

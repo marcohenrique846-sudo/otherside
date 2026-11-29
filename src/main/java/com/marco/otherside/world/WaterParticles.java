@@ -25,6 +25,9 @@ public final class WaterParticles {
     /** A curl of The Silhouette's wind (1.48.0, {@code client.VoidWindParticle}): sent with a speed, it streaks the way it is thrown. */
     public static final Supplier<SimpleParticleType> VOID_WIND = PARTICLES.register("void_wind", () -> new SimpleParticleType(true));
 
+    /** A cyan star twinkling out of Mit (1.71.0, {@code client.MitStarParticle}): sent with a speed, it drifts that way. */
+    public static final Supplier<SimpleParticleType> MIT_STAR = PARTICLES.register("mit_star", () -> new SimpleParticleType(true));
+
     private WaterParticles() {
     }
 

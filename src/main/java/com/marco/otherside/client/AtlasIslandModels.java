@@ -1,0 +1,173 @@
+package com.marco.otherside.client;
+
+import com.marco.otherside.world.StarAtlas.Place;
+import net.minecraft.util.Mth;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 1.71.0: the models of the Star Atlas's islands ({@link AtlasIslands} draws them): a grassy top over a rocky cone hanging
+ * under it, and what stands on it: the Void Castle's dark keep and towers on its mountain, the Sky Sanctuary's white temple
+ * with gold roof among clouds, the Fountain Island's square, fountain, trees and bell tower. Kept apart from the drawing,
+ * which is client only, so the tests can check them.
+ */
+public final class AtlasIslandModels {
+
+    /** A block of an island model: its cell (x, y, z; y up) and colour. */
+    public record Block(int x, int y, int z, int color) {
+    }
+
+    /** The island models' half width, in blocks. */
+    public static final int R = 7;
+
+    private static final Map<Place, List<Block>> MODELS = new EnumMap<>(Place.class);
+
+    private AtlasIslandModels() {
+    }
+
+    /** The model of {@code place} (built once). */
+    public static List<Block> model(Place place) {
+        return MODELS.computeIfAbsent(place, AtlasIslandModels::build);
+    }
+
+    private static int hash(int x, int y, int z) {
+        int h = x * 73856093 ^ y * 19349663 ^ z * 83492791;
+        h ^= h >>> 13;
+        h *= 0x5bd1e995;
+        return h ^ h >>> 15;
+    }
+
+    private static List<Block> build(Place place) {
+        List<Block> out = new ArrayList<>();
+        int grass;
+        int grass2;
+        int dirt;
+        int stone;
+        int stone2;
+        switch (place) {
+            case VOID_CASTLE -> {
+                grass = 0x4A3F6B;
+                grass2 = 0x3C3358;
+                dirt = 0x2E2840;
+                stone = 0x26222F;
+                stone2 = 0x1B1822;
+            }
+            case SKY_SANCTUARY -> {
+                grass = 0x7CCB5A;
+                grass2 = 0x6AB84C;
+                dirt = 0x8A6A48;
+                stone = 0xC9C2B4;
+                stone2 = 0xA8A090;
+            }
+            default -> {
+                grass = 0x5DBB4A;
+                grass2 = 0x4FA63E;
+                dirt = 0x7A5634;
+                stone = 0x8C8C8C;
+                stone2 = 0x6E6E6E;
+            }
+        }
+        // the ground: a round top, and under it a cone of earth then rock tapering to a point
+        for (int x = -R; x <= R; x++) {
+            for (int z = -R; z <= R; z++) {
+                float d = Mth.sqrt(x * x + z * z);
+                float edge = R - 0.4F - (hash(x, 0, z) & 3) * 0.25F;
+                if (d > edge) {
+                    continue;
+                }
+                int top = place == Place.VOID_CASTLE ? Math.max(0, Math.round(3.0F - d * 0.75F)) : 0; // the castle's mountain
+                int depth = Math.round((edge - d) * 1.1F) + 1 + (hash(x, 1, z) & 1);
+                for (int y = -depth; y <= top; y++) {
+                    int c;
+                    if (y == top) {
+                        c = (hash(x, y, z) & 3) == 0 ? grass2 : grass;
+                    } else if (y >= top - 1) {
+                        c = dirt;
+                    } else {
+                        c = (hash(x, y, z) & 3) == 0 ? stone2 : stone;
+                    }
+                    out.add(new Block(x, y, z, c));
+                }
+            }
+        }
+        switch (place) {
+            case VOID_CASTLE -> {
+                // a dark keep on the mountain top, four towers round it with violet lights, a spire
+                int base = 4;
+                box(out, -1, base, -1, 1, base + 4, 1, 0x3A3448);
+                box(out, 0, base + 5, 0, 0, base + 7, 0, 0x2C2738);
+                out.add(new Block(0, base + 8, 0, 0xB48CFF));
+                for (int[] t : new int[][]{{-2, -2}, {2, -2}, {-2, 2}, {2, 2}}) {
+                    box(out, t[0], base - 1, t[1], t[0], base + 2, t[1], 0x332E40);
+                    out.add(new Block(t[0], base + 3, t[1], 0x9A6BFF));
+                }
+                out.add(new Block(0, base + 2, -2, 0xB48CFF)); // a lit window
+            }
+            case SKY_SANCTUARY -> {
+                // a white temple: a stepped floor, a ring of columns, a gold roof
+                box(out, -3, 1, -3, 3, 1, 3, 0xEDE8DC);
+                for (int[] c : new int[][]{{-3, -3}, {0, -3}, {3, -3}, {-3, 0}, {3, 0}, {-3, 3}, {0, 3}, {3, 3}}) {
+                    box(out, c[0], 2, c[1], c[0], 4, c[1], 0xF6F2E8);
+                }
+                box(out, -3, 5, -3, 3, 5, 3, 0xE8B83A);
+                box(out, -2, 6, -2, 2, 6, 2, 0xF0C850);
+                box(out, -1, 7, -1, 1, 7, 1, 0xFFD46B);
+                out.add(new Block(0, 8, 0, 0xFFF2B0));
+                // clouds round its feet
+                for (int[] c : new int[][]{{-7, 0, 2}, {-6, 0, 3}, {6, -1, -3}, {7, -1, -2}, {5, -1, -4}, {-2, -1, 7}, {-1, -1, 7}}) {
+                    out.add(new Block(c[0], c[1], c[2], 0xF4F8FF));
+                }
+            }
+            case FOUNTAIN_PLAZA -> {
+                // the round stone square, the fountain in its middle, trees round it
+                for (int x = -3; x <= 3; x++) {
+                    for (int z = -3; z <= 3; z++) {
+                        if (x * x + z * z <= 10) {
+                            out.add(new Block(x, 1, z, x * x + z * z <= 2 ? 0x4FC8E8 : 0xB8B4A8));
+                        }
+                    }
+                }
+                box(out, 0, 2, 0, 0, 3, 0, 0xD0CCC0);
+                out.add(new Block(0, 4, 0, 0x7FE8FF));
+                for (int[] t : new int[][]{{-5, -2}, {5, 1}, {-2, 5}, {3, -5}, {-4, 4}}) {
+                    box(out, t[0], 1, t[1], t[0], 2, t[1], 0x6B4A2A);
+                    box(out, t[0] - 1, 3, t[1] - 1, t[0] + 1, 3, t[1] + 1, (t[0] + t[1] & 1) == 0 ? 0x4C9A38 : 0xF0A8C8);
+                    out.add(new Block(t[0], 4, t[1], (t[0] + t[1] & 1) == 0 ? 0x5CAE44 : 0xF6BCD6));
+                }
+                // the bell tower
+                box(out, 0, 2, -6, 0, 5, -6, 0xC8B89A);
+                out.add(new Block(0, 6, -6, 0xC0503A));
+            }
+            default -> {
+            }
+        }
+        // a block placed twice keeps its last colour
+        Map<Long, Block> unique = new java.util.LinkedHashMap<>();
+        for (Block b : out) {
+            unique.put(key(b.x, b.y, b.z), b);
+        }
+        return List.copyOf(unique.values());
+    }
+
+    private static void box(List<Block> out, int x0, int y0, int z0, int x1, int y1, int z1, int color) {
+        for (int x = x0; x <= x1; x++) {
+            for (int y = y0; y <= y1; y++) {
+                for (int z = z0; z <= z1; z++) {
+                    out.add(new Block(x, y, z, color));
+                }
+            }
+        }
+    }
+
+    static long key(int x, int y, int z) {
+        return ((long) (x + 512) << 40) | ((long) (y + 512) << 20) | (z + 512);
+    }
+
+    /** Whether {@code place} is shown as an island (the Overworld stays a planet). */
+    public static boolean isIsland(Place place) {
+        return place != Place.OVERWORLD;
+    }
+}

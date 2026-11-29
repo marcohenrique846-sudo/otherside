@@ -110,6 +110,7 @@ public class OtherSideClient {
         modEventBus.addListener(com.marco.otherside.client.LeafEffects::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.WindClient::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.VoidWindParticle::registerParticles);
+        modEventBus.addListener(com.marco.otherside.client.MitStarParticle::registerParticles);
         // The plants' swaying in the wind replaces the terrain's cutout shader: only without Sodium / Iris / Embeddium
         // (they draw the terrain with shaders of their own and report a replaced one as an error)
         modEventBus.addListener((net.neoforged.neoforge.event.AddPackFindersEvent event) -> {
@@ -244,6 +245,7 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.SpellMenuRenderer::onInteract);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.SpellMenuRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CataclysmRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.FountainAurora::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CataclysmRenderer::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CataclysmRenderer::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.JudgmentRenderer::onRenderStage);

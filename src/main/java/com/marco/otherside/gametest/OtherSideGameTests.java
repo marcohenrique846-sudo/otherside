@@ -8039,7 +8039,9 @@ public class OtherSideGameTests {
         var wave = all.getAsJsonObject("acenar");
         helper.assertFalse(wave.get("loop").getAsBoolean(), "acenar plays once");
         var fore = wave.getAsJsonObject("bones").getAsJsonObject("antebraco2").getAsJsonArray("rot");
-        helper.assertTrue(fore.get(30 * 3 + 2).getAsFloat() > 1.2F, "acenar: the forearm stands up to wave");
+        // (1.71.0: Marco remade the wave in Blockbench, the forearm now raised on another axis: any axis will do)
+        helper.assertTrue(Math.abs(fore.get(30 * 3).getAsFloat()) + Math.abs(fore.get(30 * 3 + 2).getAsFloat()) > 1.2F,
+                "acenar: the forearm stands up to wave");
 
         for (var shop : com.marco.otherside.entity.PlazaMerchantEntity.Shop.values()) {
             helper.assertTrue(shop.title().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
@@ -8055,6 +8057,108 @@ public class OtherSideGameTests {
                 throw new net.minecraft.gametest.framework.GameTestAssertException("Cannot read " + language);
             }
         }
+        helper.succeed();
+    }
+
+    /**
+     * 1.71.0: Mit's cyan stars (registered, with their six frames; they pop out past their size and shrink away, the frames
+     * played back and forth), her light (a light block where she floats), nothing placed on the Fountain Island (blocks nor
+     * buckets), its aurora (shown at night, its curtains high over the island), and the Star Atlas's islands (each a floating
+     * island of blocks: a grassy top over a cone hanging under it, with something standing on it).
+     */
+    @GameTest(template = "empty3x3")
+    public static void testMitStarsAuroraAndAtlasIslands(GameTestHelper helper) {
+        helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.containsKey(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "mit_star")), "Mit's star is a particle");
+        for (int i = 0; i < 6; i++) {
+            helper.assertTrue(OtherSide.class.getResource("/assets/otherside/textures/particle/mit_star_" + i + ".png") != null,
+                    "The star's frame " + i);
+        }
+        helper.assertTrue(OtherSide.class.getResource("/assets/otherside/particles/mit_star.json") != null, "The star's frames listed");
+        helper.assertTrue(OtherSide.class.getResource("/assets/otherside/textures/environment/fountain_aurora.png") != null, "The aurora's texture");
+        helper.assertTrue(com.marco.otherside.client.MitStarMotion.grow(0.0F) < 0.01F, "A star starts as a point");
+        float peak = 0.0F;
+        for (float t = 0.0F; t < 0.2F; t += 0.01F) {
+            peak = Math.max(peak, com.marco.otherside.client.MitStarMotion.grow(t));
+        }
+        helper.assertTrue(peak > 1.05F, "It pops out past its size (overshoot): " + peak);
+        helper.assertTrue(Math.abs(com.marco.otherside.client.MitStarMotion.grow(0.4F) - 1.0F) < 1.0E-4F, "Then holds its size");
+        helper.assertTrue(com.marco.otherside.client.MitStarMotion.grow(1.0F) < 0.01F, "And shrinks away");
+        java.util.Set<Integer> frames = new java.util.HashSet<>();
+        for (int age = 0; age < 40; age++) {
+            int f = com.marco.otherside.client.MitStarMotion.frame(age);
+            helper.assertTrue(f >= 0 && f <= 5, "A frame it has: " + f);
+            frames.add(f);
+            helper.assertTrue(Math.abs(f - com.marco.otherside.client.MitStarMotion.frame(age + 2)) <= 1, "It twinkles smoothly, back and forth");
+        }
+        helper.assertTrue(frames.size() == 6, "Every frame plays");
+
+        // her light: a light block where she floats (the test server has no Fountain Island: here, in the test's room)
+        BlockPos mit = helper.absolutePos(new BlockPos(1, 2, 1));
+        com.marco.otherside.world.FountainPlaza.lightAt(helper.getLevel(), mit);
+        helper.assertTrue(helper.getLevel().getBlockState(mit).is(Blocks.LIGHT) && helper.getLevel().getBlockState(mit.above()).is(Blocks.LIGHT)
+                && helper.getLevel().getBlockState(mit).getValue(net.minecraft.world.level.block.LightBlock.LEVEL) == com.marco.otherside.world.FountainPlaza.MIT_LIGHT,
+                "Mit sheds light where she floats");
+
+        // nothing placed on the island (the place event is cancelled only there) nor poured out of a bucket
+        helper.assertFalse(com.marco.otherside.world.FountainPlaza.inPlaza(helper.getLevel()), "This is not the island");
+        var elsewhere = new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(
+                net.neoforged.neoforge.common.util.BlockSnapshot.create(helper.getLevel().dimension(), helper.getLevel(), helper.absolutePos(new BlockPos(0, 2, 0))),
+                Blocks.AIR.defaultBlockState(), null);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(elsewhere);
+        helper.assertFalse(elsewhere.isCanceled(), "Elsewhere one still builds");
+        helper.assertTrue(com.marco.otherside.world.FountainPlaza.pours(new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET))
+                && com.marco.otherside.world.FountainPlaza.pours(new ItemStack(net.minecraft.world.item.Items.LAVA_BUCKET))
+                && com.marco.otherside.world.FountainPlaza.pours(new ItemStack(net.minecraft.world.item.Items.POWDER_SNOW_BUCKET))
+                && !com.marco.otherside.world.FountainPlaza.pours(new ItemStack(net.minecraft.world.item.Items.BUCKET)), "Buckets pour nothing there (an empty one is fine)");
+
+        // the aurora: shown at night only, high over the island, its curtains round it
+        helper.assertTrue(com.marco.otherside.client.AuroraShape.night(1.0F, 0.0F) == 0.0F, "No aurora by day");
+        helper.assertTrue(com.marco.otherside.client.AuroraShape.night(0.2F, 0.0F) > 0.99F, "The whole aurora at midnight");
+        helper.assertTrue(com.marco.otherside.client.AuroraShape.night(0.2F, 1.0F) < 0.3F, "Rain hides most of it");
+        for (var c : com.marco.otherside.client.AuroraShape.CURTAINS) {
+            for (float s = 0.0F; s <= 1.0F; s += 0.1F) {
+                float[] p = com.marco.otherside.client.AuroraShape.point(c, s, 1234.0F);
+                helper.assertTrue(p[1] > com.marco.otherside.worldgen.plaza.PlazaPlan.G + 55, "The aurora hangs high over the island");
+                float d = (float) Math.sqrt(p[0] * p[0] + p[2] * p[2]);
+                helper.assertTrue(d > 50.0F && d < 190.0F, "Its curtains stand round the island: " + d);
+                float g = com.marco.otherside.client.AuroraShape.glow(c, s, 1234.0F);
+                helper.assertTrue(g >= 0.0F && g <= 1.0F, "Its glow is a fraction");
+            }
+        }
+
+        // the Star Atlas's islands
+        for (var pl : com.marco.otherside.world.StarAtlas.Place.values()) {
+            if (!com.marco.otherside.client.AtlasIslandModels.isIsland(pl)) {
+                helper.assertTrue(pl == com.marco.otherside.world.StarAtlas.Place.OVERWORLD, "Only the Overworld stays a planet");
+                continue;
+            }
+            var model = com.marco.otherside.client.AtlasIslandModels.model(pl);
+            int top = Integer.MIN_VALUE;
+            int bottom = Integer.MAX_VALUE;
+            java.util.Set<Long> cells = new java.util.HashSet<>();
+            for (var b : model) {
+                helper.assertTrue(cells.add(((long) b.x() + 512 << 40) | ((long) b.y() + 512 << 20) | (b.z() + 512)), "No block twice in " + pl);
+                top = Math.max(top, b.y());
+                bottom = Math.min(bottom, b.y());
+            }
+            int widestTop = 0;
+            int widestLow = 0;
+            for (var b : model) {
+                if (b.y() == 0) {
+                    widestTop = Math.max(widestTop, Math.abs(b.x()));
+                }
+                if (b.y() == bottom + 1) {
+                    widestLow = Math.max(widestLow, Math.abs(b.x()));
+                }
+            }
+            helper.assertTrue(top >= 4, pl + ": something stands on the island");
+            helper.assertTrue(bottom <= -5, pl + ": a cone of rock hangs under it");
+            helper.assertTrue(widestLow < widestTop, pl + ": the cone narrows downward (" + widestLow + " < " + widestTop + ")");
+        }
+        helper.assertTrue(com.marco.otherside.client.StarAtlasScreen.INTRO_OPEN < com.marco.otherside.client.StarAtlasScreen.INTRO_DIVE
+                && com.marco.otherside.client.StarAtlasScreen.INTRO_DIVE < com.marco.otherside.client.StarAtlasScreen.INTRO
+                && com.marco.otherside.client.StarAtlasScreen.INTRO <= 50, "The atlas opens, then dives in, within 2.5 seconds");
         helper.succeed();
     }
 

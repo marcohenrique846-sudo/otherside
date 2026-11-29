@@ -61,8 +61,12 @@ public final class PlazaDemo {
                 server.overworld().setDayTime(6000L);
             });
             case 40 -> mc.setScreen(new StarAtlasScreen());
-            case 90 -> shot(mc, "plaza_atlas");
-            case 95 -> {
+            case 45 -> shot(mc, "plaza_atlas_intro_rise");
+            case 55 -> shot(mc, "plaza_atlas_intro_open");
+            case 59 -> shot(mc, "plaza_atlas_intro_opened");
+            case 70 -> shot(mc, "plaza_atlas_intro_dive");
+            case 125 -> shot(mc, "plaza_atlas");
+            case 130 -> {
                 mc.setScreen(null);
                 mc.options.hideGui = true;
                 server.execute(() -> StarAtlas.travel(server.getPlayerList().getPlayer(uuid), StarAtlas.Place.FOUNTAIN_PLAZA));
@@ -166,7 +170,15 @@ public final class PlazaDemo {
                 view(server, uuid, new Vec3(-30.0D, g + 14, 40.0D), new Vec3(0.5D, g + 6, 0.5D));
             });
             case 1230 -> shot(mc, "plaza_night");
-            case 1250 -> {
+            // 1.71.0: the aurora over the island at midnight, and Mit glowing with her stars
+            case 1235 -> server.execute(() -> {
+                server.overworld().setDayTime(18000L);
+                view(server, uuid, new Vec3(0.5D, g + 4, 40.0D), new Vec3(0.5D, g + 60, -60.0D));
+            });
+            case 1290 -> shot(mc, "plaza_aurora");
+            case 1355 -> server.execute(() -> view(server, uuid, mit.add(0.0D, 1.5D, 3.6D), mit.add(0.0D, 1.2D, 0.0D)));
+            case 1410 -> shot(mc, "plaza_mit_night");
+            case 1430 -> {
                 OtherSide.LOGGER.info("[plaza demo] done");
                 mc.stop();
             }

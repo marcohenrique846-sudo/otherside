@@ -25,7 +25,10 @@ import net.minecraft.util.Mth;
  * <li>"acenar" (3.5 s, added on top while she talks): she lifts her right hand and waves, then lowers it.</li>
  * </ul>
  * Her head follows whoever is near (by code). No shadow under her or in a shader pack's shadows, and no shading on her faces
- * (1.70.0: drawn flat, as she looks in Blockbench).
+ * (1.70.0: drawn flat, as she looks in Blockbench). Since 1.71.0 she is drawn glowing ({@link GlowRenderTypes}, the game's emissive shader): she
+ * shines softly in the dark, and shader packs (Iris) draw her with their unlit "eyes" program, so none shades or shadows her;
+ * she also lights the blocks round her (a light block where she floats, {@code FountainPlaza}) and cyan stars twinkle out of
+ * her ({@code MitStarParticle}).
  */
 public class MitRenderer extends EntityRenderer<MitEntity> {
 
@@ -66,7 +69,9 @@ public class MitRenderer extends EntityRenderer<MitEntity> {
             // she floats: a hand's breadth above the ground, rising and sinking slowly (eased, it never stops dead)
             stack.translate(0.0F, -mesh.minY + hover(age) / scale, 0.0F);
             int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0.0F);
-            mesh.render(stack, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), pose, light, overlay, -1, true);
+            // 1.71.0: drawn as glowing (emissive) geometry: she shines a little at night, and a shader pack draws her with its unlit
+            // "eyes" program, so no pack shades or shadows her
+            mesh.render(stack, buffers.getBuffer(GlowRenderTypes.glowing(TEXTURE)), pose, light, overlay, -1, true);
             stack.popPose();
         }
         super.render(entity, yaw, partial, stack, buffers, light);
