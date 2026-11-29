@@ -31,7 +31,7 @@ import java.util.List;
  */
 public final class FountainPlaza {
 
-    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "fountain_plaza"));
+    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "fountain_island")); // (1.69.0: was fountain_plaza; renamed so worlds that saw the small plaza get the new island whole)
     public static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS = DeferredRegister.create(Registries.CHUNK_GENERATOR, OtherSide.MODID);
 
     static {
@@ -49,6 +49,28 @@ public final class FountainPlaza {
                 tick(level);
             }
         });
+        // 1.69.0: the plaza is kept as it is: no block is broken there (not even in creative) and explosions break nothing,
+        // and Mit and the shopkeepers cannot be struck
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) -> {
+            if (event.getLevel() instanceof Level level && inPlaza(level)) {
+                event.setCanceled(true);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ExplosionEvent.Detonate event) -> {
+            if (inPlaza(event.getLevel())) {
+                event.getAffectedBlocks().clear();
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) -> {
+            if (isProtected(event.getTarget())) {
+                event.setCanceled(true);
+            }
+        });
+    }
+
+    /** Mit and the plaza's shopkeepers: nobody can strike them (only /kill takes them away). */
+    public static boolean isProtected(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof MitEntity || entity instanceof PlazaMerchantEntity;
     }
 
     public static boolean inPlaza(Level level) {

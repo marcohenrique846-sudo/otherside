@@ -428,7 +428,9 @@ public class StarAtlasScreen extends Screen {
                 float k = Mth.clamp((this.unsealTicks + partial - UNSEAL_TICKS / 2.0F) / 10.0F, 0.0F, 1.0F);
                 lightUp = Mth.lerp(k * k * (3.0F - 2.0F * k), 0.3F, 1.0F);
             }
-            quad(buf, m, p[1], p[2], rad * 2.0F, lightUp, lightUp, lightUp * 1.05F, fade);
+            // (1.69.0: the blue kept at most 1; at 1.05 it overflowed the colour's byte, leaving the planets almost without blue,
+            // which made the Overworld look yellow-green)
+            quad(buf, m, p[1], p[2], rad * 2.0F, lightUp, lightUp, Math.min(1.0F, lightUp * 1.05F), fade);
             draw(buf);
         }
         RenderSystem.defaultBlendFunc();

@@ -25,7 +25,7 @@ import java.util.UUID;
 /**
  * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=plaza}, 1.68.0): the Star Atlas with the Fountain Plaza
  * and the sealed Void Castle, the journey to the plaza, the square and its giant fountain, the stalls and their keepers, Mit
- * from the front and the side (floating), waving, and her dialogue box ({@code run/screenshots/plaza_*.png}). Then quits.
+ * from the front and the side (floating), waving, and her dialogue box ({@code run/screenshots/plaza_*.png}; 1.69.0: the big island from above, the forest and a lookout). Then quits.
  */
 public final class PlazaDemo {
 
@@ -74,63 +74,69 @@ public final class PlazaDemo {
                     FountainPlaza.populate(level);
                 }
             });
-            case 200 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 2.6D, 40.5D), new Vec3(0.5D, g + 5, 0.5D)));
+            case 200 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 2.6D, 70.5D), new Vec3(0.5D, g + 8, 0.5D)));
             case 260 -> shot(mc, "plaza_arrival");
-            case 265 -> server.execute(() -> view(server, uuid, new Vec3(38.0D, g + 30, 42.0D), new Vec3(0.5D, g, 0.5D)));
+            case 265 -> server.execute(() -> view(server, uuid, new Vec3(62.0D, g + 48, 70.0D), new Vec3(0.5D, g, 0.5D)));
             case 330 -> {
                 shot(mc, "plaza_aerial");
                 server.execute(() -> dumpFountain(server));
             }
-            case 335 -> server.execute(() -> view(server, uuid, new Vec3(-14.0D, g + 4, 15.0D), new Vec3(0.5D, g + 6, 0.5D)));
+            case 335 -> server.execute(() -> view(server, uuid, new Vec3(-26.0D, g + 6, 4.0D), new Vec3(0.5D, g + 9, 0.5D)));
             case 390 -> shot(mc, "plaza_fountain");
-            case 395 -> server.execute(() -> view(server, uuid, new Vec3(8.5D, g + 3.2D, -1.5D), new Vec3(18.5D, g + 2.5D, -8.5D)));
+            case 395 -> server.execute(() -> view(server, uuid, new Vec3(15.5D, g + 3.2D, -1.5D), new Vec3(27.5D, g + 2.5D, -11.5D)));
             case 440 -> shot(mc, "plaza_stalls_east");
-            case 445 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 3.5D, -5.0D), new Vec3(0.5D, g + 8, -24.0D)));
+            case 445 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 4.0D, -14.0D), new Vec3(0.5D, g + 14, -46.0D)));
             case 490 -> shot(mc, "plaza_north");
-            case 495 -> server.execute(() -> view(server, uuid, new Vec3(13.0D, g + 2.6D, -8.5D), new Vec3(19.5D, g + 2.2D, -8.5D)));
+            case 495 -> server.execute(() -> view(server, uuid, new Vec3(21.5D, g + 2.6D, -10.5D), new Vec3(28.5D, g + 2.2D, -10.5D)));
             case 540 -> shot(mc, "plaza_keeper");
+            case 541 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 120, 150.0D), new Vec3(0.5D, g, 0.5D)));
+            case 541 + 60 -> shot(mc, "plaza_island");
+            case 602 -> server.execute(() -> view(server, uuid, new Vec3(44.0D, g + 9, 40.0D), new Vec3(66.0D, g + 4, 62.0D)));
+            case 602 + 60 -> shot(mc, "plaza_forest");
+            case 663 -> server.execute(() -> view(server, uuid, new Vec3(54.5D, g + 4, 0.5D), new Vec3(72.5D, g + 1.5D, 0.5D)));
+            case 663 + 60 -> shot(mc, "plaza_lookout");
             // Mit
-            case 545 -> server.execute(() -> view(server, uuid, mit.add(0.0D, 1.5D, 3.2D), mit.add(0.0D, 1.2D, 0.0D)));
-            case 600 -> shot(mc, "plaza_mit_front");
-            case 610 -> shot(mc, "plaza_mit_front_2");
-            case 615 -> server.execute(() -> view(server, uuid, mit.add(3.0D, 1.4D, 1.0D), mit.add(0.0D, 1.2D, 0.0D)));
-            case 670 -> shot(mc, "plaza_mit_side");
-            case 675 -> server.execute(() -> view(server, uuid, mit.add(-1.6D, 1.6D, -2.6D), mit.add(0.0D, 1.2D, 0.0D)));
-            case 720 -> shot(mc, "plaza_mit_back");
-            case 725 -> server.execute(() -> {
+            case 745 -> server.execute(() -> view(server, uuid, mit.add(0.0D, 1.5D, 3.2D), mit.add(0.0D, 1.2D, 0.0D)));
+            case 800 -> shot(mc, "plaza_mit_front");
+            case 810 -> shot(mc, "plaza_mit_front_2");
+            case 815 -> server.execute(() -> view(server, uuid, mit.add(3.0D, 1.4D, 1.0D), mit.add(0.0D, 1.2D, 0.0D)));
+            case 870 -> shot(mc, "plaza_mit_side");
+            case 875 -> server.execute(() -> view(server, uuid, mit.add(-1.6D, 1.6D, -2.6D), mit.add(0.0D, 1.2D, 0.0D)));
+            case 920 -> shot(mc, "plaza_mit_back");
+            case 925 -> server.execute(() -> {
                 view(server, uuid, mit.add(0.8D, 1.5D, 3.4D), mit.add(0.0D, 1.2D, 0.0D));
                 MitEntity m = mit(server);
                 if (m != null) {
                     m.startTalking(server.getPlayerList().getPlayer(uuid));
                 }
             });
-            case 740 -> shot(mc, "plaza_mit_wave_1");
-            case 752 -> shot(mc, "plaza_mit_wave_2");
-            case 764 -> shot(mc, "plaza_mit_wave_3");
-            case 820 -> server.execute(() -> {
+            case 940 -> shot(mc, "plaza_mit_wave_1");
+            case 952 -> shot(mc, "plaza_mit_wave_2");
+            case 964 -> shot(mc, "plaza_mit_wave_3");
+            case 1020 -> server.execute(() -> {
                 mc.options.hideGui = false;
                 MitEntity m = mit(server);
                 if (m != null) {
                     MitQuest.talk(server.getPlayerList().getPlayer(uuid), m);
                 }
             });
-            case 860 -> shot(mc, "plaza_dialogue_1");
-            case 862 -> mc.execute(() -> {
+            case 1060 -> shot(mc, "plaza_dialogue_1");
+            case 1062 -> mc.execute(() -> {
                 if (mc.screen != null) {
                     mc.screen.mouseClicked(0, 0, 0);
                     mc.screen.mouseClicked(0, 0, 0);
                 }
             });
-            case 900 -> shot(mc, "plaza_dialogue_2");
-            case 905 -> mc.setScreen(null);
-            case 910 -> server.execute(() -> {
+            case 1100 -> shot(mc, "plaza_dialogue_2");
+            case 1105 -> mc.setScreen(null);
+            case 1110 -> server.execute(() -> {
                 // (the plaza keeps the Overworld's clock)
                 mc.options.hideGui = true;
                 server.overworld().setDayTime(14000L);
-                view(server, uuid, new Vec3(-20.0D, g + 9, 30.0D), new Vec3(0.5D, g + 4, 0.5D));
+                view(server, uuid, new Vec3(-30.0D, g + 14, 40.0D), new Vec3(0.5D, g + 6, 0.5D));
             });
-            case 970 -> shot(mc, "plaza_night");
-            case 990 -> {
+            case 1170 -> shot(mc, "plaza_night");
+            case 1190 -> {
                 OtherSide.LOGGER.info("[plaza demo] done");
                 mc.stop();
             }

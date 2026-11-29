@@ -7897,6 +7897,11 @@ public class OtherSideGameTests {
         helper.assertTrue(com.marco.otherside.world.MitQuest.talk(player, mit) == com.marco.otherside.world.MitQuest.Stage.HELLO, "She says hello");
         helper.assertTrue(player.getInventory().countItem(astral) == 1, "And gives the Astral Key");
         helper.assertTrue(mit.talkTicks() > 0, "She talks (waves)");
+        // 1.69.0: nobody can hurt her or strike her, not even in creative
+        player.getAbilities().instabuild = true;
+        helper.assertFalse(mit.hurt(helper.getLevel().damageSources().playerAttack(player), 10.0F), "Mit is not hurt, even in creative");
+        player.getAbilities().instabuild = false;
+        helper.assertTrue(com.marco.otherside.world.FountainPlaza.isProtected(mit), "Nobody can strike Mit");
         helper.assertTrue(com.marco.otherside.world.MitQuest.talk(player, mit) == com.marco.otherside.world.MitQuest.Stage.WAITING, "Then she waits for the fight");
         helper.assertTrue(player.getInventory().countItem(astral) == 1, "No second key while one is kept");
         player.getInventory().clearContent();
@@ -7974,6 +7979,11 @@ public class OtherSideGameTests {
             m.restock();
             helper.assertFalse(first.isOutOfStock(), "Restocked");
             helper.assertFalse(m.hurt(helper.getLevel().damageSources().playerAttack(player), 10.0F), "Not hurt");
+            // 1.69.0: not even by a player in creative, and not struck at all
+            player.getAbilities().instabuild = true;
+            helper.assertFalse(m.hurt(helper.getLevel().damageSources().playerAttack(player), 10.0F), "Not hurt in creative either");
+            player.getAbilities().instabuild = false;
+            helper.assertTrue(com.marco.otherside.world.FountainPlaza.isProtected(m), "Nobody can strike a shopkeeper");
             m.discard();
         }
         helper.assertTrue(all.contains(OtherSide.LONGSWORD.get()) && all.contains(OtherSide.STAR_ATLAS.get()) && all.contains(OtherSide.SOUL.get()),
@@ -7996,18 +8006,30 @@ public class OtherSideGameTests {
         BlockPos arrival = com.marco.otherside.worldgen.plaza.PlazaPlan.ARRIVAL;
         helper.assertTrue(plan.apply(arrival.below()) != null && plan.apply(arrival) == null && plan.apply(arrival.above()) == null,
                 "Solid ground and room to stand at the arrival");
-        for (int z = arrival.getZ(); z > 12; z--) {
+        for (int z = arrival.getZ(); z > com.marco.otherside.worldgen.plaza.PlazaPlan.BASIN_R + 1.0D; z--) {
             BlockPos p = new BlockPos(0, g + 1, z);
             helper.assertTrue(plan.apply(p.below()) != null && plan.apply(p) == null && plan.apply(p.above()) == null, "A clear path to the fountain at z " + z);
         }
         java.util.function.Predicate<BlockPos> water = p -> plan.apply(p) != null && plan.apply(p).is(net.minecraft.world.level.block.Blocks.WATER);
-        helper.assertTrue(water.test(new BlockPos(6, g, 3)), "Water in the basin");
-        helper.assertTrue(water.test(new BlockPos(3, g + 5, 2)), "Water in the first bowl");
-        helper.assertTrue(water.test(new BlockPos(5, g + 5, 0)) && plan.apply(new BlockPos(6, g + 4, 0)) == null, "The first bowl spills from a gap");
-        helper.assertTrue(water.test(new BlockPos(1, g + 9, 1)), "Water in the second bowl");
-        helper.assertTrue(water.test(new BlockPos(3, g + 9, 0)) && plan.apply(new BlockPos(4, g + 8, 0)) == null, "The second bowl spills too");
-        helper.assertTrue(plan.apply(new BlockPos(4, g + 5, 3)) != null && !water.test(new BlockPos(4, g + 5, 3)), "A rim between the gaps");
-        var rod = plan.apply(new BlockPos(0, g + 13, 0));
+        helper.assertTrue(water.test(new BlockPos(6, g, 3)) && water.test(new BlockPos(6, g - 1, 3)), "Water in the basin, two deep");
+        helper.assertTrue(water.test(new BlockPos(4, g + 6, 3)), "Water in the first bowl");
+        helper.assertTrue(water.test(new BlockPos(8, g + 6, 0)) && plan.apply(new BlockPos(9, g + 5, 0)) == null, "The first bowl spills from a gap");
+        helper.assertTrue(water.test(new BlockPos(2, g + 11, 2)), "Water in the second bowl");
+        helper.assertTrue(water.test(new BlockPos(5, g + 11, 0)) && plan.apply(new BlockPos(6, g + 10, 0)) == null, "The second bowl spills too");
+        helper.assertTrue(water.test(new BlockPos(1, g + 15, 1)), "Water in the third bowl");
+        helper.assertTrue(plan.apply(new BlockPos(6, g + 6, 5)) != null && !water.test(new BlockPos(6, g + 6, 5)), "A rim between the gaps");
+        int spouts = 0;
+        int lilies = 0;
+        for (int x = -15; x <= 15; x++) {
+            for (int z = -15; z <= 15; z++) {
+                spouts += water.test(new BlockPos(x, g + 3, z)) ? 1 : 0;
+                var lily = plan.apply(new BlockPos(x, g + 1, z));
+                lilies += lily != null && lily.is(net.minecraft.world.level.block.Blocks.LILY_PAD) ? 1 : 0;
+            }
+        }
+        helper.assertTrue(spouts == 8, "Eight spouts round the basin (" + spouts + ")");
+        helper.assertTrue(lilies > 0, "Lily pads on the basin");
+        var rod = plan.apply(new BlockPos(0, g + 20, 0));
         helper.assertTrue(rod != null && rod.is(net.minecraft.world.level.block.Blocks.END_ROD), "A spire of light on top");
         int fountainTop = 0;
         int towerTop = 0;
@@ -8021,10 +8043,10 @@ public class OtherSideGameTests {
                 towerTop = y;
             }
         }
-        helper.assertTrue(fountainTop - g >= 12, "The fountain is giant (" + (fountainTop - g) + " high)");
+        helper.assertTrue(fountainTop - g >= 20, "The fountain is giant (" + (fountainTop - g) + " high)");
         helper.assertTrue(towerTop > fountainTop, "The bell tower is the tallest");
         boolean bell = false;
-        for (int y = g; y < g + 22; y++) {
+        for (int y = g; y < g + 32; y++) {
             var st = plan.apply(new BlockPos(tx, y, tz));
             bell |= st != null && st.is(net.minecraft.world.level.block.Blocks.BELL);
         }
@@ -8054,10 +8076,10 @@ public class OtherSideGameTests {
         // the square's floor varies: few 3 x 3 patches of one block
         int flat = 0;
         int seen = 0;
-        for (int x = -20; x <= 20; x += 3) {
-            for (int z = -20; z <= 20; z += 3) {
+        for (int x = -32; x <= 32; x += 3) {
+            for (int z = -32; z <= 32; z += 3) {
                 double r = Math.sqrt(x * x + z * z);
-                if (r < 12 || r > 20) {
+                if (r < 19 || r > 30) {
                     continue;
                 }
                 var first = plan.apply(new BlockPos(x, g, z));
@@ -8072,6 +8094,22 @@ public class OtherSideGameTests {
             }
         }
         helper.assertTrue(flat * 3 <= seen, "The square's floor is not flat of one block (" + flat + " of " + seen + " plain 3x3s)");
+        // 1.69.0: a big island full of trees, with paths to the tower and the lookouts
+        helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaPlan.top(0, 90) != Integer.MIN_VALUE
+                && com.marco.otherside.worldgen.plaza.PlazaPlan.top(-80, 0) != Integer.MIN_VALUE, "The island is big (radius over 80)");
+        int trees = com.marco.otherside.worldgen.plaza.PlazaPlan.treeCount();
+        helper.assertTrue(trees >= 150, "The island is full of trees (" + trees + ")");
+        int lx = com.marco.otherside.worldgen.plaza.PlazaPlan.LOOKOUT;
+        for (int x = 36; x < lx; x += 4) {
+            for (int side = -1; side <= 1; side += 2) {
+                BlockPos p = new BlockPos(x * side, g + 1, 0);
+                helper.assertTrue(plan.apply(p.below()) != null && plan.apply(p) == null && plan.apply(p.above()) == null, "A clear path to the lookout at " + p);
+            }
+        }
+        for (int z = -35; z > tz + 6; z--) {
+            BlockPos p = new BlockPos(0, g + 1, z);
+            helper.assertTrue(plan.apply(p.below()) != null && plan.apply(p) == null && plan.apply(p.above()) == null, "A clear path to the tower at z " + z);
+        }
         helper.succeed();
     }
 

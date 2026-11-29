@@ -18,11 +18,12 @@ import net.minecraft.util.Mth;
  * Mit (1.68.0), drawn from her Blockbench meshes ({@link BlockbenchMesh}, {@code assets/otherside/mesh/mit.json}). She was
  * modelled with her arms held out; here they hang by her sides, and the rest is posed by code:
  * <ul>
- * <li>she floats a little above the ground, bobbing slowly, her legs hanging loose and lagging the bob;</li>
+ * <li>she floats a little above the ground, bobbing slowly, in a flying pose (1.69.0): arms spread out and down, the left
+ * knee drawn up, the right leg hanging with the toes pointed, the legs lagging the bob; no shadow;</li>
  * <li>idle: she breathes (chest rising, shoulders following a little late), sways her weight, her head follows whoever is
  * near, and her arms swing gently out of step with each other;</li>
- * <li>talking: she lifts her right hand and waves (a little dip first, an ease into the raise, the forearm swinging behind the
- * upper arm), then lowers it again.</li>
+ * <li>talking: she lifts her right hand and waves (a little dip first, an ease into the raise, the forearm standing up and
+ * swinging side to side, the hand behind it), then lowers it again.</li>
  * </ul>
  */
 public class MitRenderer extends EntityRenderer<MitEntity> {
@@ -31,12 +32,13 @@ public class MitRenderer extends EntityRenderer<MitEntity> {
     public static final ResourceLocation MESH = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "mit");
     /** Her height in blocks (to the top of her hair). */
     public static final float HEIGHT = 1.75F;
-    /** How far down her arms hang from the pose she was made in (radians). */
-    private static final float ARMS_DOWN = 1.30F;
+    /** How far down her arms come from the pose she was made in (radians): spread out and down, as if flying. */
+    private static final float ARMS_DOWN = 0.80F;
 
     public MitRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.shadowRadius = 0.4F;
+        // she floats: no shadow under her
+        this.shadowRadius = 0.0F;
     }
 
     @Override
@@ -46,6 +48,10 @@ public class MitRenderer extends EntityRenderer<MitEntity> {
 
     @Override
     public void render(MitEntity entity, float yaw, float partial, PoseStack stack, MultiBufferSource buffers, int light) {
+        // she floats and casts no shadow: not the round one under her (shadowRadius 0), nor a shader pack's
+        if (com.marco.otherside.client.CinematicShader.irisShadowPass()) {
+            return;
+        }
         BlockbenchMesh mesh = BlockbenchMesh.get(MESH);
         if (mesh != null) {
             float bodyYaw = Mth.rotLerp(partial, entity.yBodyRotO, entity.yBodyRot);
@@ -95,66 +101,67 @@ public class MitRenderer extends EntityRenderer<MitEntity> {
         int handR = mesh.bone("mao2");
         int cape = mesh.bone("capa");
 
-        // breathing: the chest rises, the shoulders follow a beat later
+        // (signs: a leg turned +X swings forward, a shin -X bends back at the knee, a foot -X points the toes; the right arm
+        // turned +Y comes forward, +Z up; the left arm the other way round)
         float breath = Mth.sin(age * 0.075F);
         float late = Mth.sin(age * 0.075F - 0.6F);
-        p.move(body, 0.0F, breath * 0.12F, 0.0F);
-        // the weight swaying from foot to foot, slowly
+        float bob = Mth.sin(age * 0.08F - 0.9F);
+        float bobLate = Mth.sin(age * 0.08F - 1.6F);
+        // flying: the chest up and back a little, breathing (the shoulders follow a beat later), the weight swaying slowly
         float sway = Mth.sin(age * 0.031F);
-        p.rotate(body, 0.0F, sway * 0.03F, sway * 0.012F);
-        // the cape stirring, lifted a little by the float and trailing its bob
-        p.rotate(cape, Mth.sin(age * 0.08F - 1.2F) * 0.05F + 0.06F, 0.0F, 0.0F);
+        p.move(body, 0.0F, breath * 0.12F, 0.0F);
+        p.rotate(body, -0.06F + breath * 0.015F, sway * 0.03F, sway * 0.012F);
+        // the cape lifted by the float and trailing its bob
+        p.rotate(cape, 0.10F + Mth.sin(age * 0.08F - 1.2F) * 0.05F, 0.0F, 0.0F);
 
-        // floating: the legs hang loose, toes down, swinging a beat behind the body's bob (overlap), not in step
+        // the legs: the left knee drawn up, the right leg hanging straight, toes pointed, both swinging a beat behind the
+        // body's bob (overlap) and not in step (no twins)
         int legL = mesh.bone("perna1");
         int legR = mesh.bone("perna2");
         int shinL = mesh.bone("baixo1");
         int shinR = mesh.bone("baixo2");
         int footL = mesh.bone("pe1");
         int footR = mesh.bone("pe2");
-        float bobLate = Mth.sin(age * 0.08F - 0.9F);
-        float bobLater = Mth.sin(age * 0.08F - 1.6F);
-        p.rotate(legL, -0.10F - bobLate * 0.05F, 0.0F, 0.03F);
-        p.rotate(legR, 0.06F - bobLate * 0.04F, 0.0F, -0.03F);
-        p.rotate(shinL, 0.22F + bobLater * 0.06F, 0.0F, 0.0F);
-        p.rotate(shinR, 0.12F + bobLater * 0.05F, 0.0F, 0.0F);
-        p.rotate(footL, 0.35F + bobLater * 0.05F, 0.0F, 0.0F);
-        p.rotate(footR, 0.30F + bobLater * 0.04F, 0.0F, 0.0F);
+        p.rotate(legL, 0.85F + bob * 0.06F, 0.05F, -0.06F);
+        p.rotate(shinL, -1.35F - bobLate * 0.08F, 0.0F, 0.0F);
+        p.rotate(footL, -0.45F - bobLate * 0.06F, 0.0F, 0.0F);
+        p.rotate(legR, -0.08F + bob * 0.04F, -0.04F, 0.05F);
+        p.rotate(shinR, -0.22F - bobLate * 0.05F, 0.0F, 0.0F);
+        p.rotate(footR, -0.75F - bobLate * 0.05F, 0.0F, 0.0F);
 
-        // the head: where she looks (it leads; the neck takes a little of it), and a small tilt now and then
+        // the head: where she looks (it leads; the neck takes a little of it), chin up a touch, a small tilt now and then
         float yaw = Mth.clamp(headYaw, -70.0F, 70.0F) * Mth.DEG_TO_RAD;
         float look = Mth.clamp(pitch, -40.0F, 40.0F) * Mth.DEG_TO_RAD;
         float tilt = Mth.sin(age * 0.023F) * 0.05F;
         p.rotate(neck, -look * 0.25F, -yaw * 0.25F, 0.0F);
-        p.rotate(head, -look * 0.75F, -yaw * 0.75F, tilt);
+        p.rotate(head, 0.05F - look * 0.75F, -yaw * 0.75F, tilt);
 
-        // the arms hang by her sides, a little away from the body, swinging out of step (no twins)
-        float swingL = Mth.sin(age * 0.06F) * 0.03F;
-        float swingR = Mth.sin(age * 0.06F + 1.9F) * 0.025F;
-        p.rotate(armL, 0.0F, 0.08F + swingL, ARMS_DOWN - late * 0.02F);
-        p.rotate(armR, 0.0F, -0.08F - swingR, -ARMS_DOWN + late * 0.02F);
-        // elbows bent a touch forward, hands relaxed
-        p.rotate(foreL, 0.0F, 0.22F, 0.0F);
-        p.rotate(foreR, 0.0F, -0.18F, 0.0F);
-        p.rotate(handL, 0.0F, 0.1F, 0.06F);
-        p.rotate(handR, 0.0F, -0.1F, -0.06F);
-
+        // the wave: from the start, raise (a little dip first), wave, and lower at the end
+        float up = 0.0F;
+        float t = 0.0F;
+        float dip = 0.0F;
         if (talk > 0.0F) {
-            // the wave: from the start, raise (with a little dip first), wave, and lower at the end
-            float t = MitEntity.TALK_TICKS - talk; // ticks since she began
-            float up = ease((t - 3.0F) / 9.0F) - ease((t - (MitEntity.TALK_TICKS - 14.0F)) / 12.0F);
-            float dip = t < 4.0F ? Mth.sin(t / 4.0F * Mth.PI) * 0.08F : 0.0F; // anticipation
-            // the upper arm goes from hanging to raised out to the side, forward a little
-            p.rotate(armR, 0.0F, -0.35F * up, (ARMS_DOWN + 0.55F) * up + dip);
-            // the forearm swings side to side, a beat behind the arm; the hand lags it again
-            float wave = Mth.sin(t * 0.55F) * up;
-            float waveLate = Mth.sin(t * 0.55F - 0.7F) * up;
-            p.rotate(foreR, 0.0F, 0.18F * up, (-0.9F + wave * 0.45F) * up);
-            p.rotate(handR, 0.0F, 0.0F, waveLate * 0.3F);
-            // her head tips toward the one she talks to, and her body leans in a little
-            p.rotate(head, 0.0F, 0.0F, -0.08F * up);
-            p.rotate(body, 0.04F * up, 0.0F, 0.0F);
+            t = MitEntity.TALK_TICKS - talk; // ticks since she began
+            up = ease((t - 3.0F) / 9.0F) - ease((t - (MitEntity.TALK_TICKS - 14.0F)) / 12.0F);
+            dip = t < 4.0F ? Mth.sin(t / 4.0F * Mth.PI) * 0.08F : 0.0F; // anticipation
         }
+
+        // the arms spread out and down, a little forward, elbows soft, swinging gently out of step
+        float swingL = Mth.sin(age * 0.06F) * 0.03F;
+        float swingR = Mth.sin(age * 0.06F + 1.9F) * 0.03F;
+        p.rotate(armL, 0.0F, -0.22F + swingL, ARMS_DOWN - late * 0.04F);
+        p.rotate(foreL, 0.0F, -0.30F, 0.10F);
+        p.rotate(handL, 0.0F, -0.10F, 0.15F);
+        // the right arm, which waves: the upper arm rises out to the side and forward, the forearm stands up and swings side
+        // to side, the hand a beat behind the forearm
+        float wave = Mth.sin(t * 0.55F) * up;
+        float waveLate = Mth.sin(t * 0.55F - 0.7F) * up;
+        p.rotate(armR, 0.0F, Mth.lerp(up, 0.22F + swingR, 0.35F), Mth.lerp(up, -ARMS_DOWN + late * 0.04F, 0.25F) - dip);
+        p.rotate(foreR, 0.0F, Mth.lerp(up, 0.30F, 0.15F), Mth.lerp(up, -0.10F, 1.45F + wave * 0.35F));
+        p.rotate(handR, 0.0F, Mth.lerp(up, 0.10F, 0.0F), Mth.lerp(up, -0.15F, waveLate * 0.3F));
+        // her head tips toward the one she talks to, and her body leans in a little
+        p.rotate(head, 0.0F, 0.0F, -0.08F * up);
+        p.rotate(body, 0.04F * up, 0.0F, 0.0F);
         return p;
     }
 }

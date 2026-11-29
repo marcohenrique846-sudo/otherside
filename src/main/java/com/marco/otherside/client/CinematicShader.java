@@ -46,6 +46,7 @@ public final class CinematicShader {
     private static boolean broken;
     /** Iris's "is a shader pack in use" (null without Iris). */
     private static Method irisPackInUse;
+    private static Method irisShadowPass;
     private static Object iris;
     private static boolean irisLooked;
     /** What was drawn last frame (for the demo's log). */
@@ -76,8 +77,10 @@ public final class CinematicShader {
                 Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
                 iris = api.getMethod("getInstance").invoke(null);
                 irisPackInUse = api.getMethod("isShaderPackInUse");
+                irisShadowPass = api.getMethod("isRenderingShadowPass");
             } catch (ReflectiveOperationException | LinkageError e) {
                 irisPackInUse = null;
+                irisShadowPass = null;
             }
         }
         if (irisPackInUse == null) {
@@ -85,6 +88,18 @@ public final class CinematicShader {
         }
         try {
             return (Boolean) irisPackInUse.invoke(iris);
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
+    /** Whether an Iris shader pack is drawing its shadow map now (1.69.0: what should cast no shadow skips it). */
+    public static boolean irisShadowPass() {
+        if (!irisShaders() || irisShadowPass == null) {
+            return false;
+        }
+        try {
+            return (Boolean) irisShadowPass.invoke(iris);
         } catch (ReflectiveOperationException e) {
             return false;
         }

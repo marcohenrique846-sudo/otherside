@@ -5,14 +5,70 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Estado atual
 
-- **Versão:** 1.68.0
-- **Jar mais recente:** `F:\Mod\libs\otherside-1.68.0.jar` (gerado 2026-11-29)
+- **Versão:** 1.69.0
+- **Jar mais recente:** `F:\Mod\libs\otherside-1.69.0.jar` (gerado 2026-11-29)
 - **Repositório:** https://github.com/marcohenrique846-sudo/otherside (privado). Contexto para outras contas do Claude em `CLAUDE.md`.
 - **Perfil de teste (CurseForge):** o `./gradlew build` instala o jar novo em `C:\Users\marco henrique\curseforge\minecraft\Instances\Teste de Mod\mods` e apaga as versões antigas do otherside de lá (task `exportJarToTestInstance`). Se o jogo estiver aberto, o jar antigo pode ficar travado; nesse caso aparece um aviso e ele precisa ser apagado à mão.
-- **Build:** OK — GameTests e testes unitários passando (1.68.0: 250 GameTests, com `testMitGivesTheKeys`, `testPlazaMerchantsSell` e `testFountainPlazaPlan`; 1.67.0: 247 GameTests, com `testWaterOnIceIsAFilm`; 1.66.0: 246 GameTests, com `testCombatWeaponModels`; 1.65.0: 245 GameTests, com `testGuardianArenaShape`, `testGuardianChargeCracksPillar` e `testPortalOpensSlowly`, `testShaderPackFiles` ampliado; 1.64.0: 242 GameTests, `testShaderPackFiles` ampliado; 1.63.0: 242 GameTests, com `testArcaneTentaclesHoldAndSlam`, `testArcaneTentaclesLash` e `testMagicLassoPullsAndTies`; 1.62.0: 239 GameTests, com `testLittleAngelRemodelTextures`; 1.61.0: 238 GameTests, com `testBuildShapes` e os testes da Construção refeitos; 1.59.0: 237 GameTests, sem o teste da asa de luta; 1.58.0: 238 GameTests, com `testBuildingIsOneSpellWithModes`, `testSeraphWingWorn` e `testSeraphWingIsABackAccessory`; 1.57.0: 235 GameTests, com `testSeraphWingFightsBesideTheAngel`, `testCelestialKeyOpensTheSanctuary` e `testSkySanctuaryPlan`; 1.56.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
+- **Build:** OK — GameTests e testes unitários passando (1.69.0: 250 GameTests, `testFountainPlazaPlan`, `testMitGivesTheKeys` e `testPlazaMerchantsSell` ampliados; 1.68.0: 250 GameTests, com `testMitGivesTheKeys`, `testPlazaMerchantsSell` e `testFountainPlazaPlan`; 1.67.0: 247 GameTests, com `testWaterOnIceIsAFilm`; 1.66.0: 246 GameTests, com `testCombatWeaponModels`; 1.65.0: 245 GameTests, com `testGuardianArenaShape`, `testGuardianChargeCracksPillar` e `testPortalOpensSlowly`, `testShaderPackFiles` ampliado; 1.64.0: 242 GameTests, `testShaderPackFiles` ampliado; 1.63.0: 242 GameTests, com `testArcaneTentaclesHoldAndSlam`, `testArcaneTentaclesLash` e `testMagicLassoPullsAndTies`; 1.62.0: 239 GameTests, com `testLittleAngelRemodelTextures`; 1.61.0: 238 GameTests, com `testBuildShapes` e os testes da Construção refeitos; 1.59.0: 237 GameTests, sem o teste da asa de luta; 1.58.0: 238 GameTests, com `testBuildingIsOneSpellWithModes`, `testSeraphWingWorn` e `testSeraphWingIsABackAccessory`; 1.57.0: 235 GameTests, com `testSeraphWingFightsBesideTheAngel`, `testCelestialKeyOpensTheSanctuary` e `testSkySanctuaryPlan`; 1.56.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.55.0: 232 GameTests, `testShaderPackFiles` ampliado; 1.54.0: 232 GameTests, com `testShaderPackFiles`; 1.53.0: 231 GameTests, com `testRainBringsWind` e `testCinematicShaderFiles`; 1.52.0: 229 GameTests, com `testStarAtlasAndSurgeryTableModels`, `testRainStrengths` e `testBuildingHelperSpells` (este num lote próprio, `shaping`: uma luta do Saf ao lado trava os blocos; no `flat17` o piso fica em y=1 e há ar embaixo); 1.51.0: 226 GameTests, com `testGuardianShieldStatueTexture`; 1.50.0: 225 GameTests, com `testPortalGuardianStatueTexture`; 1.49.0: 224 GameTests, com `testVoidCastleLibraryStairsCanBeClimbed`, `testVoidCastleLibraryIsProcedural`, `testVoidCastleHasASpawn`, `testVoidKeyIsFoundInTheCastle` e `testStarAtlasKnowsTheWorlds`; 1.48.0: 219 GameTests, com `testVoidCastleRoadWindsUpTheMountain`, `testVoidCastleHasPortalsHome`, `testVoidCastleHasAGreatLibrary`, `testVoidKnightBlocksFromTheFront`, `testVoidKnightStaggersAfterThreeBlocks`, `testVoidKnightLunges` e `testVoidWindParticleIsRegistered`; 1.47.0: 212 GameTests, com `testVoidCastleRoomsHaveOwnWalls`, `testVoidArenaAndItsSeal`, `testSilhouetteNeitherFlinchesNorDies` e `testSilhouetteDrainScrambleTornado`; 1.46.0: 208 GameTests, com `testVoidCastleWallsHaveTwoLayers`; 1.45.0: castelo refeito com `testVoidCastleIsWalkable` (todas as salas alcançáveis), `testVoidCastleNothingFloats` e `testVoidCastleIslandIsCrackedStone`) (`testAgentTentaclesPullTarget`, `testBladeRainStrikesTarget` e `testCombatGuardFromTheFront` são instáveis: já falharam uma vez e passaram nas outras rodadas); cliente abre sem erros
 - **Não testado no cliente do jogo:** animações e efeitos visuais (Agente B-75, Flesh Rat, mutação), visual do laboratório e texturas placeholder do vidro/leitor/cartão; animações, voo e visual da Lâmina Ancestral e do Templo de Pedra; tema musical (fades/loop), o pet Espada Ancestral (cutscenes dos dois bosses verificadas no cliente com screenshots)
 
 ## Onde parei
+
+Pedido de 2026-11-29 ("1.69.0") **concluído**: o nó novo ligado ao "Adicione" do Obsidian (`Mods/Otherside/Adicionar.canvas`, com as imagens `Pasted image 20261129151556/151816/151958.png` na raiz do cofre `F:\Coisas Do Obsidian\Cofre1`): arrumar a animação da Mit com a skill de princípios da animação, mais uma pose voando como na referência (figura flutuando, braços abertos para baixo, um joelho levantado); cores do Overworld do Atlas parecidas com a Terra; não dá para bater na Mit e nos vendedores, nem quebrar blocos na ilha da fonte; ilha da fonte bem maior, cheia de árvores, com a fonte maior e mais bonita. No meio do trabalho o Marco pediu: "retire a sombra da Mit".
+
+**Mit — animação** (`client/renderer/MitRenderer`, `tools/mesh_pose_preview.py`):
+- **Causa do "bugado":** os sinais das rotações estavam invertidos. No `BlockbenchMesh` (rosto para −Z, y para cima, `rotateZYX`, ou seja, o vetor gira primeiro em X), o braço direito (+x) vai **para a frente com +Y** e o esquerdo com −Y; a coxa vai para a frente com **+X**; a canela dobra o joelho **para trás com −X**; e o pé estica a ponta com **−X**. O código antigo usava o contrário em tudo. Por isso os cotovelos dobravam para trás, os joelhos para a frente, os pés apontavam para cima e, no aceno, o braço ia para trás com o antebraço caído.
+- **Pose nova de voo:** tronco levemente para trás; braços abertos para baixo (`ARMS_DOWN` 0,80) e um pouco à frente, cotovelos e mãos soltos; joelho esquerdo levantado (coxa +0,85, canela −1,35, pé −0,45); perna direita pendurada com o pé esticado (−0,75). As pernas balançam atrasadas em relação ao sobe-e-desce (overlap), cada uma de um jeito (sem twinning). A capa sobe um pouco.
+- **Aceno:** interpolado (`lerp`) da pose de voo para o aceno. O braço sobe para o lado e à frente (y 0,35, z 0,25), com um pequeno mergulho antes (antecipação). O antebraço fica em pé (z 1,45) e balança ±0,35; a mão vai atrás.
+- **Sem sombra:** `shadowRadius = 0` (a sombra redonda) e, com shader pack do Iris, ela não é desenhada no passe de sombra (`CinematicShader.irisShadowPass()`, que chama `IrisApi.isRenderingShadowPass` por reflexão). Nas fotos da demo, a sombra que aparecia era a do shader.
+- **`tools/mesh_pose_preview.py`:** desenha o `mesh/<nome>.json` numa pose (dicionário osso → rx, ry, rz) em 4 vistas, com a mesma matemática do jogo, sem abrir o Minecraft. Serve para acertar poses de modelos de mesh.
+
+**Proteção** (`world/FountainPlaza`, `MitEntity`, `PlazaMerchantEntity`):
+- `BlockEvent.BreakEvent` é cancelado em toda a dimensão, inclusive no criativo. `ExplosionEvent.Detonate` limpa os blocos afetados.
+- `AttackEntityEvent` é cancelado para a Mit e os vendedores (`FountainPlaza.isProtected`).
+- O `hurt` deles só aceita dano que ignora invulnerabilidade (o `/kill`); antes, o criativo também conseguia.
+
+**Ilha nova** (`worldgen/plaza/PlazaPlan`, reescrito; as barracas mantêm o mesmo código):
+- **Dimensão renomeada** para `otherside:fountain_island` (`data/otherside/dimension/fountain_island.json`). Tipo, gerador e bioma continuam `fountain_plaza`. Sem isso, os chunks da praça pequena já salvos ficariam misturados com a ilha nova. A pasta antiga fica órfã, o que não causa problema.
+- **Ilha:** borda com raio ~96 ± 13 (`REACH` 112), fundo até 72 abaixo (`MIN_Y` = G − 80) e `MAX_Y` = G + 40. O `top` tem colinas (`valueNoise` de 22 e 9 blocos, até ~7) e fica plano na praça, nos caminhos (`pathDistance`), na torre, nos mirantes, na chegada e na beirada.
+- **Fonte** (`BASIN_R` 15,5):
+  - tanque com 2 de fundo e borda larga de quartzo, com 8 colunas e lanternas do mar;
+  - 8 bicas (`spout`, raio 12): coluna com água no topo em h3;
+  - vitórias-régias;
+  - bacias de raio 8,5 em h5, 5,5 em h10 e 3 em h14, cada uma com borda de blocos inteiros e vãos nos 4 rumos (`rim`);
+  - ponta até h20 (vara de luz).
+- **Praça** (`SQUARE_R` 34):
+  - anel claro de diorito em volta da fonte;
+  - anéis e raios como antes;
+  - 24 postes;
+  - bancos nas diagonais a 14;
+  - canteiros com roseira, peônia e azaleia (as metades de cima das plantas altas também são colocadas);
+  - 4 cerejeiras em canteiros (`SQUARE_TREES`).
+- **Barracas:** em (±26, ±11) e (±11, −26).
+- **Mit:** em `MIT` (3, 101, 19).
+- **Caminhos** (`paths`, 5 de largura, postes a cada 8, livres até a altura da cabeça para as copas passarem por cima):
+  - sul até a `ARRIVAL` (0, 101, 70), com marca de ouro;
+  - norte até a torre (`TOWER_Z` −46);
+  - leste e oeste até os mirantes (`LOOKOUT` ±72, `lookout`: piso redondo de raio 6, mureta, postes nas diagonais e 2 bancos virados para fora).
+- **Torre:** raio 4,5 (plinto de 6,5), janelas 1×2 em h7–8 e h12–13, sineiro aberto em h17–20, sino em h21 e cone de ardósia de h23 até a ponta de ouro e o para-raios (h30).
+- **Floresta** (`Tree`, `parkTree`, `treesNear`, `tree`): uma árvore por célula de 7 (12% de clareiras), longe da praça, dos caminhos, da torre, dos mirantes e da beirada. Os tipos:
+  - carvalho (36%);
+  - cerejeira de copa larga e chata (26%);
+  - bétula alta e fina (22%);
+  - carvalho escuro gigante (16%), com tronco 2×2, raízes e copa de até 6,5.
+  
+  As folhas são persistentes. `treeCount()` é usado no teste. O `column` calcula as árvores perto uma vez por coluna.
+- **Plantas:** grama, samambaia, azaleias e flores em manchas (`valueNoise`), cada mancha com 2 ou 3 espécies.
+
+**Atlas:** a causa do Overworld amarelo-esverdeado era o `StarAtlasScreen`, que pintava o planeta com azul `lightUp * 1.05`. Em 1,05, o byte da cor estoura (267), e os planetas abertos ficavam quase sem azul (os oceanos viravam preto e o verde puxava para o amarelo). Agora o valor é limitado a 1. Além disso, `tools/overworld_planet_169.py` gera `textures/gui/star_atlas/planet_overworld.png` em 128²: cerca de 70% de oceano em dois tons, continentes verdes e secos, planaltos, gelo nos polos, nuvens em faixas e brilho azul na borda. A textura antiga, de 64², era quase toda de terra amarela.
+
+**Bestiário:** mudança 1.69.0 do `star_atlas` (`tools/bestiary_texts.py`).
+
+**Demo** `-PcutsceneDemo=plaza`: as câmeras foram refeitas para a ilha nova, com as fotos novas `plaza_island` (a ilha inteira de cima), `plaza_forest` e `plaza_lookout`.
+
+**Testes:**
+- `testFountainPlazaPlan`: tanque com 2 de fundo, 3 bacias com vãos, 8 bicas, vitórias-régias, ponta em h20, fonte com 20 de altura, ilha com raio acima de 80, pelo menos 150 árvores e caminhos livres até os mirantes e a torre.
+- `testMitGivesTheKeys` e `testPlazaMerchantsSell`: não levam dano nem no criativo, e `isProtected`.
 
 Pedido de 2026-11-29 ("1.68.0") **concluído**: os dois outros itens do nó "Adicione" do Obsidian (`Mods/Otherside/Adicionar.canvas`): a ilha nova (praça com fonte gigante, NPCs de loja e a Mit perto da fonte) e a personagem Mit (modelo `F:\Mod\assets\Mit.bbmodel`; fala de boas-vindas; dá a chave do Castelo no Vazio e, depois do The Silhouette, a da ilha do anjo). No meio do trabalho o Marco pediu: "Faça a Mit ficar flutuando na animação".
 
@@ -2791,6 +2847,7 @@ Nota (Windows): se o Gradle falhar com "Unable to establish loopback connection"
 | 2026-11-27 | 1.65.0 | Arena redonda do Guardião do Portal (pilares que racham com a Investida, portão entre obeliscos); portal abrindo devagar com cutscene; shader: fantasmas no chão da Dimensão Espiritual, água com ondas de verdade e espuma |
 | 2026-11-27 | 1.66.0 | Armas do modo de combate em 3D (Blockbench): Espada Longa, Montante, Lança e Adagas (a segunda adaga na mão livre) |
 | 2026-11-29 | 1.68.0 | Praça da Fonte (ilha nova no Atlas: praça, fonte gigante, 6 barracas com vendedores, torre do sino) e a Mit (modelo de meshes do Blockbench, flutua, diálogo; dá a Chave Astral do Castelo no Vazio, agora selado, e a Chave Celestial depois do The Silhouette, que não a dropa mais) |
+| 2026-11-29 | 1.69.0 | Mit: animação arrumada (sinais das rotações), pose de voo, aceno novo e sem sombra; ninguém bate na Mit nem nos vendedores; Praça da Fonte refeita como ilha bem maior (dimensão `fountain_island`), cheia de árvores, com fonte de 3 bacias, bicas, mirantes e torre mais alta, protegida contra quebrar blocos; Overworld do Atlas parecido com a Terra |
 | 2026-11-29 | 1.67.0 | Shader: água rasa sobre o gelo vira película translúcida (sem linhas pretas nem "buraco" escuro); onda não afunda a superfície abaixo do bloco |
 | 2026-11-23 | 1.49.0 | Atlas Estelar (galáxia em 3D para viajar entre Overworld, Dimensão Espiritual, Nether, End e Castelo no Vazio); Chave do Vazio só abre o selo e vem dos baús do castelo; praça de spawn no castelo e portal do portão retirado; biblioteca gigante e procedural (4 andares, 3 galerias, trechos variados, pontes); escadas da biblioteca e nuvens corrigidas |
 | 2026-11-23 | 1.48.0 | Castelo no Vazio no topo de uma montanha numa ilha maior, com estrada em espiral até o portão; cutscene de chegada com raio de luz azul; portais de volta no chão; grande biblioteca de três andares com galerias; Cavaleiro do Vazio (escudo, cambaleia após 3 bloqueios, estocada); partículas de vento do The Silhouette; nuvens quadradas em vórtice com buraco no meio |

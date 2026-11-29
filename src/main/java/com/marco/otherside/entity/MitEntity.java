@@ -27,7 +27,7 @@ import java.util.UUID;
  * Mit (1.68.0): a girl come from another world to help, standing by the great fountain on the Fountain Plaza. Talked to, she
  * hands over the Astral Key (which opens the Void Castle in the Star Atlas); once The Silhouette is beaten, the Celestial Key
  * (the Sky Sanctuary). What she says and gives is {@link MitQuest}'s.
- * <p>She stays where she stands (no walking, not pushed, not hurt but by a player in creative), turns her head to whoever is
+ * <p>She stays where she stands (no walking, not pushed, never hurt, only /kill takes her away), turns her head to whoever is
  * near and waves while she talks.
  */
 public class MitEntity extends PathfinderMob {
@@ -124,8 +124,8 @@ public class MitEntity extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        // only a player in creative can take her away
-        if (source.isCreativePlayer() || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        // nobody can hurt them, not even in creative (1.69.0); only /kill takes them away
+        if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return super.hurt(source, amount);
         }
         return false;

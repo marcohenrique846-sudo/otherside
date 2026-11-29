@@ -6,6 +6,34 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.69.0] - 2026-11-29
+
+### Mit
+- **Animação arrumada:** os cotovelos dobravam para trás, os joelhos para a frente e os pés apontavam para cima. No aceno, o braço ia para trás das costas. Agora tudo dobra para o lado certo.
+- **Pose de voo:** ela flutua com os braços abertos para baixo, um joelho levantado e a outra perna solta com o pé esticado. As pernas balançam um pouco atrasadas em relação ao sobe-e-desce.
+- **Aceno novo:** o braço sobe para o lado, o antebraço fica em pé e balança de um lado para o outro, e a mão vem logo atrás.
+- **Sem sombra:** como ela flutua, não aparece mais sombra embaixo dela, nem a sombra redonda do jogo nem a sombra do shader.
+- **Ninguém bate na Mit nem nos vendedores:** nem no modo criativo. O golpe nem acontece. Só o `/kill` tira eles do lugar, e eles voltam sozinhos.
+
+### Praça da Fonte (refeita, bem maior)
+- **A ilha ficou quase o dobro do tamanho**, com colinas suaves cobertas de floresta: carvalhos, bétulas, cerejeiras e carvalhos escuros gigantes com raízes, além de arbustos de azaleia e manchas de flores.
+- **A fonte ficou maior e mais bonita:**
+  - o tanque tem raio 15, água em dois níveis de fundo e vitórias-régias;
+  - oito bicas de água em volta do tanque;
+  - lanternas do mar em oito colunas na borda;
+  - três bacias empilhadas, uma acima da outra, cada uma derramando por quatro aberturas na de baixo;
+  - no topo, uma ponta de ouro com luz, a 20 blocos de altura.
+- **A praça também ficou maior:** em volta da fonte há um anel claro de diorito, bancos nas diagonais, 24 postes de luz, canteiros de rosas, peônias e azaleias e quatro cerejeiras em canteiros.
+- **Quatro caminhos iluminados saem da praça:**
+  - ao sul, até a chegada;
+  - ao norte, até a torre do sino, que agora é mais alta, com 30 blocos;
+  - a leste e a oeste, até dois mirantes redondos perto da beirada, com mureta, lanternas e bancos de frente para o céu.
+- **A ilha é protegida:** nenhum bloco quebra lá, nem no criativo, e explosões não destroem nada.
+- **Mundos antigos:** a ilha nova fica numa dimensão nova. Quem já tinha visitado a praça pequena encontra a ilha nova inteira quando viaja pelo Atlas. Quem estava parado na praça antiga ao sair do jogo volta para o Overworld.
+
+### Atlas Estelar
+- **O Overworld agora parece a Terra vista do espaço:** oceanos azuis na maior parte, continentes verdes com desertos, polos de gelo, nuvens brancas e um brilho azul na borda. Antes ele aparecia amarelo-esverdeado, porque um erro na cor tirava quase todo o azul dos planetas no Atlas. Esse erro também foi corrigido, então os outros planetas mostram as cores certas.
+
 ## [1.68.0] - 2026-11-29
 
 ### Praça da Fonte (ilha nova)

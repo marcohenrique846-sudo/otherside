@@ -46,7 +46,7 @@ import java.util.function.Supplier;
 
 /**
  * The Fountain Plaza's shopkeepers (1.68.0): one behind the counter of each stall, selling for emeralds (and buying a little
- * back). Their wares never run out. Each keeps to their stall, is not hurt (but by a player in creative) and wears the coat of
+ * back). Their wares never run out. Each keeps to their stall, is never hurt (only /kill takes them away) and wears the coat of
  * their trade.
  */
 public class PlazaMerchantEntity extends AbstractVillager implements VillagerDataHolder {
@@ -253,7 +253,8 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (source.isCreativePlayer() || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        // nobody can hurt them, not even in creative (1.69.0); only /kill takes them away
+        if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return super.hurt(source, amount);
         }
         return false;
