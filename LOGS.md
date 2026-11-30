@@ -14,6 +14,13 @@ O histórico detalhado de mudanças está no `changelog.md` (cópia em `F:\Mod\l
 
 ## Onde parei
 
+Pedido de 2026-11-30 ("faça um modelo de anjo de armadura", "faça no blockbench"; duas imagens de referência) **modelo pronto, ainda fora do jogo** (por isso sem versão nova): anjo encapuzado sem rosto, armadura de aço negro com filigrana dourada, asas em arco (penas claras na borda, escuras embaixo), auréola partida com raios e montante com runas ciano apoiado nas duas mãos.
+- **Arquivos:** `F:\Modssets\AnjoDeArmadura.bbmodel` (o de trabalho), cópia em `blockbench/armored_angel.bbmodel`, imagem em `F:\Modssets\Imagensnjo_de_armadura.png`.
+- **Gerador:** `tools/armored_angel_model.js` roda dentro do Blockbench (`eval(require('fs').readFileSync(...))` no `risky_eval`), pinta o atlas 1024x1024 num canvas e monta o projeto `free` de meshes; rodar de novo refaz o projeto (e apaga edições feitas à mão nele). Salvar é um passo separado (`Codecs.project.compile()`).
+- **Estrutura:** 514 meshes, cerca de 9,9 mil faces, 30 ossos com nomes em português (`anjo`, `tronco`, `cabeca`, `asa_direita`/`_meio`/`_ponta`, `mao_direita`, `espada`, `pano_*`, `perna_*`); frente para -Z, mão direita em +X; cerca de 5,9 blocos de altura e 6,3 de envergadura em escala 1. Textura de dupla face com recorte (penas e panos).
+- **Falta, se for para o jogo:** decidir o papel (substituir o Little Angel ou ser criatura nova, com `magic/Additions.java`), exportar como a Mit (`tools/mit_mesh_export.js`), animações e conferir o desempenho do `BlockbenchMesh` com tantas faces. Nada disso foi feito nem testado no jogo.
+- O projeto `LittleAngel` que estava aberto no Blockbench (4 meshes, sem salvar) não foi alterado.
+
 Pedido de 2026-11-29 ("1.73.0", "Leia os arquivos do obsidian") **concluído** em 2026-11-30: o nó novo `ba4542be` de `Mods/Otherside/Adicionar.canvas` (ligado ao "Adicione" `36a4c797`, com a imagem `Pasted image 20261129213955.png` do portão): grade/vidros bugados e caminho que não chega na porta; laser de chegada em todas as ilhas; renascer na ilha onde morreu; voltar ao mesmo lugar do Overworld; voz da Mit (Fish Audio, voz `ba6bc3c80bc3400895f77f8f18b21a2c`); galáxia do Atlas vista de cima; só estrelas ciano na Mit, menores; refazer o palácio do Little Angel, ilha muito maior, com parte redonda no meio para a luta.
 
 **Grades/vidros** (`worldgen/Connections`): blocos postos por gerador não se ligam sozinhos; `PlazaPlan.fill` e `SanctuaryPlan.fill` marcam cercas, grades, vidraças, muros e líquidos para pós-processamento (o `CastlePlan` já fazia). Dimensão da praça renomeada para `otherside:fountain_keep`.
