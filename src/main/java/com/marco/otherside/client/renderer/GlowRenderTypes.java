@@ -59,6 +59,15 @@ public final class GlowRenderTypes extends RenderType {
         return com.marco.otherside.client.CinematicShader.irisShaders() ? GLOWING_PACK.apply(texture) : GLOWING.apply(texture); // (the Other Side pack's)
     }
 
+    /**
+     * Whether a screen is being drawn rather than the world (1.74.0). A shader pack's programs are not used there, so the
+     * beacon's own shader would keep the see-through texels (black patches round Mit's key and halo in her portrait): a
+     * model in a screen is drawn as a plain cut out one.
+     */
+    public static boolean inScreen() {
+        return com.mojang.blaze3d.systems.RenderSystem.getVertexSorting() == com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z;
+    }
+
     /** The vertex colour to draw a glowing model with ({@link #PACK_MARK} under a shader pack, else plain white). */
     public static int color() {
         return com.marco.otherside.client.CinematicShader.irisShaders() ? PACK_MARK : -1;

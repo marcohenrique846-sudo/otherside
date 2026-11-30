@@ -82,6 +82,10 @@ entre as contas do Claude.
 - Desde a 1.44.0 há a dimensão **Castelo no Vazio** (`otherside:void_castle`): gerador próprio `worldgen/castle/VoidCastleGenerator`, castelo montado por `CastlePlan` a partir da semente (desde a 1.45.0 uma grade de salas empilhadas, ver `LOGS.md`); JSONs e assets em `tools/void_castle_assets.py`.
 - Fala nova ou alterada da Mit: rode `python tools/mit_voice.py` na raiz (voz do Fish Audio; usa a variável de ambiente
   `FISH_API_KEY` e o modelo gratuito `s2.1-pro-free`). O GameTest `testReturnRespawnVoiceAndGate` cobra um som por fala.
+- Desde a 1.74.0 o **Little Angel** é o anjo de armadura (`blockbench/armored_angel.bbmodel`, de trabalho em
+  `F:/Mod/assets/AnjoDeArmadura.bbmodel`). Com ele aberto no Blockbench: `tools/angel_animations_174.js` refaz as animações
+  e `tools/angel_export_174.js` exporta malha, animações e texturas para o mod (só ele, se a edição foi à mão).
+  `tools/armored_angel_model.js` reconstrói o modelo do zero (apaga edições à mão).
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

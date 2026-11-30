@@ -194,6 +194,9 @@ public final class Meteor {
      * about 3 across) or a single magma block (a small one). Only air and what plants or liquids filled is replaced.
      */
     private static void meteorite(ServerLevel world, Vec3 at, boolean big) {
+        if (com.marco.otherside.world.FountainPlaza.inPlaza(world)) {
+            return; // 1.74.0: the Fountain Island takes no block
+        }
         BlockPos bottom = BlockPos.containing(at);
         for (int i = 0; i < 12 && world.getBlockState(bottom.below()).canBeReplaced() && bottom.getY() > world.getMinBuildHeight(); i++) {
             bottom = bottom.below();

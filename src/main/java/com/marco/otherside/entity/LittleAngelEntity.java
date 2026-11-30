@@ -3,6 +3,7 @@ package com.marco.otherside.entity;
 import com.marco.otherside.OtherSide;
 import com.marco.otherside.accessory.Accessories;
 import com.marco.otherside.block.HeavenlyCloudBlock;
+import com.marco.otherside.world.AngelBurst;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -62,8 +63,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Little Angel: a winged knight in gold plate, called down from the sky with a Celestial Feather. He fights with two
- * swords: cuts, blinking behind his target, spears of light and a thrown sword. Anyone carrying the Ancient Sword (in
+ * Little Angel: since 1.74.0 a towering armoured angel with no face under its hood, called down from the sky with a
+ * Celestial Feather: it comes down wrapped in its wings and flings them open near the ground in a gale of golden light. He
+ * fights with a greatsword: cuts, blinking behind his target, spears of light and a thrown sword. Anyone carrying the Ancient Sword (in
  * hand or worn as the pet) has it stolen: he fights with it in his left hand and gives it back when beaten (or when he
  * leaves). At half health he seizes his target and carries them up to an arena of clouds in the sky (everyone fighting
  * near him goes too), where he adds a rain of spears, sweeping beams of judgment, a burst of his halo and volleys of
@@ -89,7 +91,15 @@ public class LittleAngelEntity extends Monster {
     public static final int STATE_LEAVING = 13;
 
     public static final float MAX_HEALTH = 900.0F;
-    public static final int DESCEND_DURATION = 60;
+    /** Its arrival (ticks): down wrapped in its wings, then ({@link #ARRIVE_OPEN}) flinging them open, then settling. */
+    public static final int DESCEND_DURATION = 110;
+    public static final int ARRIVE_OPEN = 72;
+    /** How far above the ground (blocks) it appears. */
+    public static final double ARRIVE_HEIGHT = 34.0D;
+    /** How far (blocks) the wind of its wings opening throws those near. */
+    public static final double ARRIVE_GUST = 16.0D;
+    /** How far round (blocks) its cuts reach. */
+    public static final double CUT_REACH = 5.5D;
     public static final int SLASH_HIT = 12;
     public static final int SLASH_HIT_2 = 22;
     public static final int SLASH_DURATION = 32;
@@ -137,6 +147,8 @@ public class LittleAngelEntity extends Monster {
     /** Where the thrown sword is (NaN x: not thrown). */
     private static final EntityDataAccessor<Vector3f> THROWN = SynchedEntityData.defineId(LittleAngelEntity.class, EntityDataSerializers.VECTOR3);
     private static final ParticleOptions GOLD_DUST = new DustParticleOptions(new Vector3f(1.0F, 0.82F, 0.35F), 1.4F);
+    /** The fine motes it sheds as it flies. */
+    private static final ParticleOptions MOTE_DUST = new DustParticleOptions(new Vector3f(1.0F, 0.82F, 0.35F), 0.6F);
     private static final ParticleOptions BLUE_DUST = new DustParticleOptions(new Vector3f(0.4F, 0.85F, 1.0F), 1.4F);
     private static final ParticleOptions WHITE_DUST = new DustParticleOptions(new Vector3f(0.95F, 0.98F, 1.0F), 1.8F);
 
@@ -183,6 +195,12 @@ public class LittleAngelEntity extends Monster {
 
     // Client-side: tick on which the current state began, used by the model
     private int clientStateStart;
+    // Client-side: the state shown, the one before it and how long that one had run; how hard it is flying
+    private int shownState = STATE_DESCENDING;
+    private int previousState = STATE_IDLE;
+    private float previousStateAge;
+    private float flap;
+    private float flapBefore;
 
     public LittleAngelEntity(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -210,7 +228,7 @@ public class LittleAngelEntity extends Monster {
         LittleAngelEntity angel = OtherSide.LITTLE_ANGEL.get().create(level);
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(at.x), Mth.floor(at.z));
         angel.home = new Vec3(at.x, ground + 1.5D, at.z);
-        angel.moveTo(at.x, ground + 26.0D, at.z, caller != null ? caller.getYRot() + 180.0F : 0.0F, 0.0F);
+        angel.moveTo(at.x, ground + ARRIVE_HEIGHT, at.z, caller != null ? caller.getYRot() + 180.0F : 0.0F, 0.0F);
         if (caller != null && !caller.getAbilities().instabuild && !caller.isSpectator()) {
             angel.setTarget(caller);
         }
@@ -308,6 +326,55 @@ public class LittleAngelEntity extends Monster {
         return ageInTicks - this.clientStateStart;
     }
 
+    /** Client-side: the state before this one, and the ticks it had run. */
+    public int getPreviousState() {
+        return this.previousState;
+    }
+
+    public float getPreviousStateAge() {
+        return this.previousStateAge;
+    }
+
+    /** Client-side: how hard it is flying (0 hovering, 1 beating its wings in full). */
+    public float getFlap(float partialTick) {
+        return Mth.lerp(partialTick, this.flapBefore, this.flap);
+    }
+
+    /** Its wings, its sword and the light it comes down in reach far past its body. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return this.getBoundingBox().inflate(6.0D, this.getAttackState() == STATE_DESCENDING ? 52.0D : 4.0D, 6.0D);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level().isClientSide) {
+            tickLook();
+        }
+    }
+
+    /** Client-side: how it flies, and the motes of gold it sheds. */
+    private void tickLook() {
+        int state = this.getAttackState();
+        double dx = this.getX() - this.xo;
+        double dz = this.getZ() - this.zo;
+        float speed = (float) Math.sqrt(dx * dx + dz * dz);
+        float wanted = state == STATE_ASCEND || state == STATE_LEAVING ? 1.0F
+                : Mth.clamp((speed - 0.07F) * 4.0F, 0.0F, 0.7F) + (this.isSkyPhase() ? 0.3F : 0.0F);
+        this.flapBefore = this.flap;
+        this.flap += (wanted - this.flap) * 0.12F;
+        if (this.isInvisible() || this.deathTime > 0) {
+            return;
+        }
+        for (int i = 0; i < (this.isSkyPhase() ? 3 : 2); i++) {
+            double a = this.random.nextDouble() * Math.PI * 2.0D;
+            double r = 1.0D + this.random.nextDouble() * 2.4D;
+            this.level().addParticle(this.random.nextInt(5) == 0 ? ParticleTypes.END_ROD : MOTE_DUST, this.getX() + Math.cos(a) * r,
+                    this.getY() + this.random.nextDouble() * 4.5D, this.getZ() + Math.sin(a) * r, 0.0D, 0.02D, 0.0D);
+        }
+    }
+
     private void setState(int state) {
         this.entityData.set(STATE, state);
         this.stateTicks = 0;
@@ -324,6 +391,12 @@ public class LittleAngelEntity extends Monster {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (STATE.equals(key)) {
+            int state = this.getAttackState();
+            if (state != this.shownState) {
+                this.previousState = this.shownState;
+                this.previousStateAge = this.tickCount - this.clientStateStart;
+                this.shownState = state;
+            }
             this.clientStateStart = this.tickCount;
         }
     }
@@ -416,7 +489,10 @@ public class LittleAngelEntity extends Monster {
             return;
         }
 
-        // Idle: circle the target from a little above, facing it
+        // Idle: circle the target from a little above, facing it (the heavy beat of its wings heard)
+        if (this.tickCount % 44 == 0) {
+            this.playSound(SoundEvents.ENDER_DRAGON_FLAP, 1.4F, 0.55F);
+        }
         boolean sky = this.isSkyPhase();
         this.orbitAngle += sky ? 0.04F : 0.03F;
         double radius = sky ? 7.0D : 6.0D;
@@ -476,35 +552,76 @@ public class LittleAngelEntity extends Monster {
         }
     }
 
-    // --- Coming down from the sky in a pillar of light
+    // --- Coming down from the sky wrapped in its wings, in a pillar of light
     private void tickDescending(ServerLevel level, int t) {
-        hoverAt(this.home, 0.5D);
-        if (t % 2 == 0) {
-            level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 12.0D, this.getZ(), 6, 0.3D, 10.0D, 0.3D, 0.0D);
-            ring(level, GOLD_DUST, this.home.add(0.0D, -1.4D, 0.0D), 2.5D + t * 0.05D, 16);
+        // down fast and slowing, a moment hanging curled up just over the ground, then thrown upward as its wings open
+        double height;
+        if (t <= ARRIVE_OPEN - 10) {
+            double k = t / (double) (ARRIVE_OPEN - 10);
+            height = 1.0D + (ARRIVE_HEIGHT - 2.5D) * (1.0D - k) * (1.0D - k);
+        } else if (t < ARRIVE_OPEN) {
+            height = 1.0D - 0.9D * (t - (ARRIVE_OPEN - 10)) / 10.0D;
+        } else {
+            double k = Math.min(1.0D, (t - ARRIVE_OPEN) / (double) (DESCEND_DURATION - ARRIVE_OPEN));
+            height = 0.1D + 1.9D * (1.0D - Math.pow(1.0D - k, 3.0D));
+        }
+        double ground = this.home.y - 1.5D;
+        this.setDeltaMovement(Vec3.ZERO);
+        this.setPos(this.home.x, ground + 1.5D + height, this.home.z);
+        Vec3 floor = new Vec3(this.home.x, ground + 0.15D, this.home.z);
+        if (t < ARRIVE_OPEN && t % 2 == 0) {
+            level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 9.0D, this.getZ(), 6, 0.7D, 6.0D, 0.7D, 0.0D);
+            ring(level, GOLD_DUST, floor, 7.0D - t * 0.05D, 20);
         }
         if (t == 1) {
             this.bossEvent.setVisible(true);
-            level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BELL_RESONATE, this.getSoundSource(), 3.0F, 1.2F);
+            level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BELL_RESONATE, this.getSoundSource(), 4.0F, 0.6F);
+            level.playSound(null, this.home.x, ground, this.home.z, SoundEvents.BEACON_ACTIVATE, this.getSoundSource(), 3.0F, 0.7F);
         }
-        if (t == DESCEND_DURATION - 10) {
-            level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.TOTEM_USE, this.getSoundSource(), 1.5F, 1.2F);
-            level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENDER_DRAGON_GROWL, this.getSoundSource(), 3.0F, 0.8F);
-            for (int i = 0; i < 4; i++) {
-                double a = Math.PI * 0.5D * i + 0.4D;
-                thunder(level, this.home.add(Math.cos(a) * 9.0D, -1.5D, Math.sin(a) * 9.0D));
-            }
-            ring(level, ParticleTypes.CLOUD, this.home.add(0.0D, -1.2D, 0.0D), 3.0D, 24);
-            ring(level, ParticleTypes.CLOUD, this.home.add(0.0D, -1.2D, 0.0D), 6.0D, 40);
-            level.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 1.5D, this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
-            for (ServerPlayer nearby : level.getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(40.0D))) {
-                nearby.displayClientMessage(Component.translatable("message.otherside.little_angel_arrives").withStyle(ChatFormatting.GOLD), true);
-            }
+        if (t == ARRIVE_OPEN - 14) {
+            level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.RESPAWN_ANCHOR_CHARGE, this.getSoundSource(), 3.0F, 0.6F);
+        }
+        if (t == ARRIVE_OPEN) {
+            burstOpen(level, floor);
+        }
+        if (t > ARRIVE_OPEN && t < ARRIVE_OPEN + 16 && t % 2 == 0) {
+            ring(level, ParticleTypes.CLOUD, floor, 3.0D + (t - ARRIVE_OPEN) * 0.8D, 28);
         }
         if (t >= DESCEND_DURATION) {
             this.attackCooldown = 20;
             this.introHold = BossIntro.hold(this, "little_angel", BossIntro.LITTLE_ANGEL_TICKS - DESCEND_DURATION);
             this.setState(STATE_IDLE);
+        }
+    }
+
+    /** Its wings flung open: the gale (it throws those near, without harm), thunder, and the golden light. */
+    private void burstOpen(ServerLevel level, Vec3 floor) {
+        this.playSound(SoundEvents.ENDER_DRAGON_FLAP, 6.0F, 0.5F);
+        this.playSound(SoundEvents.TRIDENT_THUNDER.value(), 4.0F, 0.8F);
+        level.playSound(null, floor.x, floor.y, floor.z, SoundEvents.GENERIC_EXPLODE.value(), this.getSoundSource(), 3.0F, 0.6F);
+        level.playSound(null, floor.x, floor.y, floor.z, SoundEvents.TOTEM_USE, this.getSoundSource(), 2.0F, 1.1F);
+        level.playSound(null, floor.x, floor.y, floor.z, SoundEvents.BELL_RESONATE, this.getSoundSource(), 4.0F, 1.2F);
+        for (int i = 0; i < 4; i++) {
+            double a = Math.PI * 0.5D * i + 0.4D;
+            thunder(level, floor.add(Math.cos(a) * 11.0D, 0.0D, Math.sin(a) * 11.0D));
+        }
+        ring(level, ParticleTypes.CLOUD, floor, 3.0D, 40);
+        ring(level, GOLD_DUST, floor.add(0.0D, 0.8D, 0.0D), 5.0D, 48);
+        level.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 2.5D, this.getZ(), 2, 0.2D, 0.2D, 0.2D, 0.0D);
+        level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 2.5D, this.getZ(), 90, 0.8D, 1.0D, 0.8D, 0.55D);
+        for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, new AABB(floor, floor).inflate(ARRIVE_GUST, 10.0D, ARRIVE_GUST),
+                this::isValidVictim)) {
+            Vec3 away = near.position().subtract(floor).multiply(1.0D, 0.0D, 1.0D);
+            double d = away.length();
+            if (d < ARRIVE_GUST) {
+                Vec3 out = d > 1.0E-3D ? away.scale(1.0D / d) : Vec3.directionFromRotation(0.0F, this.getYRot());
+                double force = 0.5D + 1.4D * (1.0D - d / ARRIVE_GUST);
+                launch(near, out.x * force, 0.45D, out.z * force);
+            }
+        }
+        AngelBurst.send(level, floor, AngelBurst.ARRIVAL);
+        for (ServerPlayer nearby : level.getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(48.0D))) {
+            nearby.displayClientMessage(Component.translatable("message.otherside.little_angel_arrives").withStyle(ChatFormatting.GOLD), true);
         }
     }
 
@@ -520,6 +637,7 @@ public class LittleAngelEntity extends Monster {
             this.setDeltaMovement(this.getDeltaMovement().scale(0.5D));
         }
         if (t == SLASH_HIT || t == SLASH_HIT_2) {
+            AngelBurst.send(level, this.position().add(Vec3.directionFromRotation(0.0F, this.getYRot()).scale(3.0D)), AngelBurst.CUT);
             cut(level, this.isSkyPhase() ? 14.0F : 12.0F);
             this.hitThisAttack.clear();
         }
@@ -557,6 +675,7 @@ public class LittleAngelEntity extends Monster {
             faceTowards(target.getEyePosition());
         }
         if (t == TELEPORT_HIT) {
+            AngelBurst.send(level, this.position().add(Vec3.directionFromRotation(0.0F, this.getYRot()).scale(3.0D)), AngelBurst.CUT);
             cut(level, this.isSkyPhase() ? 13.0F : 11.0F);
         }
         if (t >= TELEPORT_DURATION) {
@@ -792,6 +911,7 @@ public class LittleAngelEntity extends Monster {
             return;
         }
         if (t == ASCEND_GRAB) {
+            AngelBurst.send(level, this.position(), AngelBurst.GUST);
             this.captives.clear();
             List<ServerPlayer> taken = new ArrayList<>();
             if (target instanceof ServerPlayer player && isValidVictim(player)) {
@@ -1025,6 +1145,7 @@ public class LittleAngelEntity extends Monster {
             this.setDeltaMovement(Vec3.ZERO);
             this.burstCenter = new Vec3(this.getX(), floor, this.getZ());
             this.burstRadius = 0.5F;
+            AngelBurst.send(level, this.burstCenter, AngelBurst.SLAM);
             this.hitThisAttack.clear();
             level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), floor + 0.5D, this.getZ(), 2, 0.4D, 0.1D, 0.4D, 0.0D);
             level.sendParticles(ParticleTypes.FLASH, this.getX(), floor + 1.0D, this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
@@ -1187,13 +1308,13 @@ public class LittleAngelEntity extends Monster {
     private void cut(ServerLevel level, float damage) {
         this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 2.0F, 0.7F);
         Vec3 look = Vec3.directionFromRotation(0.0F, this.getYRot());
-        Vec3 center = this.position().add(0.0D, 2.2D, 0.0D);
+        Vec3 center = this.position().add(0.0D, 2.6D, 0.0D);
         for (int i = -2; i <= 2; i++) {
-            Vec3 p = center.add(look.yRot(i * 0.45F).scale(3.4D));
+            Vec3 p = center.add(look.yRot(i * 0.45F).scale(4.2D));
             level.sendParticles(ParticleTypes.SWEEP_ATTACK, p.x, p.y, p.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
             level.sendParticles(BLUE_DUST, p.x, p.y, p.z, 2, 0.2D, 0.2D, 0.2D, 0.0D);
         }
-        AABB area = this.getBoundingBox().inflate(4.5D, 1.0D, 4.5D);
+        AABB area = this.getBoundingBox().inflate(CUT_REACH - 0.8D, 1.0D, CUT_REACH - 0.8D);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area, this::isValidVictim)) {
             Vec3 to = victim.position().subtract(this.position()).multiply(1.0D, 0.0D, 1.0D);
             if ((to.lengthSqr() < 1.0E-4D || to.normalize().dot(look) > 0.2D) && this.hitThisAttack.add(victim.getId())) {
@@ -1330,6 +1451,7 @@ public class LittleAngelEntity extends Monster {
                 level.sendParticles(GOLD_DUST, this.getX(), this.getY() + 1.5D, this.getZ(), 6, 0.6D, 1.2D, 0.6D, 0.0D);
             }
             if (this.deathTime >= DEATH_DURATION && !this.isRemoved()) {
+                AngelBurst.send(level, this.position(), AngelBurst.DEATH);
                 level.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 1.5D, this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
                 level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.5D, this.getZ(), 80, 0.6D, 1.4D, 0.6D, 0.3D);
                 level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.TOTEM_USE, this.getSoundSource(), 2.0F, 0.8F);

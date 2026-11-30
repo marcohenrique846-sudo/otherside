@@ -133,7 +133,7 @@ public final class Additions {
             Map.entry("creature:stone_sentinel", List.of("1.16.0", "1.17.0", "1.23.0", "1.23.1", "1.24.3", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.50.0", "1.65.0")),
             Map.entry("creature:red_bat", List.of("1.18.0", "1.23.2")),
             Map.entry("creature:bone_nightmare", List.of("1.18.0", "1.18.1", "1.23.1", "1.28.5", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
-            Map.entry("creature:little_angel", List.of("1.34.0", "1.57.0", "1.58.0", "1.59.0", "1.62.0")),
+            Map.entry("creature:little_angel", List.of("1.34.0", "1.57.0", "1.58.0", "1.59.0", "1.62.0", "1.74.0")),
             Map.entry("item:celestial_feather", List.of("1.34.0")),
             Map.entry("item:server", List.of("1.35.0", "1.36.0", "1.37.0", "1.38.0", "1.39.0")),
             Map.entry("item:monitor", List.of("1.35.0")),
@@ -225,6 +225,7 @@ public final class Additions {
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
+            Map.entry("1.74.0", "2026-11-30"),
             Map.entry("1.1.0", "2026-10-13"),
             Map.entry("1.2.0", "2026-10-13"),
             Map.entry("1.3.0", "2026-10-14"),

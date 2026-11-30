@@ -6,6 +6,28 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.74.0] - 2026-11-30
+
+### Little Angel — agora é o anjo de armadura
+- **Modelo novo:** um anjo gigante (cerca de 6 blocos e meio) de armadura negra e dourada, sem rosto sob o capuz, com auréola partida, montante de runas e asas enormes. Cabeça, mãos, dedos, pernas, asas, capa e panos se mexem.
+- **Animações suaves** para pairar, voar, cada ataque, roubar a espada, partir e ser derrotado.
+- **Chegada do céu:** ele desce numa coluna de luz envolto nas próprias asas, se encolhe perto do chão e **abre as asas com força**: ventania que empurra quem está perto (sem dano), anéis e raios de luz amarela, clarão e tremor de tela. A cutscene foi ajustada para mostrar isso.
+- **Luta mais imponente:** rastro de luz dourada nos golpes da espada, impactos com vento e tremor, alcance maior, poeira dourada em volta dele e o bater pesado das asas.
+- Ao ser derrotado ele vai ficando branco em vez de vermelho.
+- Em troca do detalhe, ele pesa mais para desenhar que o anjo antigo.
+
+### Mit
+- **Corrigido: retângulos pretos no retrato do diálogo** (em volta da chave e da auréola).
+
+### Ilha da Fonte
+- **Corrigido: o bloco sumia do inventário** ao tentar colocá-lo na ilha.
+- **Corrigido: a magia de construção colocava blocos** na ilha. Agora construir, cavar, nivelar e desfazer não funcionam lá, e o Meteoro e o Julgamento não alteram os blocos da ilha.
+
+### Shaders
+- Nova opção **"Opacidade das poças"** (em Água), de 0 (invisíveis) a 2.
+
+---
+
 ## [1.73.0] - 2026-11-30
 
 ### Santuário do Céu — o palácio do Little Angel refeito

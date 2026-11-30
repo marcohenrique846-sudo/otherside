@@ -1692,33 +1692,151 @@ public class OtherSideGameTests {
     }
 
     /**
-     * 1.62.0: the Little Angel's new Blockbench model is painted at 256x256, its glow texture matches it, the halo is light
-     * only (cut out of the armour texture, lit in the glow one), and the glow lights only a part of it (visor, gems, sword,
-     * halo, a faint light in the feathers), never a texel the armour texture leaves empty except the halo's.
+     * 1.74.0: the Little Angel is the armoured angel made in Blockbench: its meshes (148 joints with their rest turns, the
+     * glowing quads), its animations (each attack's as long as the attack, the arrival as long as the descent), its 1024
+     * textures (the glow only where the armour is painted), and how it holds itself: wings wrapped as it comes down and
+     * flung wide when they open, the sword carried by its right hand, a stolen sword by its left.
      */
-    @GameTest(template = "flat17", timeoutTicks = 20)
-    public static void testLittleAngelRemodelTextures(GameTestHelper helper) {
-        java.awt.image.BufferedImage main = texture(helper, "little_angel");
-        java.awt.image.BufferedImage glow = texture(helper, "little_angel_glow");
-        helper.assertTrue(main.getWidth() == 256 && main.getHeight() == 256, "The angel is painted at 256x256");
-        helper.assertTrue(glow.getWidth() == 256 && glow.getHeight() == 256, "Its glow texture has the same size");
-        int painted = 0;
-        int lightOnly = 0;
-        int bright = 0;
-        for (int x = 0; x < 256; x++) {
-            for (int y = 0; y < 256; y++) {
-                boolean solid = (main.getRGB(x, y) >>> 24) > 0;
-                int g = glow.getRGB(x, y);
-                boolean lit = (g >>> 24) > 0;
-                painted += solid ? 1 : 0;
-                lightOnly += lit && !solid ? 1 : 0;
-                bright += lit && ((g >> 16 & 0xFF) + (g >> 8 & 0xFF) + (g & 0xFF)) > 450 ? 1 : 0;
+    @GameTest(template = "flat17", timeoutTicks = 100)
+    public static void testArmouredAngelModelAndAnimations(GameTestHelper helper) {
+        var mesh = com.marco.otherside.client.model.BlockbenchMesh.parse(new java.io.StringReader(readResource("/assets/otherside/mesh/angel.json")));
+        var anims = com.marco.otherside.client.model.MeshAnimation.parse(new java.io.StringReader(readResource("/assets/otherside/mesh/angel_anim.json")));
+        helper.assertTrue(mesh.bones.size() == 148, "Every joint of the rig: " + mesh.bones.size());
+        int quads = mesh.bones.stream().mapToInt(b -> b.quads().length / 20).sum();
+        int lit = mesh.bones.stream().mapToInt(b -> b.glow().length / 20).sum();
+        helper.assertTrue(quads > 12000 && lit > 500 && lit < quads / 8, "Its meshes, and the little of them that shines: " + quads + ", " + lit);
+        for (String bone : new String[]{"cabeca", "asa_direita_ponta", "remige_esquerda_1", "indicador_3_direita", "polegar_2_esquerda",
+                "canela_esquerda", "espada", "aureola"}) {
+            helper.assertTrue(mesh.bone(bone) >= 0, "The joint " + bone);
+        }
+        var elbow = mesh.bones.get(mesh.bone("antebraco_direito"));
+        helper.assertTrue(Math.abs(elbow.rx()) > 0.5F, "The arm rests bent: " + elbow.rx());
+        helper.assertTrue(mesh.bones.get(mesh.bone("espada")).parent() == mesh.bone("mao_direita"), "The greatsword is in its right hand");
+
+        // an animation for every state that has one, long enough for the attack
+        int[][] attacks = {{LittleAngelEntity.STATE_DESCENDING, LittleAngelEntity.DESCEND_DURATION},
+                {LittleAngelEntity.STATE_SLASH, LittleAngelEntity.SLASH_DURATION}, {LittleAngelEntity.STATE_TELEPORT, LittleAngelEntity.TELEPORT_DURATION},
+                {LittleAngelEntity.STATE_SPEARS, LittleAngelEntity.SPEARS_DURATION}, {LittleAngelEntity.STATE_FEATHERS, LittleAngelEntity.FEATHERS_DURATION},
+                {LittleAngelEntity.STATE_SWORD_THROW, LittleAngelEntity.THROW_RELEASE}, {LittleAngelEntity.STATE_STEAL, LittleAngelEntity.STEAL_DURATION},
+                {LittleAngelEntity.STATE_ASCEND, LittleAngelEntity.ASCEND_DURATION}, {LittleAngelEntity.STATE_SPEAR_RAIN, LittleAngelEntity.SPEAR_RAIN_DURATION},
+                {LittleAngelEntity.STATE_JUDGMENT, LittleAngelEntity.JUDGMENT_DURATION}, {LittleAngelEntity.STATE_HALO_BURST, LittleAngelEntity.BURST_DURATION},
+                {LittleAngelEntity.STATE_LEAVING, LittleAngelEntity.LEAVING_DURATION}};
+        for (int[] a : attacks) {
+            String name = com.marco.otherside.client.model.AngelPose.clipFor(a[0], false);
+            helper.assertTrue(name != null && anims.clip(name) != null, "State " + a[0] + " has its animation, " + name);
+            helper.assertTrue(anims.clip(name).length() >= a[1], name + " lasts its attack: " + anims.clip(name).length() + " of " + a[1]);
+        }
+        for (String name : new String[]{"flutuar", "bater_asas", "morte", "roubada", "arremesso_esquerdo"}) {
+            helper.assertTrue(anims.clip(name) != null, "The animation " + name);
+        }
+        helper.assertTrue(anims.clip("flutuar").loop && anims.clip("bater_asas").loop && !anims.clip("corte").loop, "Hovering and flying loop");
+        helper.assertTrue("arremesso_esquerdo".equals(com.marco.otherside.client.model.AngelPose.clipFor(LittleAngelEntity.STATE_SWORD_THROW, true)),
+                "A stolen sword is thrown with the left hand");
+        helper.assertTrue(com.marco.otherside.client.model.AngelPose.clipFor(LittleAngelEntity.STATE_IDLE, false) == null, "Hovering has no attack");
+
+        // wrapped in its wings coming down, flung wide when they open
+        float closed = span(mesh, anims, LittleAngelEntity.STATE_DESCENDING, LittleAngelEntity.ARRIVE_OPEN - 30, false);
+        float open = span(mesh, anims, LittleAngelEntity.STATE_DESCENDING, LittleAngelEntity.ARRIVE_OPEN + 5, false);
+        helper.assertTrue(closed < 60.0F && open > closed * 1.8F, "Wings closed " + closed + " then flung open " + open);
+
+        // the cut carries the sword; a stolen sword takes the left arm only
+        int sword = mesh.bone("espada");
+        var rest = angelAt(mesh, anims, LittleAngelEntity.STATE_IDLE, 40.0F, false);
+        var cut = angelAt(mesh, anims, LittleAngelEntity.STATE_SLASH, LittleAngelEntity.SLASH_HIT + 1.0F, false);
+        var tip = new org.joml.Vector3f(mesh.bones.get(sword).px(), mesh.bones.get(sword).py() - 41.0F, mesh.bones.get(sword).pz());
+        var from = rest[sword].transformPosition(new org.joml.Vector3f(tip));
+        var to = cut[sword].transformPosition(new org.joml.Vector3f(tip));
+        helper.assertTrue(from.distance(to) > 20.0F, "The cut sweeps the blade: " + from.distance(to));
+        var holding = angelAt(mesh, anims, LittleAngelEntity.STATE_IDLE, 40.0F, true);
+        helper.assertTrue(rest[mesh.bone("mao_esquerda")].transformPosition(new org.joml.Vector3f())
+                .distance(holding[mesh.bone("mao_esquerda")].transformPosition(new org.joml.Vector3f())) > 4.0F, "The left hand leaves the grip");
+        helper.assertTrue(rest[sword].equals(holding[sword], 1.0E-4F), "Its own sword stays in the right");
+
+        // the textures
+        java.awt.image.BufferedImage main = texture(helper, "angel");
+        java.awt.image.BufferedImage glow = texture(helper, "angel_glow");
+        helper.assertTrue(main.getWidth() == 1024 && glow.getWidth() == 1024 && glow.getHeight() == 1024, "Painted at 1024");
+        int shining = 0;
+        int astray = 0;
+        for (int x = 0; x < 1024; x++) {
+            for (int y = 0; y < 1024; y++) {
+                if ((glow.getRGB(x, y) >>> 24) > 0) {
+                    shining++;
+                    astray += (main.getRGB(x, y) >>> 24) == 0 ? 1 : 0;
+                }
             }
         }
-        helper.assertTrue(painted > 12000, "The armour, cape and wings fill much of the texture (" + painted + ")");
-        helper.assertTrue(lightOnly > 0 && lightOnly < 200, "Only the halo is light alone (" + lightOnly + ")");
-        helper.assertTrue(bright > 50 && bright < painted / 4, "The visor, gems, halo and sword burn bright, not the whole knight (" + bright + ")");
+        helper.assertTrue(shining > 2000 && shining < 120000 && astray == 0, "Only stones, halo and runes shine: " + shining + ", " + astray);
+
+        // the blocks of the Fountain Island and the strength of the shader's puddles (1.74.0)
+        helper.assertTrue(com.marco.otherside.world.FountainPlaza.places(new ItemStack(Blocks.STONE))
+                && !com.marco.otherside.world.FountainPlaza.places(new ItemStack(net.minecraft.world.item.Items.STICK)), "A block in hand is one");
+        String pack = "/shaderpacks/otherside/shaders/";
+        for (String file : new String[]{"lib/settings.glsl", "program/composite.fsh", "program/lit.fsh", "shaders.properties", "lang/pt_br.lang", "lang/en_us.lang"}) {
+            helper.assertTrue(readResource(pack + file).contains("PUDDLE_OPACITY"), "The puddles' opacity is set in " + file);
+        }
         helper.succeed();
+    }
+
+    private static org.joml.Matrix4f[] angelAt(com.marco.otherside.client.model.BlockbenchMesh mesh,
+                                              com.marco.otherside.client.model.MeshAnimation anims, int state, float stateAge, boolean stolen) {
+        return mesh.matrices(com.marco.otherside.client.model.AngelPose.pose(mesh, anims, new com.marco.otherside.client.model.AngelPose.Doing(
+                0.0F, state, stateAge, LittleAngelEntity.STATE_IDLE, 40.0F, 0.0F, 0.0F, 0.0F, -1.0F, stolen)));
+    }
+
+    /** How wide (pixels) the angel is in a pose. */
+    private static float span(com.marco.otherside.client.model.BlockbenchMesh mesh, com.marco.otherside.client.model.MeshAnimation anims,
+                              int state, float stateAge, boolean stolen) {
+        var mats = angelAt(mesh, anims, state, stateAge, stolen);
+        float lo = Float.MAX_VALUE;
+        float hi = -Float.MAX_VALUE;
+        var p = new org.joml.Vector3f();
+        for (int i = 0; i < mats.length; i++) {
+            if (!mesh.bones.get(i).name().startsWith("asa_") && !mesh.bones.get(i).name().startsWith("remige_")) {
+                continue;
+            }
+            float[] q = mesh.bones.get(i).quads();
+            for (int k = 0; k < q.length; k += 5) {
+                mats[i].transformPosition(q[k], q[k + 1], q[k + 2], p);
+                lo = Math.min(lo, p.x);
+                hi = Math.max(hi, p.x);
+            }
+        }
+        return hi - lo;
+    }
+
+    /**
+     * 1.74.0: called down, the Little Angel comes from high above, flings its wings open near the ground and the gale throws
+     * whoever stands near (without harming them), then hovers and fights.
+     */
+    @GameTest(template = "flat17", timeoutTicks = LittleAngelEntity.DESCEND_DURATION + 60)
+    public static void testLittleAngelArrivesFromTheSky(GameTestHelper helper) {
+        helper.assertTrue(com.marco.otherside.entity.BossIntro.LITTLE_ANGEL_TICKS > LittleAngelEntity.DESCEND_DURATION
+                && LittleAngelEntity.DESCEND_DURATION > LittleAngelEntity.ARRIVE_OPEN, "The cutscene sees the whole arrival");
+        Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 5));
+        husk.setNoAi(false);
+        net.minecraft.world.phys.Vec3 at = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(8, 2, 10)));
+        LittleAngelEntity angel = LittleAngelEntity.summon(helper.getLevel(), at, null);
+        double top = angel.getY();
+        helper.assertTrue(angel.getAttackState() == LittleAngelEntity.STATE_DESCENDING && top - at.y > 25.0D, "It appears high above: " + (top - at.y));
+        double[] before = new double[2];
+        helper.runAfterDelay(LittleAngelEntity.ARRIVE_OPEN - 4, () -> {
+            helper.assertTrue(angel.getY() < top - 25.0D, "Down near the ground before its wings open: " + (angel.getY() - at.y));
+            husk.teleportTo(at.x, at.y, at.z - 4.0D);
+            husk.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            before[0] = husk.getZ();
+            before[1] = husk.getHealth();
+        });
+        helper.runAfterDelay(LittleAngelEntity.ARRIVE_OPEN + 8, () -> {
+            helper.assertTrue(before[0] - husk.getZ() > 1.0D, "The gale throws whoever is near: " + (before[0] - husk.getZ()));
+            helper.assertTrue(husk.getHealth() >= before[1], "Without harming them");
+        });
+        helper.runAfterDelay(LittleAngelEntity.DESCEND_DURATION + 5, () -> {
+            helper.assertTrue(angel.getAttackState() != LittleAngelEntity.STATE_DESCENDING, "Then it fights");
+            angel.discard();
+            husk.discard();
+            helper.succeed();
+        });
     }
 
     private static java.awt.image.BufferedImage texture(GameTestHelper helper, String name) {

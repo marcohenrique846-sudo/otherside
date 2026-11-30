@@ -56,6 +56,12 @@ public final class MeshAnimation {
          * {@code weight}.
          */
         public void apply(BlockbenchMesh mesh, BlockbenchMesh.Pose pose, float tick, float weight) {
+            this.apply(mesh, pose, tick, weight, null);
+        }
+
+        /** The same, but only moving the bones {@code which} accepts (null: all of them). */
+        public void apply(BlockbenchMesh mesh, BlockbenchMesh.Pose pose, float tick, float weight,
+                          java.util.function.Predicate<String> which) {
             if (this.frames <= 0 || weight == 0.0F) {
                 return;
             }
@@ -66,7 +72,7 @@ public final class MeshAnimation {
             float k = t - f0;
             for (Channel c : this.channels) {
                 int b = mesh.bone(c.bone());
-                if (b < 0) {
+                if (b < 0 || which != null && !which.test(c.bone())) {
                     continue;
                 }
                 pose.rotate(b, lerp(c.rot(), f0, f1, k, 0) * weight, lerp(c.rot(), f0, f1, k, 1) * weight,

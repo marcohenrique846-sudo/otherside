@@ -17,7 +17,7 @@ public enum CutsceneKind {
     BONE_NIGHTMARE("bone_nightmare", BossIntro.BONE_NIGHTMARE_TICKS, 1024, 115, 0.58F, 0.5F, 0xFFB347,
             SoundEvents.SKELETON_HORSE_DEATH, SoundEvents.WITHER_SPAWN),
     LITTLE_ANGEL("little_angel", BossIntro.LITTLE_ANGEL_TICKS, 1024, 138, 0.5F, 0.6F, 0xFFE27A,
-            SoundEvents.BELL_RESONATE, SoundEvents.TOTEM_USE),
+            SoundEvents.BELL_RESONATE, SoundEvents.TOTEM_USE, 2.3F, com.marco.otherside.entity.LittleAngelEntity.ARRIVE_OPEN),
     SILHOUETTE("silhouette", BossIntro.SILHOUETTE_TICKS, 1024, 117, 0.5F, 0.85F, 0xE8E8FF,
             SoundEvents.LIGHTNING_BOLT_THUNDER, SoundEvents.WARDEN_SONIC_BOOM);
 
@@ -40,8 +40,19 @@ public enum CutsceneKind {
     public final SoundEvent startSound;
     public final SoundEvent titleSound;
 
+    /** How much farther off than usual the camera stands (1.74.0: a wide boss), and the tick its breaking free shakes it. */
+    public final float cameraDistance;
+    public final float impactTick;
+
     CutsceneKind(String id, int duration, int titleWidth, int titleHeight, float titleScreenWidth, float focusHeight,
                  int accentColor, SoundEvent startSound, SoundEvent titleSound) {
+        this(id, duration, titleWidth, titleHeight, titleScreenWidth, focusHeight, accentColor, startSound, titleSound, 1.0F, 30.0F);
+    }
+
+    CutsceneKind(String id, int duration, int titleWidth, int titleHeight, float titleScreenWidth, float focusHeight,
+                 int accentColor, SoundEvent startSound, SoundEvent titleSound, float cameraDistance, float impactTick) {
+        this.cameraDistance = cameraDistance;
+        this.impactTick = impactTick;
         this.id = id;
         this.title = tex(id + "_title");
         this.subtitleKey = "cutscene.otherside." + id + ".subtitle";

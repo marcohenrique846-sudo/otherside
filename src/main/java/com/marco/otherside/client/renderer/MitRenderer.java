@@ -78,7 +78,10 @@ public class MitRenderer extends EntityRenderer<MitEntity> {
             // pack she is drawn with the beacon's program, which it keeps solid and unlit; other packs (Eclipse, Complementary...)
             // only add a beam's or eyes' light to the picture, so there she is a solid model at full light, every face turned
             // alike (no darker side), with a faint glow added over her
-            if (!com.marco.otherside.client.CinematicShader.irisShaders() || com.marco.otherside.client.OtherSideShaderPack.inUse()) {
+            // 1.74.0: in a screen (her portrait, the bestiary) always cut out: see GlowRenderTypes.inScreen
+            if (GlowRenderTypes.inScreen()) {
+                mesh.render(stack, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), pose, LightTexture.FULL_BRIGHT, overlay, -1, true);
+            } else if (!com.marco.otherside.client.CinematicShader.irisShaders() || com.marco.otherside.client.OtherSideShaderPack.inUse()) {
                 mesh.render(stack, buffers.getBuffer(GlowRenderTypes.glowing(TEXTURE)), pose, light, overlay, GlowRenderTypes.color(), true);
             } else {
                 mesh.render(stack, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), pose, LightTexture.FULL_BRIGHT, overlay, -1, true);

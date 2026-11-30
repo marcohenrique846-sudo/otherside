@@ -246,12 +246,12 @@ public final class BossCutscene {
         if (t < CUT_AT) {
             // Shot 1: low, wide, slowly orbiting: the boss towers over the frame
             float k = ease(t / CUT_AT);
-            shot = orbit(focus, Mth.lerp(k, 38.0F, 12.0F), Mth.lerp(k, 10.0F, 7.0F), Mth.lerp(k, -1.2F, -0.5F));
+            shot = orbit(focus, Mth.lerp(k, 38.0F, 12.0F), Mth.lerp(k, 10.0F, 7.0F) * kind.cameraDistance, Mth.lerp(k, -1.2F, -0.5F));
             roll = Mth.lerp(k, -5.0F, -2.0F);
         } else {
             // Shot 2: hard cut to a close push-in from the other side, for the title card
             float k = ease((t - CUT_AT) / (1.0F - CUT_AT));
-            shot = orbit(focus, Mth.lerp(k, -24.0F, -32.0F), Mth.lerp(k, 4.8F, 3.6F), Mth.lerp(k, 0.4F, 0.6F));
+            shot = orbit(focus, Mth.lerp(k, -24.0F, -32.0F), Mth.lerp(k, 4.8F, 3.6F) * kind.cameraDistance, Mth.lerp(k, 0.4F, 0.6F));
             roll = Mth.lerp(k, 2.0F, 0.0F);
         }
         shot = unobstructed(mc, focus, shot);
@@ -269,7 +269,7 @@ public final class BossCutscene {
         blend *= skipFade(partial);
 
         // Impact shake when the boss breaks free / stands up, and on the cut
-        float shake = shakeAt(age + partial, 30.0F, 10.0F, 1.6F) + shakeAt(age + partial, kind.duration * CUT_AT, 6.0F, 0.8F);
+        float shake = shakeAt(age + partial, kind.impactTick, 10.0F, 1.6F) + shakeAt(age + partial, kind.duration * CUT_AT, 6.0F, 0.8F);
         float sx = Mth.sin((age + partial) * 2.9F) * shake;
         float sy = Mth.cos((age + partial) * 3.7F) * shake;
 

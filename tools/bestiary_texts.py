@@ -89,8 +89,8 @@ DATA = {
    ('1.31.0', 'Cutscene só uma vez; virou a 5ª missão.', 'Cutscene only once; became the 5th mission.')]),
 
  (C, 'little_angel'): (
-  'Um cavaleiro alado gigante de armadura branca e dourada, com uma auréola azul e grandes asas de penas, chamado do céu com a Pena Celestial. Luta com uma espada de luz azul e um escudo, some e reaparece atrás de você e arremessa lanças de luz. Rouba a Espada Ancestral de quem a tiver equipada. Na metade da vida leva todos para uma arena de nuvens no céu, com chuva de lanças, raios de julgamento, uma explosão da auréola e rajadas de penas.',
-  'A giant winged knight in white and gold armour, with a blue halo and great feathered wings, called down from the sky with the Celestial Feather. He fights with a sword of blue light and a shield, vanishes and reappears behind you and hurls spears of light. He steals the Ancient Sword from anyone who has it equipped. At half health he carries everyone up to an arena of clouds in the sky, with a rain of spears, beams of judgment, a burst of his halo and volleys of feathers.',
+  'Um anjo gigante de armadura negra e dourada, sem rosto sob o capuz, com uma auréola partida e enormes asas de penas. Chamado do céu com a Pena Celestial, desce envolto nas próprias asas e, perto do chão, as abre com força numa ventania de luz amarela. Luta com um montante de runas, some e reaparece atrás de você e arremessa lanças de luz. Rouba a Espada Ancestral de quem a tiver equipada. Na metade da vida leva todos para uma arena de nuvens no céu, com chuva de lanças, raios de julgamento, um mergulho que estoura o chão e rajadas de penas.',
+  'A giant angel in black and gold armour, with no face under its hood, a broken halo and vast feathered wings. Called down from the sky with the Celestial Feather, it comes down wrapped in its own wings and, near the ground, flings them open in a gale of golden light. It fights with a rune greatsword, vanishes and reappears behind you and hurls spears of light. It steals the Ancient Sword from anyone who has it equipped. At half health it carries everyone up to an arena of clouds in the sky, with a rain of spears, beams of judgment, a dive that bursts over the floor and volleys of feathers.',
   [('1.34.0', 'Chegou: 900 de vida e uma segunda fase no céu.', 'Came: 900 health and a second phase in the sky.')]),
 
  (I, 'celestial_feather'): (
@@ -589,6 +589,8 @@ DATA[(C, 'little_angel')][2].append(('1.59.0', 'Não chama mais a Asa Serafim pa
 # 1.62.0: the Little Angel remade in Blockbench; the Seraph Wing's trails from its feather tips, and more light
 DATA[(C, 'little_angel')][2].append(('1.62.0', 'Modelo novo, feito no Blockbench: armadura branca e dourada, elmo com asinhas sob um capuz, viseira com fenda azul, auréola de luz azul, capa longa rasgada na barra, espada de luz azul e escudo, e asas de penas de verdade.',
                                      'A new model, made in Blockbench: white and gold armour, a little winged helm under a hood, a visor with a blue slit, a halo of blue light, a long cape ragged at the hem, a sword of blue light and a shield, and wings of real feathers.'))
+DATA[(C, 'little_angel')][2].append(('1.74.0', 'Virou o anjo de armadura: modelo novo e maior, com animações para cada ataque, uma chegada do céu com as asas fechadas que se abrem numa ventania de luz amarela, rastro de luz nos golpes e tremor de tela.',
+ 'Became the armoured angel: a new, larger model with an animation for every attack, an arrival from the sky with its wings closed that burst open in a gale of golden light, a trail of light on its cuts and a shaking screen.'))
 DATA[(I, 'seraph_wing')][2].append(('1.62.0', 'Os rastros de luz agora saem das pontas das penas, três de cada asa. Novos efeitos: espirais de luz em volta do voo, penas brilhantes que caem, estrelas piscando nas penas, um anel de ar ao abrir o planar e ao pousar, e raios azuis entre as pontas na Investida.',
                                     'The trails of light now leave from the feather tips, three from each wing. New effects: spirals of light round the flight, glowing feathers drifting down, stars twinkling on the feathers, a ring of air as the glide opens and on landing, and blue lightning between the tips in the Dash.'))
 
@@ -624,6 +626,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
+    '1.74.0': '2026-11-30',
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
  '1.5.0': '2026-10-14', '1.6.0': '2026-10-14', '1.7.0': '2026-10-14', '1.8.0': '2026-10-15', '1.9.0': '2026-10-15',
  '1.10.0': '2026-10-15', '1.11.0': '2026-10-15', '1.12.0': '2026-10-15', '1.13.0': '2026-10-15', '1.14.0': '2026-10-15',

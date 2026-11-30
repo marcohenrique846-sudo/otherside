@@ -11,7 +11,7 @@ public final class BossIntro {
     public static final int ANCIENT_BLADE_TICKS = 120;
     public static final int PORTAL_GUARDIAN_TICKS = 120;
     public static final int BONE_NIGHTMARE_TICKS = 120;
-    public static final int LITTLE_ANGEL_TICKS = 120;
+    public static final int LITTLE_ANGEL_TICKS = 150;
     public static final int SILHOUETTE_TICKS = 160;
 
     private BossIntro() {

@@ -94,7 +94,7 @@ void main() {
             float fill = clamp(wetness * 0.5 * PUDDLE_AMOUNT, 0.0, 0.9);
             puddle = smoothstep(1.0 - fill, 1.0 - fill + 0.07, n) * open;
             // wet ground is darker; under a puddle darker still
-            col *= 1.0 - wetness * open * 0.2 - puddle * 0.15; // (1.72.0: lighter, was 0.28 and 0.3)
+            col *= 1.0 - wetness * open * 0.2 - puddle * 0.15 * PUDDLE_OPACITY; // (1.72.0: lighter, was 0.28 and 0.3)
         }
     }
 #endif

@@ -791,7 +791,7 @@ public class OtherSide {
     public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.LittleAngelEntity>> LITTLE_ANGEL = ENTITY_TYPES.register(
             "little_angel",
             () -> EntityType.Builder.<com.marco.otherside.entity.LittleAngelEntity>of(com.marco.otherside.entity.LittleAngelEntity::new, MobCategory.MONSTER)
-                    .sized(1.6F, 4.8F)
+                    .sized(2.0F, 4.6F)
                     .fireImmune()
                     .clientTrackingRange(12)
                     .updateInterval(1)
@@ -1256,6 +1256,7 @@ public class OtherSide {
         com.marco.otherside.cyber.Cyber.register(modEventBus);
         com.marco.otherside.reincarnation.Reincarnation.register(modEventBus);
         com.marco.otherside.world.VoidCastle.register(modEventBus);
+        com.marco.otherside.world.AngelBurst.register(modEventBus);
         com.marco.otherside.world.IslandTravel.register();
         com.marco.otherside.world.StarAtlas.register(modEventBus);
         com.marco.otherside.world.SkySanctuary.register(modEventBus);

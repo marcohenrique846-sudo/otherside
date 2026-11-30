@@ -354,6 +354,9 @@ public final class Judgment {
 
         /** Carves the next {@code count} columns; returns whether the crater is done. */
         public boolean step(int count) {
+            if (com.marco.otherside.world.FountainPlaza.inPlaza(this.world)) {
+                this.next = this.columns.length; // 1.74.0: the Fountain Island is not carved
+            }
             int side = 2 * this.radius + 1;
             int end = Math.min(this.columns.length, this.next + Math.max(0, count));
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();

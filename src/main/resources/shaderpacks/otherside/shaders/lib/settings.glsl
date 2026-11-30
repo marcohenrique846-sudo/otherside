@@ -44,6 +44,7 @@ const float sunPathRotation = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25.0 3
 #define UNDERWATER_BLUR // Under the water what is far off is blurred.
 #define RAIN_PUDDLES // In the rain, puddles gather on the ground and mirror the world (and the ground darkens, wet).
 #define PUDDLE_AMOUNT 1.0 // [0.5 0.75 1.0 1.5 2.0]
+#define PUDDLE_OPACITY 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 1.75 2.0]
 
 // --- the Spirit Dimension (other_side)
 #define SPIRIT_GHOSTS // A ghostly mist and souls drift over the ground of the Spirit Dimension.

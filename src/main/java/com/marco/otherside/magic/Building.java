@@ -201,6 +201,18 @@ public final class Building {
         return level <= 1 ? 256 : level == 2 ? 1024 : 2048;
     }
 
+    /**
+     * 1.74.0: whether nothing may be built, dug or undone where {@code player} is (the Fountain Island is kept as it is:
+     * this magic set blocks down there, past the guard on blocks placed by hand), saying so.
+     */
+    private static boolean kept(ServerPlayer player) {
+        if (!com.marco.otherside.world.FountainPlaza.inPlaza(player.level())) {
+            return false;
+        }
+        player.displayClientMessage(Component.translatable("message.otherside.build.not_here").withStyle(ChatFormatting.YELLOW), true);
+        return true;
+    }
+
     /** The mana a cast of {@code blocks} blocks costs: 5, and one more for each 8 blocks. */
     public static int costFor(int blocks) {
         return 5 + Mth.ceil(Math.max(0, blocks) / 8.0F);
@@ -214,6 +226,9 @@ public final class Building {
 
     /** Casts the spell: Flattening at once, a marked shape when one came (0: nothing went, and it says why). */
     public static int cast(ServerPlayer player, int level) {
+        if (kept(player)) {
+            return 0;
+        }
         Shape shape = shape(player);
         if (shape == Shape.FLATTEN) {
             return Shaping.flatten(player, level);
@@ -497,6 +512,9 @@ public final class Building {
      * taken from the inventory and those taken away given to it (one that is not in the inventory is left as it is).
      */
     private static int step(ServerPlayer player, Map<UUID, Deque<Entry>> from, Map<UUID, Deque<Entry>> to, boolean back) {
+        if (kept(player)) {
+            return 0;
+        }
         Deque<Entry> stack = from.get(player.getUUID());
         if (stack == null || stack.isEmpty()) {
             player.displayClientMessage(Component.translatable(back ? "message.otherside.build.nothing_to_undo" : "message.otherside.build.nothing_to_redo")

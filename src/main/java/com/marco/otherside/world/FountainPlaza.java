@@ -60,6 +60,17 @@ public final class FountainPlaza {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) -> {
             if (event.getLevel() instanceof Level level && inPlaza(level)) {
                 event.setCanceled(true);
+                // 1.74.0: the game puts the block's count back, but the player's client had already taken one: send it again
+                if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player && player.connection != null) {
+                    player.containerMenu.sendAllDataToRemote();
+                }
+            }
+        });
+        // 1.74.0: better still, a block in hand is not used on a block there at all (on both sides, so nothing is even
+        // predicted); the block clicked still answers (doors, chests)
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) -> {
+            if (inPlaza(event.getLevel()) && places(event.getItemStack())) {
+                event.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
             }
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event) -> {
@@ -104,6 +115,11 @@ public final class FountainPlaza {
     /** Mit and the plaza's shopkeepers: nobody can strike them (only /kill takes them away). */
     public static boolean isProtected(net.minecraft.world.entity.Entity entity) {
         return entity instanceof MitEntity || entity instanceof PlazaMerchantEntity;
+    }
+
+    /** Whether {@code stack} is a block one would set down. */
+    public static boolean places(net.minecraft.world.item.ItemStack stack) {
+        return stack.getItem() instanceof net.minecraft.world.item.BlockItem;
     }
 
     /** Whether {@code stack} would pour something out (a bucket of water, lava, powder snow, a fish...). */

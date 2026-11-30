@@ -316,6 +316,11 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.VoidCastleEffects::onClientTick);
         // 1.48.0: the beam of light one arrives at the Void Castle in
         com.marco.otherside.world.VoidCastle.clientArrival = com.marco.otherside.client.cutscene.ArrivalCutscene::start;
+        // 1.74.0: the Little Angel's wind and golden light
+        com.marco.otherside.world.AngelBurst.client = com.marco.otherside.client.AngelEffects::start;
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.AngelEffects::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.AngelEffects::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.AngelEffects::onRenderStage);
         // 1.49.0: the Star Atlas's galaxy
         com.marco.otherside.world.StarAtlas.clientOpen = () -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.marco.otherside.client.StarAtlasScreen());
         com.marco.otherside.world.MitQuest.clientTalk = talk -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.marco.otherside.client.MitDialogueScreen(talk));
@@ -520,6 +525,7 @@ public class OtherSideClient {
     private void registerGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, com.marco.otherside.client.combat.CombatClient.LAYER,
                 com.marco.otherside.client.combat.CombatClient::renderHud);
+        event.registerAboveAll(com.marco.otherside.client.AngelEffects.LAYER, com.marco.otherside.client.AngelEffects::renderFlash);
         event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.LockCutscene.LAYER, com.marco.otherside.client.cutscene.LockCutscene::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.PortalCutscene.LAYER, com.marco.otherside.client.cutscene.PortalCutscene::render);
@@ -574,7 +580,6 @@ public class OtherSideClient {
         event.registerLayerDefinition(com.marco.otherside.client.renderer.EtherealGogglesLayer.LAYER_LOCATION, com.marco.otherside.client.renderer.EtherealGogglesLayer::createLayer);
         event.registerLayerDefinition(BoneNightmareModel.SKULL_LAYER, BoneNightmareModel::createSkullLayer);
         event.registerLayerDefinition(BoneNightmareModel.HAND_LAYER, BoneNightmareModel::createHandLayer);
-        event.registerLayerDefinition(com.marco.otherside.client.model.LittleAngelModel.LAYER_LOCATION, com.marco.otherside.client.model.LittleAngelModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.TrainingDummyModel.LAYER_LOCATION, com.marco.otherside.client.model.TrainingDummyModel::createBodyLayer);
     }
 }
