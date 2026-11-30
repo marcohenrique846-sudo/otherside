@@ -12,7 +12,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
@@ -202,10 +201,13 @@ public final class PlazaPlan {
         return 180.0D + 9.0D * Math.sin(3.0D * a + 2.0D) + 5.0D * Math.sin(5.0D * a + 1.0D) + 3.0D * Math.sin(11.0D * a);
     }
 
+    /** Where the south path ends: through the gate and onto a landing outside it. */
+    public static final int GATE_PATH_END = PlazaCastle.GATE_Z + 8;
+
     /** How far (x, z) is from the middle line of the nearest path (large where there is none). */
     private static int pathDistance(int x, int z) {
         int d = Integer.MAX_VALUE;
-        if (z >= TOWER_Z && z <= PlazaCastle.GATE_Z) {
+        if (z >= TOWER_Z && z <= GATE_PATH_END) {
             d = Math.abs(x);
         }
         if (Math.abs(x) <= LOOKOUT) {
@@ -450,7 +452,7 @@ public final class PlazaPlan {
         }
         int along;
         int across;
-        if (Math.abs(x) <= 3 && z > 0 && z <= PlazaCastle.GATE_Z - 4) { // (1.72.0: on to the gate)
+        if (Math.abs(x) <= 3 && z > 0 && z <= GATE_PATH_END) { // (1.73.0: through the gate and a landing beyond)
             along = z;
             across = x;
         } else if (Math.abs(x) <= 3 && z < 0 && z >= TOWER_Z + 4) {
@@ -981,9 +983,8 @@ public final class PlazaPlan {
                     chunk.setBlockState(pos, s, false);
                     ocean.update(lx, y, lz, s);
                     surface.update(lx, y, lz, s);
-                    Block block = s.getBlock();
-                    if (block instanceof LiquidBlock) {
-                        chunk.markPosForPostprocessing(pos);
+                    if (com.marco.otherside.worldgen.Connections.needsUpdate(s)) {
+                        chunk.markPosForPostprocessing(pos); // (1.73.0: bars, panes and walls joined too)
                     }
                 }
             }

@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""1.73.0: Mit's voice, spoken by Fish Audio from the lines in pt_br.json.
+
+Needs the FISH_API_KEY environment variable (never written anywhere) and ffmpeg. For each line
+(dialogue.otherside.mit.<stage>.<n>) it asks the TTS for the voice below, turns the answer into a mono ogg under
+assets/otherside/sounds/voice/mit/, and writes their entries into sounds.json. A line already spoken with the same text is
+kept (tools/mit_voice_lines.json remembers the texts), so only new or changed lines cost anything.
+
+    python tools/mit_voice.py            # speaks what is missing or changed
+    python tools/mit_voice.py --force    # speaks everything again
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+VOICE = "ba6bc3c80bc3400895f77f8f18b21a2c"
+MODEL = "s2.1-pro-free"  # the free model (the account has no paid API credit)
+ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
+ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "otherside")
+OUT = os.path.join(ASSETS, "sounds", "voice", "mit")
+MEMORY = os.path.join(ROOT, "tools", "mit_voice_lines.json")
+PREFIX = "dialogue.otherside.mit."
+
+def speak(text, key):
+    body = json.dumps({"text": text, "reference_id": VOICE, "format": "wav", "normalize": True,
+                       "latency": "normal"}).encode("utf-8")
+    request = urllib.request.Request("https://api.fish.audio/v1/tts", data=body, method="POST", headers={
+        "Authorization": "Bearer " + key, "Content-Type": "application/json", "model": MODEL,
+        "User-Agent": "mod-voice-tool"})
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(request, timeout=120) as answer:
+                return answer.read()
+        except urllib.error.HTTPError as error:
+            if error.code != 429 and error.code < 500 or attempt == 3:
+                sys.exit("Fish Audio answered %d: %s" % (error.code, error.read()[:300].decode("utf-8", "replace")))
+        except urllib.error.URLError as error:
+            if attempt == 3:
+                sys.exit("Fish Audio could not be reached: %s" % error.reason)
+        time.sleep(3 * (attempt + 1))
+    return b""
+
+
+def to_ogg(wav, path):
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as temp:
+        temp.write(wav)
+    try:
+        # mono 44.1 kHz; the silence at both ends cut off, the loudness evened out across the lines
+        trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", temp.name, "-af",
+                        trim + ",areverse," + trim + ",areverse,loudnorm=I=-16:TP=-1.5", "-ac", "1", "-ar", "44100",
+                        "-c:a", "libvorbis", "-q:a", "5", path], check=True)
+    finally:
+        os.unlink(temp.name)
+
+
+def main():
+    force = "--force" in sys.argv
+    lang = json.load(open(os.path.join(ASSETS, "lang", "pt_br.json"), encoding="utf-8"))
+    lines = {k[len(PREFIX):].replace(".", "_"): v for k, v in lang.items() if k.startswith(PREFIX)}
+    memory = json.load(open(MEMORY, encoding="utf-8")) if os.path.exists(MEMORY) else {}
+    os.makedirs(OUT, exist_ok=True)
+    key = os.environ.get("FISH_API_KEY")
+    for name, text in sorted(lines.items()):
+        path = os.path.join(OUT, name + ".ogg")
+        if not force and memory.get(name) == text and os.path.exists(path):
+            continue
+        if not key:
+            sys.exit("Set the FISH_API_KEY environment variable first.")
+        to_ogg(speak(text, key), path)
+        memory[name] = text
+        json.dump(memory, open(MEMORY, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=2, sort_keys=True)
+        print("spoken", name, os.path.getsize(path), "bytes")
+    sounds_path = os.path.join(ASSETS, "sounds.json")
+    sounds = json.load(open(sounds_path, encoding="utf-8"))
+    for name in [k for k in sounds if k.startswith("voice.mit.")]:
+        del sounds[name]
+    for name in sorted(lines):
+        sounds["voice.mit." + name] = {"sounds": [{"name": "otherside:voice/mit/" + name, "stream": True}]}
+    with open(sounds_path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(sounds, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    print("lines:", len(lines))
+
+
+if __name__ == "__main__":
+    main()

@@ -1256,6 +1256,7 @@ public class OtherSide {
         com.marco.otherside.cyber.Cyber.register(modEventBus);
         com.marco.otherside.reincarnation.Reincarnation.register(modEventBus);
         com.marco.otherside.world.VoidCastle.register(modEventBus);
+        com.marco.otherside.world.IslandTravel.register();
         com.marco.otherside.world.StarAtlas.register(modEventBus);
         com.marco.otherside.world.SkySanctuary.register(modEventBus);
         com.marco.otherside.world.FountainPlaza.register(modEventBus);

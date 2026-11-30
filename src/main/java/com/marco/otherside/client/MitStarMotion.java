@@ -11,6 +11,11 @@ public final class MitStarMotion {
     private MitStarMotion() {
     }
 
+    /** A star's full size (its quad's half-width), {@code u} 0..1 (1.73.0: about half what it was). */
+    public static float size(float u) {
+        return 0.032F + u * 0.032F;
+    }
+
     /** Its size at {@code t} (0..1 of its life), in units of its full size: an overshooting pop, then held, then shrinking. */
     public static float grow(float t) {
         if (t < 0.15F) {

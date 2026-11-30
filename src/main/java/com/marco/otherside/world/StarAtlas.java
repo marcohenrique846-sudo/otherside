@@ -227,10 +227,12 @@ public final class StarAtlas {
         }
         if (place == Place.VOID_CASTLE) {
             // to the spawn on the lowland, in a beam of blue light; the castle keeps where one came from
+            IslandTravel.remember(player);
             return VoidCastle.travel(player);
         }
         if (VoidCastle.inCastle(player.level())) {
-            if (place.dimension == VoidCastle.returnDimension(player)) {
+            // (1.73.0: home is the spot one left the Overworld from; the castle's own way back only when none is kept)
+            if (place.dimension == VoidCastle.returnDimension(player) && (place != Place.OVERWORLD || IslandTravel.spot(player) == null)) {
                 return VoidCastle.travel(player);
             }
             VoidCastle.forgetReturn(player);
@@ -239,26 +241,37 @@ public final class StarAtlas {
         if (target == null) {
             return false;
         }
-        Vec3 dest = switch (place) {
-            case OVERWORLD -> home(player, target);
-            case SKY_SANCTUARY -> SkySanctuary.arrival();
-            case FOUNTAIN_PLAZA -> FountainPlaza.arrival();
-            default -> null;
-        };
+        // (1.73.0) to the Overworld: back to the very spot one left it from
+        IslandTravel.Spot left = place == Place.OVERWORLD ? IslandTravel.spot(player) : null;
+        Vec3 back = left == null ? null : IslandTravel.safe(target, player, left.pos());
+        Vec3 dest = place == Place.OVERWORLD
+                ? back != null ? back : left != null ? ground(target, BlockPos.containing(left.pos())) : home(player, target)
+                : IslandTravel.arrival(place);
         if (dest == null) {
             return false;
+        }
+        if (place == Place.OVERWORLD) {
+            IslandTravel.forget(player);
+        } else {
+            IslandTravel.remember(player);
         }
         ServerLevel from = player.serverLevel();
         from.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(), 40, 0.3D, 0.9D, 0.3D, 0.08D);
         from.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8F, 0.7F);
         Vec3 at = dest;
-        // facing the temple, or the fountain
-        float yaw = place == Place.SKY_SANCTUARY || place == Place.FOUNTAIN_PLAZA ? 180.0F : player.getYRot();
-        player.changeDimension(new DimensionTransition(target, dest, Vec3.ZERO, yaw, player.getXRot(),
+        boolean island = IslandTravel.isIsland(place);
+        // facing the temple or the fountain; at home, the way one looked on leaving
+        float yaw = island ? 180.0F : left != null ? left.yaw() : player.getYRot();
+        float pitch = island ? 0.0F : left != null ? left.pitch() : player.getXRot();
+        player.changeDimension(new DimensionTransition(target, dest, Vec3.ZERO, yaw, pitch,
                 DimensionTransition.PLACE_PORTAL_TICKET.then(entity -> {
                     if (entity.level() instanceof ServerLevel arrived) {
-                        arrived.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1.0D, at.z, 50, 0.4D, 1.0D, 0.4D, 0.06D);
-                        arrived.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.3D, at.z, 40, 0.6D, 0.2D, 0.6D, 0.05D);
+                        if (island) {
+                            VoidCastle.beam(arrived, entity, at); // (1.73.0: the castle's beam of light, on every island)
+                        } else {
+                            arrived.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1.0D, at.z, 50, 0.4D, 1.0D, 0.4D, 0.06D);
+                            arrived.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.3D, at.z, 40, 0.6D, 0.2D, 0.6D, 0.05D);
+                        }
                         arrived.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 0.8F);
                     }
                 })));

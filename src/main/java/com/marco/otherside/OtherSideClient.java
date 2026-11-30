@@ -336,11 +336,6 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArrivalCutscene::onRenderPlayer);
         // 1.72.0: arriving on an island (the camera sweeping down onto the traveller, the island's name)
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onClientTick);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onCameraAngles);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onComputeFov);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onMovementInput);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onRenderHand);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onRenderGuiLayer);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AgentBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AncientBladeBossBar::onBossBar);
         if (CutsceneDemo.enabled()) {

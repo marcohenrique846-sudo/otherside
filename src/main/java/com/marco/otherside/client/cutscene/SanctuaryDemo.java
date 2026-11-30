@@ -30,6 +30,9 @@ import java.util.UUID;
 public final class SanctuaryDemo {
 
     private static int ticks;
+    private static int arrivalShots;
+    private static int titleTicks;
+    private static int held;
     private static LittleAngelEntity angel;
     private static Mob dummy;
 
@@ -50,6 +53,32 @@ public final class SanctuaryDemo {
         UUID uuid = mc.player.getUUID();
         ticks++;
         int g = SanctuaryPlan.G;
+        // the arrival: the beam falling, striking, and the island's title (held here until it has been seen)
+        if (ticks > 155 && ticks < 300) {
+            if (ticks == 156) {
+                mc.options.hideGui = false;
+            }
+            float p = ArrivalCutscene.progress();
+            if (arrivalShots == 0 && p >= 0.3F) {
+                arrivalShots++;
+                shot(mc, "sanctuary_beam_fall");
+            } else if (arrivalShots == 1 && p >= 0.47F) {
+                arrivalShots++;
+                shot(mc, "sanctuary_beam_strike");
+            } else if (arrivalShots == 2 && IslandIntro.isActive()) {
+                if (++titleTicks == 30) {
+                    arrivalShots++;
+                    shot(mc, "sanctuary_title");
+                }
+            }
+            if (ticks == 299) {
+                if (arrivalShots < 3 && ++held < 600) {
+                    ticks--;
+                } else {
+                    mc.options.hideGui = true;
+                }
+            }
+        }
         switch (ticks) {
             case 20 -> mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             case 30 -> server.execute(() -> {
@@ -86,18 +115,26 @@ public final class SanctuaryDemo {
                 mc.options.hideGui = true;
                 server.execute(() -> StarAtlas.travel(server.getPlayerList().getPlayer(uuid), StarAtlas.Place.SKY_SANCTUARY));
             }
-            case 260 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 1, 40.5D), new Vec3(0.5D, g + 12, -14.0D)));
-            case 330 -> shot(mc, "sanctuary_front");
-            case 335 -> server.execute(() -> view(server, uuid, new Vec3(46.0D, g + 34, 44.0D), new Vec3(0.5D, g + 8, -14.0D)));
-            case 400 -> shot(mc, "sanctuary_aerial");
-            case 405 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 6.2D, -8.5D), new Vec3(0.5D, g + 9, -25.0D)));
-            case 460 -> shot(mc, "sanctuary_hall");
-            case 465 -> server.execute(() -> view(server, uuid, new Vec3(-26.0D, g + 18, -52.0D), new Vec3(0.5D, g + 14, -20.0D)));
-            case 520 -> shot(mc, "sanctuary_towers");
-            case 525 -> server.execute(() -> view(server, uuid, new Vec3(78.0D, g - 34, 30.0D), new Vec3(0.0D, g - 10, 0.0D)));
-            case 590 -> shot(mc, "sanctuary_below");
-            case 595 -> server.execute(() -> {
-                // the angel in its court, still, against a zombie
+            case 300 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 14, 118.5D), new Vec3(0.5D, g + 22, 0.0D)));
+            case 400 -> shot(mc, "sanctuary_front");
+            case 405 -> server.execute(() -> view(server, uuid, new Vec3(118.0D, g + 92, 104.0D), new Vec3(0.5D, g + 6, -6.0D)));
+            case 480 -> shot(mc, "sanctuary_aerial");
+            case 485 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 13, 21.5D), new Vec3(0.5D, g + 14, -30.0D)));
+            case 540 -> shot(mc, "sanctuary_arena");
+            case 545 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 62, 34.0D), new Vec3(0.5D, g + 6, -4.0D)));
+            case 600 -> shot(mc, "sanctuary_arena_above");
+            case 605 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 13, -32.5D), new Vec3(0.5D, g + 14, -60.0D)));
+            case 660 -> shot(mc, "sanctuary_throne");
+            case 665 -> server.execute(() -> view(server, uuid, new Vec3(31.5D, g + 10, 12.5D), new Vec3(45.0D, g + 8, -4.0D)));
+            case 720 -> shot(mc, "sanctuary_pool_room");
+            case 725 -> server.execute(() -> view(server, uuid, new Vec3(-31.5D, g + 12, 6.5D), new Vec3(-48.0D, g + 8, -8.0D)));
+            case 780 -> shot(mc, "sanctuary_library");
+            case 785 -> server.execute(() -> view(server, uuid, new Vec3(60.0D, g + 18, 70.0D), new Vec3(34.0D, g + 12, 33.0D)));
+            case 840 -> shot(mc, "sanctuary_court");
+            case 845 -> server.execute(() -> view(server, uuid, new Vec3(150.0D, g - 30, 120.0D), new Vec3(0.0D, g - 5, 0.0D)));
+            case 920 -> shot(mc, "sanctuary_below");
+            case 925 -> server.execute(() -> {
+                // the angel in its arena, still, against a zombie
                 ServerPlayer player = server.getPlayerList().getPlayer(uuid);
                 ServerLevel level = player.serverLevel();
                 level.getEntities(OtherSide.LITTLE_ANGEL.get(), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
@@ -112,13 +149,13 @@ public final class SanctuaryDemo {
                 dummy = EntityType.ZOMBIE.create(level);
                 dummy.setNoAi(true);
                 dummy.setInvulnerable(true);
-                dummy.moveTo(at.x, g + 1, at.z + 9.0D, 180.0F, 0.0F);
+                dummy.moveTo(at.x, SanctuaryPlan.ARENA.getY(), at.z + 9.0D, 180.0F, 0.0F);
                 level.addFreshEntity(dummy);
                 angel.setTarget(dummy);
-                view(server, uuid, at.add(-13.0D, 3.0D, 12.0D), at.add(1.0D, 4.0D, 2.0D));
+                view(server, uuid, at.add(-14.0D, 6.0D, 17.0D), at.add(1.0D, 3.0D, 2.0D));
             });
-            case 615 -> shot(mc, "sanctuary_angel_court");
-            case 630 -> {
+            case 985 -> shot(mc, "sanctuary_angel_arena");
+            case 1000 -> {
                 OtherSide.LOGGER.info("[sanctuary demo] done");
                 mc.stop();
             }

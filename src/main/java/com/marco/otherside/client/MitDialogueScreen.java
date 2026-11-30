@@ -7,8 +7,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
@@ -19,13 +20,14 @@ import java.util.List;
 /**
  * Mit's dialogue box (1.68.0): a panel at the foot of the screen with her portrait (her model, following the mouse), her name
  * and her lines typed out a letter at a time. A click (or space, or enter) shows the whole line, then the next; after the last
- * the box closes. It slides up into place with a small overshoot and does not pause the game.
+ * the box closes. It slides up into place with a small overshoot and does not pause the game. Since 1.73.0 she says each line
+ * aloud (her voice, from Fish Audio), the letters typed at about the pace she speaks.
  */
 public class MitDialogueScreen extends Screen {
 
     private static final int PANEL_H = 78;
-    /** Letters typed per tick. */
-    private static final float SPEED = 1.4F;
+    /** Letters typed per tick: about as fast as she says them. */
+    private static final float SPEED = 0.8F;
 
     private final int entityId;
     private final List<String> lines;
@@ -34,7 +36,10 @@ public class MitDialogueScreen extends Screen {
     /** Ticks since the line began. */
     private int lineTicks;
     private boolean full;
-    private int typedSound;
+    /** The line whose voice has been started (-1: none yet), and its sound. */
+    private int voiced = -1;
+    @Nullable
+    private SoundInstance voice;
 
     public MitDialogueScreen(MitQuest.Talk talk) {
         super(Component.translatable("entity.otherside.mit"));
@@ -66,16 +71,36 @@ public class MitDialogueScreen extends Screen {
         if (!this.full && shown >= text.length()) {
             this.full = true;
         }
-        // a soft blip as letters appear
-        if (!this.full && shown / 3 != this.typedSound) {
-            this.typedSound = shown / 3;
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.9F, 0.12F));
+        if (this.voiced != this.line) {
+            this.say();
         }
         Minecraft mc = Minecraft.getInstance();
         MitEntity mit = this.mit();
         if (mc.player != null && (mit == null || mit.distanceToSqr(mc.player) > 12.0D * 12.0D)) {
             this.onClose();
         }
+    }
+
+    /** Says the line on screen (stopping the one before). */
+    private void say() {
+        this.hush();
+        this.voiced = this.line;
+        this.voice = new SimpleSoundInstance(MitQuest.voice(this.lines.get(this.line)), SoundSource.VOICE, 1.0F, 1.0F,
+                SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0.0D, 0.0D, 0.0D, true);
+        Minecraft.getInstance().getSoundManager().play(this.voice);
+    }
+
+    private void hush() {
+        if (this.voice != null) {
+            Minecraft.getInstance().getSoundManager().stop(this.voice);
+            this.voice = null;
+        }
+    }
+
+    @Override
+    public void removed() {
+        this.hush();
+        super.removed();
     }
 
     private void advance() {
@@ -91,8 +116,7 @@ public class MitDialogueScreen extends Screen {
         this.line++;
         this.lineTicks = 0;
         this.full = false;
-        this.typedSound = 0;
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5F, 0.5F));
+        this.say();
     }
 
     @Override

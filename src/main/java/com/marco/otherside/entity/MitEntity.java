@@ -94,12 +94,6 @@ public class MitEntity extends PathfinderMob {
                     this.getX() + Math.cos(a) * r, this.getY() + 0.5D + this.random.nextDouble() * 1.6D, this.getZ() + Math.sin(a) * r,
                     Math.cos(a) * s, 0.008D + this.random.nextDouble() * 0.015D, Math.sin(a) * s);
         }
-        if (this.level().isClientSide && this.random.nextInt(9) == 0) {
-            // she floats: now and then a mote of light drifts down from under her feet
-            this.level().addParticle(net.minecraft.core.particles.ParticleTypes.GLOW,
-                    this.getX() + (this.random.nextDouble() - 0.5D) * 0.4D, this.getY() + 0.15D, this.getZ() + (this.random.nextDouble() - 0.5D) * 0.4D,
-                    0.0D, -0.01D, 0.0D);
-        }
         if (!this.level().isClientSide) {
             if (t > 0) {
                 this.entityData.set(TALK, t - 1);

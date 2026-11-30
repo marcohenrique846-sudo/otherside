@@ -35,7 +35,7 @@ public final class PlazaCastle {
     private static final int TOWER_ROOF = 9;
     /** The gate: its middle on the wall (south, x = 0) and the two drum towers either side of it (x = +-GATE_TOWER_X). */
     public static final int GATE_Z = 150;
-    public static final int GATE_TOWER_X = 10;
+    public static final int GATE_TOWER_X = 12; // (1.73.0: farther apart, so their feet leave the whole way through clear)
     /** The castles inside the wall: their keeps' middles (x, z). */
     public static final int[][] KEEPS = {{79, 79}, {-79, 79}, {79, -79}, {-79, -79}};
     private static final int KEEP_HALF = 7;
@@ -234,8 +234,9 @@ public final class PlazaCastle {
                 return CHISELED; // the arch's ring
             }
         }
-        if (z > 0 && Math.abs(x) <= 3 && h == 0 && Math.abs(d) <= 2.5D) {
-            return CHISELED;
+        if (z > 0 && Math.abs(x) <= 3 && h == 0) {
+            // the way through the gate: the path's own floor, a band of chiseled stone under the portcullis
+            return Math.abs(d) <= 0.5D ? CHISELED : Math.abs(x) == 3 ? ANDESITE : stone(x, y, z, WALK, WALK + 2);
         }
         boolean pilaster = Math.floorMod(m, 14) < 3;
         if (d > 2.5D) {

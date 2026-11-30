@@ -66,7 +66,7 @@ def sanctuary(v, w, x, y, z):
 
 
 def jsons():
-    save_json(os.path.join(DATA, 'dimension', 'sky_sanctuary.json'), {
+    save_json(os.path.join(DATA, 'dimension', 'sky_palace.json'), {
         'type': 'otherside:sky_sanctuary',
         'generator': {
             'type': 'otherside:sky_sanctuary',

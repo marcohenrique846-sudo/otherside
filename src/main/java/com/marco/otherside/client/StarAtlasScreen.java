@@ -41,6 +41,7 @@ import java.util.List;
  * the book rises before the camera (eased, overshooting), its cover swings open about the spine (in perspective, the near
  * edge growing as it comes toward one), light and a little turning galaxy pour out of its pages, and the camera dives into
  * the page, the book swelling past the screen as the real galaxy shows; a click skips it.
+ * <p>1.73.0: the galaxy is seen from above ({@link AtlasView}): its spiral laid out below, the islands showing their tops.
  */
 public class StarAtlasScreen extends Screen {
 
@@ -101,10 +102,10 @@ public class StarAtlasScreen extends Screen {
 
     private int ticks;
     private float yaw = 35.0F;
-    private float pitch = 32.0F;
+    private float pitch = AtlasView.PITCH;
     private float distance = 900.0F;
     private float distanceBefore = 900.0F;
-    private float target = 360.0F;
+    private float target = AtlasView.DISTANCE;
     private boolean dragging;
     @Nullable
     private Place hovered;
@@ -322,20 +323,7 @@ public class StarAtlasScreen extends Screen {
     /** Screen x, y and the scale at a point of the galaxy, or null behind the camera. */
     @Nullable
     private float[] project(float x, float y, float z, float[] f, float dist) {
-        float px = x - f[0];
-        float py = y - f[1];
-        float pz = z - f[2];
-        float ya = this.yaw * Mth.DEG_TO_RAD;
-        float pa = this.pitch * Mth.DEG_TO_RAD;
-        float rx = px * Mth.cos(ya) - pz * Mth.sin(ya);
-        float rz = px * Mth.sin(ya) + pz * Mth.cos(ya);
-        float ry = py * Mth.cos(pa) - rz * Mth.sin(pa);
-        float depth = py * Mth.sin(pa) + rz * Mth.cos(pa) + dist;
-        if (depth < 4.0F) {
-            return null;
-        }
-        float scale = this.height * 1.1F / depth;
-        return new float[]{this.width / 2.0F + rx * scale, this.height / 2.0F - ry * scale, scale, depth};
+        return AtlasView.project(x - f[0], y - f[1], z - f[2], this.yaw, this.pitch, dist, this.width, this.height);
     }
 
     @Override
@@ -849,7 +837,7 @@ public class StarAtlasScreen extends Screen {
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (button == 0 && this.chosen == null) {
             this.yaw -= (float) dragX * 0.5F;
-            this.pitch = Mth.clamp(this.pitch + (float) dragY * 0.4F, 6.0F, 85.0F);
+            this.pitch = Mth.clamp(this.pitch + (float) dragY * 0.4F, AtlasView.PITCH_MIN, AtlasView.PITCH_MAX);
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);

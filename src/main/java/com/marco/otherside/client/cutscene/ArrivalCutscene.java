@@ -1,8 +1,11 @@
 package com.marco.otherside.client.cutscene;
 
 import com.marco.otherside.OtherSide;
+import com.marco.otherside.world.IslandTravel;
+import com.marco.otherside.world.StarAtlas;
 import com.marco.otherside.world.VoidCastle;
 import com.marco.otherside.worldgen.castle.CastlePlan;
+import com.marco.otherside.worldgen.sanctuary.SanctuaryPlan;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
@@ -31,7 +34,8 @@ import org.joml.Matrix4f;
 import javax.annotation.Nullable;
 
 /**
- * Arriving at the Void Castle (1.48.0): seen from a little way off, with the mountain and the castle behind, a ring of light
+ * Arriving on an island of the Star Atlas (1.48.0 at the Void Castle, since 1.73.0 on every island): seen from a little way
+ * off, with the castle (or the temple, or the fountain) behind, a ring of light
  * marks the ground and the sky gathers (anticipation); then a beam of blue light falls from the sky, faster and faster, and
  * strikes the ring without slowing (a white flash, a jolt, a burst of sparks and soul fire, a shock ring along the ground); the
  * traveller stands in it as it swells past its width, settles and thins away, and the camera eases back to their eyes.
@@ -69,6 +73,11 @@ public final class ArrivalCutscene {
         return at != null;
     }
 
+    /** How far through it is (0..1), 0 when none is playing. */
+    public static float progress() {
+        return at == null ? 0.0F : progress(0.0F);
+    }
+
     private static float progress(float partial) {
         return Mth.clamp((age + partial) / duration, 0.0F, 1.0F);
     }
@@ -76,7 +85,8 @@ public final class ArrivalCutscene {
     /** Whether it has begun: only once the world is drawn (not while the loading screen is up). */
     private static boolean running() {
         Minecraft mc = Minecraft.getInstance();
-        return at != null && mc.level != null && mc.player != null && mc.screen == null && mc.level.dimension() == VoidCastle.LEVEL;
+        return at != null && mc.level != null && mc.player != null && mc.screen == null
+                && IslandTravel.isIsland(StarAtlas.Place.of(mc.level.dimension()));
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -180,10 +190,21 @@ public final class ArrivalCutscene {
     // Camera
     // ---------------------------------------------------------------------
 
-    /** Where the camera stands: out from the mountain, so the castle stands behind the traveller; it drifts slowly round. */
+    /** The heart of the island one is on: the castle's mountain, the temple's middle, the fountain (x, z). */
+    private static double[] heart() {
+        Minecraft mc = Minecraft.getInstance();
+        StarAtlas.Place place = mc.level == null ? null : StarAtlas.Place.of(mc.level.dimension());
+        if (place == StarAtlas.Place.SKY_SANCTUARY) {
+            return new double[]{SanctuaryPlan.ARENA.getX() + 0.5D, SanctuaryPlan.ARENA.getZ() + 0.5D};
+        }
+        return place == StarAtlas.Place.FOUNTAIN_PLAZA ? new double[]{0.5D, 0.5D} : new double[]{CastlePlan.MOUNT_X, CastlePlan.MOUNT_Z};
+    }
+
+    /** Where the camera stands: out from the island's heart, which stands behind the traveller; it drifts slowly round. */
     private static Vec3 shot(float t) {
-        double ox = at.x - CastlePlan.MOUNT_X;
-        double oz = at.z - CastlePlan.MOUNT_Z;
+        double[] heart = heart();
+        double ox = at.x - heart[0];
+        double oz = at.z - heart[1];
         double base = Math.atan2(oz, ox);
         double a = base + Math.toRadians(Mth.lerp(BossCutscene.ease(t), -18.0F, 14.0F));
         double d = Mth.lerp(BossCutscene.ease(t), 10.0F, 7.5F);
@@ -385,7 +406,7 @@ public final class ArrivalCutscene {
     }
 
     public static void onRenderGuiLayer(RenderGuiLayerEvent.Pre event) {
-        if (running() && !LAYER.equals(event.getName())) {
+        if (running() && !LAYER.equals(event.getName()) && !IslandIntro.LAYER.equals(event.getName())) {
             event.setCanceled(true);
         }
     }

@@ -48,7 +48,7 @@ public final class VoidCastle {
     };
 
     /** Where the return from the castle is kept on the player. */
-    private static final String RETURN = "otherside_void_return";
+    static final String RETURN = "otherside_void_return";
 
     private VoidCastle() {
     }
@@ -97,6 +97,9 @@ public final class VoidCastle {
             }
             yaw = back.contains("yaw") ? back.getFloat("yaw") : player.getYRot();
             data.remove(RETURN);
+            if (target.dimension() == Level.OVERWORLD) {
+                IslandTravel.forget(player); // (1.73.0: home by the castle's own way)
+            }
         } else {
             target = player.server.getLevel(LEVEL);
             if (target == null) {
@@ -120,14 +123,7 @@ public final class VoidCastle {
                 DimensionTransition.PLACE_PORTAL_TICKET.then(entity -> {
                     if (entity.level() instanceof ServerLevel arrived) {
                         if (toCastle) {
-                            // the beam of light the traveller comes down in: its cutscene for them, a column of light for the others
-                            if (entity instanceof ServerPlayer p && p.connection != null && p.connection.hasChannel(ArrivalScene.TYPE)) {
-                                p.connection.send(new ArrivalScene(BlockPos.containing(at), ARRIVAL_TICKS));
-                            }
-                            for (int n = 0; n < 40; n++) {
-                                arrived.sendParticles(ParticleTypes.END_ROD, at.x, at.y + n * 0.8D, at.z, 2, 0.15D, 0.3D, 0.15D, 0.0D);
-                            }
-                            arrived.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y + 0.2D, at.z, 40, 1.2D, 0.1D, 1.2D, 0.05D);
+                            beam(arrived, entity, at);
                         } else {
                             arrived.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1.0D, at.z, 50, 0.5D, 1.0D, 0.5D, 0.06D);
                         }
@@ -136,6 +132,20 @@ public final class VoidCastle {
                 })));
         player.fallDistance = 0.0F;
         return true;
+    }
+
+    /**
+     * {@code traveller} comes down at {@code at} in a beam of blue light (1.48.0 at the castle; since 1.73.0 on every island of
+     * the atlas): its cutscene for them, a column of light for the others.
+     */
+    public static void beam(ServerLevel arrived, net.minecraft.world.entity.Entity traveller, Vec3 at) {
+        if (traveller instanceof ServerPlayer p && p.connection != null && p.connection.hasChannel(ArrivalScene.TYPE)) {
+            p.connection.send(new ArrivalScene(BlockPos.containing(at), ARRIVAL_TICKS));
+        }
+        for (int n = 0; n < 40; n++) {
+            arrived.sendParticles(ParticleTypes.END_ROD, at.x, at.y + n * 0.8D, at.z, 2, 0.15D, 0.3D, 0.15D, 0.0D);
+        }
+        arrived.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y + 0.2D, at.z, 40, 1.2D, 0.1D, 1.2D, 0.05D);
     }
 
     /** Server to client (1.48.0): the traveller has just arrived at {@code pos}; play the beam of light they come down in. */

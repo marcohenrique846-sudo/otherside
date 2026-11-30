@@ -25,21 +25,21 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * The Sky Sanctuary (1.57.0): an island alone in the sky with the Little Angel's temple ({@link SanctuaryPlan}), reached only
- * by the Star Atlas, and only once a Celestial Key (dropped by The Silhouette) has opened its way there. Whoever walks up to
- * the temple brings the angel down into its court; after he is gone he comes again only a while later.
+ * The Sky Sanctuary (1.57.0): an island alone in the sky with the Little Angel's palace ({@link SanctuaryPlan}), reached only
+ * by the Star Atlas, and only once a Celestial Key (Mit gives it) has opened its way there. Whoever walks into the round arena
+ * in the middle of the palace (1.73.0) brings the angel down into it; after he is gone he comes again only a while later.
  */
 public final class SkySanctuary {
 
-    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "sky_sanctuary"));
+    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "sky_palace")); // (1.73.0: was sky_sanctuary; renamed so worlds that saw the old island get the palace whole)
     public static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS = DeferredRegister.create(Registries.CHUNK_GENERATOR, OtherSide.MODID);
 
     static {
         GENERATORS.register("sky_sanctuary", () -> SkySanctuaryGenerator.CODEC);
     }
 
-    /** How near the temple (blocks) one must come for the angel to come down. */
-    public static final double CALL_RANGE = 26.0D;
+    /** How near the arena's middle (blocks) one must come for the angel to come down: inside it. */
+    public static final double CALL_RANGE = SanctuaryPlan.ARENA_R - 0.5D;
     /** How long (ticks) after he came down before he can come again (5 minutes). */
     public static final long RESPAWN = 6000L;
 
@@ -62,19 +62,19 @@ public final class SkySanctuary {
         return level.dimension() == LEVEL;
     }
 
-    /** Where the Star Atlas brings one: the end of the path up to the temple. */
+    /** Where the Star Atlas brings one: the far end of the avenue up to the palace. */
     public static Vec3 arrival() {
         return Vec3.atBottomCenterOf(SanctuaryPlan.ARRIVAL);
     }
 
-    /** Calls the angel down for whoever has come to the temple, if he is not there already and may come again. */
+    /** Calls the angel down for whoever has come into the arena, if he is not there already and may come again. */
     public static void tick(ServerLevel level) {
-        BlockPos hall = SanctuaryPlan.HALL;
+        BlockPos hall = SanctuaryPlan.ARENA;
         ServerPlayer caller = null;
         for (ServerPlayer p : level.players()) {
             if (p.isAlive() && !p.isSpectator() && !p.getAbilities().instabuild
                     && p.distanceToSqr(hall.getX() + 0.5D, p.getY(), hall.getZ() + 0.5D) < CALL_RANGE * CALL_RANGE
-                    && p.getY() > SanctuaryPlan.G - 4) {
+                    && p.getY() > SanctuaryPlan.ARENA.getY() - 2) {
                 caller = p;
                 break;
             }
@@ -88,7 +88,7 @@ public final class SkySanctuary {
         callAngel(level, caller);
     }
 
-    /** Brings the angel down into the temple's court, against {@code caller}. */
+    /** Brings the angel down into the arena, against {@code caller}. */
     public static LittleAngelEntity callAngel(ServerLevel level, ServerPlayer caller) {
         NEXT.put(level, level.getGameTime() + RESPAWN);
         caller.displayClientMessage(Component.translatable("message.otherside.sanctuary.angel").withStyle(net.minecraft.ChatFormatting.GOLD), true);

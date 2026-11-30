@@ -61,7 +61,7 @@ public final class PlazaDemo {
             }
         }
         // the entry animation, a frame every twelve ticks once it starts
-        if (IslandIntro.isActive()) {
+        if (IslandIntro.isActive() && introDone == 0) {
             introFrames++;
             if (introFrames % 12 == 1) {
                 shot(mc, "plaza_intro_" + (introFrames / 12 + 1));
@@ -151,8 +151,33 @@ public final class PlazaDemo {
             }
             OtherSide.LOGGER.info("[plaza demo] rain stopping: {} frames, {} jumps up, highest {} (a drizzle shows under {})", f.size(), up, max,
                     com.marco.otherside.client.RainClient.LIGHT + 0.01F);
-            OtherSide.LOGGER.info("[plaza demo] done");
-            mc.stop();
+        }
+        // (1.73.0) back on the island: the gate from inside where the path meets it, a keep's glass, and Mit talking
+        int gate = com.marco.otherside.worldgen.plaza.PlazaCastle.GATE_Z;
+        int[] keep = com.marco.otherside.worldgen.plaza.PlazaCastle.KEEPS[0];
+        switch (t) {
+            case 1305 -> server.execute(() -> StarAtlas.travel(server.getPlayerList().getPlayer(uuid), StarAtlas.Place.FOUNTAIN_PLAZA));
+            case 1420 -> view(server, uuid, new Vec3(0.5D, g + 3.6D, gate - 11.5D), new Vec3(0.5D, g + 1.5D, gate));
+            case 1500 -> shot(mc, "plaza_gate_close");
+            case 1505 -> view(server, uuid, new Vec3(keep[0] - 0.5D, g + 7.0D, keep[1] - 12.5D), new Vec3(keep[0] - 2.5D, g + 6.5D, keep[1] - 6.5D));
+            case 1570 -> shot(mc, "plaza_panes");
+            case 1575 -> view(server, uuid, mit.add(0.4D, 1.3D, 3.4D), mit.add(0.0D, 1.1D, 0.0D));
+            case 1625 -> shot(mc, "plaza_mit_stars");
+            case 1630 -> server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                ServerLevel level = server.getLevel(FountainPlaza.LEVEL);
+                level.getEntities(OtherSide.MIT.get(), e -> true).stream().findFirst().ifPresent(m -> MitQuest.talk(player, m));
+            });
+            case 1665 -> shot(mc, "plaza_mit_voice");
+            case 1666 -> OtherSide.LOGGER.info("[plaza demo] her voice is known: {}, screen: {}",
+                    mc.getSoundManager().getSoundEvent(MitQuest.voice("dialogue.otherside.mit.hello.0")) != null,
+                    mc.screen == null ? null : mc.screen.getClass().getSimpleName());
+            case 1690 -> {
+                OtherSide.LOGGER.info("[plaza demo] done");
+                mc.stop();
+            }
+            default -> {
+            }
         }
     }
 

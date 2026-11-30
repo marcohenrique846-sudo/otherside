@@ -8061,6 +8061,98 @@ public class OtherSideGameTests {
     }
 
     /**
+     * 1.73.0: bars and panes laid by the generators are marked to be joined, and the path runs through the castle's gate; one
+     * who dies on an island comes back on it and one who left the Overworld by the atlas comes back to that very spot; the
+     * atlas looks at the galaxy from above; Mit speaks every line aloud and only small stars twinkle round her.
+     */
+    @GameTest(template = "flat17")
+    public static void testReturnRespawnVoiceAndGate(GameTestHelper helper) {
+        int g = com.marco.otherside.worldgen.plaza.PlazaPlan.G;
+        int gate = com.marco.otherside.worldgen.plaza.PlazaCastle.GATE_Z;
+        var bars = com.marco.otherside.worldgen.plaza.PlazaPlan.at(new BlockPos(0, g + 3, gate));
+        helper.assertTrue(bars != null && com.marco.otherside.worldgen.Connections.needsUpdate(bars), "The portcullis is joined up: " + bars);
+        helper.assertTrue(com.marco.otherside.worldgen.Connections.needsUpdate(Blocks.GLASS_PANE.defaultBlockState())
+                && !com.marco.otherside.worldgen.Connections.needsUpdate(Blocks.STONE.defaultBlockState()), "Panes too, not plain stone");
+        // joined as the game joins them: a bar between two others reaches out to both
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.IRON_BARS);
+        helper.setBlock(new BlockPos(4, 2, 2), Blocks.IRON_BARS);
+        helper.setBlock(new BlockPos(3, 2, 2), Blocks.IRON_BARS);
+        BlockPos mid = helper.absolutePos(new BlockPos(3, 2, 2));
+        var joined = net.minecraft.world.level.block.Block.updateFromNeighbourShapes(Blocks.IRON_BARS.defaultBlockState(), helper.getLevel(), mid);
+        helper.assertTrue(joined.getValue(net.minecraft.world.level.block.IronBarsBlock.EAST)
+                && joined.getValue(net.minecraft.world.level.block.IronBarsBlock.WEST), "Joined: " + joined);
+        // the way to the gate is paved all the way, through it and out
+        for (int z = gate - 20; z <= com.marco.otherside.worldgen.plaza.PlazaPlan.GATE_PATH_END; z++) {
+            for (int x = -2; x <= 2; x++) {
+                var floor = com.marco.otherside.worldgen.plaza.PlazaPlan.at(new BlockPos(x, g, z));
+                helper.assertTrue(floor != null && !floor.is(Blocks.GRASS_BLOCK) && !floor.isAir(), "Paved to the gate at " + x + "," + z + ": " + floor);
+                if (Math.abs(z - gate) > 1) {
+                    var feet = com.marco.otherside.worldgen.plaza.PlazaPlan.at(new BlockPos(x, g + 1, z));
+                    helper.assertTrue(feet == null, "Clear to walk at " + x + "," + z + ": " + feet);
+                }
+            }
+        }
+
+        // where one comes back on each island, and nowhere else
+        for (var place : com.marco.otherside.world.StarAtlas.Place.values()) {
+            boolean island = com.marco.otherside.world.IslandTravel.isIsland(place);
+            helper.assertTrue(island == (com.marco.otherside.world.IslandTravel.arrival(place) != null), "An arrival on " + place);
+            helper.assertTrue(island == (place != com.marco.otherside.world.StarAtlas.Place.OVERWORLD), "The Overworld is no island");
+        }
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        helper.assertTrue(com.marco.otherside.world.IslandTravel.respawn(player) == null, "Dying in the Overworld changes nothing");
+        // the spot one leaves the Overworld from
+        com.marco.otherside.world.IslandTravel.forget(player);
+        helper.assertTrue(com.marco.otherside.world.IslandTravel.spot(player) == null, "No spot kept yet");
+        player.setYRot(37.0F);
+        net.minecraft.world.phys.Vec3 stood = player.position();
+        com.marco.otherside.world.IslandTravel.remember(player);
+        player.moveTo(stood.x + 3.0D, stood.y, stood.z);
+        var spot = com.marco.otherside.world.IslandTravel.spot(player);
+        helper.assertTrue(spot != null && spot.pos().distanceTo(stood) < 1.0E-6D && Math.abs(spot.yaw() - 37.0F) < 0.01F,
+                "The spot is kept: " + spot);
+        // back to it exactly while there is room; above what has been built there since
+        helper.setBlock(new BlockPos(8, 1, 8), Blocks.STONE);
+        net.minecraft.world.phys.Vec3 on = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(8, 2, 8)));
+        var back = com.marco.otherside.world.IslandTravel.safe(helper.getLevel(), player, on);
+        helper.assertTrue(back != null && back.distanceTo(on) < 1.0E-6D, "The very spot: " + back);
+        helper.setBlock(new BlockPos(8, 2, 8), Blocks.STONE);
+        var raised = com.marco.otherside.world.IslandTravel.safe(helper.getLevel(), player, on);
+        helper.assertTrue(raised != null && raised.y >= on.y + 1.0D, "Above what was built there: " + raised);
+        com.marco.otherside.world.IslandTravel.forget(player);
+
+        // the atlas looks down: what is higher is nearer, what is farther off shows higher on the screen
+        float pitch = com.marco.otherside.client.AtlasView.PITCH;
+        helper.assertTrue(pitch > 60.0F, "Seen from above");
+        float[] low = com.marco.otherside.client.AtlasView.project(0, 0, 0, 0, pitch, 440, 800, 450);
+        float[] high = com.marco.otherside.client.AtlasView.project(0, 20, 0, 0, pitch, 440, 800, 450);
+        float[] far = com.marco.otherside.client.AtlasView.project(0, 0, 100, 0, pitch, 440, 800, 450);
+        helper.assertTrue(high[3] < low[3], "What is higher is nearer the camera");
+        helper.assertTrue(far[1] < low[1] - 50.0F, "What is farther off shows higher");
+        for (var place : com.marco.otherside.world.StarAtlas.Place.values()) {
+            for (float yaw = 0.0F; yaw < 360.0F; yaw += 15.0F) {
+                float[] p = com.marco.otherside.client.AtlasView.project(place.x, place.y, place.z, yaw, pitch,
+                        com.marco.otherside.client.AtlasView.DISTANCE, 800, 450);
+                helper.assertTrue(p != null && p[1] > 20.0F && p[1] < 430.0F, place + " in view at " + yaw + ": " + (p == null ? null : p[1]));
+            }
+        }
+
+        // Mit's voice: every line she can say has its sound; her stars are small
+        String sounds = readResource("/assets/otherside/sounds.json");
+        for (var stage : com.marco.otherside.world.MitQuest.Stage.values()) {
+            int lines = stage == com.marco.otherside.world.MitQuest.Stage.CHAT ? com.marco.otherside.world.MitQuest.CHATS : stage.lines;
+            for (int i = 0; i < lines; i++) {
+                var id = com.marco.otherside.world.MitQuest.voice("dialogue.otherside.mit." + stage.key() + "." + i);
+                helper.assertTrue(sounds.contains("\"" + id.getPath() + "\""), "A sound for " + id);
+                helper.assertTrue(OtherSide.class.getResource("/assets/otherside/sounds/voice/mit/" + stage.key() + "_" + i + ".ogg") != null,
+                        "Her voice for " + stage.key() + " " + i);
+            }
+        }
+        helper.assertTrue(com.marco.otherside.client.MitStarMotion.size(1.0F) <= 0.07F, "Small stars");
+        helper.succeed();
+    }
+
+    /**
      * 1.72.0: the Fountain Island inside a castle (a curtain wall with a walk, merlons and towers round the whole park, a gate
      * with a portcullis at the south, four castles inside, four great ones on islands behind), much bigger; its own drizzle now
      * and then; always night (its aurora all round it); keys spent even in creative; Mit drawn under a shader pack with the
@@ -8174,23 +8266,14 @@ public class OtherSideGameTests {
         String composite = readResource("/shaderpacks/otherside/shaders/program/composite.fsh");
         helper.assertTrue(composite.contains("clamp(0.06 + fresnel * 0.55, 0.0, 0.5)"), "Fainter puddles");
 
-        // the entry animation: anticipation, the sweep down to the eyes, the view handed back, in six seconds
-        helper.assertTrue(com.marco.otherside.client.cutscene.IntroPath.along(com.marco.otherside.client.cutscene.IntroPath.ANTICIPATION / 2.0F) < 0.0F,
-                "The camera drifts back first");
-        helper.assertTrue(Math.abs(com.marco.otherside.client.cutscene.IntroPath.along(com.marco.otherside.client.cutscene.IntroPath.LANDED) - 1.0F) < 1.0E-4F,
-                "and lands at the eyes");
-        helper.assertTrue(com.marco.otherside.client.cutscene.IntroPath.blend(1.0F) < 0.01F
-                && com.marco.otherside.client.cutscene.IntroPath.blend(0.5F) == 1.0F, "The view is handed back at the end");
-        net.minecraft.world.phys.Vec3 from = new net.minecraft.world.phys.Vec3(0, 140, 0);
-        net.minecraft.world.phys.Vec3 to = new net.minecraft.world.phys.Vec3(0, 102, 70);
-        helper.assertTrue(com.marco.otherside.client.cutscene.IntroPath.arc(from, new net.minecraft.world.phys.Vec3(5, 120, 80), to, 1.0F).distanceTo(to) < 1.0E-6D,
-                "The arc ends at the traveller");
-        helper.assertTrue(com.marco.otherside.client.cutscene.IntroPath.TICKS <= 120, "The entry takes six seconds at most");
+        // the title on arriving: after the strike of the beam, a few seconds
+        helper.assertTrue(com.marco.otherside.client.cutscene.IntroPath.AFTER_BEAM > 0.4F && com.marco.otherside.client.cutscene.IntroPath.TICKS <= 120,
+                "The title follows the beam and is not long");
         float bounce = 0.0F;
         for (float t = 0.0F; t <= 1.0F; t += 0.01F) {
             bounce = Math.max(bounce, com.marco.otherside.client.cutscene.IntroPath.easeOutBack(t));
         }
-        helper.assertTrue(bounce > 1.02F, "The bars come in with a little overshoot");
+        helper.assertTrue(bounce > 1.02F, "The gold line comes in with a little overshoot");
         helper.succeed();
     }
 
@@ -8425,43 +8508,93 @@ public class OtherSideGameTests {
     }
 
     /**
-     * 1.57.0: the Sky Sanctuary's island and temple, as the construction notes ask: one arrives on the path with room above,
-     * the court where the angel comes down is open to the sky, the hall is open inside with a floor, the dome is capped in
-     * gold, the towers (round) are the tallest, and the walls are framed by pillars standing out from them.
+     * 1.57.0, rebuilt in 1.73.0: the Sky Sanctuary's island (much bigger) and the Little Angel's palace: one arrives on the
+     * avenue with room above; in the middle a round arena open to the sky, ringed by columns with a gate at each point, under a
+     * floating halo of gold; the throne hall, the entrance, the pool garden and the library round it; the towers the tallest;
+     * walls framed by pilasters standing out from them; the grand stair climbs to the platform; islets float off the edge; the
+     * angel comes only to someone inside the arena.
      */
     @GameTest(template = "empty3x3")
     public static void testSkySanctuaryPlan(GameTestHelper helper) {
         java.util.function.Function<BlockPos, net.minecraft.world.level.block.state.BlockState> plan = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan::at;
         int g = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.G;
+        int floor = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.FLOOR;
+        int arena = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.ARENA_R;
         BlockPos arrival = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.ARRIVAL;
         helper.assertTrue(plan.apply(arrival.below()) != null && plan.apply(arrival) == null && plan.apply(arrival.above()) == null,
                 "Solid ground and room to stand at the arrival");
-        BlockPos court = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.ANGEL;
-        for (int y = court.getY(); y < g + 120; y++) {
-            var st = plan.apply(new BlockPos(court.getX(), y, court.getZ()));
-            helper.assertTrue(st == null, "The court is open to the sky, " + st + " at " + y);
+        // the island much bigger, islets off it
+        helper.assertTrue(com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.top(0, 135) != Integer.MIN_VALUE
+                        && com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.top(-135, 0) != Integer.MIN_VALUE
+                        && com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.top(0, 172) == Integer.MIN_VALUE,
+                "A great island, and sky past its edge");
+        for (int[] i : com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.ISLETS) {
+            helper.assertTrue(com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.top(i[0], i[1]) == g + i[2]
+                    && plan.apply(new BlockPos(i[0], g + i[2] + 4, i[1])) != null, "An islet with its obelisk");
         }
-        BlockPos hall = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.HALL;
-        helper.assertTrue(plan.apply(hall) == null && plan.apply(hall.below()) != null, "The hall is open inside, with a floor");
-        var cap = plan.apply(new BlockPos(0, g + 26, -16));
-        helper.assertTrue(cap != null && cap.is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK), "The dome is capped in gold");
+        helper.assertTrue(com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.treeCount() > 100, "Groves on the grounds");
+        // the arena: a floor everywhere in it, nothing over it up to the halo, nothing over its middle at all
+        BlockPos middle = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.ARENA;
+        for (int x = -arena; x <= arena; x += 2) {
+            for (int z = -arena; z <= arena; z += 2) {
+                if (x * x + z * z > (arena - 1) * (arena - 1)) {
+                    continue;
+                }
+                helper.assertTrue(plan.apply(new BlockPos(x, g + floor, z)) != null, "The arena's floor at " + x + "," + z);
+                for (int y = middle.getY(); y < g + com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.HALO_H - 2; y += 3) {
+                    helper.assertTrue(plan.apply(new BlockPos(x, y, z)) == null, "The arena is clear at " + x + "," + y + "," + z);
+                }
+            }
+        }
+        for (int y = middle.getY(); y < g + 140; y++) {
+            helper.assertTrue(plan.apply(new BlockPos(0, y, 0)) == null, "The arena is open to the sky at " + y);
+        }
+        var halo = plan.apply(new BlockPos(com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.HALO_R,
+                g + com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.HALO_H, 0));
+        helper.assertTrue(halo != null && halo.is(Blocks.GOLD_BLOCK), "A halo of gold floats over it: " + halo);
+        for (int k = 0; k < 16; k++) {
+            var column = plan.apply(new BlockPos(com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.columnX(k), g + 10,
+                    com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.columnZ(k)));
+            helper.assertTrue(column != null && column.is(Blocks.QUARTZ_PILLAR), "A column round the arena: " + k + " " + column);
+        }
+        // a gate at each of the four points, clear from the arena out through the ring
+        for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            for (int n = 0; n <= com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.RING_OUT + 3; n++) {
+                for (int up = 0; up < 3; up++) {
+                    var st = plan.apply(new BlockPos(d[0] * n, middle.getY() + up, d[1] * n));
+                    helper.assertTrue(st == null, "The way through the gate " + d[0] + "," + d[1] + " at " + n + ": " + st);
+                }
+            }
+        }
+        // a wall in the ring between the gates
+        helper.assertTrue(plan.apply(new BlockPos(20, g + 9, 21)) != null, "The ring's wall");
+        // the grand stair from the avenue up to the platform
+        int south = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.PLATFORM_SOUTH;
+        for (int h = 1; h <= floor; h++) {
+            var step = plan.apply(new BlockPos(0, g + h, south + floor - h));
+            helper.assertTrue(step != null && step.is(Blocks.QUARTZ_STAIRS), "A step of the grand stair at " + h + ": " + step);
+        }
+        // the towers are the tallest: over the great dome
         int tower = 0;
         int dome = 0;
-        for (int y = g; y < g + 40; y++) {
-            if (plan.apply(new BlockPos(21, y, -31)) != null) {
+        int[] t = com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.TOWERS[0];
+        for (int y = g; y < g + 80; y++) {
+            if (plan.apply(new BlockPos(t[0], y, t[1])) != null) {
                 tower = y;
             }
-            if (plan.apply(new BlockPos(0, y, -16)) != null) {
+            if (plan.apply(new BlockPos(0, y, -45)) != null) {
                 dome = y;
             }
         }
-        helper.assertTrue(tower > dome, "The towers are the tallest, " + tower + " over " + dome);
-        var pillar = plan.apply(new BlockPos(11, g + 8, -22));
-        helper.assertTrue(pillar != null && pillar.is(net.minecraft.world.level.block.Blocks.QUARTZ_PILLAR) && plan.apply(new BlockPos(11, g + 8, -20)) == null,
-                "Pillars stand out a block from the hall's wall (depth)");
-        helper.assertTrue(com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.top(0, 30) == g
-                        && com.marco.otherside.worldgen.sanctuary.SanctuaryPlan.top(0, 60) == Integer.MIN_VALUE,
-                "The island ends: sky all round");
+        helper.assertTrue(tower > dome + 15 && dome > g + 35, "The towers are the tallest, " + tower + " over " + dome);
+        // depth: a pilaster standing out from the throne hall's wall
+        var pillar = plan.apply(new BlockPos(23, g + 12, -44));
+        var wallAt = plan.apply(new BlockPos(22, g + 7, -33));
+        helper.assertTrue(wallAt != null, "The throne hall's wall");
+        helper.assertTrue(plan.apply(new BlockPos(23, g + 12, -44)) != null && plan.apply(new BlockPos(23, g + 12, -46)) == null,
+                "Pilasters stand out a block from the wall (depth): " + pillar);
+        // the angel is only called to someone inside the arena
+        helper.assertTrue(com.marco.otherside.world.SkySanctuary.CALL_RANGE <= arena, "Called from inside the arena");
         helper.succeed();
     }
 

@@ -32,7 +32,7 @@ public final class MitStarParticle extends TextureSheetParticle {
         this.gravity = -0.004F; // it rises a little
         this.hasPhysics = false;
         this.lifetime = 28 + this.random.nextInt(24);
-        this.size = 0.07F + this.random.nextFloat() * 0.07F;
+        this.size = MitStarMotion.size(this.random.nextFloat());
         this.quadSize = 0.0F;
         this.beat = this.random.nextInt(10);
         this.spin = (this.random.nextFloat() - 0.5F) * 0.12F;

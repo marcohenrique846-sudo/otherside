@@ -6,6 +6,37 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.73.0] - 2026-11-30
+
+### Santuário do Céu — o palácio do Little Angel refeito
+- **Ilha muito maior**, com colinas, bosques de cerejeiras, flores e seis ilhotas com obeliscos flutuando em volta.
+- **Palácio muito maior**, sobre uma plataforma de cinco degraus com escadaria:
+  - **no meio, uma arena redonda aberta para o céu**, com um sol de ouro no chão, colunas e galeria em volta, um portão em cada um dos quatro lados, obeliscos de anjo no alto e um **grande halo de ouro flutuando** em cima. É lá que o Little Angel desce, quando você entra na arena;
+  - ao norte, a sala do trono sob a cúpula grande; ao sul, a entrada com pórtico e um sol no frontão;
+  - a leste, um salão com piscina e jardim; a oeste, uma biblioteca;
+  - galerias de colunas, pátios com canteiros e **seis torres**.
+- **Terrenos:** uma longa avenida desde a chegada, com lanternas, estátuas de anjo, espelhos d'água e cerejeiras; caminhos até dois pavilhões; e um lago redondo atrás do palácio.
+- A ilha antiga foi trocada por uma nova (é gerada de novo ao entrar).
+
+### Ilhas
+- **Chegada com o raio de luz em todas as ilhas:** o mesmo laser de luz azul do Castelo no Vazio agora acontece no Santuário do Céu e na Ilha da Fonte (no lugar da câmera que descia do alto). Depois do impacto aparece o nome da ilha.
+- **Quem morre numa ilha renasce nela**, no ponto de chegada (a cama continua marcada para as outras mortes).
+- **Voltar ao Overworld pelo Atlas leva ao mesmo lugar** de onde você saiu, olhando para o mesmo lado. Se algo foi construído ali, você aparece logo acima.
+
+### Mit
+- **Agora ela fala!** Todas as falas dela têm voz (Fish Audio, voz "Fofa", em português), e o texto é digitado no ritmo da fala. A voz segue o volume de "Voz/Fala" do jogo.
+- Em volta dela ficam **só as estrelinhas ciano**, e elas estão **menores**.
+
+### Ilha da Fonte
+- **Corrigido: grades e vidros soltos** (a grade do portão e as janelas aparecem ligadas).
+- **Corrigido: o caminho não chegava no portão.** Agora ele vai até o portão e passa por ele; as torres do portão ficaram mais afastadas.
+- A ilha é gerada de novo ao entrar.
+
+### Atlas Estelar
+- A galáxia agora é **vista de cima** (dá para inclinar arrastando).
+
+---
+
 ## [1.72.0] - 2026-11-29
 
 ### Mit

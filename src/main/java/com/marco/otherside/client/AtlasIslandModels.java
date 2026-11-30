@@ -107,15 +107,35 @@ public final class AtlasIslandModels {
                 out.add(new Block(0, base + 2, -2, 0xB48CFF)); // a lit window
             }
             case SKY_SANCTUARY -> {
-                // a white temple: a stepped floor, a ring of columns, a gold roof
-                box(out, -3, 1, -3, 3, 1, 3, 0xEDE8DC);
-                for (int[] c : new int[][]{{-3, -3}, {0, -3}, {3, -3}, {-3, 0}, {3, 0}, {-3, 3}, {0, 3}, {3, 3}}) {
-                    box(out, c[0], 2, c[1], c[0], 4, c[1], 0xF6F2E8);
+                // the palace (1.73.0): a platform, the round arena's ring in its middle under a halo of gold, the throne hall's
+                // dome behind, a wing either side, the entrance in front and six towers with blue roofs and gold tips
+                box(out, -5, 1, -5, 5, 1, 4, 0xEDE8DC);
+                for (int x = -3; x <= 3; x++) {
+                    for (int z = -3; z <= 3; z++) {
+                        float d = Mth.sqrt(x * x + z * z);
+                        if (d > 1.9F && d < 3.2F && x != 0 && z != 0) {
+                            out.add(new Block(x, 2, z, 0xF6F2E8));
+                        }
+                        if (d > 1.4F && d < 2.3F) {
+                            out.add(new Block(x, 6, z, 0xFFD46B));
+                        }
+                    }
                 }
-                box(out, -3, 5, -3, 3, 5, 3, 0xE8B83A);
-                box(out, -2, 6, -2, 2, 6, 2, 0xF0C850);
-                box(out, -1, 7, -1, 1, 7, 1, 0xFFD46B);
-                out.add(new Block(0, 8, 0, 0xFFF2B0));
+                out.add(new Block(0, 1, 0, 0xE8B83A));
+                box(out, -2, 2, -5, 2, 3, -4, 0xF6F2E8);
+                box(out, -1, 4, -5, 1, 4, -4, 0xF0E4C0);
+                out.add(new Block(0, 5, -4, 0xE8B83A));
+                for (int side = -1; side <= 1; side += 2) {
+                    box(out, side * 4, 2, -1, side * 5, 2, 1, 0xF6F2E8);
+                    out.add(new Block(side * 5, 3, 0, 0x6FB8E8));
+                    for (int[] t : new int[][]{{3, -5, 5}, {5, -5, 4}, {5, 4, 4}}) {
+                        box(out, side * t[0], 2, t[1], side * t[0], t[2], t[1], 0xF6F2E8);
+                        out.add(new Block(side * t[0], t[2] + 1, t[1], 0x6FB8E8));
+                        out.add(new Block(side * t[0], t[2] + 2, t[1], 0xFFE08A));
+                    }
+                }
+                box(out, -2, 2, 4, 2, 2, 4, 0xF6F2E8);
+                box(out, -1, 3, 4, 1, 3, 4, 0x6FB8E8);
                 // clouds round its feet
                 for (int[] c : new int[][]{{-7, 0, 2}, {-6, 0, 3}, {6, -1, -3}, {7, -1, -2}, {5, -1, -4}, {-2, -1, 7}, {-1, -1, 7}}) {
                     out.add(new Block(c[0], c[1], c[2], 0xF4F8FF));

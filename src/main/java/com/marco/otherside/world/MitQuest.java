@@ -58,6 +58,11 @@ public final class MitQuest {
     /** How many lines of small talk there are (stage CHAT, variant 0..). */
     public static final int CHATS = 5;
 
+    /** 1.73.0: the sound of Mit saying the line of lang key {@code key} (voice.mit.&lt;stage&gt;_&lt;n&gt;, from tools/mit_voice.py). */
+    public static ResourceLocation voice(String key) {
+        return ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "voice.mit." + key.substring("dialogue.otherside.mit.".length()).replace('.', '_'));
+    }
+
     /** Client: shows Mit's lines (set by the client setup). */
     public static java.util.function.Consumer<Talk> clientTalk = t -> {
     };
@@ -144,7 +149,7 @@ public final class MitQuest {
         }
         mit.startTalking(player);
         ServerLevel level = player.serverLevel();
-        level.playSound(null, mit.getX(), mit.getY(), mit.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.0F, 1.4F);
+        level.playSound(null, mit.getX(), mit.getY(), mit.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.5F, 1.4F); // (soft: her voice follows)
         if (player.connection != null && player.connection.hasChannel(Talk.TYPE)) {
             player.connection.send(new Talk(mit.getId(), stage.ordinal(), variant));
         }
@@ -156,7 +161,7 @@ public final class MitQuest {
         if (!player.getInventory().add(stack)) {
             player.drop(stack, false);
         }
-        level.sendParticles(ParticleTypes.END_ROD, mit.getX(), mit.getY() + 1.3D, mit.getZ(), 24, 0.3D, 0.4D, 0.3D, 0.05D);
+        level.sendParticles(WaterParticles.MIT_STAR.get(), mit.getX(), mit.getY() + 1.3D, mit.getZ(), 24, 0.3D, 0.4D, 0.3D, 0.03D); // (1.73.0: only her stars round her)
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.0D, player.getZ(), 10, 0.3D, 0.5D, 0.3D, 0.0D);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.2F);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5F, 1.6F);

@@ -1246,5 +1246,165 @@
         "stream": true
       }
     ]
+  },
+  "voice.mit.again_angel_0": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/again_angel_0",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.again_angel_1": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/again_angel_1",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.again_castle_0": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/again_castle_0",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.again_castle_1": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/again_castle_1",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.chat_0": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/chat_0",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.chat_1": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/chat_1",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.chat_2": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/chat_2",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.chat_3": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/chat_3",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.chat_4": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/chat_4",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.hello_0": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/hello_0",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.hello_1": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/hello_1",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.hello_2": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/hello_2",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.hello_3": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/hello_3",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.victory_0": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/victory_0",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.victory_1": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/victory_1",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.victory_2": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/victory_2",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.victory_3": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/victory_3",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.waiting_0": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/waiting_0",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.waiting_1": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/waiting_1",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit.waiting_2": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit/waiting_2",
+        "stream": true
+      }
+    ]
   }
 }
