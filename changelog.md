@@ -6,6 +6,36 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.75.0] - 2026-11-30
+
+### Little Angel — muito mais forte
+- **Corrigido: ele renascia depois de derrotado.** Vencido no palácio, não volta mais sozinho (quem já o tinha derrotado antes também não o vê voltar). A **Pena Celestial** continua chamando-o para uma revanche. Se ele for embora sem ser vencido, pode descer de novo depois de 30 segundos.
+- **Mais resistente e mais forte:** 1024 de vida, recebe 30% menos de cada golpe, nenhum golpe tira mais que um limite, mais armadura, mais dano e menos pausa entre os ataques.
+- **Habilidades novas:**
+  - **Raio de luz:** junta energia na mão e dispara um laser que persegue você.
+  - **Auréolas:** seis anéis de runas abrem sobre ele e atiram um depois do outro (cada um avisa antes).
+  - **Cruz de luz:** crava a espada e o chão racha em oito linhas que explodem, duas vezes.
+  - **Golpes fantasmas:** some e reaparece três vezes à sua volta, cortando.
+  - **Gravidade:** puxa todos para perto e explode.
+  - **Ira celestial:** com um quarto da vida, no céu, a auréola pega fogo e ele fica mais rápido e mais forte até o fim.
+- **Corrigido:** se o teleporte dele fosse interrompido (por perder o alvo no meio), ele podia ficar invisível.
+- **Efeitos visuais novos:** lasers, lanças e penas de luz que voam de verdade, círculos no chão que chamam raios do céu, feixes que varrem a arena, paredes de luz, e partículas próprias (penas douradas, faíscas e runas).
+
+### Asa Serafim — modelo novo
+- Refeita no Blockbench como a asa de armadura do anjo: **preta e dourada**, com broche de pedra azul, anel de luz e luz nas pontas das penas. Ela se dobra nas costas, bate no voo, se inclina no planeio (para ser vista de trás) e se abre nos poderes.
+- Os efeitos (rastros, penas, círculos, coroa) passaram a ser **dourados**, e o ícone é novo.
+
+### Altar das Almas (novo)
+- Um altar de **madeira escura** com um círculo de luz no meio e **alminhas girando** em volta.
+- Clique com uma armadura para colocá-la, use um **Selo Anti-Divino** e assista ao ritual. Com a mão vazia você pega a peça de volta.
+- Receita: `ouro, Alma Sólida, ouro` / `3 tábuas de carvalho escuro` / `tronco, vazio, tronco`.
+
+### Selo Anti-Divino e Proteção Anti-Divina (novos)
+- Cada selo dá a uma peça um nível de **Proteção Anti-Divina** (até III): menos 5% de dano de **seres divinos** (hoje, o Little Angel) por nível. Com as quatro peças no III, **60% a menos**. Soma com a armadura e a Proteção.
+- Receita: papel, 2 Almas, 1 barra de ouro e 1 saco de tinta.
+
+---
+
 ## [1.74.0] - 2026-11-30
 
 ### Little Angel — agora é o anjo de armadura

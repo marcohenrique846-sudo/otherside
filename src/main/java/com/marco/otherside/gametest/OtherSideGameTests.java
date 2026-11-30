@@ -1720,7 +1720,10 @@ public class OtherSideGameTests {
                 {LittleAngelEntity.STATE_SWORD_THROW, LittleAngelEntity.THROW_RELEASE}, {LittleAngelEntity.STATE_STEAL, LittleAngelEntity.STEAL_DURATION},
                 {LittleAngelEntity.STATE_ASCEND, LittleAngelEntity.ASCEND_DURATION}, {LittleAngelEntity.STATE_SPEAR_RAIN, LittleAngelEntity.SPEAR_RAIN_DURATION},
                 {LittleAngelEntity.STATE_JUDGMENT, LittleAngelEntity.JUDGMENT_DURATION}, {LittleAngelEntity.STATE_HALO_BURST, LittleAngelEntity.BURST_DURATION},
-                {LittleAngelEntity.STATE_LEAVING, LittleAngelEntity.LEAVING_DURATION}};
+                {LittleAngelEntity.STATE_LEAVING, LittleAngelEntity.LEAVING_DURATION},
+                {LittleAngelEntity.STATE_RAY, LittleAngelEntity.RAY_DURATION}, {LittleAngelEntity.STATE_HALOS, LittleAngelEntity.HALOS_DURATION},
+                {LittleAngelEntity.STATE_CROSS, LittleAngelEntity.CROSS_DURATION}, {LittleAngelEntity.STATE_PHANTOM, LittleAngelEntity.PHANTOM_DURATION},
+                {LittleAngelEntity.STATE_SINGULARITY, LittleAngelEntity.SINGULARITY_DURATION}, {LittleAngelEntity.STATE_WRATH, LittleAngelEntity.WRATH_DURATION}};
         for (int[] a : attacks) {
             String name = com.marco.otherside.client.model.AngelPose.clipFor(a[0], false);
             helper.assertTrue(name != null && anims.clip(name) != null, "State " + a[0] + " has its animation, " + name);
@@ -1776,6 +1779,233 @@ public class OtherSideGameTests {
             helper.assertTrue(readResource(pack + file).contains("PUDDLE_OPACITY"), "The puddles' opacity is set in " + file);
         }
         helper.succeed();
+    }
+
+    // --- 1.75.0: the Little Angel's new powers, his staying beaten, the Soul Altar and the new wing
+
+    /** A husk standing still {@code ahead} blocks in front of a Little Angel that faces it, told to use {@code state}. */
+    private static void angelPower(GameTestHelper helper, int state, double ahead, int within) {
+        Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 5));
+        husk.setNoAi(true);
+        LittleAngelEntity angel = helper.spawn(OtherSide.LITTLE_ANGEL.get(), new BlockPos(8, 2, 5));
+        angel.moveTo(husk.getX(), husk.getY(), husk.getZ() + ahead, 180.0F, 0.0F);
+        angel.yBodyRot = 180.0F;
+        angel.yHeadRot = 180.0F;
+        // (only the husk: no player left over from another test catches its eye)
+        helper.onEachTick(() -> {
+            if (husk.isAlive() && angel.getTarget() != husk) {
+                angel.setTarget(husk);
+            }
+        });
+        angel.forceAttack(LittleAngelEntity.STATE_IDLE);
+        angel.setTarget(husk);
+        angel.setInvisible(true);
+        angel.forceAttack(state);
+        float health = husk.getHealth();
+        helper.assertFalse(angel.isInvisible(), "Not left unseen by a teleport cut short");
+        helper.runAfterDelay(within, () -> {
+            helper.assertTrue(!husk.isAlive() || husk.getHealth() < health, "The attack " + state + " hits its target: angel "
+                    + angel.position().subtract(husk.position()) + " state " + angel.getAttackState() + " foe " + angel.getTarget() + " husk " + husk.getHealth());
+            angel.discard();
+            husk.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "flat17", batch = "angelRay", timeoutTicks = LittleAngelEntity.RAY_DURATION + 40)
+    public static void testLittleAngelBeamOfLight(GameTestHelper helper) {
+        angelPower(helper, LittleAngelEntity.STATE_RAY, 7.0D, LittleAngelEntity.RAY_END + 4);
+    }
+
+    @GameTest(template = "flat17", batch = "angelHalos", timeoutTicks = LittleAngelEntity.HALOS_DURATION + 40)
+    public static void testLittleAngelHalosShoot(GameTestHelper helper) {
+        angelPower(helper, LittleAngelEntity.STATE_HALOS, 7.0D, LittleAngelEntity.HALOS_DURATION - 2);
+    }
+
+    @GameTest(template = "flat17", batch = "angelCross", timeoutTicks = LittleAngelEntity.CROSS_DURATION + 40)
+    public static void testLittleAngelCrossOfLight(GameTestHelper helper) {
+        angelPower(helper, LittleAngelEntity.STATE_CROSS, 6.0D, LittleAngelEntity.CROSS_DURATION - 2);
+    }
+
+    @GameTest(template = "flat17", batch = "angelPhantom", timeoutTicks = LittleAngelEntity.PHANTOM_DURATION + 40)
+    public static void testLittleAngelPhantomCuts(GameTestHelper helper) {
+        angelPower(helper, LittleAngelEntity.STATE_PHANTOM, 7.0D, LittleAngelEntity.PHANTOM_DURATION - 2);
+    }
+
+    @GameTest(template = "flat17", batch = "angelPull", timeoutTicks = LittleAngelEntity.SINGULARITY_DURATION + 40)
+    public static void testLittleAngelSingularityBursts(GameTestHelper helper) {
+        angelPower(helper, LittleAngelEntity.STATE_SINGULARITY, 5.0D, LittleAngelEntity.PULL_BURST + 6);
+    }
+
+    /** Its wrath: nothing harms it while it wakes, and from then on it is wrathful. */
+    @GameTest(template = "flat17", batch = "angelWrath", timeoutTicks = LittleAngelEntity.WRATH_DURATION + 40)
+    public static void testLittleAngelWrathWakes(GameTestHelper helper) {
+        LittleAngelEntity angel = helper.spawn(OtherSide.LITTLE_ANGEL.get(), new BlockPos(8, 2, 8));
+        angel.forceAttack(LittleAngelEntity.STATE_WRATH);
+        helper.assertFalse(angel.isWrathful(), "Not yet");
+        helper.assertFalse(angel.hurt(helper.getLevel().damageSources().magic(), 10.0F), "No harm while its wrath wakes");
+        helper.runAfterDelay(LittleAngelEntity.WRATH_BURST + 3, () -> {
+            helper.assertTrue(angel.isWrathful(), "Its wrath is awake");
+            angel.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Beaten in its palace (or ever, by whoever walks in) it no longer comes by itself. */
+    @GameTest(template = "flat17", batch = "angelBeaten")
+    public static void testLittleAngelStaysBeaten(GameTestHelper helper) {
+        var fresh = mockPlayerAt(helper, new BlockPos(5, 2, 8));
+        var winner = mockPlayerAt(helper, new BlockPos(11, 2, 8));
+        var fate = com.marco.otherside.world.SkySanctuary.fate(helper.getLevel());
+        boolean was = fate.beaten;
+        fate.beaten = false;
+        helper.assertFalse(com.marco.otherside.world.SkySanctuary.beaten(helper.getLevel(), fresh), "He comes for who never beat him");
+        com.marco.otherside.magic.Bestiary.of(winner).kill(
+                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(OtherSide.LITTLE_ANGEL.get()));
+        helper.assertTrue(com.marco.otherside.world.SkySanctuary.beaten(helper.getLevel(), winner), "Not for who beat him before");
+        fate.beaten = true;
+        helper.assertTrue(com.marco.otherside.world.SkySanctuary.beaten(helper.getLevel(), fresh), "Not in a palace where he was beaten");
+        var tag = fate.save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+        helper.assertTrue(tag.getBoolean("Beaten"), "It is saved with the world");
+        fate.beaten = was;
+        helper.succeed();
+    }
+
+    /** The Soul Altar takes a piece of armor, an Anti-Divine Seal puts a level of Divine Ward on it, a hand takes it back. */
+    @GameTest(template = "flat17", batch = "soulAltar", timeoutTicks = 4 * com.marco.otherside.block.SoulAltarBlockEntity.RITE_TICKS + 60)
+    public static void testSoulAltarWardsArmor(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(8, 2, 8);
+        helper.setBlock(pos, OtherSide.SOUL_ALTAR.get());
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 6));
+        BlockPos at = helper.absolutePos(pos);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false);
+        var altar = (com.marco.otherside.block.SoulAltarBlockEntity) helper.getLevel().getBlockEntity(at);
+        Runnable use = () -> player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STICK));
+        use.run();
+        helper.assertTrue(altar.getArmor().isEmpty(), "Only armor goes on it");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
+        use.run();
+        helper.assertTrue(altar.getArmor().is(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE) && player.getMainHandItem().isEmpty(), "The piece lies on it");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.DIVINE_SEAL.get(), 5));
+        use.run();
+        helper.assertTrue(altar.inRite() && player.getMainHandItem().getCount() == 4, "The rite begins and takes a seal");
+        use.run();
+        helper.assertTrue(player.getMainHandItem().getCount() == 4, "One rite at a time");
+        var access = helper.getLevel().registryAccess();
+        int rite = com.marco.otherside.block.SoulAltarBlockEntity.RITE_TICKS + 3;
+        helper.runAfterDelay(rite, () -> {
+            helper.assertTrue(!altar.inRite() && com.marco.otherside.magic.DivineWard.level(access, altar.getArmor()) == 1, "Level I");
+            use.run();
+        });
+        helper.runAfterDelay(2 * rite, () -> use.run());
+        helper.runAfterDelay(3 * rite, () -> {
+            helper.assertTrue(com.marco.otherside.magic.DivineWard.level(access, altar.getArmor()) == 3, "Level III");
+            use.run();
+            helper.assertTrue(!altar.inRite() && player.getMainHandItem().getCount() == 2, "No further than III: the seal is kept");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            use.run();
+            helper.assertTrue(altar.getArmor().isEmpty() && player.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE) == 1,
+                    "An empty hand takes it back");
+            var recipes = helper.getLevel().getRecipeManager();
+            for (String name : new String[]{"soul_altar", "divine_seal"}) {
+                helper.assertTrue(recipes.byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, name)).isPresent(),
+                        "It can be made: " + name);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** Divine Ward takes its share off a divine being's harm and nothing off any other. */
+    @GameTest(template = "flat17", batch = "divineWard")
+    public static void testDivineWardLessensTheAngelsHarm(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var ward = com.marco.otherside.magic.DivineWard.holder(level.registryAccess());
+        Zombie warded = helper.spawn(EntityType.HUSK, new BlockPos(4, 2, 8));
+        Zombie bare = helper.spawn(EntityType.HUSK, new BlockPos(12, 2, 8));
+        var pieces = new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.IRON_HELMET, net.minecraft.world.item.Items.IRON_CHESTPLATE,
+                net.minecraft.world.item.Items.IRON_LEGGINGS, net.minecraft.world.item.Items.IRON_BOOTS};
+        var slots = new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD,
+                net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+        for (int i = 0; i < 4; i++) {
+            ItemStack stack = new ItemStack(pieces[i]);
+            stack.enchant(ward, 3);
+            warded.setItemSlot(slots[i], stack);
+            bare.setItemSlot(slots[i], new ItemStack(pieces[i]));
+        }
+        helper.assertTrue(com.marco.otherside.magic.DivineWard.levels(warded) == 12, "Twelve levels in all");
+        helper.assertTrue(Math.abs(com.marco.otherside.magic.DivineWard.reduction(12) - 0.6F) < 1.0E-4F
+                && Math.abs(com.marco.otherside.magic.DivineWard.reduction(1) - 0.05F) < 1.0E-4F, "5% a level, up to 60%");
+        LittleAngelEntity angel = helper.spawn(OtherSide.LITTLE_ANGEL.get(), new BlockPos(8, 2, 3));
+        var holy = angel.damageSources().indirectMagic(angel, angel);
+        warded.hurt(holy, 10.0F);
+        bare.hurt(holy, 10.0F);
+        float a = warded.getMaxHealth() - warded.getHealth();
+        float b = bare.getMaxHealth() - bare.getHealth();
+        helper.assertTrue(b > 0.0F && Math.abs(a - b * 0.4F) < 0.1F, "Only 40% of it gets through: " + a + " of " + b);
+        warded.setHealth(warded.getMaxHealth());
+        bare.setHealth(bare.getMaxHealth());
+        warded.invulnerableTime = 0;
+        bare.invulnerableTime = 0;
+        warded.hurt(level.damageSources().magic(), 10.0F);
+        bare.hurt(level.damageSources().magic(), 10.0F);
+        helper.assertTrue(Math.abs(warded.getHealth() - bare.getHealth()) < 0.01F, "Nothing against anything else");
+        angel.discard();
+        warded.discard();
+        bare.discard();
+        helper.succeed();
+    }
+
+    /** The armoured Seraph Wing: its joints, its marks for the trails, furled narrow and spread wide, what shines. */
+    @GameTest(template = "flat17")
+    public static void testArmouredSeraphWingModel(GameTestHelper helper) {
+        var mesh = com.marco.otherside.client.model.BlockbenchMesh.parse(new java.io.StringReader(readResource("/assets/otherside/mesh/seraph_wing.json")));
+        for (String side : com.marco.otherside.client.model.SeraphWingPose.SIDES) {
+            for (String joint : new String[]{"", "_braco", "_antebraco", "_mao", "_ponta"}) {
+                helper.assertTrue(mesh.bone("asa_" + side + joint) >= 0, "The joint asa_" + side + joint);
+            }
+            for (int n = 1; n <= com.marco.otherside.client.model.SeraphWingPose.FEATHERS; n++) {
+                helper.assertTrue(mesh.bone("remige_" + side + "_" + n) >= 0, "The long feather " + n);
+            }
+            for (int k = 0; k < 3; k++) {
+                helper.assertTrue(mesh.bone("marca_" + side + "_" + k) >= 0, "The trail's mark " + k);
+            }
+        }
+        helper.assertTrue(mesh.bone("centro") >= 0, "The clasp");
+        int shining = 0;
+        int quads = 0;
+        for (var bone : mesh.bones) {
+            shining += bone.glow().length / 20;
+            quads += bone.quads().length / 20;
+        }
+        helper.assertTrue(quads > 2000 && quads < 8000 && shining > 100, "Light enough to wear: " + quads + ", shining " + shining);
+        float furled = wingSpan(mesh, com.marco.otherside.client.model.SeraphWingPose.pose(mesh, -0.55F, 0.3F, 0.55F, 1.0F, 0.0F, 0.0F, 0.0F, 0.0F));
+        float spread = wingSpan(mesh, com.marco.otherside.client.model.SeraphWingPose.pose(mesh, 0.1F, 0.1F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
+        helper.assertTrue(spread > furled * 1.35F && spread > 48.0F, "Furled " + furled + ", spread " + spread);
+        helper.assertTrue(readResourceExists("/assets/otherside/textures/entity/seraph_wing.png")
+                && readResourceExists("/assets/otherside/textures/entity/seraph_wing_glow.png"), "Its textures are packed");
+        helper.succeed();
+    }
+
+    private static boolean readResourceExists(String path) {
+        return OtherSide.class.getResource(path) != null;
+    }
+
+    private static float wingSpan(com.marco.otherside.client.model.BlockbenchMesh mesh, com.marco.otherside.client.model.BlockbenchMesh.Pose pose) {
+        var mats = mesh.matrices(pose);
+        float lo = Float.MAX_VALUE;
+        float hi = -Float.MAX_VALUE;
+        var p = new org.joml.Vector3f();
+        for (int i = 0; i < mats.length; i++) {
+            float[] q = mesh.bones.get(i).quads();
+            for (int k = 0; k < q.length; k += 5) {
+                mats[i].transformPosition(q[k], q[k + 1], q[k + 2], p);
+                lo = Math.min(lo, p.x);
+                hi = Math.max(hi, p.x);
+            }
+        }
+        return hi - lo;
     }
 
     private static org.joml.Matrix4f[] angelAt(com.marco.otherside.client.model.BlockbenchMesh mesh,
@@ -1848,18 +2078,25 @@ public class OtherSideGameTests {
         }
     }
 
-    /** The Little Angel: 900 health, a boss, and it cannot be beaten on the ground (the second half is fought in the sky). */
+    /** The Little Angel: 1024 health (1.75.0), a boss, and it cannot be beaten on the ground (the second half is fought in the sky). */
     @GameTest(template = "flat17", timeoutTicks = 60)
     public static void testLittleAngelHalfOnTheGround(GameTestHelper helper) {
         LittleAngelEntity angel = helper.spawn(OtherSide.LITTLE_ANGEL.get(), new BlockPos(8, 2, 8));
-        helper.assertTrue(angel.getMaxHealth() == 900.0F && angel.getHealth() == 900.0F, "The Little Angel has 900 health");
+        helper.assertTrue(angel.getMaxHealth() == 1024.0F && angel.getHealth() == 1024.0F, "The Little Angel has 1024 health");
         helper.assertTrue(com.marco.otherside.magic.Bestiary.isBoss(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(OtherSide.LITTLE_ANGEL.get())),
                 "The Little Angel is a boss");
         helper.assertFalse(angel.hurt(helper.getLevel().damageSources().generic(), 10.0F), "No harm while it comes down from the sky");
         angel.forceAttack(LittleAngelEntity.STATE_IDLE);
-        angel.hurt(helper.getLevel().damageSources().generic(), 5000.0F);
-        angel.hurt(helper.getLevel().damageSources().generic(), 5000.0F);
-        helper.assertTrue(angel.isAlive() && angel.getHealth() >= 440.0F, "On the ground it only loses half its health, has " + angel.getHealth());
+        angel.hurt(helper.getLevel().damageSources().magic(), 5000.0F);
+        float lost = angel.getMaxHealth() - angel.getHealth();
+        float most = LittleAngelEntity.HIT_CAP * LittleAngelEntity.RESISTANCE;
+        helper.assertTrue(lost > 1.0F && lost <= most + 0.01F, "No blow counts for more than " + most + ", took " + lost);
+        angel.setHealth(520.0F);
+        angel.invulnerableTime = 0;
+        angel.hurt(helper.getLevel().damageSources().magic(), 5000.0F);
+        angel.invulnerableTime = 0;
+        angel.hurt(helper.getLevel().damageSources().magic(), 5000.0F);
+        helper.assertTrue(angel.isAlive() && angel.getHealth() >= 508.0F, "On the ground it only loses half its health, has " + angel.getHealth());
         helper.succeed();
     }
 
@@ -1926,7 +2163,9 @@ public class OtherSideGameTests {
             net.minecraft.world.phys.Vec3 sky = angel.getSkyCenter();
             helper.assertTrue(Math.abs(player.getY() - sky.y) < 0.5D, "Whoever falls is put back on the clouds, at " + player.position());
             angel.forceAttack(LittleAngelEntity.STATE_IDLE);
-            angel.hurt(helper.getLevel().damageSources().generic(), 5000.0F);
+            angel.setHealth(5.0F);
+            angel.invulnerableTime = 0;
+            angel.hurt(helper.getLevel().damageSources().magic(), 5000.0F);
             helper.assertTrue(angel.isDeadOrDying(), "In the sky it can be beaten");
         });
         helper.runAfterDelay(LittleAngelEntity.ASCEND_DURATION + LittleAngelEntity.DEATH_DURATION + 15, () -> {

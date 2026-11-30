@@ -111,6 +111,7 @@ public class OtherSideClient {
         modEventBus.addListener(com.marco.otherside.client.WindClient::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.VoidWindParticle::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.MitStarParticle::registerParticles);
+        modEventBus.addListener(com.marco.otherside.client.AngelParticle::registerParticles);
         // The plants' swaying in the wind replaces the terrain's cutout shader: only without Sodium / Iris / Embeddium
         // (they draw the terrain with shaders of their own and report a replaced one as an error)
         modEventBus.addListener((net.neoforged.neoforge.event.AddPackFindersEvent event) -> {
@@ -321,6 +322,9 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.AngelEffects::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.AngelEffects::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.AngelEffects::onRenderStage);
+        com.marco.otherside.client.AngelSpells.init();
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.AngelSpells::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.AngelSpells::onRenderStage);
         // 1.49.0: the Star Atlas's galaxy
         com.marco.otherside.world.StarAtlas.clientOpen = () -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.marco.otherside.client.StarAtlasScreen());
         com.marco.otherside.world.MitQuest.clientTalk = talk -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.marco.otherside.client.MitDialogueScreen(talk));
@@ -484,6 +488,7 @@ public class OtherSideClient {
         event.registerBlockEntityRenderer(com.marco.otherside.energy.Energy.ITEM_CABLE.get(), com.marco.otherside.client.energy.ItemCableRenderer::new);
         event.registerBlockEntityRenderer(OtherSide.HOLO_PROJECTOR_ENTITY.get(), com.marco.otherside.client.computer.HologramRenderer::new);
         event.registerBlockEntityRenderer(OtherSide.SURGERY_TABLE_ENTITY.get(), com.marco.otherside.client.cyber.SurgeryTableRenderer::new);
+        event.registerBlockEntityRenderer(OtherSide.SOUL_ALTAR_ENTITY.get(), com.marco.otherside.client.renderer.SoulAltarRenderer::new);
         event.registerEntityRenderer(OtherSide.STONE_MIMIC.get(), com.marco.otherside.client.renderer.StoneMimicRenderer::new);
         event.registerBlockEntityRenderer(com.marco.otherside.energy.Energy.WIRE_CONNECTOR.get(), com.marco.otherside.client.energy.WireRenderer::new);
         event.registerEntityRenderer(OtherSide.DUNE_GUARDIAN.get(), DuneGuardianRenderer::new);
@@ -565,7 +570,6 @@ public class OtherSideClient {
         event.registerLayerDefinition(com.marco.otherside.client.model.StoneMimicModel.LAYER_LOCATION, com.marco.otherside.client.model.StoneMimicModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.SafModel.LAYER_LOCATION, com.marco.otherside.client.model.SafModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.SafArmModel.LAYER_LOCATION, com.marco.otherside.client.model.SafArmModel::createBodyLayer);
-        event.registerLayerDefinition(com.marco.otherside.client.model.SeraphWingModel.LAYER_LOCATION, com.marco.otherside.client.model.SeraphWingModel::createBodyLayer);
         event.registerLayerDefinition(FleshFishModel.LAYER_LOCATION, FleshFishModel::createBodyLayer);
         event.registerLayerDefinition(FleshRatModel.LAYER_LOCATION, FleshRatModel::createBodyLayer);
         event.registerLayerDefinition(AgentB75Model.LAYER_LOCATION, AgentB75Model::createBodyLayer);

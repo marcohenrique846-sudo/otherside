@@ -515,6 +515,27 @@ public class OtherSide {
     );
     public static final DeferredItem<BlockItem> MYSTIC_CAULDRON_ITEM = ITEMS.registerSimpleBlockItem("mystic_cauldron", MYSTIC_CAULDRON);
 
+    // 1.75.0: the Soul Altar (dark wood, little souls round a circle) and the seal it puts Divine Ward on armor with
+    public static final DeferredBlock<com.marco.otherside.block.SoulAltarBlock> SOUL_ALTAR = BLOCKS.registerBlock(
+            "soul_altar",
+            com.marco.otherside.block.SoulAltarBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BROWN)
+                    .strength(2.5F)
+                    .noOcclusion()
+                    .sound(SoundType.WOOD)
+                    .lightLevel(state -> 9)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+    );
+    public static final DeferredItem<BlockItem> SOUL_ALTAR_ITEM = ITEMS.register(
+            "soul_altar", () -> new BlockItem(SOUL_ALTAR.get(), new Item.Properties().rarity(Rarity.RARE)));
+    @SuppressWarnings("DataFlowIssue")
+    public static final java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<com.marco.otherside.block.SoulAltarBlockEntity>> SOUL_ALTAR_ENTITY =
+            BLOCK_ENTITIES.register("soul_altar", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(
+                    com.marco.otherside.block.SoulAltarBlockEntity::new, SOUL_ALTAR.get()).build(null));
+    public static final DeferredItem<com.marco.otherside.item.DivineSealItem> DIVINE_SEAL = ITEMS.register(
+            "divine_seal", () -> new com.marco.otherside.item.DivineSealItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
+
     public static final DeferredItem<Item> MYSTIC_SAP = ITEMS.registerSimpleItem(
             "mystic_sap", new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
 
@@ -1185,6 +1206,8 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(KEYCARD_READER_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(SAP_LOG_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(MYSTIC_CAULDRON_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SOUL_ALTAR_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DIVINE_SEAL.get()),
                             () -> new net.minecraft.world.item.ItemStack(SERVER_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(MONITOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(GLASS_DOOR_ITEM.get()),
@@ -1257,6 +1280,8 @@ public class OtherSide {
         com.marco.otherside.reincarnation.Reincarnation.register(modEventBus);
         com.marco.otherside.world.VoidCastle.register(modEventBus);
         com.marco.otherside.world.AngelBurst.register(modEventBus);
+        com.marco.otherside.world.AngelParticles.register(modEventBus);
+        com.marco.otherside.magic.DivineWard.register();
         com.marco.otherside.world.IslandTravel.register();
         com.marco.otherside.world.StarAtlas.register(modEventBus);
         com.marco.otherside.world.SkySanctuary.register(modEventBus);

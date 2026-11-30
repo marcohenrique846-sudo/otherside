@@ -63,6 +63,12 @@ public final class AngelPose {
             case LittleAngelEntity.STATE_JUDGMENT -> "julgamento";
             case LittleAngelEntity.STATE_HALO_BURST -> "explosao";
             case LittleAngelEntity.STATE_LEAVING -> "partida";
+            case LittleAngelEntity.STATE_RAY -> "raio";
+            case LittleAngelEntity.STATE_HALOS -> "aureolas";
+            case LittleAngelEntity.STATE_CROSS -> "cruz";
+            case LittleAngelEntity.STATE_PHANTOM -> "fantasma";
+            case LittleAngelEntity.STATE_SINGULARITY -> "gravidade";
+            case LittleAngelEntity.STATE_WRATH -> "ira";
             default -> null;
         };
     }

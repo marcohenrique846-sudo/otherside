@@ -45,8 +45,11 @@ public record AngelBurst(Vec3 pos, int kind) implements CustomPacketPayload {
     };
 
     public static void register(IEventBus modEventBus) {
-        modEventBus.addListener((RegisterPayloadHandlersEvent event) ->
-                event.registrar("1").playToClient(TYPE, CODEC, (p, c) -> client.accept(p)));
+        modEventBus.addListener((RegisterPayloadHandlersEvent event) -> {
+            var registrar = event.registrar("1");
+            registrar.playToClient(TYPE, CODEC, (p, c) -> client.accept(p));
+            registrar.playToClient(AngelFx.TYPE, AngelFx.CODEC, (p, c) -> AngelFx.client.accept(p));
+        });
     }
 
     public static void send(ServerLevel level, Vec3 pos, int kind) {

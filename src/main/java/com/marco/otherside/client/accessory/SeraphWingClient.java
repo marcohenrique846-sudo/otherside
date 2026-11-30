@@ -51,7 +51,8 @@ import java.util.Map;
  * 1.62.0, more of the video: the trails now leave from the feather tips themselves (the layer reports where they are each
  * frame), three from each wing; two spirals of light wind round the flight path; glowing feathers are shed and drift down;
  * stars twinkle on the feathers; the glide opens with a sonic ring and a burst of feathers, a landing puffs feathers out,
- * and blue lightning crackles between the wing tips in the dash.
+ * and blue lightning crackles between the wing tips in the dash. 1.75.0, with the new armoured wing: its light is the
+ * angel's, white and gold where it was violet and cyan.
  */
 public final class SeraphWingClient {
 
@@ -66,7 +67,7 @@ public final class SeraphWingClient {
     private static final int CROWN_LIFE = 46;
     private static final int SHARDS = 44;
     private static final DustColorTransitionOptions SPARK = new DustColorTransitionOptions(
-            new Vector3f(0.75F, 0.55F, 1.0F), new Vector3f(0.95F, 0.95F, 1.0F), 0.7F);
+            new Vector3f(1.0F, 0.76F, 0.26F), new Vector3f(1.0F, 0.97F, 0.85F), 0.7F);
 
     private static final Map<Integer, WingState> STATES = new HashMap<>();
     private static final List<Circle> CIRCLES = new ArrayList<>();
@@ -127,7 +128,7 @@ public final class SeraphWingClient {
             return out;
         }
 
-        /** The pose at {@code partialTick}: {up, sweep, foreBend, scale, glow}. */
+        /** The pose at {@code partialTick}: {up, sweep, foreBend, scale, glow, fold, beat (radians), beat's strength, glide}. */
         public float[] pose(float partialTick) {
             float spread = Mth.lerp(partialTick, this.spreadO, this.spread);
             float glide = Mth.lerp(partialTick, this.glideO, this.glide);
@@ -173,7 +174,13 @@ public final class SeraphWingClient {
                     glow += 0.7F * settle;
                 }
             }
-            return new float[]{up, sweep, fore, scale, Math.min(0.9F, glow)};
+            // furled on the ground; any power flings it open
+            float fold = 1.0F - ease(Math.max(spread, glide));
+            if (this.dashT >= 0 || this.crownT >= 0) {
+                fold = 0.0F;
+            }
+            float beating = spread * (1.0F - 0.75F * glide) * (this.dashT >= 0 || this.crownT >= 0 ? 0.2F : 1.0F);
+            return new float[]{up, sweep, fore, scale, Math.min(0.9F, glow), fold, phase, beating, glide};
         }
     }
 
@@ -281,7 +288,7 @@ public final class SeraphWingClient {
                     state(p).dashT = 0;
                 }
                 CIRCLES.add(new Circle(at.subtract(dir.scale(1.4D)), dir, 1.9F, ticks, CIRCLE_LIFE, false));
-                WAVES.add(new Wave(at.subtract(dir.scale(0.8D)), dir, ticks, 10, 0.6F, 3.4F, new float[]{0.75F, 0.95F, 1.0F}));
+                WAVES.add(new Wave(at.subtract(dir.scale(0.8D)), dir, ticks, 10, 0.6F, 3.4F, new float[]{1.0F, 0.92F, 0.65F}));
                 for (int i = 0; i < 26; i++) {
                     Vec3 v = dir.scale(-0.25D - random.nextDouble() * 0.35D).add(spread(random, 0.35D));
                     shed(at.add(spread(random, 0.8D)), v, 26 + random.nextInt(16), 0.16F + random.nextFloat() * 0.1F);
@@ -415,13 +422,13 @@ public final class SeraphWingClient {
             }
         }
         if (gliding && !s.wasGliding) {
-            // the glide opens: a ring of violet sparks thrown off the wings, a sonic ring behind and a burst of feathers
+            // the glide opens: a ring of golden sparks thrown off the wings, a sonic ring behind and a burst of feathers
             for (int i = 0; i < 24; i++) {
                 double a = Mth.TWO_PI * i / 24.0D;
                 Vec3 out = left.scale(Math.cos(a)).add(0.0D, Math.sin(a), 0.0D);
                 level.addParticle(SPARK, center.x + out.x, center.y + out.y, center.z + out.z, out.x * 0.3D, out.y * 0.3D, out.z * 0.3D);
             }
-            WAVES.add(new Wave(center.subtract(forward.scale(0.6D)), forward, ticks, 12, 0.8F, 4.2F, new float[]{0.85F, 0.8F, 1.0F}));
+            WAVES.add(new Wave(center.subtract(forward.scale(0.6D)), forward, ticks, 12, 0.8F, 4.2F, new float[]{1.0F, 0.85F, 0.5F}));
             for (int i = 0; i < 30; i++) {
                 Vec3 from = marks != null ? marks[random.nextInt(6)] : center;
                 Vec3 out = from.subtract(center).normalize().scale(0.15D + random.nextDouble() * 0.2D).add(spread(random, 0.08D));
@@ -435,7 +442,7 @@ public final class SeraphWingClient {
             if (s.airTicks > 20 && player.onGround()) {
                 // a landing after a flight: feathers puffed out round the feet and a ring of air along the ground
                 Vec3 feet = player.position().add(0.0D, 0.1D, 0.0D);
-                WAVES.add(new Wave(feet, new Vec3(0.0D, 1.0D, 0.0D), ticks, 10, 0.4F, 2.6F, new float[]{0.9F, 0.88F, 1.0F}));
+                WAVES.add(new Wave(feet, new Vec3(0.0D, 1.0D, 0.0D), ticks, 10, 0.4F, 2.6F, new float[]{1.0F, 0.9F, 0.65F}));
                 for (int i = 0; i < 16; i++) {
                     double a = Mth.TWO_PI * i / 16.0D + random.nextDouble() * 0.3D;
                     shed(feet.add(0.0D, 0.3D, 0.0D), new Vec3(Math.cos(a) * 0.22D, 0.12D + random.nextDouble() * 0.1D, Math.sin(a) * 0.22D),
@@ -631,8 +638,8 @@ public final class SeraphWingClient {
         side = side.normalize().scale(f.size * 0.32F);
         Vec3 head = f.p.add(dir.scale(f.size));
         Vec3 tail = f.p.subtract(dir.scale(f.size * 1.4F));
-        float[] edge = {0.7F, 0.55F, 1.0F};
-        float[] heart = {1.0F, 1.0F, 1.0F};
+        float[] edge = {1.0F, 0.72F, 0.24F};
+        float[] heart = {1.0F, 0.98F, 0.9F};
         tri(m, b, head, f.p.add(side), f.p.subtract(side), heart, 0.9F * fade, edge, 0.5F * fade, edge, 0.5F * fade);
         tri(m, b, tail, f.p.subtract(side), f.p.add(side), edge, 0.2F * fade, edge, 0.5F * fade, edge, 0.5F * fade);
     }
@@ -647,8 +654,8 @@ public final class SeraphWingClient {
         float r = t.size * k;
         Vec3 l = new Vec3(left.x(), left.y(), left.z());
         Vec3 u = new Vec3(up.x(), up.y(), up.z());
-        float[] white = {1.0F, 0.97F, 1.0F};
-        float[] tint = {0.8F, 0.7F, 1.0F};
+        float[] white = {1.0F, 0.98F, 0.92F};
+        float[] tint = {1.0F, 0.8F, 0.38F};
         for (Vec3[] axis : new Vec3[][]{{l, u}, {u, l}}) {
             Vec3 a = axis[0].scale(r);
             Vec3 w = axis[1].scale(r * 0.12F);
@@ -674,9 +681,9 @@ public final class SeraphWingClient {
         return Mth.clamp(((float) p.distanceTo(camera) - 2.0F) / 4.0F, 0.0F, 1.0F);
     }
 
-    /** Cyan near the wing, violet further back. */
+    /** Pale gold near the wing, deep amber further back. */
     private static float[] trailColor(float f) {
-        return new float[]{Mth.lerp(f, 0.55F, 0.62F), Mth.lerp(f, 0.95F, 0.3F), 1.0F};
+        return new float[]{1.0F, Mth.lerp(f, 0.9F, 0.45F), Mth.lerp(f, 0.55F, 0.08F)};
     }
 
     /** A magic circle: two rings, a six-pointed star and runes round the rim, turning; it opens out and fades. */
@@ -692,8 +699,8 @@ public final class SeraphWingClient {
         Vec3 u = Math.abs(n.y) > 0.9D ? new Vec3(1.0D, 0.0D, 0.0D) : n.cross(new Vec3(0.0D, 1.0D, 0.0D)).normalize();
         Vec3 v = n.cross(u).normalize();
         float spin = t * 0.08F;
-        float[] main = c.gold ? new float[]{1.0F, 0.85F, 0.4F} : new float[]{0.6F, 0.92F, 1.0F};
-        float[] second = c.gold ? new float[]{0.7F, 0.45F, 1.0F} : new float[]{0.85F, 0.75F, 1.0F};
+        float[] main = c.gold ? new float[]{1.0F, 0.85F, 0.4F} : new float[]{1.0F, 0.8F, 0.32F};
+        float[] second = c.gold ? new float[]{1.0F, 0.6F, 0.2F} : new float[]{1.0F, 0.95F, 0.75F};
         float a = 0.85F * fade;
         ring(m, b, c.at, u, v, r, 0.09F * c.radius / 2.0F + 0.04F, main, a, spin);
         ring(m, b, c.at, u, v, r * 0.82F, 0.05F + 0.02F * c.radius / 2.0F, second, a * 0.8F, -spin);
@@ -740,8 +747,8 @@ public final class SeraphWingClient {
             Vec3 l = mid.add(side.scale(width));
             Vec3 rr = mid.subtract(side.scale(width));
             Vec3 ridge = mid.add(up.scale(width * 0.9F));
-            float[] edge = {0.55F, 0.3F, 1.0F};
-            float[] light = {0.95F, 0.8F, 1.0F};
+            float[] edge = {1.0F, 0.55F, 0.12F};
+            float[] light = {1.0F, 0.94F, 0.68F};
             float a = 0.75F * fade;
             // four faces: two up (bright ridge), two down (darker edge)
             tri(m, b, base, l, ridge, edge, a, edge, a, light, a);
@@ -767,7 +774,7 @@ public final class SeraphWingClient {
         float wave = (float) (SeraphWing.CROWN_RADIUS * Mth.clamp(t / 9.0F, 0.0F, 1.0F));
         if (t < 16.0F && wave > 0.5F) {
             ring(m, b, c.at.add(0.0D, 0.15D, 0.0D), new Vec3(1.0D, 0.0D, 0.0D), new Vec3(0.0D, 0.0D, 1.0D), wave, 0.35F + wave * 0.04F,
-                    new float[]{0.9F, 0.85F, 1.0F}, 0.8F * (1.0F - t / 16.0F), 0.0F);
+                    new float[]{1.0F, 0.9F, 0.6F}, 0.8F * (1.0F - t / 16.0F), 0.0F);
         }
         // the halo over the player
         Vec3 halo = c.at.add(0.0D, 2.4D + 0.1D * Mth.sin(t * 0.3F), 0.0D);
@@ -804,8 +811,8 @@ public final class SeraphWingClient {
     }
 
     private static void pip(GuiGraphics g, int x, int y, ItemStack icon, int left, int total, boolean active) {
-        g.fill(x, y, x + 16, y + 16, 0x90100A1E);
-        g.renderOutline(x - 1, y - 1, 18, 18, active ? 0xE0B48CFF : 0x60B48CFF);
+        g.fill(x, y, x + 16, y + 16, 0x901A1206);
+        g.renderOutline(x - 1, y - 1, 18, 18, active ? 0xE0FFCF5C : 0x60FFCF5C);
         g.pose().pushPose();
         g.pose().translate(x + 1.5F, y + 1.5F, 0.0F);
         g.pose().scale(0.8F, 0.8F, 1.0F);

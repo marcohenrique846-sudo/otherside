@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "otherside:sap_log"
+    "otherside:sap_log",
+    "otherside:soul_altar"
   ]
 }

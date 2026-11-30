@@ -32,7 +32,8 @@ import org.joml.Vector3f;
  * The Little Angel (1.74.0: the armoured angel made in Blockbench, drawn from its meshes, {@link BlockbenchMesh}, and posed
  * by {@link AngelPose}): the armour, then what shines on it (the stones, the halo, the runes of the blade; whiter in the
  * sky), the arc of light its greatsword leaves as it cuts, the stolen Ancient Sword in its left hand, its sword spinning
- * through the air when thrown, and the column of golden light it comes down in.
+ * through the air when thrown, and the column of golden light it comes down in. In its wrath (1.75.0) what shines on it
+ * burns red-gold, and so do the arcs of its blade. (Its spells are drawn by {@code client/AngelSpells}.)
  */
 public class LittleAngelRenderer extends EntityRenderer<LittleAngelEntity> {
 
@@ -119,7 +120,7 @@ public class LittleAngelRenderer extends EntityRenderer<LittleAngelEntity> {
             }
             stack.popPose();
             if (!screen && !shadow) {
-                renderCut(mesh, anims, doing, bodyYaw, stack, buffers);
+                renderCut(mesh, anims, doing, bodyYaw, entity.isWrathful() ? 0.45F : 0.82F, stack, buffers);
                 if (entity.getAttackState() == LittleAngelEntity.STATE_DESCENDING) {
                     renderPillar(doing.stateAge(), entity.tickCount + partial, stack, buffers);
                 }
@@ -142,7 +143,15 @@ public class LittleAngelRenderer extends EntityRenderer<LittleAngelEntity> {
         if (entity.deathTime > 0) {
             level = Math.min(1.0F, level + entity.deathTime / (float) LittleAngelEntity.DEATH_DURATION);
         }
+        if (entity.getAttackState() == LittleAngelEntity.STATE_WRATH) {
+            level = 0.9F + 0.1F * Mth.sin(age * 1.3F);
+        }
         int v = (int) (255.0F * Mth.clamp(level, 0.0F, 1.0F));
+        if (entity.isWrathful() && entity.deathTime == 0) {
+            // an angry flicker toward red
+            float flicker = 0.5F + 0.5F * Mth.sin(age * 0.7F);
+            return FastColor.ARGB32.color(255, v, (int) (v * (0.45F + 0.2F * flicker)), (int) (v * (0.22F + 0.12F * flicker)));
+        }
         return FastColor.ARGB32.color(255, v, v, v);
     }
 
@@ -202,6 +211,13 @@ public class LittleAngelRenderer extends EntityRenderer<LittleAngelEntity> {
                     || age > LittleAngelEntity.SLASH_HIT_2 - 2 && age < LittleAngelEntity.SLASH_HIT_2 + 5;
             case LittleAngelEntity.STATE_TELEPORT -> age > LittleAngelEntity.TELEPORT_HIT - 3 && age < LittleAngelEntity.TELEPORT_HIT + 5;
             case LittleAngelEntity.STATE_HALO_BURST -> age > 14.0F && age < LittleAngelEntity.BURST_IMPACT + 5;
+            case LittleAngelEntity.STATE_CROSS -> age > LittleAngelEntity.CROSS_PLANT - 6 && age < LittleAngelEntity.CROSS_PLANT + 4;
+            case LittleAngelEntity.STATE_PHANTOM -> {
+                float into = age - LittleAngelEntity.PHANTOM_FIRST;
+                float within = into % LittleAngelEntity.PHANTOM_BETWEEN;
+                yield into >= 0.0F && into < 3 * LittleAngelEntity.PHANTOM_BETWEEN && within > LittleAngelEntity.PHANTOM_CUT - 3
+                        && within < LittleAngelEntity.PHANTOM_CUT + 4;
+            }
             default -> false;
         };
     }
@@ -210,8 +226,8 @@ public class LittleAngelRenderer extends EntityRenderer<LittleAngelEntity> {
      * The arc of light behind the greatsword: where the blade was over the last few ticks (posed again for each moment, so the
      * arc is round whatever the frame rate), fading toward its tail.
      */
-    private static void renderCut(BlockbenchMesh mesh, MeshAnimation anims, AngelPose.Doing d, float bodyYaw, PoseStack stack,
-                                  MultiBufferSource buffers) {
+    private static void renderCut(BlockbenchMesh mesh, MeshAnimation anims, AngelPose.Doing d, float bodyYaw, float green,
+                                  PoseStack stack, MultiBufferSource buffers) {
         int sword = mesh.bone("espada");
         if (sword < 0 || d.death() >= 0.0F || !sweeping(d.state(), d.stateAge())) {
             return;
@@ -233,7 +249,7 @@ public class LittleAngelRenderer extends EntityRenderer<LittleAngelEntity> {
         for (int i = 0; i < steps - 1; i++) {
             float a = 0.75F * (1.0F - i / (float) (steps - 1));
             float b = 0.75F * (1.0F - (i + 1) / (float) (steps - 1));
-            ribbon(out, pose, root[i], tip[i], tip[i + 1], root[i + 1], 1.0F, 0.82F, 0.38F, a * 0.35F, a, b, b * 0.35F);
+            ribbon(out, pose, root[i], tip[i], tip[i + 1], root[i + 1], 1.0F, green, green * 0.46F, a * 0.35F, a, b, b * 0.35F);
         }
     }
 

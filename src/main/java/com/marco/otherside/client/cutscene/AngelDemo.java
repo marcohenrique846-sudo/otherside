@@ -8,7 +8,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
@@ -22,11 +21,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=angel}): calls the Little Angel down in front of the
- * player and screenshots its arrival (wings wrapped, flung open, the golden wind), then poses it for its attacks and a
- * stolen Ancient Sword, then lets it fight: it carries the player to its cloud arena, is beaten, and everyone comes back
- * down ({@code run/screenshots/angel_*.png}). The player is made unhurtable for the fight. Logs the frames a second with
- * and without it. Then quits.
+ * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=angel}): shows the Soul Altar and its rite, then calls the
+ * Little Angel down in front of the player (1.74.0's arrival) and plays each of its spells on a husk that cannot be hurt,
+ * watched from the side ({@code run/screenshots/angel_*.png}), then its wrath, a fight in the clouds and its defeat. The
+ * player is made unhurtable for the fight. Logs the frames a second with and without it. Then quits.
  */
 public final class AngelDemo {
 
@@ -35,6 +33,8 @@ public final class AngelDemo {
     private static Vec3 spot = Vec3.ZERO;
     private static final Map<Integer, Runnable> PLAN = new HashMap<>();
     private static int end = Integer.MAX_VALUE;
+    private static net.minecraft.core.BlockPos altar = net.minecraft.core.BlockPos.ZERO;
+    private static net.minecraft.world.entity.monster.Husk husk;
 
     private AngelDemo() {
     }
@@ -72,7 +72,8 @@ public final class AngelDemo {
             mc.options.framerateLimit().set(260);
         });
         at(30, () -> on(server, uuid, player -> {
-            ServerLevel level = player.serverLevel();
+            // (always in the Overworld, wherever the test world was left)
+            ServerLevel level = server.overworld();
             level.setDayTime(12600L);
             level.setWeatherParameters(24000, 0, false, false);
             level.getEntities(OtherSide.LITTLE_ANGEL.get(), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
@@ -89,121 +90,133 @@ public final class AngelDemo {
                 }
             }
             player.teleportTo(level, base.getX() + 0.5D, y, base.getZ() + 0.5D, 0.0F, 0.0F);
+            level.getChunk(base);
             spot = Vec3.atBottomCenterOf(base).add(0.0D, 0.0D, 16.0D);
         }));
-        at(110, () -> OtherSide.LOGGER.info("[angel demo] frames a second without it: {}", mc.getFps()));
-
-        // the arrival, with its cutscene
-        at(120, () -> on(server, uuid, player -> angel = LittleAngelEntity.summon(player.serverLevel(), spot, player)));
-        int t0 = 121;
-        int[] moments = {24, 50, 66, 73, 76, 82, 92, 104, 130};
-        for (int m : moments) {
-            at(t0 + m, () -> shot(mc, "angel_cutscene_" + m));
-        }
-        // and again without it, watched from the ground
-        int second = 320;
-        at(second - 40, () -> on(server, uuid, player -> {
-            angel.discard();
-            watch(player, spot, 0.0F, 22.0D, 2.0D, 6.0D);
-        }));
-        at(second, () -> on(server, uuid, player -> angel = LittleAngelEntity.summon(player.serverLevel(), spot, null)));
-        for (int m : new int[]{30, 56, 68, 74, 77, 84, 120}) {
-            at(second + m, () -> shot(mc, "angel_arrival_" + m));
-        }
-        at(second + 40, () -> on(server, uuid, player -> watch(player, spot, 0.0F, 22.0D, 2.0D, 12.0D)));
-        at(second + 64, () -> on(server, uuid, player -> watch(player, spot, 0.0F, 18.0D, 2.0D, 4.0D)));
-
-        // posed: it keeps still and plays one animation at a time
-        int p = 480;
-        at(p, () -> on(server, uuid, player -> {
-            angel.discard();
+        // the Soul Altar: the piece floating, the souls going round, then the rite
+        at(60, () -> on(server, uuid, player -> {
             ServerLevel level = player.serverLevel();
-            angel = OtherSide.LITTLE_ANGEL.get().create(level);
-            angel.forceAttack(LittleAngelEntity.STATE_IDLE);
-            angel.setNoAi(true);
-            angel.moveTo(spot.x, spot.y + 0.5D, spot.z, 180.0F, 0.0F);
-            angel.setYHeadRot(180.0F);
-            angel.setYBodyRot(180.0F);
-            level.addFreshEntity(angel);
-            look(player, 0.0F, 9.0D);
+            altar = net.minecraft.core.BlockPos.containing(spot.x, spot.y, spot.z - 8.0D);
+            level.setBlock(altar, OtherSide.SOUL_ALTAR.get().defaultBlockState(), 3);
+            watch(player, Vec3.atBottomCenterOf(altar), 30.0F, 2.6D, 1.7D, 0.9D);
         }));
-        at(p + 40, () -> {
-            shot(mc, "angel_front");
-            OtherSide.LOGGER.info("[angel demo] frames a second with it: {}", mc.getFps());
-        });
-        // the same view with it hidden, to weigh what drawing it costs
-        at(p + 41, () -> on(server, uuid, player -> angel.setInvisible(true)));
-        at(p + 75, () -> OtherSide.LOGGER.info("[angel demo] frames a second, same view, hidden: {}", mc.getFps()));
-        at(p + 76, () -> on(server, uuid, player -> angel.setInvisible(false)));
-        at(p + 118, () -> OtherSide.LOGGER.info("[angel demo] frames a second, same view, shown: {}", mc.getFps()));
-        at(p + 120, () -> on(server, uuid, player -> look(player, 50.0F, 10.0D)));
-        at(p + 145, () -> shot(mc, "angel_side"));
-        at(p + 150, () -> on(server, uuid, player -> look(player, 160.0F, 11.0D)));
-        at(p + 175, () -> shot(mc, "angel_back"));
-        at(p + 180, () -> on(server, uuid, player -> look(player, 20.0F, 6.0D)));
-        at(p + 205, () -> shot(mc, "angel_close"));
+        at(100, () -> shot(mc, "angel_altar_empty"));
+        at(104, () -> on(server, uuid, player -> altar(player).setArmor(new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE))));
+        at(130, () -> shot(mc, "angel_altar_armor"));
+        at(134, () -> on(server, uuid, player -> altar(player).startRite()));
+        at(134 + 30, () -> shot(mc, "angel_altar_rite_30"));
+        at(134 + 55, () -> shot(mc, "angel_altar_rite_55"));
+        at(134 + 68, () -> shot(mc, "angel_altar_rite_68"));
+        at(134 + 80, () -> shot(mc, "angel_altar_done"));
 
-        int next = p + 215;
-        next = attack(mc, server, uuid, next, LittleAngelEntity.STATE_SLASH, "corte", 10, 13, 23);
-        next = attack(mc, server, uuid, next, LittleAngelEntity.STATE_TELEPORT, "investida", 14, 19);
-        next = attack(mc, server, uuid, next, LittleAngelEntity.STATE_SPEARS, "lancas", 15);
-        next = attack(mc, server, uuid, next, LittleAngelEntity.STATE_SPEAR_RAIN, "chuva", 18);
-        next = attack(mc, server, uuid, next, LittleAngelEntity.STATE_JUDGMENT, "julgamento", 30);
-        next = attack(mc, server, uuid, next, LittleAngelEntity.STATE_HALO_BURST, "explosao", 19, 26);
-
-        int s = next;
-        at(s, () -> on(server, uuid, player -> {
-            angel.forceAttack(LittleAngelEntity.STATE_IDLE);
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.ANCIENT_SWORD.get()));
-            angel.steal(player);
-            look(player, 20.0F, 8.0D);
+        // the arrival
+        int a0 = 240;
+        at(a0 - 20, () -> on(server, uuid, player -> {
+            player.serverLevel().setBlock(altar, Blocks.AIR.defaultBlockState(), 2);
+            player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new net.minecraft.world.phys.AABB(altar).inflate(8.0D)).forEach(net.minecraft.world.entity.Entity::discard);
+            watch(player, spot, 0.0F, 22.0D, 2.0D, 8.0D);
         }));
-        at(s + 40, () -> shot(mc, "angel_stolen"));
+        at(a0, () -> on(server, uuid, player -> angel = LittleAngelEntity.summon(player.serverLevel(), spot, null)));
+        at(a0 + 62, () -> on(server, uuid, player -> watch(player, spot, 0.0F, 18.0D, 2.0D, 4.0D)));
+        for (int m : new int[]{74, 82, 100}) {
+            at(a0 + m, () -> shot(mc, "angel_arrival_" + m));
+        }
 
-        // the fight: survival, but unhurtable; its blows and bursts, then at half health up to the clouds
-        int f = s + 60;
+        // its spells, one after another, on a husk, seen from the side
+        int next = a0 + 130;
+        at(next - 6, () -> on(server, uuid, player -> {
+            ServerLevel level = player.serverLevel();
+            husk = net.minecraft.world.entity.EntityType.HUSK.create(level);
+            husk.setNoAi(true);
+            husk.setInvulnerable(true);
+            husk.setPersistenceRequired();
+            husk.moveTo(spot.x, spot.y, spot.z - 11.0D, 0.0F, 0.0F);
+            level.addFreshEntity(husk);
+        }));
+        next = spell(mc, server, uuid, next, LittleAngelEntity.STATE_RAY, "raio", 20, 36, 52, 68);
+        next = spell(mc, server, uuid, next, LittleAngelEntity.STATE_HALOS, "aureolas", 20, 30, 42, 56);
+        next = spell(mc, server, uuid, next, LittleAngelEntity.STATE_CROSS, "cruz", 24, 32, 39, 52);
+        next = spell(mc, server, uuid, next, LittleAngelEntity.STATE_PHANTOM, "fantasma", 12, 16, 28, 40);
+        next = spell(mc, server, uuid, next, LittleAngelEntity.STATE_SINGULARITY, "gravidade", 24, 43, 50, 56);
+        next = spell(mc, server, uuid, next, LittleAngelEntity.STATE_SPEARS, "lancas", 17, 20);
+        next = spell(mc, server, uuid, next, LittleAngelEntity.STATE_FEATHERS, "penas", 14, 24);
+        next = spell(mc, server, uuid, next, LittleAngelEntity.STATE_SPEAR_RAIN, "chuva", 18, 30, 44);
+        next = spell(mc, server, uuid, next, LittleAngelEntity.STATE_JUDGMENT, "julgamento", 14, 30, 50);
+        next = spell(mc, server, uuid, next, LittleAngelEntity.STATE_HALO_BURST, "explosao", 26, 32);
+        next = spell(mc, server, uuid, next, LittleAngelEntity.STATE_WRATH, "ira", 20, 38, 42, 55);
+        next = spell(mc, server, uuid, next, LittleAngelEntity.STATE_RAY, "raio_ira", 50);
+
+        // the fight: survival, but unhurtable; then up to the clouds, its wrath there, and its defeat
+        int f = next + 10;
         at(f, () -> on(server, uuid, player -> {
+            husk.discard();
+            angel.discard();
+            angel = OtherSide.LITTLE_ANGEL.get().create(player.serverLevel());
+            angel.moveTo(spot.x, spot.y + 2.0D, spot.z, 180.0F, 0.0F);
+            angel.forceAttack(LittleAngelEntity.STATE_IDLE);
+            player.serverLevel().addFreshEntity(angel);
+            watch(player, spot, 0.0F, 14.0D, 1.6D, 3.0D);
             player.setGameMode(GameType.SURVIVAL);
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 4800, 4, false, false));
             player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 4800, 4, false, false));
-            look(player, 0.0F, 9.0D);
-            angel.setNoAi(false);
             angel.setTarget(player);
         }));
-        for (int m : new int[]{50, 80, 110, 140, 170}) {
+        for (int m : new int[]{70, 130, 190}) {
             at(f + m - 6, () -> on(server, uuid, AngelDemo::aim));
             at(f + m, () -> shot(mc, "angel_fight_" + m));
         }
-        int sky = f + 190;
-        at(sky, () -> on(server, uuid, player -> angel.setHealth(440.0F)));
-        for (int m : new int[]{40, 150, 200, 260}) {
+        at(f + 60, () -> OtherSide.LOGGER.info("[angel demo] frames a second in the fight: {}", mc.getFps()));
+        int sky = f + 200;
+        at(sky, () -> on(server, uuid, player -> angel.setHealth(500.0F)));
+        for (int m : new int[]{150, 220}) {
             at(sky + m - 6, () -> on(server, uuid, AngelDemo::aim));
             at(sky + m, () -> shot(mc, "angel_sky_" + m));
         }
-        int death = sky + 280;
+        at(sky + 240, () -> on(server, uuid, player -> angel.setHealth(200.0F)));
+        for (int m : new int[]{290, 330, 380}) {
+            at(sky + m - 6, () -> on(server, uuid, AngelDemo::aim));
+            at(sky + m, () -> shot(mc, "angel_wrath_" + m));
+        }
+        int death = sky + 400;
         at(death, () -> on(server, uuid, player -> angel.hurt(angel.damageSources().genericKill(), 5000.0F)));
-        at(death + 24, () -> on(server, uuid, AngelDemo::aim));
-        at(death + 30, () -> shot(mc, "angel_death"));
         at(death + 44, () -> on(server, uuid, AngelDemo::aim));
         at(death + 50, () -> shot(mc, "angel_death_white"));
-        at(death + 62, () -> shot(mc, "angel_death_burst"));
         end = death + 100;
     }
 
-    /** Plays one attack's animation on the still angel and shoots it at the ticks asked. */
-    private static int attack(Minecraft mc, MinecraftServer server, UUID uuid, int start, int state, String name, int... moments) {
+    /** One spell cast at the husk from where the angel stands, shot at the ticks asked. */
+    private static int spell(Minecraft mc, MinecraftServer server, UUID uuid, int start, int state, String name, int... moments) {
         at(start, () -> on(server, uuid, player -> {
+            // (still until the cast, so it picks no attack of its own meanwhile)
+            angel.setNoAi(true);
             angel.forceAttack(LittleAngelEntity.STATE_IDLE);
-            look(player, 25.0F, 10.5D);
+            angel.moveTo(spot.x, spot.y + 1.0D, spot.z, 180.0F, 0.0F);
+            angel.setDeltaMovement(Vec3.ZERO);
+            watch(player, spot.add(0.0D, 0.0D, -5.0D), 72.0F, 19.0D, 5.0D, 3.0D);
         }));
-        int when = start + 20;
+        int cast = start + 12;
+        int last = 0;
         for (int m : moments) {
-            at(when, () -> on(server, uuid, player -> angel.forceAttack(state)));
-            at(when + m + 1, () -> shot(mc, "angel_" + name + "_" + m));
-            at(when + m + 3, () -> on(server, uuid, player -> angel.forceAttack(LittleAngelEntity.STATE_IDLE)));
-            when += m + 20;
+            at(cast + m, () -> shot(mc, "angel_" + name + "_" + m));
+            last = Math.max(last, m);
         }
-        return when;
+        at(cast, () -> on(server, uuid, player -> {
+            angel.setNoAi(false);
+            angel.moveTo(spot.x, spot.y + 1.0D, spot.z, 180.0F, 0.0F);
+            angel.setTarget(husk);
+            angel.forceAttack(state);
+        }));
+        // keep its eye on the husk while the spell lasts
+        for (int t = cast + 1; t <= cast + last; t++) {
+            at(t, () -> on(server, uuid, player -> angel.setTarget(husk)));
+        }
+        at(cast + last + 2, () -> on(server, uuid, player -> angel.setNoAi(true)));
+        return cast + last + 16;
+    }
+
+    private static com.marco.otherside.block.SoulAltarBlockEntity altar(ServerPlayer player) {
+        return (com.marco.otherside.block.SoulAltarBlockEntity) player.serverLevel().getBlockEntity(altar);
     }
 
     private static void at(int tick, Runnable what) {
@@ -220,13 +233,6 @@ public final class AngelDemo {
                 what.accept(player);
             }
         });
-    }
-
-    /** Puts {@code player} {@code distance} blocks from the angel, {@code angle} degrees round from its front, facing it. */
-    private static void look(ServerPlayer player, float angle, double distance) {
-        if (angel != null) {
-            watch(player, angel.position(), angle + angel.getYRot() - 180.0F, distance, 1.6D, angel.getBbHeight() * 0.62D);
-        }
     }
 
     /** Puts {@code player} north of {@code target} (turned by {@code angle}), looking at a point {@code up} above it. */

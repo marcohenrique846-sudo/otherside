@@ -4,6 +4,9 @@ import com.marco.otherside.OtherSide;
 import com.marco.otherside.accessory.Accessories;
 import com.marco.otherside.block.HeavenlyCloudBlock;
 import com.marco.otherside.world.AngelBurst;
+import com.marco.otherside.world.AngelFx;
+import com.marco.otherside.world.AngelParticles;
+import com.marco.otherside.world.SkySanctuary;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -71,6 +74,10 @@ import java.util.UUID;
  * near him goes too), where he adds a rain of spears, sweeping beams of judgment, a burst of his halo and volleys of
  * feathers. Whoever falls off the clouds is caught and put back on them. When the fight ends everyone (and the loot) is
  * brought back down to where they were taken from, and the clouds go away.
+ * <p>1.75.0, far stronger: it takes less from every blow and no blow takes more than {@link #HIT_CAP}; it adds a beam of
+ * light that follows its target, halos that fire rays one after another, a cross of light cracking the ground, three
+ * cuts out of nowhere, a pull of light that bursts, and in the sky, at a quarter of its health, its wrath: faster and
+ * harder to the end. Its spells are drawn by the client ({@link AngelFx}). Armor with Divine Ward takes less from it.
  */
 public class LittleAngelEntity extends Monster {
 
@@ -89,8 +96,56 @@ public class LittleAngelEntity extends Monster {
     public static final int STATE_HALO_BURST = 11;
     public static final int STATE_FEATHERS = 12;
     public static final int STATE_LEAVING = 13;
+    public static final int STATE_RAY = 14;
+    public static final int STATE_HALOS = 15;
+    public static final int STATE_CROSS = 16;
+    public static final int STATE_PHANTOM = 17;
+    public static final int STATE_SINGULARITY = 18;
+    public static final int STATE_WRATH = 19;
 
-    public static final float MAX_HEALTH = 900.0F;
+    /** The most the game allows; {@link #RESISTANCE} makes it count for more. */
+    public static final float MAX_HEALTH = 1024.0F;
+    /** The share of every blow it takes. */
+    public static final float RESISTANCE = 0.7F;
+    /** No single blow counts for more than this (before {@link #RESISTANCE}). */
+    public static final float HIT_CAP = 60.0F;
+    /** In the sky, at this share of its health, its wrath wakes. */
+    public static final float WRATH_AT = 0.25F;
+    // the beam that follows: gathering, then burning from RAY_FIRE to RAY_END
+    public static final int RAY_FIRE = 30;
+    public static final int RAY_END = 74;
+    public static final int RAY_DURATION = 86;
+    public static final double RAY_REACH = 48.0D;
+    public static final float RAY_DAMAGE = 11.0F;
+    // the halos: six, firing one after another from HALO_FIRST, each warned HALO_WARN ticks before
+    public static final int HALOS = 6;
+    public static final int HALO_FIRST = 26;
+    public static final int HALO_BETWEEN = 7;
+    public static final int HALO_WARN = 14;
+    public static final int HALOS_DURATION = 80;
+    public static final float LANCE_DAMAGE = 14.0F;
+    // the cross of light: the sword planted, the cracks erupting, then a second star turned between the first
+    public static final int CROSS_PLANT = 20;
+    public static final int CROSS_WAIT = 18;
+    public static final int CROSS_SECOND = 34;
+    public static final int CROSS_DURATION = 70;
+    public static final double CROSS_LENGTH = 15.0D;
+    public static final float CROSS_DAMAGE = 16.0F;
+    // three cuts from nowhere
+    public static final int PHANTOM_FIRST = 10;
+    public static final int PHANTOM_BETWEEN = 12;
+    public static final int PHANTOM_CUT = 5;
+    public static final int PHANTOM_DURATION = 50;
+    // the pull of light
+    public static final int PULL_END = 44;
+    public static final int PULL_BURST = 48;
+    public static final int SINGULARITY_DURATION = 70;
+    public static final double PULL_REACH = 16.0D;
+    public static final double PULL_HARM = 9.0D;
+    public static final float PULL_DAMAGE = 22.0F;
+    // its wrath waking
+    public static final int WRATH_BURST = 36;
+    public static final int WRATH_DURATION = 60;
     /** Its arrival (ticks): down wrapped in its wings, then ({@link #ARRIVE_OPEN}) flinging them open, then settling. */
     public static final int DESCEND_DURATION = 110;
     public static final int ARRIVE_OPEN = 72;
@@ -124,9 +179,10 @@ public class LittleAngelEntity extends Monster {
     public static final int FEATHERS_DURATION = 40;
     public static final int LEAVING_DURATION = 40;
     public static final int DEATH_DURATION = 60;
-    /** Ticks it rests between attacks (3 s; 2 s in the sky). */
-    public static final int ATTACK_COOLDOWN = 60;
-    public static final int SKY_ATTACK_COOLDOWN = 40;
+    /** Ticks it rests between attacks (less in the sky, least in its wrath). */
+    public static final int ATTACK_COOLDOWN = 34;
+    public static final int SKY_ATTACK_COOLDOWN = 22;
+    public static final int WRATH_COOLDOWN = 12;
     /** Ticks without anyone to fight before it leaves (giving everything back). */
     public static final int LEAVE_DELAY = 300;
     /** Radius (blocks) of the cloud arena. */
@@ -146,6 +202,10 @@ public class LittleAngelEntity extends Monster {
     private static final EntityDataAccessor<ItemStack> STOLEN = SynchedEntityData.defineId(LittleAngelEntity.class, EntityDataSerializers.ITEM_STACK);
     /** Where the thrown sword is (NaN x: not thrown). */
     private static final EntityDataAccessor<Vector3f> THROWN = SynchedEntityData.defineId(LittleAngelEntity.class, EntityDataSerializers.VECTOR3);
+    /** Its wrath woke (the second half of the sky fight). */
+    private static final EntityDataAccessor<Boolean> WRATH = SynchedEntityData.defineId(LittleAngelEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Where its beam of light ends (NaN x: no beam). */
+    private static final EntityDataAccessor<Vector3f> BEAM = SynchedEntityData.defineId(LittleAngelEntity.class, EntityDataSerializers.VECTOR3);
     private static final ParticleOptions GOLD_DUST = new DustParticleOptions(new Vector3f(1.0F, 0.82F, 0.35F), 1.4F);
     /** The fine motes it sheds as it flies. */
     private static final ParticleOptions MOTE_DUST = new DustParticleOptions(new Vector3f(1.0F, 0.82F, 0.35F), 0.6F);
@@ -188,10 +248,16 @@ public class LittleAngelEntity extends Monster {
     private final List<Strike> strikes = new ArrayList<>();
     private final Set<Integer> hitThisAttack = new HashSet<>();
     private final Map<Integer, Integer> beamHits = new HashMap<>();
-    private float beamAngle;
+    private float beamStart;
     private Vec3 burstCenter = Vec3.ZERO;
     private float burstRadius = -1.0F;
     private boolean released;
+    // 1.75.0
+    private int lastAttack = -1;
+    private Vec3 rayAim = Vec3.ZERO;
+    private Vec3 burstOrigin = Vec3.ZERO;
+    private final List<Fissure> fissures = new ArrayList<>();
+    private final List<Lance> lances = new ArrayList<>();
 
     // Client-side: tick on which the current state began, used by the model
     private int clientStateStart;
@@ -216,9 +282,9 @@ public class LittleAngelEntity extends Monster {
                 .add(Attributes.MAX_HEALTH, MAX_HEALTH)
                 .add(Attributes.MOVEMENT_SPEED, 0.3D)
                 .add(Attributes.FLYING_SPEED, 0.6D)
-                .add(Attributes.ATTACK_DAMAGE, 12.0D)
-                .add(Attributes.ARMOR, 14.0D)
-                .add(Attributes.ARMOR_TOUGHNESS, 4.0D)
+                .add(Attributes.ATTACK_DAMAGE, 18.0D)
+                .add(Attributes.ARMOR, 16.0D)
+                .add(Attributes.ARMOR_TOUGHNESS, 8.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
                 .add(Attributes.FOLLOW_RANGE, 48.0D);
     }
@@ -243,6 +309,8 @@ public class LittleAngelEntity extends Monster {
         builder.define(SKY, false);
         builder.define(STOLEN, ItemStack.EMPTY);
         builder.define(THROWN, new Vector3f(Float.NaN, 0.0F, 0.0F));
+        builder.define(WRATH, false);
+        builder.define(BEAM, new Vector3f(Float.NaN, 0.0F, 0.0F));
     }
 
     @Override
@@ -288,6 +356,41 @@ public class LittleAngelEntity extends Monster {
     public Vec3 getThrownPos() {
         Vector3f v = this.entityData.get(THROWN);
         return new Vec3(v.x(), v.y(), v.z());
+    }
+
+    /** Its wrath woke (both sides). */
+    public boolean isWrathful() {
+        return this.entityData.get(WRATH);
+    }
+
+    /** Its beam of light is burning (both sides). */
+    public boolean isBeaming() {
+        return !Float.isNaN(this.entityData.get(BEAM).x());
+    }
+
+    /** Where its beam of light ends. */
+    public Vec3 getBeamEnd() {
+        Vector3f v = this.entityData.get(BEAM);
+        return new Vec3(v.x(), v.y(), v.z());
+    }
+
+    /** Where its beam (and the light it gathers for it) comes from: before the palm of its outstretched left hand. */
+    public Vec3 rayOrigin(Vec3 position, float yaw) {
+        return position.add(Vec3.directionFromRotation(0.0F, yaw).scale(1.9D)).add(0.0D, 3.95D, 0.0D);
+    }
+
+    /** Where halo {@code i} hangs when it stands at {@code position} facing {@code yaw}: an arch over and behind it. */
+    public static Vec3 haloPos(Vec3 position, float yaw, int i) {
+        double a = Math.PI * (0.04D + 0.92D * i / (HALOS - 1));
+        Vec3 side = Vec3.directionFromRotation(0.0F, yaw + 90.0F);
+        Vec3 back = Vec3.directionFromRotation(0.0F, yaw).scale(-0.8D);
+        return position.add(side.scale(Math.cos(a) * 6.5D)).add(back).add(0.0D, 2.8D + Math.sin(a) * 4.6D, 0.0D);
+    }
+
+    /** The angle of the sweeping beams {@code t} ticks into the judgment, starting from {@code start}. */
+    public static float beamAngle(float start, float t) {
+        float n = Math.max(0.0F, t - JUDGMENT_START + 1.0F);
+        return start + 0.045F * n + 0.0002F * n * Math.max(0.0F, n - 1.0F);
     }
 
     /** Down from the sky and able to fight. */
@@ -367,6 +470,21 @@ public class LittleAngelEntity extends Monster {
         if (this.isInvisible() || this.deathTime > 0) {
             return;
         }
+        // golden feathers drifting down off its wings, sparks round it in its wrath
+        if (this.random.nextInt(this.isSkyPhase() ? 2 : 4) == 0) {
+            Vec3 side = Vec3.directionFromRotation(0.0F, this.yBodyRot + 90.0F).scale((this.random.nextBoolean() ? 1.0D : -1.0D) * (1.5D + this.random.nextDouble() * 3.0D));
+            this.level().addParticle(AngelParticles.ANGEL_FEATHER.get(), this.getX() + side.x, this.getY() + 2.0D + this.random.nextDouble() * 3.5D,
+                    this.getZ() + side.z, side.x * 0.01D, -0.02D, side.z * 0.01D);
+        }
+        if (this.isWrathful()) {
+            for (int i = 0; i < 2; i++) {
+                double a = this.tickCount * 0.21D + i * Math.PI;
+                this.level().addParticle(AngelParticles.HOLY_SPARK.get(), this.getX() + Math.cos(a) * 2.2D, this.getY() + 5.6D,
+                        this.getZ() + Math.sin(a) * 2.2D, 0.0D, 0.04D, 0.0D);
+                this.level().addParticle(AngelParticles.LIGHT_RUNE.get(), this.getX() + (this.random.nextDouble() - 0.5D) * 4.0D,
+                        this.getY() + this.random.nextDouble() * 1.5D, this.getZ() + (this.random.nextDouble() - 0.5D) * 4.0D, 0.0D, 0.05D, 0.0D);
+            }
+        }
         for (int i = 0; i < (this.isSkyPhase() ? 3 : 2); i++) {
             double a = this.random.nextDouble() * Math.PI * 2.0D;
             double r = 1.0D + this.random.nextDouble() * 2.4D;
@@ -379,6 +497,13 @@ public class LittleAngelEntity extends Monster {
         this.entityData.set(STATE, state);
         this.stateTicks = 0;
         this.hitThisAttack.clear();
+        if (state != STATE_RAY) {
+            endBeam();
+        }
+        // (nor does the teleport's vanishing, if it is cut short)
+        if (state != STATE_TELEPORT && this.isInvisible()) {
+            this.setInvisible(false);
+        }
     }
 
     /** Starts an attack directly (used by GameTests). */
@@ -426,6 +551,8 @@ public class LittleAngelEntity extends Monster {
         tickStrikes(level);
         tickBurst(level);
         tickThrownSword(level);
+        tickFissures(level);
+        tickLances(level);
         catchFallers(level);
         if (this.skyCenter != null && this.tickCount % 90 == 0) {
             double a = this.random.nextDouble() * Math.PI * 2.0D;
@@ -455,10 +582,20 @@ public class LittleAngelEntity extends Monster {
             tickAscend(level, this.stateTicks, target);
             return;
         }
+        if (state == STATE_WRATH) {
+            this.stateTicks++;
+            tickWrath(level, this.stateTicks);
+            return;
+        }
 
         // Phase 2 at half health: carry the fight up to the sky
         if (!this.isSkyPhase() && this.getHealth() <= this.getMaxHealth() * 0.5F && state == STATE_IDLE && target != null) {
             this.setState(STATE_ASCEND);
+            return;
+        }
+        // In the sky, near its end, its wrath wakes
+        if (this.isSkyPhase() && !this.isWrathful() && this.getHealth() <= this.getMaxHealth() * WRATH_AT && state == STATE_IDLE && target != null) {
+            this.setState(STATE_WRATH);
             return;
         }
 
@@ -511,29 +648,34 @@ public class LittleAngelEntity extends Monster {
     private void chooseAttack(LivingEntity target) {
         boolean sky = this.isSkyPhase();
         double dist = Math.sqrt(this.distanceToSqr(target));
-        float pick = this.random.nextFloat();
         int next;
         if (target instanceof Player player && carriesAncientSword(player) && !this.hasStolenSword() && this.stealCooldown <= 0) {
             next = STATE_STEAL;
-        } else if (sky && this.rainCooldown <= 0 && pick < 0.22F) {
+        } else if (sky && this.rainCooldown <= 0 && this.random.nextFloat() < 0.25F) {
             next = STATE_SPEAR_RAIN;
-        } else if (dist < 5.0D && pick < 0.45F) {
-            next = pick < 0.3F ? STATE_SLASH : STATE_TELEPORT;
-        } else if (sky) {
-            pick = this.random.nextFloat();
-            next = pick < 0.22F ? STATE_JUDGMENT
-                    : pick < 0.42F ? STATE_HALO_BURST
-                    : pick < 0.6F ? STATE_FEATHERS
-                    : pick < 0.75F ? STATE_SWORD_THROW
-                    : pick < 0.9F ? STATE_TELEPORT : STATE_SPEARS;
         } else {
-            pick = this.random.nextFloat();
-            next = pick < 0.3F ? STATE_SPEARS
-                    : pick < 0.55F ? STATE_SWORD_THROW
-                    : pick < 0.85F ? STATE_TELEPORT : STATE_SLASH;
+            int[] choices;
+            if (dist < 6.5D && this.random.nextFloat() < 0.6F) {
+                choices = new int[]{STATE_SLASH, STATE_PHANTOM, STATE_CROSS, STATE_TELEPORT};
+            } else if (sky) {
+                choices = new int[]{STATE_JUDGMENT, STATE_HALO_BURST, STATE_FEATHERS, STATE_SWORD_THROW, STATE_RAY, STATE_HALOS,
+                        STATE_SINGULARITY, STATE_CROSS, STATE_PHANTOM};
+            } else {
+                choices = new int[]{STATE_SPEARS, STATE_SWORD_THROW, STATE_TELEPORT, STATE_RAY, STATE_HALOS, STATE_CROSS, STATE_PHANTOM};
+            }
+            // (never the same twice running)
+            do {
+                next = choices[this.random.nextInt(choices.length)];
+            } while (next == this.lastAttack);
         }
+        this.lastAttack = next;
         this.setState(next);
-        this.attackCooldown = sky ? SKY_ATTACK_COOLDOWN : ATTACK_COOLDOWN;
+        this.attackCooldown = this.isWrathful() ? WRATH_COOLDOWN : sky ? SKY_ATTACK_COOLDOWN : ATTACK_COOLDOWN;
+    }
+
+    /** Its harm, a quarter more in its wrath. */
+    private float harm(float damage) {
+        return this.isWrathful() ? damage * 1.25F : damage;
     }
 
     private void tickState(ServerLevel level, int state, @Nullable LivingEntity target) {
@@ -548,6 +690,11 @@ public class LittleAngelEntity extends Monster {
             case STATE_JUDGMENT -> tickJudgment(level, t);
             case STATE_HALO_BURST -> tickHaloBurst(level, t, target);
             case STATE_FEATHERS -> tickFeathers(level, t, target);
+            case STATE_RAY -> tickRay(level, t, target);
+            case STATE_HALOS -> tickHalos(level, t, target);
+            case STATE_CROSS -> tickCross(level, t, target);
+            case STATE_PHANTOM -> tickPhantom(level, t, target);
+            case STATE_SINGULARITY -> tickSingularity(level, t, target);
             default -> this.setState(STATE_IDLE);
         }
     }
@@ -609,6 +756,9 @@ public class LittleAngelEntity extends Monster {
         ring(level, GOLD_DUST, floor.add(0.0D, 0.8D, 0.0D), 5.0D, 48);
         level.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 2.5D, this.getZ(), 2, 0.2D, 0.2D, 0.2D, 0.0D);
         level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 2.5D, this.getZ(), 90, 0.8D, 1.0D, 0.8D, 0.55D);
+        level.sendParticles(AngelParticles.ANGEL_FEATHER.get(), this.getX(), this.getY() + 3.5D, this.getZ(), 140, 3.5D, 1.5D, 3.5D, 0.35D);
+        level.sendParticles(AngelParticles.HOLY_SPARK.get(), this.getX(), this.getY() + 3.0D, this.getZ(), 70, 2.5D, 2.0D, 2.5D, 0.4D);
+        level.sendParticles(AngelParticles.LIGHT_RUNE.get(), floor.x, floor.y + 0.3D, floor.z, 60, 5.0D, 0.2D, 5.0D, 0.03D);
         for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, new AABB(floor, floor).inflate(ARRIVE_GUST, 10.0D, ARRIVE_GUST),
                 this::isValidVictim)) {
             Vec3 away = near.position().subtract(floor).multiply(1.0D, 0.0D, 1.0D);
@@ -638,7 +788,7 @@ public class LittleAngelEntity extends Monster {
         }
         if (t == SLASH_HIT || t == SLASH_HIT_2) {
             AngelBurst.send(level, this.position().add(Vec3.directionFromRotation(0.0F, this.getYRot()).scale(3.0D)), AngelBurst.CUT);
-            cut(level, this.isSkyPhase() ? 14.0F : 12.0F);
+            cut(level, harm(this.isSkyPhase() ? 20.0F : 18.0F));
             this.hitThisAttack.clear();
         }
         if (t >= SLASH_DURATION) {
@@ -676,7 +826,7 @@ public class LittleAngelEntity extends Monster {
         }
         if (t == TELEPORT_HIT) {
             AngelBurst.send(level, this.position().add(Vec3.directionFromRotation(0.0F, this.getYRot()).scale(3.0D)), AngelBurst.CUT);
-            cut(level, this.isSkyPhase() ? 13.0F : 11.0F);
+            cut(level, harm(this.isSkyPhase() ? 19.0F : 17.0F));
         }
         if (t >= TELEPORT_DURATION) {
             this.setState(STATE_IDLE);
@@ -694,12 +844,12 @@ public class LittleAngelEntity extends Monster {
             level.sendParticles(GOLD_DUST, hand.x, hand.y, hand.z, 4, 0.3D, 0.3D, 0.3D, 0.0D);
         }
         if (t == SPEARS_LAUNCH && target != null) {
-            int count = this.isSkyPhase() ? 5 : 3;
+            int count = this.isSkyPhase() ? 7 : 5;
             Vec3 from = this.position().add(0.0D, this.getBbHeight() * 0.9D, 0.0D);
             Vec3 aim = target.getEyePosition().subtract(0.0D, 0.4D, 0.0D).subtract(from).normalize();
             for (int i = 0; i < count; i++) {
                 float spread = (i - (count - 1) / 2.0F) * 0.2F;
-                this.bolts.add(new Bolt(from, aim.yRot(spread).scale(1.3D), 9.0F, false));
+                shoot(level, from, aim.yRot(spread).scale(1.4D), harm(13.0F), false);
             }
             this.playSound(SoundEvents.TRIDENT_THROW.value(), 2.0F, 0.7F);
             this.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 1.5F);
@@ -719,7 +869,7 @@ public class LittleAngelEntity extends Monster {
                 Vec3 aim = target.getEyePosition().subtract(0.0D, 0.5D, 0.0D).subtract(from).normalize();
                 for (int i = 0; i < 5; i++) {
                     float spread = (i - 2) * 0.28F + (this.random.nextFloat() - 0.5F) * 0.1F;
-                    this.bolts.add(new Bolt(from.add(aim.yRot(Mth.HALF_PI).scale((i - 2) * 0.6D)), aim.yRot(spread).scale(1.0D), 6.0F, true));
+                    shoot(level, from.add(aim.yRot(Mth.HALF_PI).scale((i - 2) * 0.6D)), aim.yRot(spread).scale(1.1D), harm(9.0F), true);
                 }
                 this.playSound(SoundEvents.ENDER_DRAGON_FLAP, 1.5F, 1.6F);
             }
@@ -781,7 +931,7 @@ public class LittleAngelEntity extends Monster {
         AABB area = new AABB(this.thrownPos, this.thrownPos).inflate(1.3D);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area, this::isValidVictim)) {
             if (this.thrownHits.add(victim.getId())) {
-                victim.hurt(this.damageSources().mobAttack(this), this.isSkyPhase() ? 12.0F : 10.0F);
+                victim.hurt(this.damageSources().mobAttack(this), harm(this.isSkyPhase() ? 17.0F : 15.0F));
             }
         }
         if (this.thrownBack && this.thrownPos.distanceToSqr(hand) < 1.0D) {
@@ -1008,7 +1158,7 @@ public class LittleAngelEntity extends Monster {
                 player.teleportTo(level, this.skyCenter.x + Math.cos(a) * 5.0D, this.skyCenter.y, this.skyCenter.z + Math.sin(a) * 5.0D, player.getYRot(), 0.0F);
                 player.fallDistance = 0.0F;
                 player.setDeltaMovement(Vec3.ZERO);
-                player.hurt(this.damageSources().magic(), 4.0F);
+                player.hurt(this.damageSources().indirectMagic(this, this), 6.0F);
                 player.displayClientMessage(Component.translatable("message.otherside.little_angel_caught").withStyle(ChatFormatting.AQUA), true);
                 level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(), 20, 0.3D, 0.8D, 0.3D, 0.05D);
             }
@@ -1030,6 +1180,323 @@ public class LittleAngelEntity extends Monster {
         return this.skyCenter != null ? this.skyCenter.y : target != null ? target.getY() : this.getY();
     }
 
+    // --- Shots of light (the client draws them flying)
+    private void shoot(ServerLevel level, Vec3 from, Vec3 velocity, float damage, boolean feather) {
+        Bolt bolt = new Bolt(from, velocity, damage, feather);
+        this.bolts.add(bolt);
+        AngelFx.send(level, feather ? AngelFx.FEATHER : AngelFx.SPEAR, from, velocity, 0.0F, bolt.life);
+    }
+
+    private void strike(ServerLevel level, Vec3 at) {
+        this.strikes.add(new Strike(at, STRIKE_DELAY));
+        AngelFx.send(level, AngelFx.STRIKE, at, Vec3.ZERO, 0.0F, STRIKE_DELAY);
+    }
+
+    // --- The beam: gathers light before its chest, then burns after its target, turning only so fast
+    private void tickRay(ServerLevel level, int t, @Nullable LivingEntity target) {
+        this.setDeltaMovement(this.getDeltaMovement().scale(0.5D));
+        Vec3 origin = rayOrigin(this.position(), this.getYRot());
+        if (t < RAY_FIRE) {
+            if (target != null) {
+                faceTowards(target.getEyePosition());
+                this.rayAim = target.position().add(0.0D, target.getBbHeight() * 0.4D, 0.0D).subtract(origin).normalize();
+            }
+            if (t == 1) {
+                this.playSound(SoundEvents.RESPAWN_ANCHOR_CHARGE, 3.0F, 0.5F);
+                this.playSound(SoundEvents.BEACON_ACTIVATE, 3.0F, 1.6F);
+                AngelFx.send(level, AngelFx.PULL, origin, Vec3.ZERO, 0.0F, RAY_FIRE);
+            }
+        } else if (t < RAY_END) {
+            if (target != null) {
+                Vec3 wanted = target.position().add(0.0D, target.getBbHeight() * 0.4D, 0.0D).subtract(origin).normalize();
+                this.rayAim = turnToward(this.rayAim, wanted, this.isWrathful() ? 0.06D : this.isSkyPhase() ? 0.048D : 0.038D);
+                faceTowards(origin.add(this.rayAim.scale(8.0D)));
+                origin = rayOrigin(this.position(), this.getYRot());
+            }
+            if (this.rayAim.lengthSqr() < 0.5D) {
+                this.rayAim = Vec3.directionFromRotation(0.0F, this.getYRot());
+            }
+            Vec3 far = origin.add(this.rayAim.scale(RAY_REACH));
+            var hit = level.clip(new ClipContext(origin, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            Vec3 end = hit.getType() == HitResult.Type.MISS ? far : hit.getLocation();
+            this.entityData.set(BEAM, end.toVector3f());
+            if (t == RAY_FIRE) {
+                this.playSound(SoundEvents.TRIDENT_THUNDER.value(), 3.0F, 1.4F);
+                AngelBurst.send(level, this.position(), AngelBurst.GUST);
+            }
+            if (t % 8 == 0) {
+                this.playSound(SoundEvents.BEACON_AMBIENT, 3.0F, 1.8F);
+            }
+            if (hit.getType() != HitResult.Type.MISS) {
+                level.sendParticles(AngelParticles.HOLY_SPARK.get(), end.x, end.y, end.z, 5, 0.25D, 0.25D, 0.25D, 0.2D);
+                level.sendParticles(ParticleTypes.LAVA, end.x, end.y, end.z, 1, 0.1D, 0.1D, 0.1D, 0.0D);
+            }
+            for (LivingEntity victim : along(level, origin, end, 0.8D)) {
+                victim.hurt(this.damageSources().indirectMagic(this, this), harm(RAY_DAMAGE));
+            }
+        } else {
+            endBeam();
+        }
+        if (t >= RAY_DURATION) {
+            endBeam();
+            this.setState(STATE_IDLE);
+        }
+    }
+
+    private void endBeam() {
+        if (this.isBeaming()) {
+            this.entityData.set(BEAM, new Vector3f(Float.NaN, 0.0F, 0.0F));
+        }
+    }
+
+    /** {@code from} turned toward {@code to} by at most {@code radians}. */
+    private static Vec3 turnToward(Vec3 from, Vec3 to, double radians) {
+        if (from.lengthSqr() < 0.5D) {
+            return to;
+        }
+        double angle = Math.acos(Mth.clamp(from.dot(to), -1.0D, 1.0D));
+        if (angle <= radians) {
+            return to;
+        }
+        double k = radians / angle;
+        return from.scale(1.0D - k).add(to.scale(k)).normalize();
+    }
+
+    /** The victims a beam from {@code a} to {@code b}, {@code width} thick, passes through. */
+    private List<LivingEntity> along(ServerLevel level, Vec3 a, Vec3 b, double width) {
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(width + 1.0D), this::isValidVictim)) {
+            AABB box = victim.getBoundingBox().inflate(width);
+            if (box.contains(a) || box.clip(a, b).isPresent()) {
+                out.add(victim);
+            }
+        }
+        return out;
+    }
+
+    // --- The halos: six rings of runes open over it and fire at its target one after another
+    private void tickHalos(ServerLevel level, int t, @Nullable LivingEntity target) {
+        this.setDeltaMovement(this.getDeltaMovement().scale(0.5D));
+        if (target != null && t < HALO_FIRST) {
+            faceTowards(target.getEyePosition());
+        }
+        if (t == 8) {
+            Vec3 facing = Vec3.directionFromRotation(0.0F, this.getYRot());
+            for (int i = 0; i < HALOS; i++) {
+                AngelFx.send(level, AngelFx.SIGIL, haloPos(this.position(), this.getYRot(), i), facing, i, HALOS_DURATION - 14);
+            }
+            this.playSound(SoundEvents.BEACON_POWER_SELECT, 3.0F, 1.5F);
+        }
+        for (int i = 0; i < HALOS; i++) {
+            if (target != null && t == HALO_FIRST + i * HALO_BETWEEN - HALO_WARN) {
+                Vec3 from = haloPos(this.position(), this.getYRot(), i);
+                // aimed a little ahead of where the target is going
+                Vec3 motion = target.position().subtract(target.xOld, target.yOld, target.zOld).scale(HALO_WARN * 0.5D);
+                Vec3 aim = target.position().add(motion.x, target.getBbHeight() * 0.4D, motion.z);
+                Vec3 far = from.add(aim.subtract(from).normalize().scale(RAY_REACH));
+                var hit = level.clip(new ClipContext(from, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+                Vec3 end = hit.getType() == HitResult.Type.MISS ? far : hit.getLocation();
+                this.lances.add(new Lance(from, end, HALO_WARN));
+                AngelFx.send(level, AngelFx.LANCE, from, end, 0.0F, HALO_WARN);
+                level.playSound(null, from.x, from.y, from.z, SoundEvents.AMETHYST_BLOCK_RESONATE, this.getSoundSource(), 2.0F, 1.8F);
+            }
+        }
+        if (t >= HALOS_DURATION) {
+            this.setState(STATE_IDLE);
+        }
+    }
+
+    private void tickLances(ServerLevel level) {
+        Iterator<Lance> it = this.lances.iterator();
+        while (it.hasNext()) {
+            Lance l = it.next();
+            if (--l.delay > 0) {
+                continue;
+            }
+            level.playSound(null, l.to.x, l.to.y, l.to.z, SoundEvents.TRIDENT_THUNDER.value(), this.getSoundSource(), 1.2F, 1.8F);
+            level.sendParticles(AngelParticles.HOLY_SPARK.get(), l.to.x, l.to.y, l.to.z, 16, 0.3D, 0.3D, 0.3D, 0.3D);
+            for (LivingEntity victim : along(level, l.from, l.to, 0.7D)) {
+                victim.hurt(this.damageSources().indirectMagic(this, this), harm(LANCE_DAMAGE));
+            }
+            it.remove();
+        }
+    }
+
+    // --- The cross: it comes down, drives the sword in, and cracks of light run out and erupt; then again between them
+    private void tickCross(ServerLevel level, int t, @Nullable LivingEntity target) {
+        double floor = floorY(target);
+        if (t < CROSS_PLANT) {
+            hoverAt(new Vec3(this.getX(), floor, this.getZ()), 0.7D);
+            if (target != null) {
+                faceTowards(target.getEyePosition());
+            }
+        } else {
+            this.setDeltaMovement(Vec3.ZERO);
+        }
+        if (t == CROSS_PLANT || t == CROSS_SECOND) {
+            Vec3 center = t == CROSS_PLANT ? new Vec3(this.getX(), floor, this.getZ()) : this.burstOrigin;
+            this.burstOrigin = center;
+            float turn = (this.getYRot() + 90.0F) * Mth.DEG_TO_RAD + (t == CROSS_PLANT ? 0.0F : Mth.PI / 8.0F);
+            for (int i = 0; i < 8; i++) {
+                float a = turn + i * Mth.PI / 4.0F;
+                this.fissures.add(new Fissure(center, a, CROSS_WAIT));
+                AngelFx.send(level, AngelFx.FISSURE, center, new Vec3(CROSS_LENGTH, 0.0D, 0.0D), a, CROSS_WAIT);
+            }
+            if (t == CROSS_PLANT) {
+                AngelBurst.send(level, center, AngelBurst.SLAM);
+                level.playSound(null, center.x, center.y, center.z, SoundEvents.ANVIL_LAND, this.getSoundSource(), 1.5F, 0.5F);
+            }
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.BEACON_ACTIVATE, this.getSoundSource(), 3.0F, 1.2F);
+        }
+        if (t >= CROSS_DURATION) {
+            this.setState(STATE_IDLE);
+        }
+    }
+
+    private void tickFissures(ServerLevel level) {
+        if (this.fissures.isEmpty()) {
+            return;
+        }
+        Set<Integer> struck = new HashSet<>();
+        boolean boomed = false;
+        Iterator<Fissure> it = this.fissures.iterator();
+        while (it.hasNext()) {
+            Fissure f = it.next();
+            if (--f.delay > 0) {
+                continue;
+            }
+            double dx = Math.cos(f.angle);
+            double dz = Math.sin(f.angle);
+            for (double d = 2.0D; d <= CROSS_LENGTH; d += 3.0D) {
+                level.sendParticles(AngelParticles.HOLY_SPARK.get(), f.center.x + dx * d, f.center.y + 0.5D, f.center.z + dz * d, 4, 0.2D, 0.6D, 0.2D, 0.15D);
+            }
+            if (!boomed) {
+                level.playSound(null, f.center.x, f.center.y, f.center.z, SoundEvents.GENERIC_EXPLODE.value(), this.getSoundSource(), 2.0F, 1.5F);
+                boomed = true;
+            }
+            AABB area = new AABB(f.center, f.center).inflate(CROSS_LENGTH + 1.0D, 3.0D, CROSS_LENGTH + 1.0D);
+            for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area, this::isValidVictim)) {
+                Vec3 rel = victim.position().subtract(f.center);
+                double alongLine = rel.x * dx + rel.z * dz;
+                double across = Math.abs(rel.x * dz - rel.z * dx);
+                if (alongLine > -0.5D && alongLine <= CROSS_LENGTH && across < 0.8D + victim.getBbWidth() * 0.5D && rel.y > -1.5D && rel.y < 2.5D
+                        && struck.add(victim.getId())) {
+                    victim.hurt(this.damageSources().indirectMagic(this, this), harm(CROSS_DAMAGE));
+                    launch(victim, 0.0D, 0.7D, 0.0D);
+                }
+            }
+            it.remove();
+        }
+    }
+
+    // --- Phantom cuts: three times it vanishes in a streak of light, appears at another side of its target and cuts
+    private void tickPhantom(ServerLevel level, int t, @Nullable LivingEntity target) {
+        this.setDeltaMovement(this.getDeltaMovement().scale(0.5D));
+        if (target != null) {
+            int into = t - PHANTOM_FIRST;
+            if (into >= 0 && into % PHANTOM_BETWEEN == 0 && into / PHANTOM_BETWEEN < 3) {
+                Vec3 from = this.position();
+                float side = target.getYRot() + new float[]{110.0F, -110.0F, 180.0F}[into / PHANTOM_BETWEEN] + (this.random.nextFloat() - 0.5F) * 30.0F;
+                Vec3 dest = target.position().add(Vec3.directionFromRotation(0.0F, side).scale(3.8D)).add(0.0D, 0.3D, 0.0D);
+                if (!level.noCollision(this, this.getBoundingBox().move(dest.subtract(from)))) {
+                    dest = target.position().add(0.0D, 2.5D, 0.0D);
+                }
+                this.teleportTo(dest.x, dest.y, dest.z);
+                faceTowards(target.getEyePosition());
+                AngelFx.send(level, AngelFx.DASH, from.add(0.0D, 2.4D, 0.0D), dest.add(0.0D, 2.4D, 0.0D), 0.0F, 10);
+                level.sendParticles(AngelParticles.ANGEL_FEATHER.get(), from.x, from.y + 2.0D, from.z, 24, 1.0D, 1.2D, 1.0D, 0.15D);
+                this.playSound(SoundEvents.ENDERMAN_TELEPORT, 1.5F, 1.6F);
+            } else if (into >= 0 && (into - PHANTOM_CUT) % PHANTOM_BETWEEN == 0 && into / PHANTOM_BETWEEN < 3 && into >= PHANTOM_CUT) {
+                faceTowards(target.getEyePosition());
+                AngelBurst.send(level, this.position().add(Vec3.directionFromRotation(0.0F, this.getYRot()).scale(3.0D)), AngelBurst.CUT);
+                this.hitThisAttack.clear();
+                cut(level, harm(this.isSkyPhase() ? 14.0F : 12.0F));
+            }
+        }
+        if (t >= PHANTOM_DURATION) {
+            this.setState(STATE_IDLE);
+        }
+    }
+
+    // --- Singularity: light drawn into its heart drags everyone near, then bursts out
+    private void tickSingularity(ServerLevel level, int t, @Nullable LivingEntity target) {
+        this.setDeltaMovement(this.getDeltaMovement().scale(0.4D));
+        if (target != null) {
+            faceTowards(target.getEyePosition());
+        }
+        Vec3 heart = this.position().add(0.0D, 3.0D, 0.0D);
+        if (t == 1) {
+            AngelFx.send(level, AngelFx.PULL, heart, Vec3.ZERO, (float) PULL_REACH, PULL_END);
+            this.playSound(SoundEvents.BEACON_DEACTIVATE, 3.0F, 0.5F);
+            this.playSound(SoundEvents.RESPAWN_ANCHOR_CHARGE, 3.0F, 0.7F);
+        }
+        if (t < PULL_END) {
+            // (players are dragged by their own game, told by the PULL; the rest are dragged here)
+            for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(heart, heart).inflate(PULL_REACH),
+                    e -> !(e instanceof Player) && this.isValidVictim(e))) {
+                Vec3 to = this.position().subtract(victim.position()).multiply(1.0D, 0.0D, 1.0D);
+                if (to.lengthSqr() > 6.0D) {
+                    launch(victim, to.normalize().x * 0.09D, 0.0D, to.normalize().z * 0.09D);
+                }
+            }
+        }
+        if (t == PULL_BURST) {
+            AngelFx.send(level, AngelFx.NOVA, heart, Vec3.ZERO, (float) PULL_HARM + 2.0F, 0);
+            AngelBurst.send(level, this.position(), AngelBurst.SLAM);
+            level.sendParticles(AngelParticles.HOLY_SPARK.get(), heart.x, heart.y, heart.z, 90, 1.0D, 1.0D, 1.0D, 0.7D);
+            level.sendParticles(ParticleTypes.FLASH, heart.x, heart.y, heart.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.8F);
+            for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(heart, heart).inflate(PULL_HARM), this::isValidVictim)) {
+                Vec3 out = victim.position().subtract(this.position()).multiply(1.0D, 0.0D, 1.0D);
+                if (out.length() <= PULL_HARM) {
+                    victim.hurt(this.damageSources().indirectMagic(this, this), harm(PULL_DAMAGE));
+                    Vec3 push = out.lengthSqr() > 1.0E-4D ? out.normalize() : Vec3.directionFromRotation(0.0F, this.getYRot());
+                    launch(victim, push.x * 1.3D, 0.6D, push.z * 1.3D);
+                }
+            }
+        }
+        if (t >= SINGULARITY_DURATION) {
+            this.setState(STATE_IDLE);
+        }
+    }
+
+    // --- Its wrath wakes: it curls round the light, then bursts; from here on faster and harder
+    private void tickWrath(ServerLevel level, int t) {
+        this.setDeltaMovement(this.getDeltaMovement().scale(0.4D));
+        Vec3 heart = this.position().add(0.0D, 3.0D, 0.0D);
+        if (t == 1) {
+            this.bolts.clear();
+            AngelFx.send(level, AngelFx.PULL, heart, Vec3.ZERO, 0.0F, WRATH_BURST);
+            this.playSound(SoundEvents.ENDER_DRAGON_GROWL, 5.0F, 0.5F);
+            this.playSound(SoundEvents.BELL_RESONATE, 4.0F, 0.5F);
+            for (ServerPlayer nearby : level.getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(64.0D))) {
+                nearby.displayClientMessage(Component.translatable("message.otherside.little_angel_wrath").withStyle(ChatFormatting.RED), true);
+            }
+        }
+        if (t == WRATH_BURST) {
+            this.entityData.set(WRATH, true);
+            this.bossEvent.setColor(BossEvent.BossBarColor.RED);
+            AngelFx.send(level, AngelFx.NOVA, heart, Vec3.ZERO, 18.0F, 0);
+            AngelBurst.send(level, this.position(), AngelBurst.SLAM);
+            level.sendParticles(AngelParticles.ANGEL_FEATHER.get(), heart.x, heart.y, heart.z, 160, 3.0D, 2.0D, 3.0D, 0.5D);
+            this.playSound(SoundEvents.TRIDENT_THUNDER.value(), 5.0F, 0.6F);
+            this.playSound(SoundEvents.ENDER_DRAGON_FLAP, 6.0F, 0.4F);
+            for (int k = 0; k < 6; k++) {
+                double a = Math.PI / 3.0D * k;
+                thunder(level, this.position().add(Math.cos(a) * 9.0D, -2.0D, Math.sin(a) * 9.0D));
+            }
+            for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(14.0D), this::isValidVictim)) {
+                Vec3 out = victim.position().subtract(this.position()).multiply(1.0D, 0.0D, 1.0D);
+                Vec3 push = out.lengthSqr() > 1.0E-4D ? out.normalize() : Vec3.directionFromRotation(0.0F, this.getYRot());
+                launch(victim, push.x * 1.1D, 0.45D, push.z * 1.1D);
+            }
+        }
+        if (t >= WRATH_DURATION) {
+            this.attackCooldown = WRATH_COOLDOWN;
+            this.setState(STATE_IDLE);
+        }
+    }
+
     // --- Spear rain: circles of light under everyone, then spears falling on them
     private void tickSpearRain(ServerLevel level, int t, @Nullable LivingEntity target) {
         Vec3 above = (this.skyCenter != null ? this.skyCenter : target != null ? target.position() : this.position()).add(0.0D, 7.0D, 0.0D);
@@ -1041,12 +1508,12 @@ public class LittleAngelEntity extends Monster {
             }
             for (LivingEntity victim : marked) {
                 Vec3 at = new Vec3(victim.getX() + (this.random.nextDouble() - 0.5D) * 2.0D, floorY(victim), victim.getZ() + (this.random.nextDouble() - 0.5D) * 2.0D);
-                this.strikes.add(new Strike(at, STRIKE_DELAY));
+                strike(level, at);
             }
             if (this.skyCenter != null) {
                 double a = this.random.nextDouble() * Math.PI * 2.0D;
                 double r = this.random.nextDouble() * (SKY_RADIUS - 2);
-                this.strikes.add(new Strike(this.skyCenter.add(Math.cos(a) * r, 0.0D, Math.sin(a) * r), STRIKE_DELAY));
+                strike(level, this.skyCenter.add(Math.cos(a) * r, 0.0D, Math.sin(a) * r));
             }
             this.playSound(SoundEvents.AMETHYST_BLOCK_RESONATE, 2.0F, 1.4F);
         }
@@ -1062,20 +1529,14 @@ public class LittleAngelEntity extends Monster {
             Strike s = it.next();
             s.delay--;
             if (s.delay > 0) {
-                if (s.delay % 4 == 0) {
-                    ring(level, GOLD_DUST, s.pos.add(0.0D, 0.1D, 0.0D), 1.3D, 10);
-                }
-                if (s.delay == 5) {
-                    level.sendParticles(ParticleTypes.END_ROD, s.pos.x, s.pos.y + 8.0D, s.pos.z, 8, 0.05D, 2.0D, 0.05D, 0.0D);
-                }
                 continue;
             }
-            level.sendParticles(ParticleTypes.END_ROD, s.pos.x, s.pos.y + 2.5D, s.pos.z, 16, 0.05D, 2.5D, 0.05D, 0.02D);
-            level.sendParticles(GOLD_DUST, s.pos.x, s.pos.y + 0.2D, s.pos.z, 12, 0.6D, 0.1D, 0.6D, 0.0D);
+            level.sendParticles(AngelParticles.HOLY_SPARK.get(), s.pos.x, s.pos.y + 0.4D, s.pos.z, 14, 0.4D, 0.2D, 0.4D, 0.25D);
+            level.sendParticles(AngelParticles.LIGHT_RUNE.get(), s.pos.x, s.pos.y + 0.2D, s.pos.z, 6, 0.7D, 0.1D, 0.7D, 0.02D);
             level.playSound(null, s.pos.x, s.pos.y, s.pos.z, SoundEvents.TRIDENT_HIT, this.getSoundSource(), 1.4F, 0.8F);
             AABB area = new AABB(s.pos.x - 1.6D, s.pos.y - 0.5D, s.pos.z - 1.6D, s.pos.x + 1.6D, s.pos.y + 2.5D, s.pos.z + 1.6D);
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area, this::isValidVictim)) {
-                victim.hurt(this.damageSources().indirectMagic(this, this), 10.0F);
+                victim.hurt(this.damageSources().indirectMagic(this, this), harm(15.0F));
             }
             it.remove();
         }
@@ -1087,12 +1548,12 @@ public class LittleAngelEntity extends Monster {
         hoverAt(center.add(0.0D, 5.0D, 0.0D), 0.5D);
         double floor = center.y;
         if (t == 1) {
-            this.beamAngle = this.random.nextFloat() * Mth.TWO_PI;
+            this.beamStart = this.random.nextFloat() * Mth.TWO_PI;
             this.beamHits.clear();
+            AngelFx.send(level, AngelFx.SWEEP, center, new Vec3(SKY_RADIUS, 0.0D, 0.0D), this.beamStart, JUDGMENT_DURATION);
         }
         boolean live = t >= JUDGMENT_START;
         if (live) {
-            this.beamAngle += 0.045F + 0.0004F * (t - JUDGMENT_START);
             if (t == JUDGMENT_START) {
                 this.playSound(SoundEvents.BEACON_ACTIVATE, 3.0F, 0.6F);
             }
@@ -1100,17 +1561,14 @@ public class LittleAngelEntity extends Monster {
                 this.playSound(SoundEvents.BEACON_AMBIENT, 2.5F, 1.4F);
             }
         }
-        level.sendParticles(ParticleTypes.END_ROD, center.x, floor + 2.0D, center.z, 2, 0.1D, 2.0D, 0.1D, 0.0D);
         for (int beam = 0; beam < 2; beam++) {
-            double a = this.beamAngle + beam * Math.PI;
+            double a = beamAngle(this.beamStart, t) + beam * Math.PI;
             Vec3 dir = new Vec3(Math.cos(a), 0.0D, Math.sin(a));
-            for (double d = 1.0D; d <= SKY_RADIUS; d += live ? 0.7D : 2.0D) {
-                Vec3 p = center.add(dir.scale(d));
-                level.sendParticles(live ? BLUE_DUST : GOLD_DUST, p.x, floor + 0.4D, p.z, 1, 0.0D, live ? 0.15D : 0.0D, 0.0D, 0.0D);
-            }
             if (!live) {
                 continue;
             }
+            Vec3 tip = center.add(dir.scale(this.random.nextDouble() * SKY_RADIUS));
+            level.sendParticles(AngelParticles.HOLY_SPARK.get(), tip.x, floor + 0.3D, tip.z, 1, 0.1D, 0.2D, 0.1D, 0.05D);
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(SKY_RADIUS + 1.0D, 3.0D, SKY_RADIUS + 1.0D), this::isValidVictim)) {
                 Vec3 rel = victim.position().subtract(center).multiply(1.0D, 0.0D, 1.0D);
                 double along = rel.dot(dir);
@@ -1119,7 +1577,7 @@ public class LittleAngelEntity extends Monster {
                 int last = this.beamHits.getOrDefault(victim.getId(), -100);
                 if (along > 0.0D && along <= SKY_RADIUS + 0.5D && across < 0.9D && onFloor && t - last >= 10) {
                     this.beamHits.put(victim.getId(), t);
-                    victim.hurt(this.damageSources().indirectMagic(this, this), 9.0F);
+                    victim.hurt(this.damageSources().indirectMagic(this, this), harm(14.0F));
                     launch(victim, dir.z * 0.6D, 0.4D, -dir.x * 0.6D);
                 }
             }
@@ -1146,6 +1604,8 @@ public class LittleAngelEntity extends Monster {
             this.burstCenter = new Vec3(this.getX(), floor, this.getZ());
             this.burstRadius = 0.5F;
             AngelBurst.send(level, this.burstCenter, AngelBurst.SLAM);
+            AngelFx.send(level, AngelFx.RING, this.burstCenter, Vec3.ZERO, SKY_RADIUS + 2.0F, 0);
+            level.sendParticles(AngelParticles.HOLY_SPARK.get(), this.getX(), floor + 0.6D, this.getZ(), 40, 1.2D, 0.3D, 1.2D, 0.35D);
             this.hitThisAttack.clear();
             level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), floor + 0.5D, this.getZ(), 2, 0.4D, 0.1D, 0.4D, 0.0D);
             level.sendParticles(ParticleTypes.FLASH, this.getX(), floor + 1.0D, this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
@@ -1153,7 +1613,7 @@ public class LittleAngelEntity extends Monster {
             level.playSound(null, this.getX(), floor, this.getZ(), SoundEvents.BELL_BLOCK, this.getSoundSource(), 3.0F, 0.5F);
             AABB close = this.getBoundingBox().inflate(3.0D, 0.5D, 3.0D);
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, close, this::isValidVictim)) {
-                victim.hurt(this.damageSources().mobAttack(this), 12.0F);
+                victim.hurt(this.damageSources().mobAttack(this), harm(18.0F));
                 this.hitThisAttack.add(victim.getId());
             }
         } else {
@@ -1169,13 +1629,11 @@ public class LittleAngelEntity extends Monster {
             return;
         }
         this.burstRadius += 0.55F;
-        ring(level, BLUE_DUST, this.burstCenter.add(0.0D, 0.3D, 0.0D), this.burstRadius, Math.max(12, (int) (this.burstRadius * 6.0F)));
-        ring(level, GOLD_DUST, this.burstCenter.add(0.0D, 0.7D, 0.0D), this.burstRadius, Math.max(8, (int) (this.burstRadius * 3.0F)));
         AABB area = new AABB(this.burstCenter, this.burstCenter).inflate(this.burstRadius + 1.0D, 2.0D, this.burstRadius + 1.0D);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area, this::isValidVictim)) {
             double r = Math.sqrt(victim.distanceToSqr(this.burstCenter.x, victim.getY(), this.burstCenter.z));
             if (Math.abs(r - this.burstRadius) < 0.9D && victim.getY() - this.burstCenter.y < 0.8D && this.hitThisAttack.add(victim.getId())) {
-                victim.hurt(this.damageSources().indirectMagic(this, this), 9.0F);
+                victim.hurt(this.damageSources().indirectMagic(this, this), harm(14.0F));
                 Vec3 out = victim.position().subtract(this.burstCenter).multiply(1.0D, 0.0D, 1.0D);
                 if (out.lengthSqr() > 1.0E-4D) {
                     out = out.normalize();
@@ -1199,11 +1657,6 @@ public class LittleAngelEntity extends Monster {
             if (blocked) {
                 next = hit.getLocation();
             }
-            for (int i = 0; i < 3; i++) {
-                Vec3 p = b.pos.add(next.subtract(b.pos).scale(i / 3.0D));
-                level.sendParticles(b.feather ? BLUE_DUST : GOLD_DUST, p.x, p.y, p.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-            }
-            level.sendParticles(b.feather ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.END_ROD, next.x, next.y, next.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
             AABB sweep = new AABB(b.pos, next).inflate(0.6D);
             boolean struck = false;
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, sweep, this::isValidVictim)) {
@@ -1214,7 +1667,7 @@ public class LittleAngelEntity extends Monster {
             b.pos = next;
             if (struck || blocked || --b.life <= 0) {
                 if (struck || blocked) {
-                    level.sendParticles(b.feather ? BLUE_DUST : GOLD_DUST, next.x, next.y, next.z, 6, 0.2D, 0.2D, 0.2D, 0.0D);
+                    level.sendParticles(AngelParticles.HOLY_SPARK.get(), next.x, next.y, next.z, 8, 0.2D, 0.2D, 0.2D, 0.15D);
                 }
                 it.remove();
             }
@@ -1232,6 +1685,7 @@ public class LittleAngelEntity extends Monster {
             level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0D, this.getZ(), 6, 0.4D, 1.0D, 0.4D, 0.05D);
         }
         if (t >= LEAVING_DURATION) {
+            SkySanctuary.gone(level, false);
             this.discard();
         }
     }
@@ -1246,6 +1700,9 @@ public class LittleAngelEntity extends Monster {
         }
         this.released = true;
         catchSword();
+        endBeam();
+        this.fissures.clear();
+        this.lances.clear();
         // The loot comes down where its foe (else the first one carried up) was taken from
         Vec3 landing = fallback;
         LivingEntity foe = this.getTarget();
@@ -1312,7 +1769,7 @@ public class LittleAngelEntity extends Monster {
         for (int i = -2; i <= 2; i++) {
             Vec3 p = center.add(look.yRot(i * 0.45F).scale(4.2D));
             level.sendParticles(ParticleTypes.SWEEP_ATTACK, p.x, p.y, p.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-            level.sendParticles(BLUE_DUST, p.x, p.y, p.z, 2, 0.2D, 0.2D, 0.2D, 0.0D);
+            level.sendParticles(AngelParticles.HOLY_SPARK.get(), p.x, p.y, p.z, 3, 0.3D, 0.3D, 0.3D, 0.1D);
         }
         AABB area = this.getBoundingBox().inflate(CUT_REACH - 0.8D, 1.0D, CUT_REACH - 0.8D);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area, this::isValidVictim)) {
@@ -1382,10 +1839,11 @@ public class LittleAngelEntity extends Monster {
             return super.hurt(source, amount);
         }
         int state = this.getAttackState();
-        if (this.introHold > 0 || state == STATE_DESCENDING || state == STATE_ASCEND || state == STATE_LEAVING
+        if (this.introHold > 0 || state == STATE_DESCENDING || state == STATE_ASCEND || state == STATE_LEAVING || state == STATE_WRATH
                 || (state == STATE_TELEPORT && this.stateTicks < TELEPORT_BLINK)) {
             return false;
         }
+        amount = Math.min(amount, HIT_CAP) * RESISTANCE;
         if (!this.isSkyPhase()) {
             // The first half of the fight ends in the sky: it cannot be beaten on the ground
             amount = Math.min(amount, Math.max(0.0F, this.getHealth() - this.getMaxHealth() * 0.5F + 1.0F));
@@ -1394,6 +1852,14 @@ public class LittleAngelEntity extends Monster {
             }
         }
         return super.hurt(source, amount);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (this.level() instanceof ServerLevel level && this.isDeadOrDying()) {
+            SkySanctuary.gone(level, true);
+        }
     }
 
     @Override
@@ -1439,6 +1905,9 @@ public class LittleAngelEntity extends Monster {
                 this.bolts.clear();
                 this.strikes.clear();
                 this.burstRadius = -1.0F;
+                this.fissures.clear();
+                this.lances.clear();
+                endBeam();
                 level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BELL_RESONATE, this.getSoundSource(), 3.0F, 0.5F);
             }
             if (this.deathTime == 1 || this.deathTime == 25 || this.deathTime == 45) {
@@ -1449,6 +1918,8 @@ public class LittleAngelEntity extends Monster {
             if (this.deathTime % 3 == 0) {
                 level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.5D, this.getZ(), 6, 0.5D, 1.2D, 0.5D, 0.06D);
                 level.sendParticles(GOLD_DUST, this.getX(), this.getY() + 1.5D, this.getZ(), 6, 0.6D, 1.2D, 0.6D, 0.0D);
+                level.sendParticles(AngelParticles.ANGEL_FEATHER.get(), this.getX(), this.getY() + 3.0D, this.getZ(), 6, 2.0D, 1.5D, 2.0D, 0.08D);
+                level.sendParticles(AngelParticles.LIGHT_RUNE.get(), this.getX(), this.getY() + 1.0D, this.getZ(), 4, 1.5D, 0.5D, 1.5D, 0.05D);
             }
             if (this.deathTime >= DEATH_DURATION && !this.isRemoved()) {
                 AngelBurst.send(level, this.position(), AngelBurst.DEATH);
@@ -1536,6 +2007,7 @@ public class LittleAngelEntity extends Monster {
             carried.add(c);
         }
         tag.put("Captives", carried);
+        tag.putBoolean("Wrath", this.isWrathful());
     }
 
     @Override
@@ -1563,6 +2035,10 @@ public class LittleAngelEntity extends Monster {
             this.entityData.set(SKY, true);
             this.bossEvent.setColor(BossEvent.BossBarColor.BLUE);
             this.bossEvent.setCreateWorldFog(true);
+        }
+        if (tag.getBoolean("Wrath")) {
+            this.entityData.set(WRATH, true);
+            this.bossEvent.setColor(BossEvent.BossBarColor.RED);
         }
         this.captives.clear();
         for (Tag t : tag.getList("Captives", Tag.TAG_COMPOUND)) {
@@ -1623,6 +2099,32 @@ public class LittleAngelEntity extends Monster {
 
         Strike(Vec3 pos, int delay) {
             this.pos = pos;
+            this.delay = delay;
+        }
+    }
+
+    /** A crack of light along {@code angle} from {@code center}, erupting after {@code delay} ticks. */
+    private static final class Fissure {
+        final Vec3 center;
+        final float angle;
+        int delay;
+
+        Fissure(Vec3 center, float angle, int delay) {
+            this.center = center;
+            this.angle = angle;
+            this.delay = delay;
+        }
+    }
+
+    /** A halo's ray from {@code from} to {@code to}, fired after {@code delay} ticks. */
+    private static final class Lance {
+        final Vec3 from;
+        final Vec3 to;
+        int delay;
+
+        Lance(Vec3 from, Vec3 to, int delay) {
+            this.from = from;
+            this.to = to;
             this.delay = delay;
         }
     }

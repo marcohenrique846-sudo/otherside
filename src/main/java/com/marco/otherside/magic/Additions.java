@@ -44,6 +44,8 @@ public final class Additions {
             Map.entry("sap_log", "1.11.0"),
             Map.entry("mystic_sap", "1.11.0"),
             Map.entry("mystic_cauldron", "1.11.0"),
+            Map.entry("soul_altar", "1.75.0"),
+            Map.entry("divine_seal", "1.75.0"),
             Map.entry("fairy_crystal", "1.11.0"),
             Map.entry("fairy", "1.12.0"),
             Map.entry("tentacle_pack", "1.13.0"),
@@ -133,7 +135,7 @@ public final class Additions {
             Map.entry("creature:stone_sentinel", List.of("1.16.0", "1.17.0", "1.23.0", "1.23.1", "1.24.3", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.50.0", "1.65.0")),
             Map.entry("creature:red_bat", List.of("1.18.0", "1.23.2")),
             Map.entry("creature:bone_nightmare", List.of("1.18.0", "1.18.1", "1.23.1", "1.28.5", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
-            Map.entry("creature:little_angel", List.of("1.34.0", "1.57.0", "1.58.0", "1.59.0", "1.62.0", "1.74.0")),
+            Map.entry("creature:little_angel", List.of("1.34.0", "1.57.0", "1.58.0", "1.59.0", "1.62.0", "1.74.0", "1.75.0")),
             Map.entry("item:celestial_feather", List.of("1.34.0")),
             Map.entry("item:server", List.of("1.35.0", "1.36.0", "1.37.0", "1.38.0", "1.39.0")),
             Map.entry("item:monitor", List.of("1.35.0")),
@@ -155,6 +157,8 @@ public final class Additions {
             Map.entry("item:butterfly_body", List.of("1.11.0", "1.21.2")),
             Map.entry("item:sap_log", List.of("1.11.0", "1.22.0", "1.23.1")),
             Map.entry("item:mystic_sap", List.of("1.11.0", "1.28.5")),
+            Map.entry("item:soul_altar", List.of("1.75.0")),
+            Map.entry("item:divine_seal", List.of("1.75.0")),
             Map.entry("item:mystic_cauldron", List.of("1.11.0")),
             Map.entry("item:fairy_crystal", List.of("1.11.0")),
             Map.entry("item:fairy", List.of("1.12.0", "1.13.0", "1.14.0", "1.20.0", "1.21.2", "1.32.3")),
@@ -220,11 +224,12 @@ public final class Additions {
             Map.entry("creature:void_knight", List.of("1.48.0")),
             Map.entry("item:star_atlas", List.of("1.49.0", "1.52.0", "1.57.0", "1.68.0", "1.69.0")),
             Map.entry("item:celestial_key", List.of("1.57.0", "1.68.0")),
-            Map.entry("item:seraph_wing", List.of("1.58.0", "1.62.0")),
+            Map.entry("item:seraph_wing", List.of("1.58.0", "1.62.0", "1.75.0")),
             Map.entry("item:astral_key", List.of("1.68.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
+            Map.entry("1.75.0", "2026-11-30"),
             Map.entry("1.74.0", "2026-11-30"),
             Map.entry("1.1.0", "2026-10-13"),
             Map.entry("1.2.0", "2026-10-13"),

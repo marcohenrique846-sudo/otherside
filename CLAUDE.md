@@ -86,6 +86,8 @@ entre as contas do Claude.
   `F:/Mod/assets/AnjoDeArmadura.bbmodel`). Com ele aberto no Blockbench: `tools/angel_animations_174.js` refaz as animações
   e `tools/angel_export_174.js` exporta malha, animações e texturas para o mod (só ele, se a edição foi à mão).
   `tools/armored_angel_model.js` reconstrói o modelo do zero (apaga edições à mão).
+- Desde a 1.75.0 a **Asa Serafim** é um modelo de malhas (`blockbench/seraph_wing.bbmodel`, projeto `AsaSerafim`):
+  `tools/seraph_wing_175_export.js` leva as edições para o mod; `seraph_wing_175_model.js` a reconstrói do zero.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

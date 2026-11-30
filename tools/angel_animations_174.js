@@ -6,7 +6,8 @@
  *
  * Times are in game ticks (20 a second) and match LittleAngelEntity's attacks: the cuts land on 12 and 22, the teleport's
  * strike on 18, the spears leave on 14, the sword on 12, the burst lands on 22, and in the arrival (110 ticks) the wings
- * burst open on 72.
+ * burst open on 72. 1.75.0 adds the beam (burning from 30 to 74), the halos (firing from 26 every 7), the cross (planted on
+ * 20, again on 34), the three phantom cuts (15, 27, 39), the pull (bursting on 48) and the wrath (bursting on 36).
  *
  * The arms are posed by where the sword is and where its blade points (inverse kinematics from the rig's rest pose, so the
  * hands stay closed on the grip); rotations are written as turns from rest, each key taken the shortest way from the one
@@ -18,7 +19,8 @@
     const DEG = 180 / Math.PI, RAD = Math.PI / 180, TAU = Math.PI * 2;
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
     const NAMES = ['flutuar', 'bater_asas', 'chegada', 'corte', 'investida', 'lancas', 'penas', 'arremesso', 'arremesso_esquerdo',
-        'roubo', 'ascensao', 'chuva', 'julgamento', 'explosao', 'partida', 'morte', 'roubada'];
+        'roubo', 'ascensao', 'chuva', 'julgamento', 'explosao', 'partida', 'morte', 'roubada',
+        'raio', 'aureolas', 'cruz', 'fantasma', 'gravidade', 'ira'];
 
     const group = name => {
         const g = Group.all.find(x => x.name === name);
@@ -592,6 +594,170 @@
     // holding the stolen sword in the left hand, away from its own (a pose: only the left arm is taken from it)
     made.push(write('roubada', 20, 'loop', [0, 20].map(t => ({t: t,
         left: {dir: [-0.72, -0.66, -0.2], toward: [0, 0.15, -1], fold: 52, twist: 36}, hands: {esquerda: [0.15, 0]}})), 0));
+
+    // 1.75.0 ---------------------------------------------------------------
+
+    // the beam: gathers light before its chest, braces, and pours it forward with the left hand, pushed back by it
+    made.push(write('raio', 86, 'once', [
+        {t: 0},
+        {t: 12, wings: WINGS.back, legs: 'tuck', body: {tronco: [8, -16, 0], cabeca: [-6, 10, 0], aureola: [0, 0, 40]},
+            right: {grip: [13, 37, -2], blade: [0.5, -0.72, 0.48]},
+            left: {dir: [-0.5, -0.55, -0.66], toward: [0.5, 0.5, -0.6], fold: 70}, hands: {esquerda: [-0.4, 0.6]}, cloth: [-6, 6]},
+        {t: 25, wings: WINGS.closed, weight: [0.55, 0.52], legs: 'tuck', move: {quadril: [0, -1.5, -1]},
+            body: {abdomen: [-8, 0, 0], tronco: [-12, 14, 0], cabeca: [-10, -10, 0], aureola: [0, 0, 130], aureola_interna: [0, 0, -180]},
+            right: {grip: [13, 37, -3], blade: [0.5, -0.76, 0.4]},
+            left: {dir: [-0.55, -0.5, -0.66], toward: [0.6, 0.5, -0.5], fold: 92}, hands: {esquerda: [0.5, 0.2]}, cloth: [-12, -2]},
+        {t: 31, wings: WINGS.burst, legs: 'stride', move: {quadril: [0, 1.5, 4]},
+            body: {abdomen: [6, 0, 0], tronco: [14, -26, 0], cabeca: [-8, 22, 0], aureola: [0, 0, 220], aureola_interna: [0, 0, -300]},
+            right: {grip: [14, 40, 2], blade: [0.62, -0.5, 0.6], pole: {direita: [1, -0.5, 0.4]}},
+            left: {dir: [-0.1, -0.04, -1], toward: [0, 1, 0], fold: 3}, hands: {esquerda: [-1, 1]}, cloth: [30, 18]},
+        {t: 38, wings: WINGS.open, legs: 'stride', move: {quadril: [0, 0.8, 2.4]},
+            body: {tronco: [8, -22, 0], cabeca: [-6, 18, 0], aureola: [0, 0, 280], aureola_interna: [0, 0, -390]},
+            right: {grip: [14, 40, 1], blade: [0.6, -0.55, 0.58], pole: {direita: [1, -0.5, 0.4]}},
+            left: {dir: [-0.1, -0.08, -1], toward: [0, 1, 0], fold: 8}, hands: {esquerda: [-0.9, 1]}, cloth: [24, 14]},
+        {t: 50, wings: WINGS.burst, weight: [0.8, 0.76], legs: 'stride', move: {quadril: [0, 1.4, 3]},
+            body: {tronco: [10, -23, 0], cabeca: [-7, 19, 0], aureola: [0, 0, 380], aureola_interna: [0, 0, -520]},
+            right: {grip: [14, 40, 2], blade: [0.62, -0.52, 0.58], pole: {direita: [1, -0.5, 0.4]}},
+            left: {dir: [-0.1, -0.05, -1], toward: [0, 1, 0], fold: 5}, hands: {esquerda: [-1, 1]}, cloth: [30, 16]},
+        {t: 62, wings: WINGS.open, legs: 'stride', move: {quadril: [0, 0.8, 2.4]},
+            body: {tronco: [8, -22, 0], cabeca: [-6, 18, 0], aureola: [0, 0, 460], aureola_interna: [0, 0, -640]},
+            right: {grip: [14, 40, 1], blade: [0.6, -0.55, 0.58], pole: {direita: [1, -0.5, 0.4]}},
+            left: {dir: [-0.1, -0.08, -1], toward: [0, 1, 0], fold: 8}, hands: {esquerda: [-0.9, 1]}, cloth: [22, 12]},
+        {t: 74, wings: WINGS.burst, weight: [0.55, 0.5], legs: 'tuck', move: {quadril: [0, 0.4, 1.4]},
+            body: {tronco: [4, -14, 0], cabeca: [-3, 10, 0], aureola: [0, 0, 500], aureola_interna: [0, 0, -700]},
+            right: {grip: [13, 39, -4], blade: [0.5, -0.8, 0.3]},
+            left: {dir: [-0.35, -0.4, -0.85], toward: [0, 1, 0], fold: 30}, hands: {esquerda: [0.4, 0]}, cloth: [8, 6]},
+        {t: 86, body: {aureola: [0, 0, 540], aureola_interna: [0, 0, -720]}}
+    ], 0.6));
+
+    // the halos: it opens its arms low as the rings of runes appear, and beats once for every ray they fire
+    (function () {
+        const open = (s, lift) => ({dir: [s * 0.82, -0.52 + lift, -0.24], toward: [0, 0.1, -1], fold: 16, twist: -s * 24});
+        const keys = [{t: 0},
+            {t: 10, wings: WINGS.raised, legs: 'tuck', move: {quadril: [0, -1, 0]},
+                body: {tronco: [-10, 0, 0], cabeca: [-14, 0, 0], aureola: [0, 0, 30]},
+                right: open(1, -0.2), left: open(-1, -0.2), hands: {esquerda: [0.3, 0], direita: [-0.1, 0]}, cloth: [-6, -2]},
+            {t: 19, wings: WINGS.flat, legs: 'straight', move: {quadril: [0, 2.6, 0]},
+                body: {tronco: [10, 0, 0], cabeca: [16, 0, 0], aureola: [0, 0, 110], aureola_interna: [0, 0, -160]},
+                right: open(1, 0.32), left: open(-1, 0.32), hands: {esquerda: [-1, 1]}, cloth: [-4, 22]}];
+        for (let i = 0; i < 6; i++) {
+            const at = 26 + i * 7, side = i % 2 === 0 ? 1 : -1;
+            keys.push({t: at + 1, wings: WINGS.sweep, weight: [side > 0 ? 0.75 : 0.5, side > 0 ? 0.5 : 0.75], legs: 'straight',
+                move: {quadril: [0, 1.2, 0.8]},
+                body: {tronco: [4, side * 7, 0], cabeca: [8, -side * 5, 0], aureola: [0, 0, 150 + i * 40], aureola_interna: [0, 0, -210 - i * 56]},
+                right: open(1, side > 0 ? 0.12 : 0.28), left: open(-1, side < 0 ? 0.12 : 0.28), hands: {esquerda: [-0.4, 0.6]}, cloth: [10, 14]});
+            keys.push({t: at + 4.5, wings: WINGS.open, legs: 'straight', move: {quadril: [0, 2.4, 0]},
+                body: {tronco: [9, side * 2, 0], cabeca: [13, 0, 0], aureola: [0, 0, 172 + i * 40], aureola_interna: [0, 0, -240 - i * 56]},
+                right: open(1, 0.3), left: open(-1, 0.3), hands: {esquerda: [-1, 1]}, cloth: [0, 18]});
+        }
+        keys.push({t: 80, body: {aureola: [0, 0, 360], aureola_interna: [0, 0, -720]}});
+        made.push(write('aureolas', 80, 'once', keys, 0.5));
+    })();
+
+    // the cross: the sword raised in both hands, driven in (20), and driven deeper (34) as the second star cracks out
+    made.push(write('cruz', 70, 'once', [
+        {t: 0},
+        Object.assign({t: 10, wings: WINGS.raised, legs: 'tuck', body: {tronco: [14, 0, 0], cabeca: [10, 0, 0]}, move: {quadril: [0, 2.5, 0]}, cloth: [-6, 8]},
+            both([0.5, 56, -8], [0, 0.85, 0.52], {pole: {direita: [1, 0, 0.3], esquerda: [-1, 0, 0.3]}})),
+        Object.assign({t: 15, wings: WINGS.back, legs: 'stride', body: {quadril: [-10, 0, 0], tronco: [12, 0, 0], cabeca: [4, 0, 0], aureola: [0, 0, 30]}, move: {quadril: [0, 3.5, 0]}, cloth: [-24, 14]},
+            both([0.5, 57, -7], [0, 0.68, 0.73], {pole: {direita: [1, 0, 0.3], esquerda: [-1, 0, 0.3]}})),
+        Object.assign({t: 20.5, wings: WINGS.burst, weight: [0.9, 0.86], legs: 'kneel', body: {tronco: [-24, 0, 0], abdomen: [-11, 0, 0], cabeca: [-8, 0, 0], aureola: [0, 0, 100]}, move: {quadril: [0, -7, 0]}, cloth: [38, 30]},
+            both([0, 36, -12], [0, -1, -0.04])),
+        Object.assign({t: 27, wings: WINGS.low, legs: 'kneel', body: {tronco: [-16, 0, 0], abdomen: [-7, 0, 0], cabeca: [4, 0, 0], aureola: [0, 0, 130]}, move: {quadril: [0, -5.5, 0]}, cloth: [6, 12]},
+            both([0, 37, -12], [0, -1, -0.04])),
+        Object.assign({t: 31, wings: WINGS.raised, weight: [0.7, 0.66], legs: 'kneel', body: {tronco: [-6, 0, 0], cabeca: [14, 0, 0], aureola: [0, 0, 150]}, move: {quadril: [0, -4, 0]}, cloth: [-4, 8]},
+            both([0, 39, -12], [0, -1, -0.06])),
+        Object.assign({t: 35, wings: WINGS.burst, weight: [0.75, 0.72], legs: 'kneel', body: {tronco: [-28, 0, 0], abdomen: [-13, 0, 0], cabeca: [-14, 0, 0], aureola: [0, 0, 220]}, move: {quadril: [0, -8, 0]}, cloth: [30, 24]},
+            both([0, 35, -12], [0, -1, -0.04])),
+        Object.assign({t: 50, wings: WINGS.low, weight: [0.9, 0.9], legs: 'kneel', body: {tronco: [-18, 0, 0], abdomen: [-8, 0, 0], cabeca: [16, 0, 0], aureola: [0, 0, 300]}, move: {quadril: [0, -5.5, 0]}, cloth: [2, 6]},
+            both([0, 36.5, -12], [0, -1, -0.04])),
+        {t: 70, body: {aureola: [0, 0, 360]}}
+    ], 0.5));
+
+    // three cuts from nowhere: across (15), back (27), and down from overhead with both hands (39)
+    made.push(write('fantasma', 50, 'once', [
+        {t: 0},
+        {t: 6, wings: WINGS.closed, weight: [0.6, 0.6], legs: 'tuck', body: {tronco: [-6, -14, 0], cabeca: [-6, 10, 0]},
+            right: {grip: [13, 44, -6], blade: [0.7, 0, 0.5], pole: {direita: [1, -0.3, 0.6]}}, left: {dir: [-0.6, -0.55, -0.55], fold: 45}, cloth: [-6, -2]},
+        {t: 12.5, wings: WINGS.raised, legs: 'tuck', body: {tronco: [8, -32, 0], abdomen: [0, -14, 0], cabeca: [2, 26, 0]},
+            right: {grip: [14.5, 52, -4], blade: [0.8, 0.5, 0.34], pole: {direita: [1, -0.2, 0.6]}},
+            left: {dir: [-0.5, -0.5, -0.7], fold: 48}, hands: {esquerda: [-0.7, 0.7]}, cloth: [6, 4]},
+        {t: 15.5, wings: WINGS.sweep, weight: [0.5, 0.45], legs: 'stride', body: {tronco: [-14, 30, 0], abdomen: [-6, 15, 0], cabeca: [-6, -20, 0]}, move: {quadril: [0, -1.5, -2.4]},
+            right: {grip: [-4, 37, -12], blade: [-0.88, -0.4, -0.25], pole: {direita: [1, -0.6, 0.4]}},
+            left: {dir: [-0.95, -0.1, 0.3], fold: 30}, hands: {esquerda: [0.6, 0]}, cloth: [24, 12]},
+        {t: 19, wings: WINGS.back, weight: [0.7, 0.7], legs: 'tuck', body: {tronco: [-4, 38, 0], abdomen: [-2, 17, 0], cabeca: [0, -26, 0]},
+            right: {grip: [-5, 41, -9], blade: [-0.88, 0.1, 0.4], pole: {direita: [1, -0.6, 0.4]}},
+            left: {dir: [-0.85, -0.35, 0.4], fold: 40}, cloth: [8, 8]},
+        {t: 24.5, wings: WINGS.raised, legs: 'tuck', body: {tronco: [8, 34, 0], abdomen: [0, 14, 0], cabeca: [2, -24, 0]},
+            right: {grip: [-3, 50, -9], blade: [-0.72, 0.62, -0.1], pole: {direita: [1, -0.4, 0.2]}},
+            left: {dir: [-0.8, -0.5, 0.2], fold: 55}, cloth: [8, 6]},
+        {t: 27.5, wings: WINGS.burst, weight: [0.6, 0.55], legs: 'stride', body: {tronco: [-12, -34, 0], abdomen: [-4, -16, 0], cabeca: [-4, 22, 0]}, move: {quadril: [0, -1.5, -2.6]},
+            right: {grip: [12.5, 38, -11], blade: [0.9, -0.28, -0.32], pole: {direita: [0.6, -0.6, 1]}},
+            left: {dir: [-0.7, -0.45, -0.55], fold: 35}, hands: {esquerda: [-0.4, 0.4]}, cloth: [24, 16]},
+        Object.assign({t: 33.5, wings: WINGS.raised, legs: 'tuck', body: {tronco: [14, -6, 0], cabeca: [-10, 4, 0]}, move: {quadril: [0, 2, 0]}, cloth: [10, 8]},
+            both([0.5, 55, -8], [0, 0.82, 0.57], {pole: {direita: [1, 0, 0.3], esquerda: [-1, 0, 0.3]}})),
+        Object.assign({t: 37, wings: WINGS.burst, weight: [0.75, 0.7], legs: 'stride', body: {tronco: [18, 0, 0], abdomen: [8, 0, 0], cabeca: [-16, 0, 0]}, move: {quadril: [0, 2.8, 0]}, cloth: [4, 8]},
+            both([0.5, 56, -6], [0, 0.6, 0.8], {pole: {direita: [1, 0, 0.3], esquerda: [-1, 0, 0.3]}})),
+        Object.assign({t: 39.5, wings: WINGS.sweep, legs: 'kneel', body: {tronco: [-26, 0, 0], abdomen: [-13, 0, 0], cabeca: [16, 0, 0]}, move: {quadril: [0, -4, -2.4]}, cloth: [34, 16]},
+            both([0, 36, -13], [0, -0.72, -0.7])),
+        Object.assign({t: 43, wings: WINGS.low, weight: [0.8, 0.8], legs: 'kneel', body: {tronco: [-20, 0, 0], abdomen: [-9, 0, 0], cabeca: [8, 0, 0]}, move: {quadril: [0, -3, -1.8]}, cloth: [12, 8]},
+            both([0, 35, -12.4], [0, -0.82, -0.58])),
+        {t: 50}
+    ], 0.4));
+
+    // the pull: arms and wings wide, drawing everything in round its heart, curled on it, and flung open (48)
+    made.push(write('gravidade', 70, 'once', [
+        {t: 0},
+        {t: 10, wings: WINGS.flat, legs: 'limp', move: {quadril: [0, 2, 0]}, body: {tronco: [8, 0, 0], cabeca: [10, 0, 0], aureola: [0, 0, 60], aureola_interna: [0, 0, -90]},
+            right: {dir: [0.9, 0.1, -0.42], toward: [-0.4, 0, -1], fold: 14, twist: -30},
+            left: {dir: [-0.9, 0.1, -0.42], toward: [0.4, 0, -1], fold: 14, twist: 30}, hands: {esquerda: [-1, 1], direita: [-0.4, 0.4]}, cloth: [-6, 24]},
+        {t: 28, wings: WINGS.sweep, weight: [1.3, 1.25], legs: 'tuck', move: {quadril: [0, 0.5, 0]}, body: {tronco: [-4, 0, 0], cabeca: [-6, 0, 0], aureola: [0, 0, 220], aureola_interna: [0, 0, -320]},
+            right: {dir: [0.55, -0.25, -0.8], toward: [-0.8, 0.2, -0.5], fold: 48, twist: -20},
+            left: {dir: [-0.55, -0.25, -0.8], toward: [0.8, 0.2, -0.5], fold: 48, twist: 20}, hands: {esquerda: [0.3, 0.8]}, cloth: [-24, 6]},
+        {t: 42, wings: WINGS.closed, legs: 'tuck', move: {quadril: [0, -2.5, 0]}, body: {abdomen: [-10, 0, 0], tronco: [-14, 0, 0], cabeca: [-24, 0, 0], aureola: [0, 0, 460], aureola_interna: [0, 0, -660]},
+            right: {grip: [5, 41, -9], blade: [-0.45, -0.86, -0.22]},
+            left: {dir: [-0.3, -0.62, -0.72], toward: [0.9, 0.45, -0.1], fold: 105, twist: 10}, hands: {esquerda: [0.9, 0]}, cloth: [-30, -6]},
+        {t: 45.5, wings: WINGS.tight, legs: 'tuck', move: {quadril: [0, -3, 0]}, body: {abdomen: [-12, 0, 0], tronco: [-17, 0, 0], cabeca: [-28, 0, 0], aureola: [0, 0, 500], aureola_interna: [0, 0, -720]},
+            right: {grip: [5, 40.5, -9], blade: [-0.45, -0.86, -0.22]},
+            left: {dir: [-0.3, -0.66, -0.68], toward: [0.9, 0.45, -0.1], fold: 110, twist: 10}, hands: {esquerda: [1, 0]}, cloth: [-34, -8]},
+        {t: 49, wings: WINGS.burst, weight: [1.12, 1.08], legs: 'proud', move: {quadril: [0, 4, 0]}, body: {abdomen: [10, 0, 0], tronco: [18, 0, 0], cabeca: [24, 0, 0], aureola: [0, 0, 600], aureola_interna: [0, 0, -860]},
+            right: {dir: [0.94, 0.22, 0.24], toward: [0, 0, -1], fold: 8, twist: -20},
+            left: {dir: [-0.94, 0.22, 0.24], toward: [0, 0, -1], fold: 8, twist: 20}, hands: {esquerda: [-1, 1], direita: [-0.5, 0.5]}, cloth: [-14, 34]},
+        {t: 57, wings: WINGS.open, legs: 'proud', move: {quadril: [0, 2, 0]}, body: {tronco: [9, 0, 0], cabeca: [10, 0, 0], aureola: [0, 0, 680], aureola_interna: [0, 0, -1000]},
+            right: {dir: [0.82, -0.45, -0.1], toward: [0, 0, -1], fold: 18},
+            left: {dir: [-0.82, -0.45, -0.1], toward: [0, 0, -1], fold: 18}, hands: {esquerda: [-0.7, 0.8]}, cloth: [6, 16]},
+        {t: 70, body: {aureola: [0, 0, 720], aureola_interna: [0, 0, -1080]}}
+    ], 0.6));
+
+    // its wrath: curled round the light, shaking with it, then thrown open with the head back (36)
+    (function () {
+        const curled = (t, shake) => Object.assign({t: t, wings: WINGS.tight, legs: 'tuck', move: {quadril: [shake * 0.7, -3, 0]},
+            body: {abdomen: [-16, shake * 3, shake * 4], tronco: [-20, -shake * 4, -shake * 5], cabeca: [-32, shake * 7, shake * 5],
+                aureola: [0, 0, 20 * t], ombreira_direita: [0, 0, shake * 6], ombreira_esquerda: [0, 0, shake * 6]}, cloth: [-14 + shake * 8, -6]},
+            both([0, 40, -9], [0, -0.96, -0.28]));
+        made.push(write('ira', 60, 'once', [
+            {t: 0},
+            curled(11, 0),
+            curled(23, 0.4),
+            curled(27, -0.7),
+            curled(30, 0.9),
+            curled(33.5, -1),
+            {t: 37, wings: WINGS.burst, weight: [1.18, 1.14], legs: 'proud', move: {quadril: [0, 5, 0]},
+                body: {abdomen: [14, 0, 0], tronco: [24, 0, 0], cabeca: [36, 0, 0], aureola: [-16, 0, 820], aureola_interna: [24, 0, -900],
+                    ombreira_direita: [0, 0, 16], ombreira_esquerda: [0, 0, -16]},
+                right: {dir: [0.92, -0.18, 0.34], toward: [0, 0, -1], fold: 12, twist: -20},
+                left: {dir: [-0.92, -0.18, 0.34], toward: [0, 0, -1], fold: 12, twist: 20}, hands: {esquerda: [-1, 1], direita: [-0.5, 0.5]}, cloth: [-30, 38]},
+            {t: 43, wings: WINGS.open, legs: 'proud', move: {quadril: [0, 3, 0]},
+                body: {tronco: [16, 0, 0], cabeca: [22, 3, 0], aureola: [-8, 0, 960], aureola_interna: [12, 0, -1080]},
+                right: {dir: [0.86, -0.42, 0.2], toward: [0, 0, -1], fold: 18},
+                left: {dir: [-0.86, -0.42, 0.2], toward: [0, 0, -1], fold: 18}, hands: {esquerda: [0.7, 0.3]}, cloth: [6, 22]},
+            {t: 50, wings: WINGS.burst, weight: [0.86, 0.82], legs: 'proud', move: {quadril: [0, 2, 0]},
+                body: {tronco: [12, 0, 0], cabeca: [12, -3, 0], aureola: [0, 0, 1040], aureola_interna: [0, 0, -1240]},
+                right: {dir: [0.82, -0.52, 0.06], toward: [0, 0, -1], fold: 22},
+                left: {dir: [-0.82, -0.52, 0.06], toward: [0, 0, -1], fold: 22}, hands: {esquerda: [0.5, 0.2]}, cloth: [10, 18]},
+            {t: 60, body: {aureola: [0, 0, 1080], aureola_interna: [0, 0, -1440]}}
+        ], 0.5));
+    })();
 
     Timeline.setTime(0);
     Animator.preview();
