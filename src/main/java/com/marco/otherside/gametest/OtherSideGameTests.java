@@ -1909,10 +1909,9 @@ public class OtherSideGameTests {
             helper.assertTrue(altar.getArmor().isEmpty() && player.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE) == 1,
                     "An empty hand takes it back");
             var recipes = helper.getLevel().getRecipeManager();
-            for (String name : new String[]{"soul_altar", "divine_seal"}) {
-                helper.assertTrue(recipes.byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, name)).isPresent(),
-                        "It can be made: " + name);
-            }
+            // (the seal is only found since 1.76.0: testDivineSealIsOnlyFound)
+            helper.assertTrue(recipes.byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "soul_altar")).isPresent(),
+                    "The altar can be made");
             helper.succeed();
         });
     }
@@ -8953,6 +8952,274 @@ public class OtherSideGameTests {
         // the angel is only called to someone inside the arena
         helper.assertTrue(com.marco.otherside.world.SkySanctuary.CALL_RANGE <= arena, "Called from inside the arena");
         helper.succeed();
+    }
+
+    /** 1.76.0: on an island the Star Atlas never leaves the inventory: not clicked into a chest, thrown or lost in death. */
+    @GameTest(template = "flat17")
+    public static void testStarAtlasStaysOnTheIslands(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        net.minecraft.world.item.Item atlas = OtherSide.STAR_ATLAS.get();
+        var inventory = player.getInventory();
+        var chest = new net.minecraft.world.SimpleContainer(27);
+        var menu = net.minecraft.world.inventory.ChestMenu.threeRows(1, inventory, chest);
+        // (the first hotbar slot in a three row chest's menu: after its 27 and the inventory's 27)
+        int hand = 54;
+        inventory.setItem(0, new ItemStack(atlas));
+        // away from the islands it goes into a chest like anything
+        menu.clicked(hand, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
+        helper.assertTrue(chest.countItem(atlas) == 1 && inventory.countItem(atlas) == 0, "Off the islands it can be stored");
+        chest.clearContent();
+        com.marco.otherside.world.AtlasKeeper.holdForTest(player, true);
+        inventory.setItem(0, new ItemStack(atlas));
+        menu.clicked(hand, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
+        helper.assertTrue(chest.countItem(atlas) == 0 && inventory.countItem(atlas) == 1, "Shift-click keeps it");
+        menu.clicked(0, 0, net.minecraft.world.inventory.ClickType.SWAP, player);
+        helper.assertTrue(chest.countItem(atlas) == 0 && inventory.countItem(atlas) == 1, "A number key keeps it");
+        menu.clicked(hand, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+        helper.assertTrue(menu.getCarried().is(atlas), "It can be picked up to be moved");
+        menu.clicked(0, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+        helper.assertTrue(menu.getCarried().is(atlas) && chest.countItem(atlas) == 0, "Not set down in the chest");
+        menu.clicked(net.minecraft.world.inventory.AbstractContainerMenu.SLOT_CLICKED_OUTSIDE, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+        helper.assertTrue(menu.getCarried().is(atlas), "Nor thrown out of the screen");
+        menu.clicked(hand + 1, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+        helper.assertTrue(inventory.getItem(1).is(atlas) && menu.getCarried().isEmpty(), "But moved within the inventory");
+        menu.clicked(hand + 1, 0, net.minecraft.world.inventory.ClickType.THROW, player);
+        helper.assertTrue(inventory.countItem(atlas) == 1, "The drop key over its slot keeps it");
+        // into a bundle
+        menu.setCarried(new ItemStack(net.minecraft.world.item.Items.BUNDLE));
+        menu.clicked(hand + 1, 1, net.minecraft.world.inventory.ClickType.PICKUP, player);
+        helper.assertTrue(inventory.countItem(atlas) == 1, "Nor into a bundle");
+        menu.setCarried(ItemStack.EMPTY);
+        // the drop key in the world
+        inventory.selected = 1;
+        player.drop(false);
+        helper.assertTrue(inventory.countItem(atlas) == 1, "The drop key keeps it");
+        // whatever else throws it
+        ItemStack thrown = inventory.removeItemNoUpdate(1);
+        player.drop(thrown, true);
+        helper.assertTrue(inventory.countItem(atlas) == 1, "Thrown some other way, it comes back");
+        // dying: it waits, and comes back with the new body
+        inventory.setItem(5, new ItemStack(net.minecraft.world.item.Items.DIRT));
+        player.die(helper.getLevel().damageSources().genericKill());
+        var lying = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                player.getBoundingBox().inflate(8.0D), e -> e.getItem().is(atlas));
+        helper.assertTrue(lying.isEmpty() && inventory.countItem(atlas) == 0, "It does not fall where one dies");
+        var again = helper.makeMockServerPlayerInLevel();
+        com.marco.otherside.world.AtlasKeeper.restore(player, again);
+        helper.assertTrue(again.getInventory().countItem(atlas) == 1, "One comes back holding it");
+        com.marco.otherside.world.AtlasKeeper.holdForTest(player, false);
+        helper.succeed();
+    }
+
+    /** 1.76.0: the Anti-Divine Seal has no recipe; it is found in the castle's chests. */
+    @GameTest(template = "flat17")
+    public static void testDivineSealIsOnlyFound(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (var holder : level.getRecipeManager().getRecipes()) {
+            helper.assertFalse(holder.value().getResultItem(level.registryAccess()).is(OtherSide.DIVINE_SEAL.get()),
+                    "No recipe makes the seal: " + holder.id());
+        }
+        for (String name : new String[]{"void_castle/ancient_city", "void_castle/stronghold_library", "sanctuary_vault", "stone_temple"}) {
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("otherside", "chests/" + name));
+            var table = level.getServer().reloadableRegistries().getLootTable(key);
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, helper.absoluteVec(net.minecraft.world.phys.Vec3.ZERO))
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            boolean found = false;
+            for (int i = 0; i < 200 && !found; i++) {
+                found = table.getRandomItems(params).stream().anyMatch(st -> st.is(OtherSide.DIVINE_SEAL.get()));
+            }
+            helper.assertTrue(found, "The seal turns up in " + name);
+        }
+        helper.succeed();
+    }
+
+    /** 1.76.0: the great lake of the Fountain Island: big, watertight, lit, with a bridge one can walk to the castle on it. */
+    @GameTest(template = "flat17", timeoutTicks = 400)
+    public static void testFountainIslandLake(GameTestHelper helper) {
+        int g = com.marco.otherside.worldgen.plaza.PlazaPlan.G;
+        java.util.Map<Long, net.minecraft.world.level.block.state.BlockState[]> columns = new java.util.HashMap<>();
+        java.util.function.BiFunction<Integer, Integer, net.minecraft.world.level.block.state.BlockState[]> column = (x, z) ->
+                columns.computeIfAbsent(((long) x << 32) ^ (z & 0xFFFFFFFFL),
+                        k -> com.marco.otherside.worldgen.plaza.PlazaPlan.column(x, z, g - 9, g + 8));
+        int water = 0;
+        int lights = 0;
+        int lilies = 0;
+        int plants = 0;
+        for (int x = 8; x <= 138; x++) {
+            for (int z = -138; z <= -8; z++) {
+                var here = column.apply(x, z);
+                if (!com.marco.otherside.worldgen.plaza.PlazaLake.isWater(x, z)) {
+                    continue;
+                }
+                water += here[9] != null && here[9].is(net.minecraft.world.level.block.Blocks.WATER) ? 1 : 0;
+                lilies += here[10] != null && here[10].is(net.minecraft.world.level.block.Blocks.LILY_PAD) ? 1 : 0;
+                for (int i = 0; i <= 9; i++) {
+                    var st = here[i];
+                    if (st == null) {
+                        continue;
+                    }
+                    lights += st.is(net.minecraft.world.level.block.Blocks.SEA_LANTERN) ? 1 : 0;
+                    plants += st.is(net.minecraft.world.level.block.Blocks.SEAGRASS) || st.is(net.minecraft.world.level.block.Blocks.KELP) ? 1 : 0;
+                    if (!st.getFluidState().isEmpty()) {
+                        // nothing for the water to pour into beside it or under it
+                        for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                            helper.assertTrue(column.apply(x + d[0], z + d[1])[i] != null,
+                                    "The lake holds its water at " + x + " " + (g - 9 + i) + " " + z);
+                        }
+                        helper.assertTrue(i == 0 || here[i - 1] != null, "A bed under the water at " + x + " " + z);
+                    }
+                }
+            }
+        }
+        helper.assertTrue(water > 4500, "A great lake (" + water + " blocks of surface)");
+        helper.assertTrue(lights > 10 && lilies > 30 && plants > 100, "Lit and alive: " + lights + " lights, " + lilies + " lilies, " + plants + " plants");
+        // the bridge: from the square's edge to the castle's islet, a step of at most half a block, room overhead
+        double before = g + 1;
+        for (int x = 25; x <= 66; x++) {
+            for (int[] at : new int[][]{{x, -x}, {x + 1, -x}}) {
+                var col = column.apply(at[0], at[1]);
+                int top = -1;
+                for (int i = 0; i <= 15; i++) {
+                    var st = col[i];
+                    if (st != null && st.getFluidState().isEmpty() && (i == 0 || i <= 9 || col[i - 1] != null)) {
+                        top = i;
+                    }
+                }
+                helper.assertTrue(top >= 0, "Something to stand on at " + at[0] + " " + at[1]);
+                boolean slab = col[top].getBlock() instanceof net.minecraft.world.level.block.SlabBlock;
+                double surface = g - 9 + top + (slab ? 0.5D : 1.0D);
+                helper.assertTrue(Math.abs(surface - before) <= 0.5001D, "An easy step on the bridge at " + at[0] + " " + at[1] + ": " + before + " to " + surface);
+                before = surface;
+            }
+        }
+        helper.assertTrue(before >= g + 1 && before <= g + 1.5D, "Down on the castle's islet at the end: " + before);
+        java.util.function.Function<BlockPos, net.minecraft.world.level.block.state.BlockState> plan = com.marco.otherside.worldgen.plaza.PlazaPlan::at;
+        BlockPos door = new BlockPos(72, g + 1, -79);
+        helper.assertTrue(plan.apply(door) == null && plan.apply(door.below()) != null && plan.apply(door.west(3).below()) != null
+                && !com.marco.otherside.worldgen.plaza.PlazaLake.isWater(68, -79), "The castle on its islet keeps its door");
+        helper.assertTrue(plan.apply(new BlockPos(com.marco.otherside.worldgen.plaza.PlazaLake.PIER_X, g, -22)) != null, "A pier");
+        helper.assertTrue(plan.apply(new BlockPos(0, g, -30)) != null && !com.marco.otherside.worldgen.plaza.PlazaLake.isWater(4, -60)
+                && !com.marco.otherside.worldgen.plaza.PlazaLake.isWater(60, -4), "The paths stay dry");
+        helper.succeed();
+    }
+
+    /** 1.76.0: the shopkeepers uncross their arms to greet a customer, wave, welcome and say goodbye, never jumping. */
+    @GameTest(template = "flat17")
+    public static void testMerchantsGreet(GameTestHelper helper) {
+        for (var shop : com.marco.otherside.entity.PlazaMerchantEntity.Shop.values()) {
+            var idle = com.marco.otherside.client.model.MerchantPose.of(shop, -1.0F, -1.0F, 7.0F);
+            helper.assertTrue(!idle.open && idle.crossed < -0.6F, "Arms crossed while nobody is near");
+            var wave = com.marco.otherside.client.model.MerchantPose.of(shop, 22.0F, -1.0F, 30.0F);
+            helper.assertTrue(wave.open && wave.rightZ > 1.8F, "A raised, waving hand");
+            var welcome = com.marco.otherside.client.model.MerchantPose.of(shop, 50.0F, -1.0F, 60.0F);
+            helper.assertTrue(welcome.rightX < -0.9F && welcome.leftX < -0.9F && welcome.rightZ > 0.3F && welcome.leftZ < -0.3F,
+                    "Arms open over the counter");
+            var bye = com.marco.otherside.client.model.MerchantPose.of(shop, -1.0F, 12.0F, 60.0F);
+            helper.assertTrue(bye.open && bye.rightZ > 1.8F, "A wave goodbye");
+            var after = com.marco.otherside.client.model.MerchantPose.of(shop, -1.0F, com.marco.otherside.client.model.MerchantPose.FAREWELL + 20.0F, 90.0F);
+            helper.assertTrue(!after.open, "Crossed again after");
+            var last = com.marco.otherside.client.model.MerchantPose.of(shop, 5.0F, -1.0F, 5.0F);
+            boolean gestured = false;
+            for (float t = 5.5F; t < 400.0F; t += 0.5F) {
+                var p = com.marco.otherside.client.model.MerchantPose.of(shop, t, -1.0F, t);
+                float step = Math.max(Math.max(Math.abs(p.rightX - last.rightX), Math.abs(p.rightZ - last.rightZ)),
+                        Math.max(Math.abs(p.leftX - last.leftX), Math.abs(p.leftZ - last.leftZ)));
+                helper.assertTrue(step < 0.5F, shop + " moves smoothly at " + t + " (" + step + ")");
+                gestured |= t > 150.0F && (Math.abs(p.rightX + 0.62F) > 0.35F || Math.abs(p.leftX + 0.58F) > 0.35F);
+                last = p;
+            }
+            helper.assertTrue(gestured, shop + " has a gesture of its trade");
+        }
+        helper.succeed();
+    }
+
+    /** 1.76.0: a shopkeeper turns round, body and all, to the customer who comes near. */
+    @GameTest(template = "flat17", timeoutTicks = 60)
+    public static void testMerchantTurnsToTheCustomer(GameTestHelper helper) {
+        var keeper = helper.spawn(OtherSide.PLAZA_MERCHANT.get(), new BlockPos(8, 2, 8));
+        keeper.setYRot(0.0F);
+        keeper.yBodyRot = 0.0F;
+        // behind them (north), three blocks off
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 5));
+        helper.runAfterDelay(30, () -> {
+            float off = Math.abs(net.minecraft.util.Mth.wrapDegrees(keeper.yBodyRot - 180.0F));
+            helper.assertTrue(off < 25.0F, "Turned to the customer (" + off + " degrees off)");
+            helper.assertTrue(player.isAlive(), "The customer is there");
+            helper.succeed();
+        });
+    }
+
+    /** 1.76.0: the Little Angel's theme, its boss bar's pictures and the islands' loading words are all there. */
+    @GameTest(template = "flat17")
+    public static void testAngelThemeBarAndLoadingAssets(GameTestHelper helper) {
+        for (String file : new String[]{"sounds/music/little_angel_intro.ogg", "sounds/music/little_angel_loop.ogg",
+                "textures/gui/angel_bar/frame.png", "textures/gui/angel_bar/wing.png", "textures/gui/angel_bar/icon.png",
+                "textures/gui/angel_bar/runes.png", "textures/gui/angel_bar/glow.png", "textures/gui/angel_bar/title.png",
+                "textures/gui/angel_bar/subtitle_pt.png", "textures/gui/angel_bar/subtitle_en.png"}) {
+            helper.assertTrue(OtherSideGameTests.class.getResource("/assets/otherside/" + file) != null, "Missing " + file);
+        }
+        helper.assertTrue(OtherSide.LITTLE_ANGEL_MUSIC.get() != null, "Its theme is a sound");
+        for (String code : new String[]{"pt_br", "en_us"}) {
+            try (var in = OtherSideGameTests.class.getResourceAsStream("/assets/otherside/lang/" + code + ".json")) {
+                var words = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                for (var place : com.marco.otherside.world.StarAtlas.Place.values()) {
+                    if (com.marco.otherside.world.IslandTravel.isIsland(place)) {
+                        for (int i = 0; i < 3; i++) {
+                            helper.assertTrue(words.has("loading.otherside.tip." + place.id() + "." + i), code + " tip " + i + " of " + place.id());
+                        }
+                    }
+                }
+                for (int phase = 1; phase <= 3; phase++) {
+                    helper.assertTrue(words.has("bossbar.otherside.little_angel.phase." + phase), code + " phase " + phase);
+                }
+                helper.assertTrue(words.has("cutscene.otherside.little_angel.fallen") && words.has("message.otherside.atlas_stays"), code + " words");
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+        helper.succeed();
+    }
+
+    /** 1.76.0: defeated, the Little Angel falls to its knees, is raised and bursts; only then does the loot come. */
+    @GameTest(template = "flat17", timeoutTicks = LittleAngelEntity.DEATH_DURATION + 60)
+    public static void testLittleAngelFalls(GameTestHelper helper) {
+        LittleAngelEntity angel = helper.spawn(OtherSide.LITTLE_ANGEL.get(), new BlockPos(8, 7, 8));
+        angel.forceAttack(LittleAngelEntity.STATE_IDLE);
+        double floor = helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.0D, 2.0D, 0.0D)).y;
+        double high = angel.getY();
+        angel.kill();
+        helper.runAfterDelay(LittleAngelEntity.DEATH_IMPACT + 4, () -> {
+            helper.assertTrue(!angel.isRemoved() && Math.abs(angel.getY() - floor) < 0.6D, "On its knees on the ground, at " + angel.getY() + " over " + floor);
+        });
+        helper.runAfterDelay(LittleAngelEntity.DEATH_BURST - 2, () -> {
+            helper.assertTrue(!angel.isRemoved() && angel.getY() > floor + 3.0D, "Raised again, at " + angel.getY());
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(8.0D),
+                    item -> item.getItem().is(OtherSide.SERAPH_WING_ITEM.get())).isEmpty(), "No loot before the end");
+        });
+        helper.runAfterDelay(LittleAngelEntity.DEATH_DURATION + 8, () -> {
+            helper.assertTrue(angel.isRemoved(), "Gone");
+            helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(8.0D),
+                    item -> item.getItem().is(OtherSide.SERAPH_WING_ITEM.get())).isEmpty(), "Its wing is left");
+            helper.succeed();
+        });
+        // the animation lasts as long as the fall, and the camera keeps its distance without leaping within a shot
+        try (var in = OtherSideGameTests.class.getResourceAsStream("/assets/otherside/mesh/angel_anim.json")) {
+            var anims = com.marco.otherside.client.model.MeshAnimation.parse(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            helper.assertTrue((int) anims.clip("morte").length() == LittleAngelEntity.DEATH_DURATION, "The fall's animation is as long as the fall");
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        net.minecraft.world.phys.Vec3 from = new net.minecraft.world.phys.Vec3(0.0D, high, 0.0D);
+        double y = from.y;
+        for (int t = 1; t <= LittleAngelEntity.DEATH_DURATION; t++) {
+            double next = LittleAngelEntity.deathPos(from, floor, t).y;
+            helper.assertTrue(Math.abs(next - y) < 0.7D, "It falls without leaping at " + t);
+            y = next;
+            var shot = com.marco.otherside.client.cutscene.AngelDeathPath.at(t);
+            helper.assertTrue(shot.distance() > 5.0F && shot.distance() < 30.0F, "The camera stands off at " + t);
+        }
     }
 
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */

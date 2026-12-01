@@ -260,6 +260,7 @@
             });
             const move = k.move || {};
             add('quadril', 'position', t, move.quadril || [0, 0, 0]);
+            add('aureola', 'position', t, move.aureola || [0, 0, 0]);
             writeArm('direita', k.right ? (k.right.dir ? freeArm('direita', k.right) : swordHand('direita', k.right)) : null,
                 (b, v) => add(b, 'rotation', t, v), memory);
             writeArm('esquerda', k.left ? (k.left.dir ? freeArm('esquerda', k.left) : swordHand('esquerda', k.left)) : null,
@@ -576,20 +577,66 @@
             right: {grip: [13, 42, -6], blade: [0.25, -0.96, -0.1]}, left: {dir: [-0.7, -0.7, -0.1], fold: 18}, hands: {esquerda: [-0.8, 0.8]}, cloth: [-22, 6]}
     ], 0.8));
 
-    // defeated: struck, folding in, then arched back with everything spread as the light takes it
-    made.push(write('morte', 60, 'hold', [
-        {t: 0},
-        {t: 7, wings: WINGS.sweep, legs: 'tuck', body: {abdomen: [-16, 0, 6], tronco: [-18, 12, 8], cabeca: [-26, -10, 8], aureola: [0, 0, -34]}, move: {quadril: [0, -2.5, 1]},
-            right: {grip: [8, 36, -9], blade: [0.2, -0.8, -0.55]}, left: {dir: [-0.5, -0.75, -0.45], fold: 75}, hands: {esquerda: [0.8, 0]}, cloth: [20, 8]},
-        {t: 22, wings: WINGS.droop, legs: 'limp', body: {abdomen: [-12, 0, -4], tronco: [-12, -6, -6], cabeca: [-30, 8, -6], aureola: [8, 0, -60]}, move: {quadril: [0, -3, 0]},
-            right: {dir: [0.4, -0.9, -0.15], fold: 14}, left: {dir: [-0.36, -0.92, -0.14], fold: 18}, hands: {esquerda: [-0.3, 0.3], direita: [-0.15, 0]}, cloth: [-4, 4]},
-        {t: 44, wings: WINGS.burst, legs: 'limp', body: {abdomen: [12, 0, 0], tronco: [22, 0, 0], cabeca: [30, 0, 0], aureola: [-14, 0, 80], aureola_interna: [20, 0, -120]}, move: {quadril: [0, 3, 0]},
-            right: {dir: [0.85, -0.4, 0.35], toward: [0, 0, -1], fold: 14}, left: {dir: [-0.85, -0.4, 0.35], toward: [0, 0, -1], fold: 14},
-            hands: {esquerda: [-1, 1], direita: [-0.3, 0.2]}, cloth: [-24, 24]},
-        {t: 60, wings: WINGS.burst, weight: [1.1, 1.05], legs: 'limp', body: {abdomen: [14, 0, 0], tronco: [26, 0, 0], cabeca: [34, 0, 0], aureola: [-24, 0, 150], aureola_interna: [36, 0, -220]}, move: {quadril: [0, 6, 0]},
-            right: {dir: [0.9, -0.15, 0.4], toward: [0, 0, -1], fold: 10}, left: {dir: [-0.9, -0.15, 0.4], toward: [0, 0, -1], fold: 10},
-            hands: {esquerda: [-1, 1], direita: [-0.4, 0.3]}, cloth: [-36, 28]}
-    ], 0.8));
+    // defeated (1.76.0, watched in a cutscene of ten seconds): struck, torn by the light twice (arching and curling), it
+    // goes slack and falls, wings trailing up; lands on its knees at 80 propped on its sword, the halo breaking loose; lifts
+    // its head to the sky; is raised again (124) with everything opening until the light bursts it at 162
+    (function () {
+        const out = (x, y, z, fold) => ({
+            right: {dir: [x, y, z], toward: [0, 0, -1], fold: fold}, left: {dir: [-x, y, z], toward: [0, 0, -1], fold: fold}
+        });
+        const arched = (t, k, shake, w) => Object.assign({t: t, wings: WINGS.burst, weight: [w, w * 0.92], legs: 'limp', move: {quadril: [shake * 0.8, 1.5 * k, 0]},
+            body: {abdomen: [12 * k, shake * 3, shake * 4], tronco: [22 * k, shake * 6, shake * 5], cabeca: [32 * k, -shake * 8, shake * 6],
+                aureola: [-14 * k, 0, 9 * t], aureola_interna: [20 * k, 0, -13 * t]}, hands: {esquerda: [-1, 1], direita: [-0.3, 0.2]}, cloth: [-22, 24]},
+            out(0.85, -0.38, 0.35, 16));
+        const curled = (t, shake) => Object.assign({t: t, wings: WINGS.tight, weight: [0.8, 0.74], legs: 'tuck', move: {quadril: [shake, -2.5, 0]},
+            body: {abdomen: [-14, shake * 3, shake * 4], tronco: [-20, -shake * 5, -shake * 6], cabeca: [-30, shake * 8, shake * 5],
+                aureola: [8, 0, 9 * t], aureola_interna: [-10, 0, -13 * t]}, hands: {esquerda: [0.8, 0], direita: [0.2, 0]}, cloth: [18, 6]},
+            both([0, 40, -9], [0.1, -0.96, -0.28]));
+        const knelt = (t, hips, bow, head, wings, halo, turn, arms, extra) => Object.assign({t: t, wings: wings, legs: 'kneel',
+            move: {quadril: [0, hips, -1.5], aureola: halo},
+            body: {abdomen: [-bow * 0.6, 0, 0], tronco: [-bow, 0, 0], cabeca: [head, 0, 0], aureola: turn,
+                ombreira_direita: [0, 0, -4], ombreira_esquerda: [0, 0, 4]}}, arms, extra);
+        const propped = {right: {grip: [9, 31, -13], blade: [0.05, -1, -0.12]}, left: {dir: [-0.42, -0.88, -0.24], fold: 26},
+            hands: {esquerda: [-0.2, 0.4]}};
+        made.push(write('morte', 200, 'hold', [
+            {t: 0},
+            arched(5, 1, 0.6, 0.9),
+            curled(14, -0.9),
+            arched(22, 1.15, -0.7, 1.05),
+            curled(31, 1),
+            // slack: the wings and cloth left behind as it drops
+            Object.assign({t: 42, wings: WINGS.raised, legs: 'limp', move: {quadril: [0, 0, 0]}, body: {tronco: [8, 4, 3], cabeca: [20, -6, 8], aureola: [0, 0, 380]},
+                hands: {esquerda: [-0.2, 0.2]}, cloth: [-18, 12]}, out(0.62, -0.7, 0.2, 30)),
+            Object.assign({t: 62, wings: WINGS.flat, weight: [1.15, 1.05], legs: 'tuck', body: {tronco: [-6, -4, -3], cabeca: [-12, 6, -6], aureola: [6, 0, 430]},
+                hands: {esquerda: [-0.4, 0.3]}, cloth: [-24, 12]}, out(0.72, 0.18, 0.3, 22)),
+            // the knees strike the ground, give, and settle
+            knelt(80, -11, 24, -26, WINGS.low, [0, 0, 0], [8, 0, 470], propped, {weight: [1.25, 1.18], cloth: [34, 26]}),
+            knelt(86, -7.5, 12, -12, WINGS.low, [0, 1.2, 0], [4, 0, 480], propped, {cloth: [8, 14]}),
+            knelt(96, -9, 20, -28, WINGS.droop, [0, 0, 0], [6, 0, 494], propped, {cloth: [3, 4]}),
+            // the halo shudders, breaks loose and falls behind it
+            knelt(104, -9.2, 21, -30, WINGS.droop, [1.5, 1, 0], [14, 8, 500], propped, {cloth: [2, 4]}),
+            knelt(108, -9.2, 20, -24, WINGS.droop, [-1.8, -1, 1], [24, -10, 504], propped, {cloth: [2, 4]}),
+            knelt(118, -9, 8, 14, WINGS.droop, [-3, -17, 9], [78, 22, 540], propped, {weight: [0.92, 0.98], cloth: [0, 5]}),
+            // it lifts its face to the sky, a hand reaching up
+            knelt(128, -7.5, -6, 30, WINGS.low, [-3.5, -20, 10], [86, 28, 548],
+                {right: {grip: [10, 31, -12], blade: [0.12, -1, -0.1]}, left: {dir: [-0.28, 0.9, -0.34], toward: [0, 0.2, -1], fold: 20}, hands: {esquerda: [-0.8, 0.8]}},
+                {cloth: [-4, 8]}),
+            // and is raised by it, everything opening
+            Object.assign({t: 142, wings: WINGS.open, weight: [0.82, 0.78], legs: 'limp', move: {quadril: [0, 3, 0], aureola: [-3, -12, 8]},
+                body: {abdomen: [8, 0, 0], tronco: [14, 4, 2], cabeca: [26, -4, 3], aureola: [60, 20, 640]},
+                hands: {esquerda: [-0.9, 0.9], direita: [-0.3, 0.3]}, cloth: [-16, 16]}, out(0.8, -0.45, 0.28, 18)),
+            Object.assign({t: 154, wings: WINGS.burst, weight: [1.05, 1], legs: 'limp', move: {quadril: [0.6, 6.5, 0], aureola: [0, -2, 2]},
+                body: {abdomen: [12, 0, -2], tronco: [22, -4, -3], cabeca: [34, 5, -4], aureola: [10, 0, 900]},
+                hands: {esquerda: [-1, 1], direita: [-0.4, 0.4]}, cloth: [-16, 18]}, out(0.9, -0.12, 0.38, 10)),
+            Object.assign({t: 162, wings: WINGS.burst, weight: [1.3, 1.24], legs: 'proud', move: {quadril: [0, 10, 0], aureola: [0, 3, 0]},
+                body: {abdomen: [16, 0, 0], tronco: [30, 0, 0], cabeca: [42, 0, 0], aureola: [-24, 0, 1240], aureola_interna: [36, 0, -1800],
+                    ombreira_direita: [0, 0, 18], ombreira_esquerda: [0, 0, -18]},
+                hands: {esquerda: [-1, 1], direita: [-0.5, 0.5]}, cloth: [-22, 26]}, out(0.92, 0.14, 0.36, 4)),
+            Object.assign({t: 200, wings: WINGS.burst, weight: [1.3, 1.24], legs: 'proud', move: {quadril: [0, 12, 0]},
+                body: {abdomen: [16, 0, 0], tronco: [30, 0, 0], cabeca: [42, 0, 0], aureola: [-24, 0, 1500], aureola_interna: [36, 0, -2200]},
+                hands: {esquerda: [-1, 1], direita: [-0.5, 0.5]}, cloth: [-20, 24]}, out(0.92, 0.14, 0.36, 4))
+        ], 0.6));
+    })();
 
     // holding the stolen sword in the left hand, away from its own (a pose: only the left arm is taken from it)
     made.push(write('roubada', 20, 'loop', [0, 20].map(t => ({t: t,

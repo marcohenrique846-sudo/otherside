@@ -10,7 +10,8 @@ import java.util.function.Supplier;
 public enum BossTheme {
     ANCIENT_BLADE("ancient_blade", OtherSide.ANCIENT_BLADE_MUSIC::get),
     AGENT_B75("agent_b75", OtherSide.AGENT_B75_MUSIC::get),
-    SAF_BOSS("saf_boss", OtherSide.SAF_BOSS_MUSIC::get);
+    SAF_BOSS("saf_boss", OtherSide.SAF_BOSS_MUSIC::get),
+    LITTLE_ANGEL("little_angel", OtherSide.LITTLE_ANGEL_MUSIC::get);
 
     public final ResourceLocation intro;
     public final ResourceLocation loop;

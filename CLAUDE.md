@@ -88,6 +88,8 @@ entre as contas do Claude.
   `tools/armored_angel_model.js` reconstrói o modelo do zero (apaga edições à mão).
 - Desde a 1.75.0 a **Asa Serafim** é um modelo de malhas (`blockbench/seraph_wing.bbmodel`, projeto `AsaSerafim`):
   `tools/seraph_wing_175_export.js` leva as edições para o mod; `seraph_wing_175_model.js` a reconstrói do zero.
+- Desde a 1.76.0: a barra do Little Angel vem de `tools/angel_bossbar_176.py`; o Selo Anti-Divino não tem receita, só aparece
+  nos baús (`tools/divine_seal_loot_176.py`); nas ilhas o Atlas Estelar não sai do inventário (`world/AtlasKeeper`).
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

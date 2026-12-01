@@ -153,6 +153,12 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
 
     @Nullable
     private Vec3 home;
+    /** 1.76.0: how near (blocks) a customer is greeted, and how far they must go to be said goodbye to. */
+    public static final double GREET_RANGE = 6.0D;
+    public static final double LEAVE_RANGE = 8.0D;
+    // client: the tick a customer came near, and the tick they left (-1: neither)
+    private int greetedAt = -1;
+    private int leftAt = -1;
 
     public PlazaMerchantEntity(EntityType<? extends AbstractVillager> type, Level level) {
         super(type, level);
@@ -245,10 +251,79 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
     @Override
     public void tick() {
         super.tick();
+        if (this.level().isClientSide) {
+            tickGreeting();
+        }
+        if (!this.level().isClientSide) {
+            Player near = this.level().getNearestPlayer(this.getX(), this.getY(), this.getZ(), GREET_RANGE,
+                    net.minecraft.world.entity.EntitySelector.NO_SPECTATORS);
+            if (near != null) {
+                this.getLookControl().setLookAt(near, 40.0F, 40.0F);
+            }
+        }
         if (!this.level().isClientSide && this.home != null && this.position().distanceToSqr(this.home) > 0.25D) {
             this.teleportTo(this.home.x, this.home.y, this.home.z);
             this.setDeltaMovement(Vec3.ZERO);
         }
+    }
+
+    /** 1.76.0: client: ticks since a customer came near (-1: nobody is). */
+    public float greeting(float partial) {
+        return this.greetedAt < 0 ? -1.0F : Math.max(0.0F, this.tickCount - this.greetedAt + partial);
+    }
+
+    /** Client: ticks since the customer left (-1: nobody has lately). */
+    public float farewell(float partial) {
+        return this.leftAt < 0 ? -1.0F : Math.max(0.0F, this.tickCount - this.leftAt + partial);
+    }
+
+    /** Client: notices customers coming and going (the greeting's animation, its sound and a few sparks). */
+    private void tickGreeting() {
+        boolean near = this.greetedAt >= 0;
+        Player customer = this.level().getNearestPlayer(this.getX(), this.getY(), this.getZ(), near ? LEAVE_RANGE : GREET_RANGE,
+                net.minecraft.world.entity.EntitySelector.NO_SPECTATORS);
+        if (customer != null && !near) {
+            this.greetedAt = this.tickCount;
+            this.leftAt = -1;
+            this.level().playLocalSound(this.getX(), this.getY() + 1.5D, this.getZ(), SoundEvents.VILLAGER_YES, this.getSoundSource(),
+                    0.6F, 1.05F + this.random.nextFloat() * 0.15F, false);
+        } else if (customer == null && near) {
+            this.greetedAt = -1;
+            this.leftAt = this.tickCount;
+        }
+        if (this.greetedAt < 0) {
+            return;
+        }
+        int t = this.tickCount - this.greetedAt;
+        var dust = new net.minecraft.core.particles.DustParticleOptions(net.minecraft.world.phys.Vec3.fromRGB24(this.shop().color).toVector3f(), 0.9F);
+        if (t == 8) {
+            // a little burst in the stall's colour as the hand goes up
+            for (int i = 0; i < 14; i++) {
+                double a = Math.PI * 2.0D * i / 14.0D;
+                this.level().addParticle(dust, this.getX() + Math.cos(a) * 0.65D, this.getY() + 2.1D + Math.sin(a * 2.0D) * 0.1D,
+                        this.getZ() + Math.sin(a) * 0.65D, 0.0D, 0.02D, 0.0D);
+            }
+        }
+        // the trader of magic leaves sparks as their hands circle
+        if (this.shop() == Shop.MAGIC && t >= 64 && (t - 64) % 90 >= 56 && t % 2 == 0) {
+            this.level().addParticle(net.minecraft.core.particles.ParticleTypes.WITCH, this.getRandomX(0.7D), this.getY() + 1.9D,
+                    this.getRandomZ(0.7D), 0.0D, 0.05D, 0.0D);
+        }
+    }
+
+    /** 1.76.0: with a customer near, the keeper turns round to them, body and all, so the greeting is seen from the front. */
+    @Override
+    protected float tickHeadTurn(float yRot, float animStep) {
+        Player customer = this.level().getNearestPlayer(this.getX(), this.getY(), this.getZ(), GREET_RANGE,
+                net.minecraft.world.entity.EntitySelector.NO_SPECTATORS);
+        if (customer == null) {
+            return super.tickHeadTurn(yRot, animStep);
+        }
+        float to = (float) (net.minecraft.util.Mth.atan2(customer.getZ() - this.getZ(), customer.getX() - this.getX())
+                * net.minecraft.util.Mth.RAD_TO_DEG) - 90.0F;
+        this.yBodyRot = net.minecraft.util.Mth.approachDegrees(this.yBodyRotO, to, 15.0F);
+        this.yHeadRot = net.minecraft.util.Mth.approachDegrees(this.yHeadRotO, to, 20.0F);
+        return animStep;
     }
 
     @Override

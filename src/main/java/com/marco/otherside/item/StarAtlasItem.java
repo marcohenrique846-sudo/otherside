@@ -41,6 +41,12 @@ public class StarAtlasItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
+    /** 1.76.0: on an island it cannot be thrown away. */
+    @Override
+    public boolean onDroppedByPlayer(ItemStack stack, Player player) {
+        return !com.marco.otherside.world.AtlasKeeper.bound(player);
+    }
+
     @Override
     public boolean isFoil(ItemStack stack) {
         return true;
@@ -49,5 +55,6 @@ public class StarAtlasItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable(this.getDescriptionId() + ".desc").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(this.getDescriptionId() + ".desc2").withStyle(ChatFormatting.DARK_AQUA));
     }
 }

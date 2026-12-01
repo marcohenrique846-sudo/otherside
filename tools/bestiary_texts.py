@@ -192,8 +192,8 @@ DATA = {
   'An altar of dark wood with a circle of light in its middle and little souls turning round it. Lay a piece of armor on it (right-click) and use an Anti-Divine Seal: a short rite puts one level of Divine Ward on the piece. An empty hand takes the piece back. Made of 2 gold ingots, 1 Solid Soul, 3 dark oak planks and 2 dark oak logs.',
   [('1.75.0', 'Chegou, junto com o Selo Anti-Divino.', 'Came, with the Anti-Divine Seal.')]),
  (I, 'divine_seal'): (
-  'Um papel escrito com tinta de almas. No Altar das Almas, cada selo dá a uma peça de armadura um nível de Proteção Anti-Divina (até III), que tira 5% do dano de seres divinos, como o Little Angel: com as quatro peças no III, 60%. Feito com papel, 2 Almas, 1 barra de ouro e 1 saco de tinta.',
-  'A paper written in soul ink. On the Soul Altar, each seal gives a piece of armor one level of Divine Ward (up to III), which takes 5% off the harm of divine beings, such as the Little Angel: 60% with all four pieces at III. Made of paper, 2 Souls, 1 gold ingot and 1 ink sac.',
+  'Um papel escrito com tinta de almas. No Altar das Almas, cada selo dá a uma peça de armadura um nível de Proteção Anti-Divina (até III), que tira 5% do dano de seres divinos, como o Little Angel: com as quatro peças no III, 60%. Não se fabrica: é achado em baús, sobretudo nos do Castelo no Vazio.',
+  'A paper written in soul ink. On the Soul Altar, each seal gives a piece of armor one level of Divine Ward (up to III), which takes 5% off the harm of divine beings, such as the Little Angel: 60% with all four pieces at III. It cannot be crafted: it is found in chests, above all those of the Void Castle.',
   [('1.75.0', 'Chegou, junto com o Altar das Almas.', 'Came, with the Soul Altar.')]),
  (I, 'mystic_cauldron'): (
   'Caldeirão que mistura Seiva Mística e Corpo de Borboleta num Cristal Feérico.', 'A cauldron that brews Mystic Sap and Butterfly Bodies into a Fairy Crystal.',
@@ -638,6 +638,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
+    '1.76.0': '2026-11-30',
     '1.75.0': '2026-11-30',
     '1.74.0': '2026-11-30',
  '1.1.0': '2026-10-13', '1.2.0': '2026-10-13', '1.3.0': '2026-10-14', '1.4.0': '2026-10-14', '1.4.1': '2026-10-14',
@@ -681,6 +682,12 @@ def java(path):
         s = s.replace('\n    private Additions() {', '\n' + block + '\n    private Additions() {')
     open(path, 'w', encoding='utf-8', newline='\n').write(s)
 
+DATA[(I, 'divine_seal')][2].append(('1.76.0', 'Não se fabrica mais: só é achado em baús, sobretudo nos do Castelo no Vazio.',
+                                    'No longer crafted: only found in chests, above all those of the Void Castle.'))
+DATA[(C, 'little_angel')][2].append(('1.76.0', 'Barra de chefe própria, música na luta e uma cena para a sua queda.',
+                                     'A boss bar of its own, music in the fight and a scene for its fall.'))
+DATA[(I, 'star_atlas')][2].append(('1.76.0', 'Nas ilhas ele não sai mais do inventário: não é largado, guardado nem perdido na morte. Cada ilha ganhou uma tela de carregamento.',
+                                   'On the islands it no longer leaves the inventory: it cannot be dropped, stored or lost in death. Each island got a loading screen.'))
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

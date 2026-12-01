@@ -23,6 +23,14 @@
       }
     ]
   },
+  "music.little_angel": {
+    "sounds": [
+      {
+        "name": "otherside:music/little_angel_intro",
+        "stream": true
+      }
+    ]
+  },
   "music.saf_boss": {
     "sounds": [
       {

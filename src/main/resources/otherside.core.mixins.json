@@ -4,6 +4,7 @@
   "package": "com.marco.otherside.mixin.core",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AbstractContainerMenuMixin"
   ],
   "client": [
     "CustomHeadLayerMixin",

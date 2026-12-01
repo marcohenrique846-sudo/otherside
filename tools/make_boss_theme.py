@@ -4,6 +4,7 @@ Usage (needs: pip install numpy imageio-ffmpeg):
     python tools/make_boss_theme.py ancient_blade
     python tools/make_boss_theme.py agent_b75
     python tools/make_boss_theme.py saf_boss
+    python tools/make_boss_theme.py little_angel
 
 Each theme is cut into:
     <name>_intro.ogg = source[0, P)            played once
@@ -31,6 +32,10 @@ THEMES = {
     # Saf's fight: hits 2.43 s apart at the end (last at 264.94 s); back into the drop at 26.73 s on the next one
     'saf_boss': dict(src='F:/Mod/assets/Som/System Malfunction.mp3', mode='ending',
                      L=26.726, E=267.37, T=2.0, PRE=0.03, TAIL=1.5),
+    # the Little Angel's (1.76.0): 73 BPM, bars of 3.288 s; the first great hit on 26.12 s is where it goes back to, on the
+    # downbeat 50 bars later, as the last great hit (188.9 s) rings
+    'little_angel': dict(src='F:/Mod/assets/Som/The Reveal.mp3', mode='ending',
+                         L=26.122, E=190.527, T=2.0, PRE=0.03, TAIL=1.8),
 }
 OUT = 'src/main/resources/assets/otherside/sounds/music'
 

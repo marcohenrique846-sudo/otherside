@@ -304,11 +304,7 @@ def data():
         'key': {'G': {'item': 'minecraft:gold_ingot'}, 'S': {'item': 'otherside:solid_soul'},
                 'P': {'item': 'minecraft:dark_oak_planks'}, 'L': {'item': 'minecraft:dark_oak_log'}},
         'result': {'id': 'otherside:soul_altar', 'count': 1}})
-    save_json(j(DATA, 'recipe', 'divine_seal.json'), {
-        'type': 'minecraft:crafting_shapeless', 'category': 'misc',
-        'ingredients': [{'item': 'minecraft:paper'}, {'item': 'otherside:soul'}, {'item': 'otherside:soul'},
-                        {'item': 'minecraft:gold_ingot'}, {'item': 'minecraft:ink_sac'}],
-        'result': {'id': 'otherside:divine_seal', 'count': 1}})
+    # (1.76.0: the Anti-Divine Seal has no recipe, it is found in chests: tools/divine_seal_loot_176.py)
     save_json(j(DATA, 'enchantment', 'divine_ward.json'), {
         'description': {'translate': 'enchantment.otherside.divine_ward'},
         'supported_items': '#minecraft:enchantable/armor', 'weight': 1, 'max_level': 3,
@@ -327,7 +323,7 @@ LANG = {
     'pt_br': {
         'block.otherside.soul_altar': 'Altar das Almas',
         'item.otherside.divine_seal': 'Selo Anti-Divino',
-        'item.otherside.divine_seal.desc': 'Um papel escrito com tinta de almas. Ponha uma armadura no Altar das Almas e use o selo nele',
+        'item.otherside.divine_seal.desc': 'Um papel escrito com tinta de almas, achado em baús antigos. Ponha uma armadura no Altar das Almas e use o selo nele',
         'item.otherside.divine_seal.desc2': 'Cada nível tira 5% do dano de seres divinos (até III por peça, 60% com as quatro)',
         'enchantment.otherside.divine_ward': 'Proteção Anti-Divina',
         'enchantment.otherside.divine_ward.desc': 'Diminui o dano de seres divinos, como o Little Angel',
@@ -342,7 +338,7 @@ LANG = {
     'en_us': {
         'block.otherside.soul_altar': 'Soul Altar',
         'item.otherside.divine_seal': 'Anti-Divine Seal',
-        'item.otherside.divine_seal.desc': 'A paper written in soul ink. Lay armor on a Soul Altar and use the seal on it',
+        'item.otherside.divine_seal.desc': 'A paper written in soul ink, found in old chests. Lay armor on a Soul Altar and use the seal on it',
         'item.otherside.divine_seal.desc2': 'Each level takes 5% off the damage of divine beings (up to III a piece, 60% with all four)',
         'enchantment.otherside.divine_ward': 'Divine Ward',
         'enchantment.otherside.divine_ward.desc': 'Lessens the damage of divine beings, such as the Little Angel',

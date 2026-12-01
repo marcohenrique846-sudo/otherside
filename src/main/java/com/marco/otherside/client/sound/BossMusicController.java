@@ -2,6 +2,7 @@ package com.marco.otherside.client.sound;
 
 import com.marco.otherside.entity.AgentB75Entity;
 import com.marco.otherside.entity.AncientBladeEntity;
+import com.marco.otherside.entity.LittleAngelEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -17,6 +18,7 @@ public final class BossMusicController {
 
     /** Players within this distance of an awake blade hear the theme. */
     private static final double RANGE = 48.0D;
+    private static final double ANGEL_RANGE = 72.0D;
     private static final int SCAN_INTERVAL = 10;
     /** Silence kept after the theme fades out before vanilla music may come back. */
     private static final int QUIET_AFTER = 600;
@@ -119,7 +121,23 @@ public final class BossMusicController {
                 theme = BossTheme.SAF_BOSS;
             }
         }
+        // 1.76.0: the Little Angel's, from the moment it comes down (and from far off: it fights high and wide)
+        for (LittleAngelEntity angel : mc.level.getEntitiesOfClass(LittleAngelEntity.class, mc.player.getBoundingBox().inflate(ANGEL_RANGE),
+                BossMusicController::isFighting)) {
+            double d = angel.distanceToSqr(mc.player);
+            if (d < best) {
+                best = d;
+                theme = BossTheme.LITTLE_ANGEL;
+            }
+        }
         return theme;
+    }
+
+    /** Its theme plays from when it comes down until it falls or leaves. */
+    public static boolean isFighting(LittleAngelEntity angel) {
+        int state = angel.getAttackState();
+        return angel.isAlive() && angel.deathTime == 0
+                && state != LittleAngelEntity.STATE_DORMANT && state != LittleAngelEntity.STATE_LEAVING;
     }
 
     public static boolean isFighting(AncientBladeEntity blade) {

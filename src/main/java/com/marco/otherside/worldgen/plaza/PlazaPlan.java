@@ -38,6 +38,7 @@ import java.util.List;
  * <li>Mit floats by the fountain on the south side ({@link #MIT}), where the path from the arrival comes in.</li>
  * <li>The park: low rolling hills full of trees (oak, birch, cherry and great dark oaks), bushes and flowers; four lit paths
  * leave the square: south to the arrival, north to the bell tower, east and west to round lookouts near the island's edge.</li>
+ * <li>1.76.0: the great lake ({@link PlazaLake}) filling the north-east quarter, with the castle there on an islet.</li>
  * </ul>
  */
 public final class PlazaPlan {
@@ -231,6 +232,7 @@ public final class PlazaPlan {
                 * smooth(8.0D, 14.0D, Math.min(r(x - LOOKOUT, z), r(x + LOOKOUT, z)))
                 * smooth(8.0D, 13.0D, r(x - ARRIVAL.getX(), z - ARRIVAL.getZ()))
                 * smooth(2.0D, 12.0D, PlazaCastle.clearance(x, z))
+                * smooth(2.0D, 12.0D, PlazaLake.clearance(x, z))
                 * (1.0D - smooth(e - 14.0D, e - 3.0D, r));
         int drop = r > e - 3.0D ? (int) Math.round((r - (e - 3.0D)) * 0.8D) : 0;
         return G + (int) Math.round(hill * w) - drop;
@@ -316,6 +318,9 @@ public final class PlazaPlan {
             return s;
         }
         if ((s = paths(x, h, z)) != null) {
+            return s;
+        }
+        if ((s = PlazaLake.at(x, y, z)) != null) {
             return s;
         }
         return trees(trees, x, y, z);
@@ -851,7 +856,8 @@ public final class PlazaPlan {
         double r = r(x, z);
         if (r < SQUARE_R + 5.0D || r > edge(x, z) - 6.0D || pathDistance(x, z) < 7
                 || r(x - TOWER_X, z - TOWER_Z) < 11.0D || Math.min(r(x - LOOKOUT, z), r(x + LOOKOUT, z)) < 10.0D
-                || r(x - ARRIVAL.getX(), z - ARRIVAL.getZ()) < 9.0D || PlazaCastle.clearance(x, z) < 5.0D) {
+                || r(x - ARRIVAL.getX(), z - ARRIVAL.getZ()) < 9.0D || PlazaCastle.clearance(x, z) < 5.0D
+                || PlazaLake.clearance(x, z) < 6.0D || Math.abs(x + z) <= 9 && x > 0 && x < 50) {
             return null;
         }
         int base = top(x, z);

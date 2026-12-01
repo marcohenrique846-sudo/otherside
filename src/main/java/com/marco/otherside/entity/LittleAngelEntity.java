@@ -178,7 +178,14 @@ public class LittleAngelEntity extends Monster {
     public static final int BURST_DURATION = 56;
     public static final int FEATHERS_DURATION = 40;
     public static final int LEAVING_DURATION = 40;
-    public static final int DEATH_DURATION = 60;
+    // 1.76.0: its fall, watched in a cutscene: torn by the light, falling, on its knees (DEATH_IMPACT), the halo breaking,
+    // raised again (DEATH_RISE) until the light bursts it (DEATH_BURST) and its feathers rain down
+    public static final int DEATH_FALL = 40;
+    public static final int DEATH_IMPACT = 80;
+    public static final int DEATH_HALO = 108;
+    public static final int DEATH_RISE = 124;
+    public static final int DEATH_BURST = 162;
+    public static final int DEATH_DURATION = 200;
     /** Ticks it rests between attacks (less in the sky, least in its wrath). */
     public static final int ATTACK_COOLDOWN = 34;
     public static final int SKY_ATTACK_COOLDOWN = 22;
@@ -446,7 +453,8 @@ public class LittleAngelEntity extends Monster {
     /** Its wings, its sword and the light it comes down in reach far past its body. */
     @Override
     public AABB getBoundingBoxForCulling() {
-        return this.getBoundingBox().inflate(6.0D, this.getAttackState() == STATE_DESCENDING ? 52.0D : 4.0D, 6.0D);
+        return this.getBoundingBox().inflate(this.deathTime > 0 ? 20.0D : 6.0D,
+                this.getAttackState() == STATE_DESCENDING || this.deathTime > 0 ? 52.0D : 4.0D, this.deathTime > 0 ? 20.0D : 6.0D);
     }
 
     @Override
@@ -1893,47 +1901,158 @@ public class LittleAngelEntity extends Monster {
     }
 
     // ---------------------------------------------------------------------
-    // Death: rises in light, then everyone is brought back down with the loot
+    // Death (1.76.0, a scene of its own: client/cutscene/AngelDeathCutscene), then everyone is brought back down with the loot
     // ---------------------------------------------------------------------
+
+    /** Where it was when it was defeated, and the ground under it there. */
+    @Nullable
+    private Vec3 deathFrom;
+    private double deathFloor;
+
+    /** Where it is {@code t} ticks into its fall, from where it was defeated over ground at {@code floor}. */
+    public static Vec3 deathPos(Vec3 from, double floor, float t) {
+        double high = from.y + 0.6D;
+        double y;
+        if (t <= DEATH_FALL) {
+            double k = t / DEATH_FALL;
+            y = from.y + 0.6D * k * k * (3.0D - 2.0D * k);
+        } else if (t <= DEATH_IMPACT) {
+            double k = (t - DEATH_FALL) / (DEATH_IMPACT - DEATH_FALL);
+            y = Mth.lerp(k * k * k, high, floor);
+        } else if (t <= DEATH_RISE) {
+            y = floor;
+        } else {
+            double k = Math.min(1.0D, (t - DEATH_RISE) / (DEATH_BURST - DEATH_RISE));
+            y = floor + 4.0D * k * k * (3.0D - 2.0D * k);
+        }
+        // shuddering while the light tears it
+        double shake = t < DEATH_FALL ? Math.sin(t * 2.7D) * 0.12D : 0.0D;
+        return new Vec3(from.x + shake, y, from.z);
+    }
 
     @Override
     protected void tickDeath() {
         this.deathTime++;
-        this.setDeltaMovement(0.0D, 0.03D, 0.0D);
-        if (this.level() instanceof ServerLevel level) {
-            if (this.deathTime == 1) {
-                this.bolts.clear();
-                this.strikes.clear();
-                this.burstRadius = -1.0F;
-                this.fissures.clear();
-                this.lances.clear();
-                endBeam();
-                level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BELL_RESONATE, this.getSoundSource(), 3.0F, 0.5F);
+        this.setDeltaMovement(Vec3.ZERO);
+        if (!(this.level() instanceof ServerLevel level)) {
+            return;
+        }
+        int t = this.deathTime;
+        if (this.deathFrom == null) {
+            this.deathFrom = this.position();
+            HitResult under = level.clip(new ClipContext(this.position().add(0.0D, 1.0D, 0.0D), this.position().subtract(0.0D, 80.0D, 0.0D),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            // (over the void it only sinks a little)
+            this.deathFloor = under.getType() == HitResult.Type.MISS ? this.getY() - 3.0D : under.getLocation().y;
+        }
+        Vec3 at = deathPos(this.deathFrom, this.deathFloor, t);
+        this.setPos(at.x, at.y, at.z);
+        catchFallers(level);
+        if (t == 1) {
+            this.bolts.clear();
+            this.strikes.clear();
+            this.burstRadius = -1.0F;
+            this.fissures.clear();
+            this.lances.clear();
+            catchSword();
+            endBeam();
+            this.setInvisible(false);
+            sound(level, at, SoundEvents.BELL_RESONATE, 3.0F, 0.5F);
+            sound(level, at, SoundEvents.TRIDENT_THUNDER.value(), 3.0F, 0.6F);
+            level.sendParticles(ParticleTypes.FLASH, at.x, at.y + 3.0D, at.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            level.sendParticles(AngelParticles.HOLY_SPARK.get(), at.x, at.y + 3.0D, at.z, 60, 0.6D, 0.8D, 0.6D, 0.5D);
+        }
+        // the two times the light tears through it
+        if (t == 5 || t == 22) {
+            sound(level, at, SoundEvents.ENDER_DRAGON_HURT, 3.0F, 0.6F);
+            sound(level, at, SoundEvents.GLASS_BREAK, 3.0F, 0.5F);
+            level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 3.2D, at.z, 40, 0.3D, 0.5D, 0.3D, 0.35D);
+        }
+        if (t < DEATH_BURST && t % 4 == 0) {
+            level.sendParticles(GOLD_DUST, at.x, at.y + 2.5D, at.z, 6, 0.8D, 1.4D, 0.8D, 0.0D);
+            level.sendParticles(AngelParticles.ANGEL_FEATHER.get(), at.x, at.y + 3.5D, at.z, t < DEATH_IMPACT ? 6 : 2, 2.2D, 1.4D, 2.2D, 0.08D);
+        }
+        if (t == DEATH_FALL) {
+            sound(level, at, SoundEvents.ENDER_DRAGON_FLAP, 2.0F, 0.5F);
+        }
+        Vec3 floor = new Vec3(this.deathFrom.x, this.deathFloor + 0.15D, this.deathFrom.z);
+        if (t == DEATH_IMPACT) {
+            sound(level, floor, SoundEvents.GENERIC_EXPLODE.value(), 2.0F, 0.5F);
+            sound(level, floor, SoundEvents.ANVIL_LAND, 1.5F, 0.5F);
+            sound(level, floor, SoundEvents.BELL_BLOCK, 3.0F, 0.5F);
+            ring(level, ParticleTypes.CLOUD, floor, 2.5D, 32);
+            ring(level, GOLD_DUST, floor, 4.0D, 40);
+            level.sendParticles(AngelParticles.LIGHT_RUNE.get(), floor.x, floor.y + 0.3D, floor.z, 30, 2.5D, 0.1D, 2.5D, 0.03D);
+        }
+        if (t > DEATH_IMPACT && t < DEATH_IMPACT + 16 && t % 3 == 0) {
+            ring(level, ParticleTypes.CLOUD, floor, 3.0D + (t - DEATH_IMPACT) * 0.45D, 24);
+        }
+        if (t == DEATH_HALO) {
+            sound(level, at, SoundEvents.AMETHYST_BLOCK_BREAK, 3.0F, 0.5F);
+            sound(level, at, SoundEvents.GLASS_BREAK, 3.0F, 1.4F);
+            level.sendParticles(AngelParticles.HOLY_SPARK.get(), at.x, at.y + 4.5D, at.z, 40, 0.8D, 0.3D, 0.8D, 0.25D);
+        }
+        if (t == DEATH_RISE) {
+            sound(level, at, SoundEvents.RESPAWN_ANCHOR_CHARGE, 3.0F, 0.5F);
+            sound(level, at, SoundEvents.BEACON_POWER_SELECT, 3.0F, 0.6F);
+        }
+        if (t > DEATH_RISE && t < DEATH_BURST) {
+            // the light gathering in from all round, faster and faster
+            double radius = 9.0D * (DEATH_BURST - t) / (DEATH_BURST - DEATH_RISE) + 1.0D;
+            if (t % 2 == 0) {
+                ring(level, AngelParticles.HOLY_SPARK.get(), at.add(0.0D, 2.5D + Math.sin(t * 0.7D), 0.0D), radius, 14);
             }
-            if (this.deathTime == 1 || this.deathTime == 25 || this.deathTime == 45) {
-                double a = this.random.nextDouble() * Math.PI * 2.0D;
-                thunder(level, this.position().add(Math.cos(a) * 5.0D, -3.0D, Math.sin(a) * 5.0D));
-                level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENDER_DRAGON_HURT, this.getSoundSource(), 3.0F, 0.6F);
-            }
-            if (this.deathTime % 3 == 0) {
-                level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.5D, this.getZ(), 6, 0.5D, 1.2D, 0.5D, 0.06D);
-                level.sendParticles(GOLD_DUST, this.getX(), this.getY() + 1.5D, this.getZ(), 6, 0.6D, 1.2D, 0.6D, 0.0D);
-                level.sendParticles(AngelParticles.ANGEL_FEATHER.get(), this.getX(), this.getY() + 3.0D, this.getZ(), 6, 2.0D, 1.5D, 2.0D, 0.08D);
-                level.sendParticles(AngelParticles.LIGHT_RUNE.get(), this.getX(), this.getY() + 1.0D, this.getZ(), 4, 1.5D, 0.5D, 1.5D, 0.05D);
-            }
-            if (this.deathTime >= DEATH_DURATION && !this.isRemoved()) {
-                AngelBurst.send(level, this.position(), AngelBurst.DEATH);
-                level.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 1.5D, this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
-                level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.5D, this.getZ(), 80, 0.6D, 1.4D, 0.6D, 0.3D);
-                level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.TOTEM_USE, this.getSoundSource(), 2.0F, 0.8F);
-                releaseAll(level, this.home != null ? this.home : this.position());
-                Vec3 at = this.lastLanding;
-                dropReward(level, at);
-                ExperienceOrb.award(level, at, 600);
-                level.broadcastEntityEvent(this, (byte) 60);
-                this.remove(RemovalReason.KILLED);
+            if (t % 6 == 0) {
+                sound(level, at, SoundEvents.AMETHYST_BLOCK_CHIME, 3.0F, 0.6F + (t - DEATH_RISE) * 0.03F);
             }
         }
+        if (t == DEATH_BURST) {
+            this.bossEvent.setVisible(false);
+            Vec3 heart = at.add(0.0D, 3.0D, 0.0D);
+            AngelBurst.send(level, at, AngelBurst.DEATH);
+            level.sendParticles(ParticleTypes.FLASH, heart.x, heart.y, heart.z, 3, 0.3D, 0.3D, 0.3D, 0.0D);
+            level.sendParticles(ParticleTypes.END_ROD, heart.x, heart.y, heart.z, 200, 0.6D, 1.4D, 0.6D, 0.7D);
+            level.sendParticles(AngelParticles.ANGEL_FEATHER.get(), heart.x, heart.y, heart.z, 220, 2.0D, 1.5D, 2.0D, 0.5D);
+            level.sendParticles(AngelParticles.HOLY_SPARK.get(), heart.x, heart.y, heart.z, 120, 1.5D, 1.5D, 1.5D, 0.6D);
+            level.sendParticles(AngelParticles.LIGHT_RUNE.get(), floor.x, floor.y + 0.3D, floor.z, 80, 6.0D, 0.2D, 6.0D, 0.06D);
+            ring(level, ParticleTypes.CLOUD, floor, 3.0D, 48);
+            sound(level, at, SoundEvents.TOTEM_USE, 3.0F, 0.7F);
+            sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.7F);
+            sound(level, at, SoundEvents.BELL_RESONATE, 4.0F, 1.0F);
+            for (int i = 0; i < 4; i++) {
+                double a = Math.PI * 0.5D * i + 0.7D;
+                thunder(level, floor.add(Math.cos(a) * 9.0D, 0.0D, Math.sin(a) * 9.0D));
+            }
+        }
+        if (t > DEATH_BURST && t % 3 == 0) {
+            // what is left of it: feathers coming down
+            level.sendParticles(AngelParticles.ANGEL_FEATHER.get(), floor.x, at.y + 7.0D, floor.z, 8, 5.0D, 1.5D, 5.0D, 0.01D);
+        }
+        if (t == DEATH_BURST + 10 || t == DEATH_BURST + 24) {
+            sound(level, floor, SoundEvents.AMETHYST_BLOCK_RESONATE, 2.0F, t == DEATH_BURST + 10 ? 1.2F : 0.9F);
+        }
+        if (t >= DEATH_DURATION && !this.isRemoved()) {
+            releaseAll(level, this.home != null ? this.home : this.position());
+            Vec3 landing = this.lastLanding;
+            dropReward(level, landing);
+            ExperienceOrb.award(level, landing, 600);
+            this.remove(RemovalReason.KILLED);
+        }
+    }
+
+    /** Falling, it keeps facing as it did (its shuddering would else turn its body sideways, away from the camera). */
+    @Override
+    protected float tickHeadTurn(float yRot, float animStep) {
+        if (this.deathTime > 0) {
+            this.yBodyRot = this.yBodyRotO;
+            this.yHeadRot = this.yBodyRot;
+            return animStep;
+        }
+        return super.tickHeadTurn(yRot, animStep);
+    }
+
+    private void sound(ServerLevel level, Vec3 at, SoundEvent sound, float volume, float pitch) {
+        level.playSound(null, at.x, at.y, at.z, sound, this.getSoundSource(), volume, pitch);
     }
 
     /** The loot, where the players come back down. */

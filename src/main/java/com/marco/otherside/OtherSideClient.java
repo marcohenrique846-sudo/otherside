@@ -80,6 +80,8 @@ public class OtherSideClient {
         modEventBus.addListener(this::registerRenderers);
         modEventBus.addListener(this::registerLayerDefinitions);
         modEventBus.addListener(this::registerGuiLayers);
+        // 1.76.0: the islands' own loading screens
+        modEventBus.addListener(com.marco.otherside.client.IslandLoadingScreen::register);
         modEventBus.addListener(TentacleClient::registerKeys);
         modEventBus.addListener(BatWingsClient::registerKeys);
         modEventBus.addListener(LevelHud::registerKeys);
@@ -347,6 +349,17 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AgentBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AncientBladeBossBar::onBossBar);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelBossBar::onBossBar);
+        // 1.76.0: the cutscene of the Little Angel's fall
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onComputeFov);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onMovementInput);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onInteractionKey);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onPlayerTurn);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onRenderGuiLayer);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onRenderPlayer);
         if (CutsceneDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(CutsceneDemo::onClientTick);
         }
@@ -458,6 +471,9 @@ public class OtherSideClient {
         if (com.marco.otherside.client.cutscene.TentacleDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.TentacleDemo::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.IslesDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslesDemo::onClientTick);
+        }
         if (com.marco.otherside.client.cutscene.AngelDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDemo::onClientTick);
         }
@@ -532,10 +548,13 @@ public class OtherSideClient {
                 com.marco.otherside.client.combat.CombatClient::renderHud);
         event.registerAboveAll(com.marco.otherside.client.AngelEffects.LAYER, com.marco.otherside.client.AngelEffects::renderFlash);
         event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
+        event.registerAboveAll(com.marco.otherside.client.cutscene.AngelDeathCutscene.LAYER, com.marco.otherside.client.cutscene.AngelDeathCutscene::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.LockCutscene.LAYER, com.marco.otherside.client.cutscene.LockCutscene::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.PortalCutscene.LAYER, com.marco.otherside.client.cutscene.PortalCutscene::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.ArrivalCutscene.LAYER, com.marco.otherside.client.cutscene.ArrivalCutscene::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.IslandIntro.LAYER, com.marco.otherside.client.cutscene.IslandIntro::render);
+        event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "island_loading_fade"),
+                com.marco.otherside.client.IslandLoadingScreen::renderAfter);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.SilhouetteHud.LAYER,
                 com.marco.otherside.client.SilhouetteHud::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT, com.marco.otherside.client.SafChat.LAYER,
@@ -565,6 +584,7 @@ public class OtherSideClient {
 
     private void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(DuneGuardianModel.LAYER_LOCATION, DuneGuardianModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.PlazaMerchantModel.LAYER, com.marco.otherside.client.model.PlazaMerchantModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.armor.SubArmorLayer.INNER, com.marco.otherside.client.armor.SubArmorLayer::inner);
         event.registerLayerDefinition(com.marco.otherside.client.armor.SubArmorLayer.OUTER, com.marco.otherside.client.armor.SubArmorLayer::outer);
         event.registerLayerDefinition(com.marco.otherside.client.model.StoneMimicModel.LAYER_LOCATION, com.marco.otherside.client.model.StoneMimicModel::createBodyLayer);

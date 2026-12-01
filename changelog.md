@@ -6,6 +6,26 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.76.0] - 2026-11-30
+
+### Little Angel
+- **Barra de chefe própria:** moldura de ouro branco com duas asas que se mexem, medalhão com um anjo de luz, a vida queimando do dourado ao vermelho, faíscas e as três fases (no chão, no céu e na ira).
+- **Música na batalha**, do momento em que ele desce até cair.
+- **Cena da morte:** a luz o rasga duas vezes, ele despenca, cai de joelhos apoiado na espada, a auréola se solta, é erguido de novo e explode numa coluna de luz com uma chuva de penas. Dá para pular com o agachar. O saque vem no fim.
+
+### Ilhas
+- **Tela de carregamento própria** para cada ilha do Atlas Estelar, com o modelo da ilha girando, o nome, um céu próprio e uma dica.
+- **Atlas Estelar preso a você:** enquanto estiver numa ilha, ele não sai do inventário. Não dá para largar, guardar em baú, bolsa, moldura ou vaso, e quem morre volta com ele.
+- **Praça da Fonte:**
+  - **Um grande lago** a nordeste da praça, com ponte de pedra até o castelo (agora numa ilhota), píer com barco, coreto, juncos, vitórias-régias, algas e luzes no fundo.
+  - **Os vendedores reagem** quando você chega perto: viram-se, descruzam os braços, acenam, recebem de braços abertos, fazem um gesto do próprio ofício e se despedem.
+  - Como o terreno mudou, a ilha é gerada de novo em mundos que já a tinham.
+
+### Selo Anti-Divino
+- **Não se fabrica mais:** só é achado em baús, principalmente nos do Castelo no Vazio (e, mais raramente, nas estruturas da Dimensão Espiritual).
+
+---
+
 ## [1.75.0] - 2026-11-30
 
 ### Little Angel — muito mais forte

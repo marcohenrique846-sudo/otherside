@@ -1036,6 +1036,12 @@ public class OtherSide {
             () -> new com.marco.otherside.item.SafProcessorItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant())
     );
 
+    /** 1.76.0: the Little Angel's theme. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LITTLE_ANGEL_MUSIC = SOUND_EVENTS.register(
+            "music.little_angel",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.little_angel"))
+    );
+
     public static final DeferredHolder<SoundEvent, SoundEvent> SAF_BOSS_MUSIC = SOUND_EVENTS.register(
             "music.saf_boss",
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "music.saf_boss"))
@@ -1283,6 +1289,7 @@ public class OtherSide {
         com.marco.otherside.world.AngelParticles.register(modEventBus);
         com.marco.otherside.magic.DivineWard.register();
         com.marco.otherside.world.IslandTravel.register();
+        com.marco.otherside.world.AtlasKeeper.register();
         com.marco.otherside.world.StarAtlas.register(modEventBus);
         com.marco.otherside.world.SkySanctuary.register(modEventBus);
         com.marco.otherside.world.FountainPlaza.register(modEventBus);
