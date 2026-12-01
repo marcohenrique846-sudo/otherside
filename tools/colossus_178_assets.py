@@ -1,4 +1,4 @@
-"""1.78.0: the colossus's isle: its dimension, its grey biome, its sounds (synthesized) and its words.
+"""1.78.0 (the words changed since are in colossus_179_assets.py): the colossus's isle: its dimension, its grey biome, its sounds (synthesized) and its words.
 
     python tools/colossus_178_assets.py     (from the project root; needs numpy and imageio-ffmpeg)
 
@@ -37,8 +37,8 @@ def world():
     write_json(DATA + 'dimension_type/colossus_isle.json', {
         'ultrawarm': False, 'natural': False, 'piglin_safe': False, 'respawn_anchor_works': False, 'bed_works': True,
         'has_raids': False, 'has_skylight': True, 'has_ceiling': False, 'coordinate_scale': 1.0, 'ambient_light': 0.0,
-        'fixed_time': 4000, 'logical_height': 256, 'effects': 'otherside:colossus_isle',
-        'infiniburn': '#minecraft:infiniburn_overworld', 'min_y': 0, 'height': 256, 'monster_spawn_light_level': 0,
+        'fixed_time': 4000, 'logical_height': 448, 'effects': 'otherside:colossus_isle',
+        'infiniburn': '#minecraft:infiniburn_overworld', 'min_y': 0, 'height': 448, 'monster_spawn_light_level': 0,
         'monster_spawn_block_light_limit': 0})
     write_json(DATA + 'worldgen/biome/colossus_isle.json', {
         'has_precipitation': False, 'temperature': 0.5, 'downfall': 0.4,
@@ -171,15 +171,8 @@ WORDS = {
     'intro.otherside.colossus_isle': ('Onde a terra anda', 'Where the land walks'),
     'loading.otherside.tip.colossus_isle.0': ('O colosso não ataca. Ele dá voltas pela ilha: espere na trilha das pegadas.',
                                               'The colossus does not attack. It walks round the isle: wait on the trail of prints.'),
-    'loading.otherside.tip.colossus_isle.1': ('Suba pelas raízes grossas penduradas dos lados dele para chegar à ilha das costas.',
-                                              'Climb the thick roots hanging from its sides to reach the island on its back.'),
-    'loading.otherside.tip.colossus_isle.2': ('Cuidado com os pés: eles empurram quem estiver embaixo.',
-                                              'Mind its feet: they shove aside whoever is under them.'),
     'screen.otherside.magic.unbeatable': ('Não pode ser enfrentado', 'Cannot be fought'),
-    'screen.otherside.magic.size.island_colossus': ('Cerca de 115 blocos de comprimento', 'Some 115 blocks long'),
-    'message.otherside.colossus.climb': ('Segure %s ou %s para subir pela raiz', 'Hold %s or %s to climb the root'),
     'subtitles.otherside.colossus.step': ('Passo colossal', 'Colossal footstep'),
-    'subtitles.otherside.colossus.groan': ('Gemido do colosso', 'Colossus groans'),
 }
 
 

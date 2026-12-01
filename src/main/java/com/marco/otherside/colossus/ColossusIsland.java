@@ -2,423 +2,596 @@ package com.marco.otherside.colossus;
 
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 1.78.0: the island the colossus carries: a shelf of rock and earth on its back with grass, a stream falling off its
- * edges, an old twisted tree, a little wood, ruins (a tower, an arch, a domed shrine, broken columns), boulders heaped at
- * the shoulders, roots hanging under the rim and four thick roots reaching down to the ground, by which one climbs up.
- * <p>
- * It is a grid of blocks in the colossus's own frame ({@link ColossusWalk}), built once and the same every time: the
- * client draws it as blocks, and the same grid is what one stands on.
+ * 1.78.0 (1.79.0: three times the size): the colossus's trunk and the island it carries on its back, as one grid of cells in
+ * its own frame ({@link ColossusWalk}: x to a side, y up from the ground it walks on, z forward). A shell of carved stone
+ * plates with glowing runes in their joints, a ragged belly hung with spikes of rock, and over it a plateau with an old
+ * twisted tree, woods, paths, a watchtower with a stair, a colonnaded temple, a great arch, ruined houses, a bridge over a
+ * cleft, obelisks and boulders.
  */
 public final class ColossusIsland {
 
-    public static final int MIN_U = -34;
-    public static final int MAX_U = 34;
-    public static final int MIN_Y = 4;
-    public static final int MAX_Y = 90;
-    public static final int MIN_V = -52;
-    public static final int MAX_V = 30;
-    private static final int SIZE_U = MAX_U - MIN_U + 1;
-    private static final int SIZE_Y = MAX_Y - MIN_Y + 1;
-    private static final int SIZE_V = MAX_V - MIN_V + 1;
-    /** The island's ground (the top block's height above the ground the colossus walks on, before its hills). */
-    public static final int SHELF = 44;
-    /** Its middle, its half width and half length. */
-    private static final double MIDDLE_V = -11.0D;
-    private static final double HALF_U = 28.0D;
-    private static final double HALF_V = 37.0D;
+    /** The height of the island's ground (before its hills). */
+    public static final int SHELF = 132;
+    private static final double MIDDLE_V = -32.0D;
+    private static final double HALF_U = 74.0D;
+    private static final double HALF_V = 104.0D;
 
-    private static final BlockState[] BLOCKS = new BlockState[SIZE_U * SIZE_Y * SIZE_V];
-    /** For each column, one above the highest block one can stand on (0: none). */
-    private static final int[] TOP = new int[SIZE_U * SIZE_V];
+    /** Where the great tree stands, and the tall tower, the temple, the arch and the little tower (u, v). */
+    public static final int[] TREE = {10, -52};
+    public static final int[] TOWER = {40, 6};
+    public static final int[] TEMPLE = {-28, -94};
+    public static final int[] ARCH = {-36, -10};
+    public static final int[] WATCH = {-22, 44};
+    private static final int[][] HOUSES = {{30, -96}, {-48, 20}, {48, -42}};
+    private static final int CLEFT = 24;
 
-    /**
-     * A root one can climb: it hangs at ({@code u}, {@code v}) from {@code top} (a little above the island's rim there) to
-     * just off the ground; {@code inward} is the way (along u) to step off onto the island.
-     */
-    public record Root(double u, double v, double top, int inward) {
-    }
-
-    public static final List<Root> ROOTS;
-
-    static {
-        RandomSource r = RandomSource.create(178_000L);
-        shelf(r);
-        stream();
-        shoulders(r);
-        tower(14, 6);
-        arch(-15, -2);
-        shrine(-9, -32);
-        for (int[] c : new int[][]{{8, -26, 5}, {11, -29, 3}, {-18, -18, 4}, {19, -14, 6}, {5, 16, 3}}) {
-            column(c[0], c[1], c[2]);
-        }
-        greatTree(r, 3, -17);
-        for (int[] p : new int[][]{{-18, -30, 9}, {-14, -37, 11}, {-20, -12, 8}, {17, -30, 10}, {13, -38, 8}, {2, -42, 9},
-                {-5, -40, 7}, {-11, 10, 8}, {21, -4, 7}, {-22, -3, 7}, {8, -36, 7}}) {
-            pine(p[0], p[1], p[2]);
-        }
-        oak(r, -4, -46);
-        oak(r, 20, -22);
-        greenery(r);
-        hanging(r);
-        for (int u = MIN_U; u <= MAX_U; u++) {
-            for (int v = MIN_V; v <= MAX_V; v++) {
-                int top = 0;
-                for (int y = MAX_Y; y >= MIN_Y; y--) {
-                    if (solid(u, y, v)) {
-                        top = y + 1;
-                        break;
-                    }
-                }
-                TOP[(u - MIN_U) * SIZE_V + v - MIN_V] = top;
-            }
-        }
-        ROOTS = List.of(root(1, -14), root(-1, -20), root(1, 4), root(-1, 2));
-    }
+    private static ColossusShape shape;
+    private static int[] top;
 
     private ColossusIsland() {
     }
 
-    private static boolean in(int u, int y, int v) {
-        return u >= MIN_U && u <= MAX_U && y >= MIN_Y && y <= MAX_Y && v >= MIN_V && v <= MAX_V;
-    }
-
-    private static int index(int u, int y, int v) {
-        return ((u - MIN_U) * SIZE_Y + y - MIN_Y) * SIZE_V + v - MIN_V;
-    }
-
-    /** The block at ({@code u}, {@code y}, {@code v}) of the colossus's frame (the cell from u to u+1, and so on), or null. */
-    @Nullable
-    public static BlockState get(int u, int y, int v) {
-        return in(u, y, v) ? BLOCKS[index(u, y, v)] : null;
-    }
-
-    private static void set(int u, int y, int v, @Nullable BlockState state) {
-        if (in(u, y, v)) {
-            BLOCKS[index(u, y, v)] = state;
+    /** The grid (made once, the first time it is asked for). */
+    public static synchronized ColossusShape shape() {
+        if (shape == null) {
+            ColossusShape made = new ColossusShape(-108, 34, -170, 108, 262, 104);
+            RandomSource r = RandomSource.create(179_000L);
+            hull(made, r);
+            plateau(made);
+            structures(made, r);
+            woods(made, r);
+            greenery(made, r);
+            int[] tops = new int[(made.maxX - made.minX + 1) * (made.maxZ - made.minZ + 1)];
+            for (int u = made.minX; u <= made.maxX; u++) {
+                for (int v = made.minZ; v <= made.maxZ; v++) {
+                    int t = 0;
+                    for (int y = made.maxY; y >= made.minY; y--) {
+                        if (made.solid(u, y, v)) {
+                            t = y + 1;
+                            break;
+                        }
+                    }
+                    tops[(u - made.minX) * (made.maxZ - made.minZ + 1) + v - made.minZ] = t;
+                }
+            }
+            top = tops;
+            shape = made;
         }
+        return shape;
     }
 
-    private static void fill(int u, int y, int v, BlockState state) {
-        if (get(u, y, v) == null) {
-            set(u, y, v, state);
-        }
-    }
-
-    /** Whether one can stand on (or walk into) the block there. */
     public static boolean solid(int u, int y, int v) {
-        BlockState s = get(u, y, v);
-        return s != null && s.blocksMotion();
+        return shape().solid(u, y, v);
     }
 
-    /** One above the highest block one can stand on in the column of the cell ({@code u}, {@code v}); 0 if there is none. */
+    /** One above the highest cell one can stand on in the column of the cell ({@code u}, {@code v}); 0 if there is none. */
     public static int top(int u, int v) {
-        return u < MIN_U || u > MAX_U || v < MIN_V || v > MAX_V ? 0 : TOP[(u - MIN_U) * SIZE_V + v - MIN_V];
+        ColossusShape s = shape();
+        return u < s.minX || u > s.maxX || v < s.minZ || v > s.maxZ ? 0 : top[(u - s.minX) * (s.maxZ - s.minZ + 1) + v - s.minZ];
     }
 
-    private static double noise(int u, int v, int salt) {
-        int h = u * 73856093 ^ v * 19349663 ^ salt * 83492791;
-        h ^= h >>> 13;
-        h *= 0x5bd1e995;
-        h ^= h >>> 15;
-        return (h & 0xFFFF) / 65535.0D;
+    // ---------------------------------------------------------------------------------------------------------------------
+    // The trunk: shell, belly, shoulders and haunches
+    // ---------------------------------------------------------------------------------------------------------------------
+
+    private static void hull(ColossusShape s, RandomSource r) {
+        ColossusMaterial skin = ColossusMaterial.SKIN;
+        ColossusSculpt.ellipsoid(s, 0.0D, 88.0D, -21.0D, 62.0D, 38.0D, 108.0D, 0.06D, skin, 1);
+        ColossusSculpt.ellipsoid(s, 0.0D, 70.0D, -18.0D, 46.0D, 21.0D, 84.0D, 0.14D, skin, 2);
+        // the great shell, its lip standing out all round
+        ColossusSculpt.ellipsoid(s, 0.0D, 99.0D, -26.0D, 80.0D, 19.0D, 118.0D, 0.07D, skin, 3);
+        for (int i = 0; i < 30; i++) {
+            double a = i * Math.PI * 2.0D / 30.0D;
+            ColossusSculpt.ellipsoid(s, Math.cos(a) * 78.0D, 96.0D + (i % 2) * 2.0D, -26.0D + Math.sin(a) * 115.0D, 11.0D, 9.0D,
+                    12.0D, 0.25D, skin, 4);
+            // a blunt horn of rock out of every other plate of the lip
+            if (i % 2 == 0) {
+                Vec3 from = new Vec3(Math.cos(a) * 82.0D, 95.0D, -26.0D + Math.sin(a) * 119.0D);
+                Vec3 to = new Vec3(Math.cos(a) * (95.0D + r.nextDouble() * 8.0D), 86.0D - r.nextDouble() * 8.0D,
+                        -26.0D + Math.sin(a) * (132.0D + r.nextDouble() * 8.0D));
+                ColossusSculpt.limb(s, from, to, 6.0D, 1.2D, 0.2D, skin, 5);
+            }
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            ColossusSculpt.ellipsoid(s, side * 52.0D, 82.0D, 52.0D, 24.0D, 28.0D, 28.0D, 0.18D, skin, 6);
+            ColossusSculpt.ellipsoid(s, side * 52.0D, 80.0D, -62.0D, 23.0D, 27.0D, 30.0D, 0.18D, skin, 7);
+            ColossusSculpt.ellipsoid(s, side * 44.0D, 68.0D, -4.0D, 17.0D, 17.0D, 36.0D, 0.25D, skin, 8);
+        }
+        ColossusSculpt.ellipsoid(s, 0.0D, 78.0D, 64.0D, 33.0D, 28.0D, 30.0D, 0.14D, skin, 9);
+        ColossusSculpt.ellipsoid(s, 0.0D, 88.0D, -116.0D, 28.0D, 22.0D, 27.0D, 0.14D, skin, 10);
+        // spikes of rock hanging under the belly
+        for (int i = 0; i < 90; i++) {
+            double a = r.nextDouble() * Math.PI * 2.0D;
+            double out = Math.sqrt(r.nextDouble());
+            double u = Math.cos(a) * out * 40.0D;
+            double v = -18.0D + Math.sin(a) * out * 76.0D;
+            int y = 40;
+            while (y < 80 && !s.filled(Mth.floor(u), y, Mth.floor(v))) {
+                y++;
+            }
+            if (y < 80) {
+                double length = 4.0D + r.nextDouble() * 11.0D;
+                ColossusSculpt.limb(s, new Vec3(u, y + 2.0D, v),
+                        new Vec3(u + r.nextDouble() * 4.0D - 2.0D, Math.max(36.0D, y - length), v + r.nextDouble() * 4.0D - 2.0D),
+                        2.2D + r.nextDouble() * 2.4D, 0.4D, 0.2D, skin, 11);
+            }
+        }
+        ColossusSculpt.plates(s, skin, 11.0D, 0.6D, 0.36D, 12);
     }
 
-    /** Smooth noise (0..1) with features {@code scale} blocks across. */
-    private static double smooth(double u, double v, double scale, int salt) {
-        double x = u / scale;
-        double z = v / scale;
-        int ix = Mth.floor(x);
-        int iz = Mth.floor(z);
-        double fx = x - ix;
-        double fz = z - iz;
-        fx = fx * fx * (3.0D - 2.0D * fx);
-        fz = fz * fz * (3.0D - 2.0D * fz);
-        return Mth.lerp(fz, Mth.lerp(fx, noise(ix, iz, salt), noise(ix + 1, iz, salt)),
-                Mth.lerp(fx, noise(ix, iz + 1, salt), noise(ix + 1, iz + 1, salt)));
-    }
+    // ---------------------------------------------------------------------------------------------------------------------
+    // The plateau on its back
+    // ---------------------------------------------------------------------------------------------------------------------
 
-    /** How far in from the island's ragged edge the column is (0 at the edge, 1 in the middle; negative outside). */
+    /** How far in from the plateau's ragged edge the column is (0 at the edge, 1 in the middle; negative outside). */
     private static double inside(int u, int v) {
         double du = (u + 0.5D) / HALF_U;
         double dv = (v + 0.5D - MIDDLE_V) / HALF_V;
         double d = Math.sqrt(du * du + dv * dv);
-        double ragged = (smooth(u, v, 6.0D, 1) - 0.5D) * 0.26D + (smooth(u, v, 3.0D, 2) - 0.5D) * 0.1D;
+        double ragged = (ColossusSculpt.smooth(u, 0, v, 15.0D, 20) - 0.5D) * 0.24D
+                + (ColossusSculpt.smooth(u, 0, v, 6.0D, 21) - 0.5D) * 0.09D;
         return 1.0D - d - ragged;
     }
 
-    /** The height of the island's ground block in the column. */
+    /** The height of the plateau's ground cell in the column. */
     private static int ground(int u, int v) {
-        double hills = smooth(u, v, 13.0D, 3) * 3.4D + smooth(u, v, 6.0D, 4) * 1.2D - 1.6D;
-        // a mound under the great tree and a rise at the shoulders
-        double mound = Math.max(0.0D, 1.0D - Math.hypot(u - 3, v + 17) / 13.0D) * 3.0D;
-        double rise = Mth.clamp((v - 8.0D) / 10.0D, 0.0D, 1.0D) * 3.0D;
-        return SHELF + (int) Math.round(hills + mound + rise);
+        double hills = ColossusSculpt.smooth(u, 0, v, 30.0D, 22) * 7.0D + ColossusSculpt.smooth(u, 0, v, 13.0D, 23) * 3.0D - 5.0D;
+        double mound = Math.max(0.0D, 1.0D - Math.hypot(u - TREE[0], v - TREE[1]) / 36.0D) * 8.0D;
+        double rise = Mth.clamp((v - 36.0D) / 24.0D, 0.0D, 1.0D) * 6.0D;
+        double h = SHELF + hills + mound + rise;
+        // flat where something is built
+        h = level(h, u, v, TOWER, 14.0D, SHELF + 1);
+        h = level(h, u, v, TEMPLE, 27.0D, SHELF);
+        h = level(h, u, v, ARCH, 17.0D, SHELF);
+        h = level(h, u, v, WATCH, 9.0D, SHELF + 4);
+        for (int[] house : HOUSES) {
+            h = level(h, u, v, house, 11.0D, SHELF);
+        }
+        // the edge slopes down in terraces onto the shell
+        double edge = Mth.clamp(1.0D - inside(u, v) / 0.16D, 0.0D, 1.0D);
+        h -= Math.floor(edge * edge * 5.0D) * 2.4D;
+        return (int) Math.round(h);
     }
 
-    private static void shelf(RandomSource r) {
-        for (int u = MIN_U; u <= MAX_U; u++) {
-            for (int v = MIN_V; v <= MAX_V; v++) {
+    private static double level(double h, int u, int v, int[] at, double radius, double to) {
+        double k = Mth.clamp((Math.hypot(u - at[0], v - at[1]) - radius) / 7.0D, 0.0D, 1.0D);
+        return Mth.lerp(k, to, h);
+    }
+
+    /** How deep the cleft that crosses the front of the island is in the column (0: none). */
+    private static int cleft(int u, int v) {
+        double at = CLEFT + Math.sin(u * 0.07D) * 7.0D;
+        double off = Math.abs(v - at) - 3.5D - (ColossusSculpt.smooth(u, 0, v, 5.0D, 24) - 0.5D) * 3.0D;
+        return off >= 0.0D || u > 22 ? 0 : (int) Math.round(Math.min(1.0D, -off / 2.5D) * 11.0D * Mth.clamp((22 - u) / 14.0D, 0.0D, 1.0D));
+    }
+
+    private static final int[][][] PATHS = {{{-36, -10}, {-14, -28}, {2, -40}}, {{-36, -10}, {-34, -50}, {-30, -74}},
+            {{-36, -10}, {-14, 10}, {-4, 38}, {-22, 44}}, {{-14, -28}, {14, -10}, {40, -6}}, {{2, -40}, {32, -44}, {48, -42}},
+            {{-30, -74}, {4, -84}, {30, -96}}, {{-36, -10}, {-48, 14}}};
+
+    private static boolean path(int u, int v) {
+        for (int[][] run : PATHS) {
+            for (int i = 0; i < run.length - 1; i++) {
+                double ax = run[i][0];
+                double az = run[i][1];
+                double bx = run[i + 1][0] - ax;
+                double bz = run[i + 1][1] - az;
+                double k = Mth.clamp(((u - ax) * bx + (v - az) * bz) / (bx * bx + bz * bz), 0.0D, 1.0D);
+                if (Math.hypot(u - ax - bx * k, v - az - bz * k) < 1.7D + ColossusSculpt.noise(u, 0, v, 25) * 0.9D) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void plateau(ColossusShape s) {
+        for (int u = s.minX; u <= s.maxX; u++) {
+            for (int v = s.minZ; v <= s.maxZ; v++) {
                 double in = inside(u, v);
                 if (in <= 0.0D) {
                     continue;
                 }
-                int top = ground(u, v);
-                // thick in the middle, thin and jagged at the rim
-                int depth = 2 + (int) (Math.pow(Math.min(1.0D, in * 1.5D), 0.6D) * 9.0D + smooth(u, v, 4.0D, 5) * 3.0D);
-                if (in > 0.04D && in < 0.45D && noise(u, v, 6) > 0.9D) {
-                    depth += 3 + (int) (noise(u, v, 7) * 6.0D); // a spur of rock hanging down
+                int high = ground(u, v) - cleft(u, v);
+                // down to the shell under it, or as a shelf of rock standing out over its flank
+                int shell = high - 1;
+                while (shell > high - 44 && !s.filled(u, shell, v)) {
+                    shell--;
                 }
-                for (int y = top; y > top - depth; y--) {
-                    int down = top - y;
-                    BlockState s;
-                    double pick = noise(u * 7 + y, v * 3 - y, 8);
+                int low = s.filled(u, shell, v) && shell > high - 44 ? shell - 1
+                        : high - 5 - (int) (in * 14.0D + ColossusSculpt.smooth(u, 0, v, 5.0D, 26) * 5.0D);
+                // clear what of the shell stood above the ground
+                for (int y = high + 1; y <= SHELF + 20; y++) {
+                    s.set(u, y, v, null);
+                }
+                for (int y = high; y >= low; y--) {
+                    int down = high - y;
+                    double pick = ColossusSculpt.noise(u, y, v, 27);
+                    ColossusMaterial m;
                     if (down == 0) {
-                        double patch = smooth(u, v, 5.0D, 9);
-                        s = in < 0.09D ? (pick < 0.5D ? Blocks.MOSSY_COBBLESTONE : Blocks.ANDESITE).defaultBlockState()
-                                : patch > 0.72D ? Blocks.MOSS_BLOCK.defaultBlockState()
-                                : patch < 0.2D ? Blocks.COARSE_DIRT.defaultBlockState()
-                                : Blocks.GRASS_BLOCK.defaultBlockState();
-                    } else if (down <= 2) {
-                        s = (pick < 0.25D ? Blocks.ROOTED_DIRT : Blocks.DIRT).defaultBlockState();
+                        double patch = ColossusSculpt.smooth(u, 0, v, 9.0D, 28);
+                        if (cleft(u, v) > 2) {
+                            m = pick < 0.5D ? ColossusMaterial.GRAVEL : ColossusMaterial.MOSSY_COBBLE;
+                        } else if (path(u, v)) {
+                            m = pick < 0.45D ? ColossusMaterial.GRAVEL : pick < 0.75D ? ColossusMaterial.POLISHED_ANDESITE
+                                    : ColossusMaterial.COBBLE;
+                        } else if (in < 0.1D) {
+                            m = pick < 0.35D ? ColossusMaterial.MOSSY_COBBLE : pick < 0.6D ? ColossusMaterial.ANDESITE
+                                    : ColossusMaterial.MOSS;
+                        } else {
+                            m = patch > 0.7D ? ColossusMaterial.MOSS : patch < 0.22D ? ColossusMaterial.COARSE_DIRT : ColossusMaterial.GRASS;
+                        }
+                    } else if (down <= 3 && in > 0.1D && cleft(u, v) == 0) {
+                        m = pick < 0.22D ? ColossusMaterial.ROOTED_DIRT : ColossusMaterial.DIRT;
                     } else {
-                        s = (pick < 0.35D ? Blocks.STONE : pick < 0.55D ? Blocks.ANDESITE : pick < 0.72D ? Blocks.TUFF
-                                : pick < 0.85D ? Blocks.COBBLESTONE : pick < 0.93D ? Blocks.MOSSY_COBBLESTONE : Blocks.DEEPSLATE)
-                                .defaultBlockState();
+                        // beds of rock, waving
+                        double bed = y * 0.34D + ColossusSculpt.smooth(u, y, v, 11.0D, 29) * 3.0D;
+                        m = switch (Math.floorMod((int) bed, 6)) {
+                            case 0 -> ColossusMaterial.ANDESITE;
+                            case 1, 4 -> ColossusMaterial.STONE;
+                            case 2 -> ColossusMaterial.TUFF;
+                            case 3 -> pick < 0.5D ? ColossusMaterial.COBBLE : ColossusMaterial.MOSSY_COBBLE;
+                            default -> ColossusMaterial.DEEPSLATE;
+                        };
                     }
-                    set(u, y, v, s);
+                    s.set(u, y, v, m);
                 }
             }
         }
     }
 
-    /** Two streams from a spring below the great tree to the island's sides, where they fall. */
-    private static void stream() {
-        int[][][] runs = {{{-3, -13}, {-8, -9}, {-13, -10}, {-19, -7}, {-24, -8}, {-30, -7}},
-                {{4, -9}, {8, -5}, {10, 1}, {16, 0}, {22, 3}, {30, 3}}};
-        for (int[][] run : runs) {
-            int level = SHELF + 3;
-            int[] last = null;
-            for (int i = 0; i < run.length - 1; i++) {
-                int steps = 12;
-                for (int s = 0; s <= steps; s++) {
-                    int u = (int) Math.round(Mth.lerp(s / (double) steps, run[i][0], run[i + 1][0]));
-                    int v = (int) Math.round(Mth.lerp(s / (double) steps, run[i][1], run[i + 1][1]));
-                    if (inside(u, v) <= 0.0D) {
-                        if (last != null) {
-                            fall(last[0] + Integer.signum(u - last[0]), last[1], level);
-                            last = null;
-                        }
-                        break;
-                    }
-                    level = Math.min(level, ground(u, v));
-                    for (int w = 0; w <= 1; w++) {
-                        // a bed a block deep: the water lies level with the banks, stone under it
-                        for (int y = MAX_Y; y > level; y--) {
-                            set(u, y, v + w, null);
-                        }
-                        if (inside(u, v + w) > 0.0D) {
-                            set(u, level, v + w, Blocks.WATER.defaultBlockState());
-                            set(u, level - 1, v + w, Blocks.MOSSY_COBBLESTONE.defaultBlockState());
-                        }
-                    }
-                    last = new int[]{u, v};
-                }
-            }
-        }
+    // ---------------------------------------------------------------------------------------------------------------------
+    // What is built on it
+    // ---------------------------------------------------------------------------------------------------------------------
+
+    private static ColossusMaterial brick(int u, int y, int v) {
+        double pick = ColossusSculpt.noise(u, y, v, 30);
+        double damp = ColossusSculpt.smooth(u, y, v, 6.0D, 31);
+        return damp > 0.68D || pick > 0.94D ? ColossusMaterial.MOSSY_BRICKS : pick < 0.14D ? ColossusMaterial.CRACKED_BRICKS
+                : pick < 0.2D ? ColossusMaterial.ANDESITE : ColossusMaterial.STONE_BRICKS;
     }
 
-    /** The water falling from the rim at ({@code u}, {@code v}) almost to the ground. */
-    private static void fall(int u, int v, int from) {
-        for (int y = from; y >= 6; y--) {
-            for (int w = 0; w <= 1; w++) {
-                fill(u, y, v + w, Blocks.WATER.defaultBlockState());
-            }
+    private static void structures(ColossusShape s, RandomSource r) {
+        tower(s, TOWER[0], TOWER[1], 11, 48);
+        tower(s, WATCH[0], WATCH[1], 6, 22);
+        temple(s, TEMPLE[0], TEMPLE[1]);
+        arch(s, ARCH[0], ARCH[1]);
+        for (int[] house : HOUSES) {
+            house(s, r, house[0], house[1]);
         }
-    }
-
-    /** Boulders heaped over the shoulders, behind the head. */
-    private static void shoulders(RandomSource r) {
-        int[][] rocks = {{-17, 17, 6}, {-9, 22, 7}, {1, 23, 6}, {11, 21, 7}, {19, 15, 5}, {-22, 8, 4}, {24, 8, 4}, {-3, 17, 5},
-                {7, 15, 4}, {-13, 13, 4}};
+        bridge(s, -4, (int) Math.round(CLEFT + Math.sin(-4 * 0.07D) * 7.0D));
+        bridge(s, -42, (int) Math.round(CLEFT + Math.sin(-42 * 0.07D) * 7.0D));
+        for (int[] c : new int[][]{{-34, -26, 11}, {-36, -38, 7}, {-33, -62, 13}, {-22, -66, 5}, {-48, -6, 9}, {-24, -4, 4},
+                {22, -72, 8}, {44, -66, 6}, {20, 36, 10}, {32, 34, 5}}) {
+            column(s, c[0], c[1], c[2]);
+        }
+        for (int i = 0; i < 5; i++) {
+            double a = Math.PI * 2.0D * i / 5.0D + 0.5D;
+            obelisk(s, TREE[0] + (int) Math.round(Math.cos(a) * 25.0D), TREE[1] + (int) Math.round(Math.sin(a) * 25.0D), 11 + i % 3 * 3);
+        }
+        // boulders heaped over the shoulders, behind the head, and scattered about
+        int[][] rocks = {{-44, 52, 12}, {-26, 62, 14}, {-4, 66, 11}, {20, 62, 15}, {42, 50, 11}, {-56, 32, 8}, {56, 30, 9},
+                {2, 54, 8}, {32, 44, 9}, {-40, 38, 7}};
         for (int[] rock : rocks) {
-            boulder(r, rock[0], SHELF + 1 + r.nextInt(3), rock[1], rock[2]);
+            ColossusSculpt.boulder(s, r, rock[0], ground(rock[0], rock[1]) + 2 + r.nextInt(4), rock[1], rock[2], true);
         }
-        for (int i = 0; i < 16; i++) {
-            int u = r.nextInt(40) - 20;
-            int v = r.nextInt(56) - 42;
-            if (inside(u, v) > 0.15D && Math.abs(u) > 4) {
-                boulder(r, u, ground(u, v), v, 1 + r.nextInt(2));
+        for (int i = 0; i < 70; i++) {
+            int u = r.nextInt(150) - 75;
+            int v = r.nextInt(210) - 136;
+            if (inside(u, v) > 0.08D && free(u, v, 8)) {
+                ColossusSculpt.boulder(s, r, u, ground(u, v) - cleft(u, v) + 0.5D, v, 1.5D + r.nextDouble() * 2.5D, true);
             }
         }
     }
 
-    private static void boulder(RandomSource r, int cu, int cy, int cv, int size) {
-        double ru = size * (0.75D + r.nextDouble() * 0.4D);
-        double ry = size * (0.7D + r.nextDouble() * 0.35D);
-        double rv = size * (0.75D + r.nextDouble() * 0.4D);
-        for (int u = cu - size - 1; u <= cu + size + 1; u++) {
-            for (int y = cy - size - 1; y <= cy + size + 1; y++) {
-                for (int v = cv - size - 1; v <= cv + size + 1; v++) {
-                    double du = (u - cu) / ru;
-                    double dy = (y - cy) / ry;
-                    double dv = (v - cv) / rv;
-                    if (du * du + dy * dy + dv * dv > 1.0D + (noise(u + y, v - y, 11) - 0.5D) * 0.35D) {
-                        continue;
+    /** Whether nothing was built within {@code near} of the column. */
+    private static boolean free(int u, int v, int near) {
+        if (path(u, v) || Math.hypot(u - TREE[0], v - TREE[1]) < 14 + near || Math.hypot(u - TOWER[0], v - TOWER[1]) < 13 + near
+                || Math.hypot(u - TEMPLE[0], v - TEMPLE[1]) < 26 + near || Math.hypot(u - ARCH[0], v - ARCH[1]) < 15 + near
+                || Math.hypot(u - WATCH[0], v - WATCH[1]) < 8 + near) {
+            return false;
+        }
+        for (int[] house : HOUSES) {
+            if (Math.hypot(u - house[0], v - house[1]) < 9 + near) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** A round tower: a doorway, tiers of windows, floors, a stair winding up inside, a parapet broken on one side. */
+    private static void tower(ColossusShape s, int cu, int cv, int radius, int height) {
+        int base = ground(cu, cv);
+        for (int u = cu - radius - 2; u <= cu + radius + 2; u++) {
+            for (int v = cv - radius - 2; v <= cv + radius + 2; v++) {
+                double d = Math.hypot(u - cu, v - cv);
+                double a = Math.atan2(v - cv, u - cu);
+                if (d <= radius + 1.4D) {
+                    for (int y = base - 4; y <= base; y++) {
+                        s.set(u, y, v, brick(u, y, v));
                     }
-                    double pick = noise(u * 5 + y * 3, v * 7 - y, 12);
-                    boolean mossy = get(u, y + 1, v) == null && dy > 0.35D && pick > 0.5D;
-                    set(u, y, v, (mossy ? Blocks.MOSS_BLOCK : pick < 0.4D ? Blocks.STONE : pick < 0.65D ? Blocks.ANDESITE
-                            : pick < 0.82D ? Blocks.TUFF : Blocks.COBBLESTONE).defaultBlockState());
+                }
+                if (d > radius + 1.4D) {
+                    continue;
+                }
+                int broken = (int) (Math.max(0.0D, Math.cos(a - 0.8D)) * height * 0.28D + ColossusSculpt.noise(u, 1, v, 32) * 3.0D);
+                for (int y = base + 1; y <= base + height + 3; y++) {
+                    int up = y - base;
+                    boolean wall = d <= radius + 0.2D && d > radius - 2.0D;
+                    boolean band = up % 12 == 0 && d <= radius + 1.4D && d > radius - 2.0D;
+                    boolean door = v < cv - radius + 3 && Math.abs(u - cu) <= 2 && up <= 5;
+                    boolean window = up % 12 >= 5 && up % 12 <= 7 && Math.floorMod((int) Math.round(a / (Math.PI / 4.0D) * 5.0D), 5) == 0;
+                    boolean merlon = up > height && wall && Math.floorMod((int) Math.round(a * radius / 2.0D), 2) == 0;
+                    ColossusMaterial m = null;
+                    if (up <= height - broken) {
+                        m = (wall || band) && !door && !window ? up % 12 == 0 ? ColossusMaterial.CHISELED_BRICKS : brick(u, y, v) : null;
+                    } else if (merlon && broken < 2) {
+                        m = brick(u, y, v);
+                    }
+                    s.set(u, y, v, m);
+                }
+                // a buttress at each quarter
+                if (d > radius && Math.abs(Math.sin(2.0D * a)) < 0.22D && Math.abs(u - cu) > 3) {
+                    for (int y = base + 1; y <= base + height / 3; y++) {
+                        s.set(u, y, v, brick(u, y, v));
+                    }
+                }
+            }
+        }
+        // the stair: a step up for every couple of cells round the inside
+        double step = 2.2D / (radius - 3.5D);
+        for (int h = 1; h < height - 8; h++) {
+            for (double k = 0.0D; k <= 1.0D; k += 0.2D) {
+                double a = -Math.PI / 4.0D + (h + k) * step;
+                for (double d = radius - 5.0D; d <= radius - 1.6D; d += 0.5D) {
+                    int u = Mth.floor(cu + 0.5D + Math.cos(a) * d);
+                    int v = Mth.floor(cv + 0.5D + Math.sin(a) * d);
+                    s.set(u, base + h, v, ColossusMaterial.PLANKS);
+                }
+            }
+        }
+        s.set(cu, base + 1, cv, ColossusMaterial.WALL);
+        s.set(cu, base + 2, cv, ColossusMaterial.LANTERN);
+    }
+
+    /** A temple: three broad steps, two rings of columns under a beam, and half a dome fallen in. */
+    private static void temple(ColossusShape s, int cu, int cv) {
+        int base = ground(cu, cv);
+        for (int step = 0; step < 3; step++) {
+            int r = 24 - step * 3;
+            for (int u = cu - r; u <= cu + r; u++) {
+                for (int v = cv - r; v <= cv + r; v++) {
+                    double d = Math.max(Math.abs(u - cu), Math.abs(v - cv)) * 0.45D + Math.hypot(u - cu, v - cv) * 0.55D;
+                    if (d <= r && inside(u, v) > 0.0D) {
+                        for (int y = base - 4; y <= base + step + 1; y++) {
+                            s.set(u, y, v, y == base + step + 1 ? (d > r - 1.6D ? ColossusMaterial.CHISELED_TUFF
+                                    : ColossusMaterial.POLISHED_ANDESITE) : brick(u, y, v));
+                        }
+                        for (int y = base + step + 2; y <= base + 34; y++) {
+                            s.set(u, y, v, null);
+                        }
+                    }
+                }
+            }
+        }
+        int floor = base + 3;
+        for (int i = 0; i < 14; i++) {
+            double a = Math.PI * 2.0D * (i + 0.5D) / 14.0D;
+            int u = cu + (int) Math.round(Math.cos(a) * 15.0D);
+            int v = cv + (int) Math.round(Math.sin(a) * 15.0D);
+            int tall = i == 3 || i == 9 ? 6 + i % 3 : 14;
+            pillar(s, u, floor, v, tall);
+        }
+        for (int u = cu - 18; u <= cu + 18; u++) {
+            for (int v = cv - 18; v <= cv + 18; v++) {
+                double d = Math.hypot(u - cu, v - cv);
+                double a = Math.atan2(v - cv, u - cu);
+                boolean fallen = a > 0.2D && a < 2.1D;
+                if (d <= 17.0D && d > 12.5D && !(a > 0.7D && a < 1.5D)) {
+                    s.set(u, floor + 15, v, brick(u, floor + 15, v));
+                    if (d > 15.6D) {
+                        s.set(u, floor + 16, v, ColossusMaterial.CHISELED_BRICKS);
+                    }
+                }
+                for (int y = 16; y <= 26; y++) {
+                    double up = (y - 16) / 10.0D;
+                    double r = 13.5D * Math.sqrt(Math.max(0.0D, 1.0D - up * up));
+                    if (d <= r && d > r - 2.0D && !(fallen && y > 18) && d > 3.0D) {
+                        s.set(u, floor + y, v, up > 0.75D ? ColossusMaterial.DEEP_TILES : brick(u, floor + y, v));
+                    }
+                }
+            }
+        }
+        // the altar and its light
+        for (int u = cu - 3; u <= cu + 3; u++) {
+            for (int v = cv - 3; v <= cv + 3; v++) {
+                s.set(u, floor + 1, v, ColossusMaterial.CHISELED_TUFF);
+                if (Math.abs(u - cu) <= 1 && Math.abs(v - cv) <= 1) {
+                    s.set(u, floor + 2, v, ColossusMaterial.POLISHED_TUFF);
+                }
+            }
+        }
+        s.set(cu, floor + 3, cv, ColossusMaterial.RUNE);
+        s.set(cu, floor + 4, cv, ColossusMaterial.LANTERN);
+    }
+
+    /** A column with its base and capital. */
+    private static void pillar(ColossusShape s, int u, int floor, int v, int tall) {
+        for (int du = -1; du <= 1; du++) {
+            for (int dv = -1; dv <= 1; dv++) {
+                s.set(u + du, floor + 1, v + dv, ColossusMaterial.CHISELED_BRICKS);
+                if (tall >= 14) {
+                    s.set(u + du, floor + tall, v + dv, ColossusMaterial.CHISELED_BRICKS);
+                }
+            }
+        }
+        for (int y = 2; y < tall; y++) {
+            for (int du = 0; du <= 0; du++) {
+                s.set(u, floor + y, v, brick(u, floor + y, v));
+                s.set(u + 1, floor + y, v, y % 5 == 0 ? ColossusMaterial.CHISELED_BRICKS : ColossusMaterial.WALL);
+                s.set(u - 1, floor + y, v, y % 5 == 0 ? ColossusMaterial.CHISELED_BRICKS : ColossusMaterial.WALL);
+                s.set(u, floor + y, v + 1, y % 5 == 0 ? ColossusMaterial.CHISELED_BRICKS : ColossusMaterial.WALL);
+                s.set(u, floor + y, v - 1, y % 5 == 0 ? ColossusMaterial.CHISELED_BRICKS : ColossusMaterial.WALL);
+            }
+        }
+    }
+
+    /** The great gateway: two thick piers, a round arch between them and what is left of the wall above. */
+    private static void arch(ColossusShape s, int cu, int cv) {
+        int base = ground(cu, cv);
+        for (int u = cu - 15; u <= cu + 15; u++) {
+            for (int v = cv - 3; v <= cv + 3; v++) {
+                int du = Math.abs(u - cu);
+                int crown = 28 - (int) (ColossusSculpt.smooth(u, 0, 0, 4.0D, 33) * 7.0D) - (u > cu + 6 ? 6 : 0);
+                for (int y = base - 3; y <= base + crown; y++) {
+                    int up = y - base;
+                    boolean pier = du >= 9 && du <= 15;
+                    boolean above = up >= 13 && Math.hypot(du, up - 13) > 9.2D && du < 9 && up <= crown - 3;
+                    boolean thin = Math.abs(v - cv) <= (pier ? 3 : 2);
+                    boolean niche = pier && du >= 11 && du <= 13 && up >= 5 && up <= 10 && Math.abs(v - cv) == 3;
+                    if ((up <= 0 && du <= 15) || (pier || above) && thin && !niche) {
+                        boolean trim = up == 13 || up == crown - 3 || pier && up == 2;
+                        s.set(u, y, v, trim ? ColossusMaterial.CHISELED_BRICKS : brick(u, y, v));
+                    } else if (niche && up == 5) {
+                        s.set(u, y, v, ColossusMaterial.RUNE);
+                    } else if (up > 0 && !pier) {
+                        s.set(u, y, v, null);
+                    }
                 }
             }
         }
     }
 
-    private static BlockState brick(int u, int y, int v) {
-        double pick = noise(u * 11 + y, v * 5 + y * 3, 13);
-        return (pick < 0.5D ? Blocks.STONE_BRICKS : pick < 0.72D ? Blocks.MOSSY_STONE_BRICKS : pick < 0.9D
-                ? Blocks.CRACKED_STONE_BRICKS : Blocks.MOSSY_COBBLESTONE).defaultBlockState();
-    }
-
-    /** A round old watchtower: a doorway, window slits, a floor half way and a broken crown. */
-    private static void tower(int cu, int cv) {
+    /** A house fallen to ruin: walls of stone and timber with windows, a doorway and part of its roof. */
+    private static void house(ColossusShape s, RandomSource r, int cu, int cv) {
         int base = ground(cu, cv);
-        for (int u = cu - 4; u <= cu + 4; u++) {
-            for (int v = cv - 4; v <= cv + 4; v++) {
-                double d = Math.hypot(u - cu, v - cv);
-                if (d > 4.2D) {
+        int wu = 7 + r.nextInt(2);
+        int wv = 5 + r.nextInt(2);
+        for (int u = cu - wu - 1; u <= cu + wu + 1; u++) {
+            for (int v = cv - wv - 1; v <= cv + wv + 1; v++) {
+                if (inside(u, v) <= 0.0D) {
+                    continue;
+                }
+                int du = Math.abs(u - cu);
+                int dv = Math.abs(v - cv);
+                if (du > wu || dv > wv) {
                     continue;
                 }
                 for (int y = base - 3; y <= base; y++) {
-                    set(u, y, v, brick(u, y, v));
+                    s.set(u, y, v, y == base && du < wu && dv < wv ? ColossusMaterial.SPRUCE_PLANKS : brick(u, y, v));
                 }
-                int height = 15 + (int) (noise(u, v, 14) * 4.0D) - (u > cu ? 2 : 0);
-                for (int y = base + 1; y <= base + height; y++) {
-                    boolean wall = d > 3.0D;
-                    boolean door = v < cv - 2 && Math.abs(u - cu) <= 1 && y <= base + 3;
-                    boolean slit = (y == base + 7 || y == base + 12) && (u == cu || v == cv);
-                    set(u, y, v, wall && !door && !slit ? brick(u, y, v) : null);
+                for (int y = base + 1; y <= base + 14; y++) {
+                    s.set(u, y, v, null);
                 }
-                if (d <= 3.0D && u <= cu) {
-                    set(u, base + 9, v, Blocks.DARK_OAK_PLANKS.defaultBlockState());
+                boolean wall = du == wu || dv == wv;
+                if (wall) {
+                    boolean corner = du == wu && dv == wv;
+                    int tall = corner ? 9 : 3 + (int) (ColossusSculpt.smooth(u, 2, v, 4.0D, 34) * 8.0D);
+                    boolean door = v - cv == -wv && du <= 1;
+                    boolean window = !corner && (du % 4 == 2 && dv == wv || dv % 4 == 0 && du == wu);
+                    for (int y = 1; y <= tall; y++) {
+                        if (door && y <= 4 || window && (y == 3 || y == 4)) {
+                            continue;
+                        }
+                        s.set(u, base + y, v, corner ? ColossusMaterial.SPRUCE_LOG : y <= 2 ? ColossusMaterial.MOSSY_COBBLE : brick(u, base + y, v));
+                    }
+                }
+                // one slope of the roof still up
+                if (u < cu + 1) {
+                    int roof = 7 + (wv - dv);
+                    if (ColossusSculpt.noise(u, 3, v, 35) > 0.12D) {
+                        s.fill(u, base + roof, v, ColossusMaterial.PLANKS);
+                    }
+                }
+            }
+        }
+        s.set(cu - wu + 2, base + 1, cv + wv - 2, ColossusMaterial.LANTERN);
+    }
+
+    /** An arched bridge of stone over the cleft, running forward. */
+    private static void bridge(ColossusShape s, int cu, int cv) {
+        int a = ground(cu, cv - 9);
+        int b = ground(cu, cv + 9);
+        for (int v = cv - 9; v <= cv + 9; v++) {
+            double k = (v - cv + 9) / 18.0D;
+            int deck = (int) Math.round(Mth.lerp(k, a, b) + Math.sin(Math.PI * k) * 1.4D);
+            for (int u = cu - 3; u <= cu + 3; u++) {
+                for (int y = deck + 1; y <= deck + 5; y++) {
+                    s.set(u, y, v, null);
+                }
+                s.set(u, deck, v, Math.abs(u - cu) == 3 ? ColossusMaterial.CHISELED_BRICKS : brick(u, deck, v));
+                s.set(u, deck - 1, v, brick(u, deck - 1, v));
+                int under = deck - 2 - (int) (Math.abs(k - 0.5D) * 12.0D);
+                for (int y = deck - 2; y >= under; y--) {
+                    s.set(u, y, v, brick(u, y, v));
+                }
+            }
+            for (int side = -3; side <= 3; side += 6) {
+                s.set(cu + side, deck + 1, v, ColossusMaterial.WALL);
+                if ((v - cv) % 9 == 0) {
+                    s.set(cu + side, deck + 2, v, ColossusMaterial.LANTERN);
                 }
             }
         }
     }
 
-    /** A gateway left standing: two pillars and what is left of the arch between them. */
-    private static void arch(int cu, int cv) {
-        int base = Math.max(ground(cu - 4, cv), ground(cu + 4, cv));
-        for (int side = -1; side <= 1; side += 2) {
-            for (int u = cu + side * 4 - 1; u <= cu + side * 4 + 1; u++) {
-                for (int v = cv - 1; v <= cv; v++) {
-                    for (int y = base - 2; y <= base + 8; y++) {
-                        set(u, y, v, brick(u, y, v));
-                    }
-                }
-            }
-        }
-        for (int u = cu - 4; u <= cu + 4; u++) {
-            int lift = u == cu - 4 || u == cu + 4 ? 9 : Math.abs(u - cu) >= 2 ? 10 : 11;
-            for (int v = cv - 1; v <= cv; v++) {
-                if (u != cu + 1) {
-                    set(u, base + lift, v, brick(u, base + lift, v));
-                    set(u, base + lift - 1, v, Math.abs(u - cu) >= 2 ? brick(u, base + lift - 1, v) : null);
-                }
-            }
-        }
-    }
-
-    /** A little shrine: a floor, eight columns, a ring over them and a dome with a hole in it. */
-    private static void shrine(int cu, int cv) {
-        int base = ground(cu, cv) + 1;
-        for (int u = cu - 6; u <= cu + 6; u++) {
-            for (int v = cv - 6; v <= cv + 6; v++) {
-                double d = Math.hypot(u - cu, v - cv);
-                if (d <= 6.0D && inside(u, v) > 0.0D) {
-                    for (int y = base - 3; y <= base; y++) {
-                        set(u, y, v, y == base ? Blocks.POLISHED_ANDESITE.defaultBlockState() : brick(u, y, v));
-                    }
-                    for (int y = base + 1; y <= base + 12; y++) {
-                        set(u, y, v, null);
-                    }
-                }
-            }
-        }
-        for (int i = 0; i < 8; i++) {
-            double a = Math.PI * (i + 0.5D) / 4.0D;
-            int u = cu + (int) Math.round(Math.cos(a) * 4.6D);
-            int v = cv + (int) Math.round(Math.sin(a) * 4.6D);
-            for (int y = base + 1; y <= base + 5; y++) {
-                set(u, y, v, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
-            }
-        }
-        for (int u = cu - 5; u <= cu + 5; u++) {
-            for (int v = cv - 5; v <= cv + 5; v++) {
-                double d = Math.hypot(u - cu, v - cv);
-                if (d <= 5.4D && d > 3.6D) {
-                    set(u, base + 6, v, brick(u, base + 6, v));
-                }
-                for (int y = 7; y <= 10; y++) {
-                    double r = 4.8D - (y - 7) * (y - 7) * 0.38D - (y - 7) * 0.5D;
-                    boolean broken = u > cu + 1 && v < cv && y >= 8;
-                    if (d <= r && d > r - 1.6D && !broken) {
-                        set(u, base + y, v, brick(u, base + y, v));
-                    }
-                }
-            }
-        }
-        set(cu, base + 1, cv, Blocks.MOSSY_STONE_BRICK_WALL.defaultBlockState());
-        set(cu, base + 2, cv, Blocks.SEA_LANTERN.defaultBlockState());
-    }
-
-    private static void column(int u, int v, int height) {
+    private static void column(ColossusShape s, int u, int v, int height) {
         if (inside(u, v) <= 0.05D) {
             return;
         }
         int base = ground(u, v);
-        for (int y = base + 1; y <= base + height; y++) {
-            set(u, y, v, y == base + height ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState() : brick(u, y, v));
-        }
-    }
-
-    private static void leaves(RandomSource r, double cu, double cy, double cv, double radius, double tall, BlockState state) {
-        int reach = Mth.ceil(radius) + 1;
-        for (int u = Mth.floor(cu) - reach; u <= Mth.floor(cu) + reach; u++) {
-            for (int y = Mth.floor(cy - tall) - 1; y <= Mth.floor(cy + tall) + 1; y++) {
-                for (int v = Mth.floor(cv) - reach; v <= Mth.floor(cv) + reach; v++) {
-                    double du = (u + 0.5D - cu) / radius;
-                    double dy = (y + 0.5D - cy) / tall;
-                    double dv = (v + 0.5D - cv) / radius;
-                    if (du * du + dy * dy + dv * dv <= 1.0D && r.nextFloat() < 0.88F) {
-                        fill(u, y, v, state);
-                    }
-                }
+        for (int y = base - 1; y <= base + height; y++) {
+            s.set(u, y, v, y == base + height ? ColossusMaterial.CHISELED_BRICKS : brick(u, y, v));
+            s.set(u + 1, y, v, y < base + height - 2 ? brick(u + 1, y, v) : null);
+            if (y <= base + 1) {
+                s.set(u - 1, y, v, ColossusMaterial.CHISELED_BRICKS);
+                s.set(u, y, v + 1, ColossusMaterial.CHISELED_BRICKS);
             }
         }
     }
 
-    private static void limb(Vec3 from, Vec3 to, double thick, double thin, BlockState state) {
-        int steps = (int) (from.distanceTo(to) * 2.5D) + 1;
-        for (int i = 0; i <= steps; i++) {
-            double k = i / (double) steps;
-            Vec3 p = from.lerp(to, k);
-            double radius = Mth.lerp(k, thick, thin);
-            for (int u = Mth.floor(p.x - radius); u <= Mth.floor(p.x + radius); u++) {
-                for (int y = Mth.floor(p.y - radius); y <= Mth.floor(p.y + radius); y++) {
-                    for (int v = Mth.floor(p.z - radius); v <= Mth.floor(p.z + radius); v++) {
-                        if (Math.abs(u + 0.5D - p.x) + Math.abs(v + 0.5D - p.z) <= radius + 0.6D) {
-                            set(u, y, v, state);
-                        }
+    private static void obelisk(ColossusShape s, int u, int v, int height) {
+        if (inside(u, v) <= 0.05D) {
+            return;
+        }
+        int base = ground(u, v);
+        for (int y = -1; y <= height; y++) {
+            int half = y < 2 ? 2 : y < height - 3 ? 1 : 0;
+            for (int du = -half; du <= half; du++) {
+                for (int dv = -half; dv <= half; dv++) {
+                    boolean corner = half == 1 && du != 0 && dv != 0;
+                    if (!corner) {
+                        boolean rune = half == 1 && y % 3 == 0 && y > 2;
+                        s.set(u + du, base + y, v + dv, rune ? ColossusMaterial.RUNE : ColossusMaterial.POLISHED_TUFF);
+                    }
+                }
+            }
+        }
+        s.set(u, base + height + 1, v, ColossusMaterial.LANTERN);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------
+    // What grows on it
+    // ---------------------------------------------------------------------------------------------------------------------
+
+    private static void leaves(ColossusShape s, RandomSource r, double cu, double cy, double cv, double radius, double tall,
+                               ColossusMaterial material) {
+        for (int u = Mth.floor(cu - radius) - 1; u <= Mth.floor(cu + radius) + 1; u++) {
+            for (int y = Mth.floor(cy - tall) - 1; y <= Mth.floor(cy + tall) + 1; y++) {
+                for (int v = Mth.floor(cv - radius) - 1; v <= Mth.floor(cv + radius) + 1; v++) {
+                    double du = (u + 0.5D - cu) / radius;
+                    double dy = (y + 0.5D - cy) / tall;
+                    double dv = (v + 0.5D - cv) / radius;
+                    double limit = 1.0D + (ColossusSculpt.smooth(u, y, v, 4.0D, 36) - 0.5D) * 0.7D;
+                    double d = du * du + dy * dy + dv * dv;
+                    if (d <= limit && (d < limit * 0.7D || r.nextFloat() < 0.7F)) {
+                        s.fill(u, y, v, material);
                     }
                 }
             }
@@ -426,128 +599,111 @@ public final class ColossusIsland {
     }
 
     /** The old twisted tree: a leaning trunk, great roots over the ground, crooked boughs and wide crowns. */
-    private static void greatTree(RandomSource r, int cu, int cv) {
+    private static void greatTree(ColossusShape s, RandomSource r, int cu, int cv) {
         int base = ground(cu, cv);
-        BlockState wood = Blocks.DARK_OAK_WOOD.defaultBlockState();
-        Vec3 foot = new Vec3(cu + 0.5D, base, cv + 0.5D);
-        Vec3 bend = foot.add(2.5D, 9.0D, -1.0D);
-        Vec3 neck = foot.add(-1.0D, 17.0D, 1.5D);
-        Vec3 crown = foot.add(1.0D, 23.0D, -0.5D);
-        limb(foot, bend, 3.0D, 2.0D, wood);
-        limb(bend, neck, 2.0D, 1.5D, wood);
-        limb(neck, crown, 1.5D, 0.8D, wood);
-        for (int i = 0; i < 6; i++) {
-            double a = i * Math.PI / 3.0D + 0.4D;
-            int u = cu + (int) Math.round(Math.cos(a) * 8.0D);
-            int v = cv + (int) Math.round(Math.sin(a) * 8.0D);
-            limb(foot.add(0.0D, 2.5D, 0.0D), new Vec3(u + 0.5D, ground(u, v) + 0.5D, v + 0.5D), 1.2D, 0.3D, wood);
+        ColossusMaterial wood = ColossusMaterial.DARK_WOOD;
+        Vec3 foot = new Vec3(cu + 0.5D, base - 1.0D, cv + 0.5D);
+        Vec3 bend = foot.add(7.0D, 23.0D, -3.0D);
+        Vec3 neck = foot.add(-3.0D, 43.0D, 4.0D);
+        Vec3 crown = foot.add(3.0D, 58.0D, -1.0D);
+        ColossusSculpt.limb(s, foot, bend, 8.0D, 5.5D, 0.2D, wood, 37);
+        ColossusSculpt.limb(s, bend, neck, 5.5D, 4.0D, 0.2D, wood, 37);
+        ColossusSculpt.limb(s, neck, crown, 4.0D, 1.6D, 0.2D, wood, 37);
+        for (int i = 0; i < 9; i++) {
+            double a = i * Math.PI * 2.0D / 9.0D + 0.4D;
+            double reach = 17.0D + r.nextDouble() * 9.0D;
+            int u = cu + (int) Math.round(Math.cos(a) * reach);
+            int v = cv + (int) Math.round(Math.sin(a) * reach);
+            Vec3 middle = new Vec3(cu + Math.cos(a) * reach * 0.5D, ground(u, v) + 4.0D, cv + Math.sin(a) * reach * 0.5D);
+            ColossusSculpt.limb(s, foot.add(0.0D, 8.0D, 0.0D), middle, 3.2D, 1.8D, 0.2D, wood, 38);
+            ColossusSculpt.limb(s, middle, new Vec3(u + 0.5D, ground(u, v) - 0.5D, v + 0.5D), 1.8D, 0.5D, 0.0D, wood, 38);
         }
-        Vec3[] ends = {neck.add(-10.0D, 3.0D, -2.0D), neck.add(9.0D, 2.0D, 6.0D), bend.add(7.0D, 6.0D, -8.0D),
-                neck.add(-3.0D, 5.0D, 10.0D), crown.add(0.0D, 3.0D, 0.0D)};
+        Vec3[] from = {neck, neck, bend, neck, neck, bend, crown};
+        Vec3[] ends = {neck.add(-26.0D, 9.0D, -5.0D), neck.add(24.0D, 6.0D, 15.0D), bend.add(20.0D, 16.0D, -22.0D),
+                neck.add(-8.0D, 14.0D, 27.0D), neck.add(-12.0D, 12.0D, -24.0D), bend.add(-22.0D, 10.0D, 10.0D), crown.add(0.0D, 6.0D, 0.0D)};
         for (int i = 0; i < ends.length; i++) {
-            limb(i == 2 ? bend : neck, ends[i], 1.1D, 0.4D, wood);
-            leaves(r, ends[i].x, ends[i].y + 1.0D, ends[i].z, i == 4 ? 7.5D : 5.5D, i == 4 ? 4.0D : 3.0D, Blocks.OAK_LEAVES.defaultBlockState());
+            Vec3 half = from[i].lerp(ends[i], 0.55D).add(0.0D, 3.0D, 0.0D);
+            ColossusSculpt.limb(s, from[i], half, 2.8D, 1.8D, 0.2D, wood, 39);
+            ColossusSculpt.limb(s, half, ends[i], 1.8D, 0.6D, 0.0D, wood, 39);
+            leaves(s, r, ends[i].x, ends[i].y + 3.0D, ends[i].z, i == 6 ? 19.0D : 13.0D, i == 6 ? 10.0D : 7.0D, ColossusMaterial.OAK_LEAVES);
+            leaves(s, r, half.x + r.nextDouble() * 6.0D - 3.0D, half.y + 6.0D, half.z + r.nextDouble() * 6.0D - 3.0D, 6.0D, 4.0D,
+                    ColossusMaterial.AZALEA_LEAVES);
         }
     }
 
-    private static void pine(int u, int v, int height) {
-        if (inside(u, v) <= 0.03D) {
+    private static void pine(ColossusShape s, int u, int v, int height) {
+        int base = ground(u, v) - cleft(u, v);
+        if (!s.solid(u, base, v) || s.solid(u, base + 1, v)) {
             return;
         }
-        int base = ground(u, v);
-        if (!solid(u, base, v) || solid(u, base + 1, v)) {
-            return;
-        }
-        BlockState log = Blocks.SPRUCE_LOG.defaultBlockState();
-        BlockState needles = Blocks.SPRUCE_LEAVES.defaultBlockState();
         for (int y = 1; y < height; y++) {
-            set(u, base + y, v, log);
+            s.set(u, base + y, v, ColossusMaterial.SPRUCE_LOG);
         }
-        for (int y = 3; y <= height; y++) {
-            int r = y == height ? 0 : Math.max(1, (height - y) / 3 + (y % 2 == 0 ? 1 : 0));
+        for (int y = 3; y <= height + 1; y++) {
+            int r = y > height - 1 ? 0 : Math.max(1, Math.min(5, (height - y) / 3 + (y % 3 == 0 ? 2 : y % 3 == 1 ? 1 : 0)));
             for (int du = -r; du <= r; du++) {
                 for (int dv = -r; dv <= r; dv++) {
                     if (Math.abs(du) + Math.abs(dv) <= r + (r > 1 ? 1 : 0)) {
-                        fill(u + du, base + y, v + dv, needles);
+                        s.fill(u + du, base + y, v + dv, ColossusMaterial.SPRUCE_LEAVES);
                     }
                 }
             }
         }
-        fill(u, base + height + 1, v, needles);
     }
 
-    private static void oak(RandomSource r, int u, int v) {
-        if (inside(u, v) <= 0.0D) {
-            return;
+    private static void woods(ColossusShape s, RandomSource r) {
+        greatTree(s, r, TREE[0], TREE[1]);
+        List<int[]> planted = new ArrayList<>();
+        for (int tries = 0; tries < 900 && planted.size() < 66; tries++) {
+            int u = r.nextInt(150) - 75;
+            int v = r.nextInt(210) - 136;
+            if (inside(u, v) < 0.07D || !free(u, v, 4) || cleft(u, v) > 0
+                    || planted.stream().anyMatch(p -> Math.hypot(p[0] - u, p[1] - v) < 9.0D)) {
+                continue;
+            }
+            planted.add(new int[]{u, v});
+            if (r.nextFloat() < 0.74F) {
+                pine(s, u, v, 11 + r.nextInt(14));
+            } else {
+                int base = ground(u, v);
+                int tall = 7 + r.nextInt(5);
+                for (int y = 1; y <= tall; y++) {
+                    s.set(u, base + y, v, ColossusMaterial.OAK_LOG);
+                }
+                leaves(s, r, u + 0.5D, base + tall + 2.0D, v + 0.5D, 5.0D + r.nextDouble() * 2.0D, 4.0D, ColossusMaterial.OAK_LEAVES);
+            }
         }
-        int base = ground(u, v);
-        for (int y = 1; y <= 5; y++) {
-            set(u, base + y, v, Blocks.OAK_LOG.defaultBlockState());
+        for (int i = 0; i < 110; i++) {
+            int u = r.nextInt(150) - 75;
+            int v = r.nextInt(210) - 136;
+            if (inside(u, v) > 0.05D && free(u, v, 1)) {
+                int base = ground(u, v) - cleft(u, v);
+                if (s.solid(u, base, v)) {
+                    leaves(s, r, u + 0.5D, base + 1.5D, v + 0.5D, 1.4D + r.nextDouble() * 1.4D, 1.4D, ColossusMaterial.AZALEA_LEAVES);
+                }
+            }
         }
-        leaves(r, u + 0.5D, base + 7.0D, v + 0.5D, 3.6D, 2.8D, Blocks.OAK_LEAVES.defaultBlockState());
     }
 
-    private static void greenery(RandomSource r) {
-        for (int u = MIN_U; u <= MAX_U; u++) {
-            for (int v = MIN_V; v <= MAX_V; v++) {
-                for (int y = SHELF + 14; y >= SHELF - 3; y--) {
-                    BlockState s = get(u, y, v);
-                    if (s == null) {
+    private static void greenery(ColossusShape s, RandomSource r) {
+        for (int u = s.minX; u <= s.maxX; u++) {
+            for (int v = s.minZ; v <= s.maxZ; v++) {
+                // the highest open ground of grass or moss, on the plateau and on the mossy plates of the shell
+                for (int y = SHELF + 24; y >= 60; y--) {
+                    ColossusMaterial m = s.get(u, y, v);
+                    if (m == null) {
                         continue;
                     }
-                    if ((s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.MOSS_BLOCK)) && get(u, y + 1, v) == null) {
+                    if ((m == ColossusMaterial.GRASS || m == ColossusMaterial.MOSS) && !s.filled(u, y + 1, v)) {
                         float pick = r.nextFloat();
-                        if (pick < 0.2F) {
-                            set(u, y + 1, v, (pick < 0.13F ? Blocks.SHORT_GRASS : Blocks.FERN).defaultBlockState());
+                        if (pick < 0.24F) {
+                            s.set(u, y + 1, v, pick < 0.15F ? ColossusMaterial.SHORT_GRASS : pick < 0.215F ? ColossusMaterial.FERN
+                                    : pick < 0.23F ? ColossusMaterial.BLUET : ColossusMaterial.LILY);
                         }
                     }
                     break;
                 }
             }
         }
-    }
-
-    /** Vines and roots hanging from the underside round the rim. */
-    private static void hanging(RandomSource r) {
-        for (int u = MIN_U; u <= MAX_U; u++) {
-            for (int v = MIN_V; v <= MAX_V; v++) {
-                double in = inside(u, v);
-                if (in <= 0.0D || in > 0.22D || r.nextFloat() > 0.2F) {
-                    continue;
-                }
-                int y = MIN_Y;
-                while (y <= SHELF + 8 && !solid(u, y, v)) {
-                    y++;
-                }
-                if (y > SHELF + 8) {
-                    continue;
-                }
-                int length = 3 + r.nextInt(13);
-                for (int i = 1; i <= length && get(u, y - i, v) == null; i++) {
-                    set(u, y - i, v, Blocks.HANGING_ROOTS.defaultBlockState());
-                }
-            }
-        }
-    }
-
-    /** The climbing root on the {@code side} (+1 or -1 along u) at {@code v}: just beyond the island's rim there. */
-    private static Root root(int side, int v) {
-        int u = side > 0 ? MAX_U : MIN_U;
-        while (u != 0 && inside(u, v) <= 0.0D) {
-            u -= side;
-        }
-        // clear of whatever stands out further on either side of it
-        int edge = u;
-        for (int dv = -1; dv <= 1; dv++) {
-            for (int x = side > 0 ? MAX_U : MIN_U; x != edge; x -= side) {
-                if (inside(x, v + dv) > 0.0D) {
-                    edge = x;
-                    break;
-                }
-            }
-        }
-        double at = side > 0 ? edge + 1.9D : edge - 0.9D;
-        int top = ground(u, v) + 1;
-        return new Root(at, v + 0.5D, top + 1.6D, -side);
     }
 }

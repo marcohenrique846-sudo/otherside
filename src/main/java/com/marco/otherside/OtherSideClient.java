@@ -363,13 +363,18 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AgentBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AncientBladeBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelBossBar::onBossBar);
-        // 1.78.0: the colossus of the grey isle: drawn where the clock puts it, heard, felt and climbed
+        // 1.78.0: the colossus of the grey isle: drawn where the clock puts it, heard and felt
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusSenses::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusSenses::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusSenses::onRenderFog);
-        com.marco.otherside.world.ColossusIsle.goingUp = player -> player instanceof net.minecraft.client.player.LocalPlayer local
-                ? local.input.jumping || local.input.forwardImpulse > 0.0F : player.zza > 0.0F;
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusEffects::onClientTick);
+        // 1.79.0: building on it
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusBuilding::onInteraction);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusBuilding::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusBuilding::onLoggedOut);
+        com.marco.otherside.world.ColossusBuild.clientSync = com.marco.otherside.client.colossus.ColossusBuilding::accept;
+        com.marco.otherside.world.ColossusIsle.clientBuilt = com.marco.otherside.client.colossus.ColossusBuilding::boxes;
         // 1.76.0: the cutscene of the Little Angel's fall
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onCameraAngles);

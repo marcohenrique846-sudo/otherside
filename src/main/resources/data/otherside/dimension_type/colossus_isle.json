@@ -10,11 +10,11 @@
   "coordinate_scale": 1.0,
   "ambient_light": 0.0,
   "fixed_time": 4000,
-  "logical_height": 256,
+  "logical_height": 448,
   "effects": "otherside:colossus_isle",
   "infiniburn": "#minecraft:infiniburn_overworld",
   "min_y": 0,
-  "height": 256,
+  "height": 448,
   "monster_spawn_light_level": 0,
   "monster_spawn_block_light_limit": 0
 }

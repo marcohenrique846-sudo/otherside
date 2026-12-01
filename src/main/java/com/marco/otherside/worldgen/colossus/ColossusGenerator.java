@@ -63,7 +63,7 @@ public class ColossusGenerator extends ChunkGenerator {
 
     @Override
     public int getGenDepth() {
-        return 256;
+        return ColossusPlan.HEIGHT;
     }
 
     @Override

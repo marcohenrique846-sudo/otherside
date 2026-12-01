@@ -19,13 +19,15 @@ public final class ColossusWalk {
     /** The ground it walks on: the air just above its island's flat path. */
     public static final double GROUND = 111.0D;
     /** Ticks for one stride (each foot lifted once), and strides to a whole lap. */
-    public static final int CYCLE = 180;
-    public static final int STRIDES = 100;
+    public static final int CYCLE = 360;
+    public static final int STRIDES = 36;
     public static final long LAP = (long) CYCLE * STRIDES;
     /** The share of a stride a foot is in the air. */
     public static final double SWING = 0.2D;
     /** How high a foot is lifted (blocks). */
-    public static final double LIFT = 8.0D;
+    public static final double LIFT = 22.0D;
+    /** How far to a side of its middle line its feet stand. */
+    public static final double STANCE = 72.0D;
 
     /** Where its body is and which way it faces ({@code yaw} as the game's, but in radians). */
     public record Frame(double x, double z, double yaw) {
@@ -74,16 +76,16 @@ public final class ColossusWalk {
 
         /** The hip, in the colossus's frame. */
         public Vec3 hip() {
-            return new Vec3(this.side * 18.0D, 25.0D, this.fore * 19.0D - 2.0D);
+            return new Vec3(this.side * 54.0D, 75.0D, this.fore * 57.0D - 6.0D);
         }
 
         /**
          * Where the foot stands under it when the body is right over it. The fore and hind feet of a side are two and three
-         * quarter strides apart (along that side's own circle), so that the hind foot steps into the fore foot's print.
+         * quarter strides apart (seen from the middle of the circle), so that the hind foot steps into the fore foot's print.
          */
         public Vec3 rest() {
-            double span = 2.75D * Math.PI * 2.0D / STRIDES * (PATH_RADIUS + this.side * 24.0D);
-            return new Vec3(this.side * 24.0D, 0.0D, this.fore * span * 0.5D - 1.0D);
+            double half = 2.75D * Math.PI / STRIDES;
+            return new Vec3(this.side * STANCE, 0.0D, this.fore * (PATH_RADIUS + this.side * STANCE) * Math.tan(half));
         }
     }
 
@@ -127,6 +129,23 @@ public final class ColossusWalk {
         double along = k * k * (3.0D - 2.0D * k);
         double up = Math.sin(Math.PI * Math.pow(k, 0.8D));
         return from.lerp(to, along).add(0.0D, LIFT * up, 0.0D);
+    }
+
+    /**
+     * Which way the foot of {@code leg} points at {@code time} (as a frame's yaw): as the body faced half-way through the
+     * stance it is in, quite still while it stands, and turning to the next as it swings.
+     */
+    public static double footYaw(Leg leg, double time) {
+        long n = stride(leg, time);
+        double in = time / CYCLE - leg.phase - n;
+        double to = frame((n + leg.phase + (1.0D + SWING) * 0.5D) * CYCLE).yaw();
+        if (in >= SWING) {
+            return to;
+        }
+        double from = frame((n - 1 + leg.phase + (1.0D + SWING) * 0.5D) * CYCLE).yaw();
+        double k = in / SWING;
+        double turn = Math.atan2(Math.sin(to - from), Math.cos(to - from));
+        return from + turn * k * k * (3.0D - 2.0D * k);
     }
 
     /** Whether the foot of {@code leg} is off the ground at {@code time}. */

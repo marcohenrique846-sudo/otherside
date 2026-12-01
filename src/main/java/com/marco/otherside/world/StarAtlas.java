@@ -248,7 +248,7 @@ public final class StarAtlas {
         Vec3 back = left == null ? null : IslandTravel.safe(target, player, left.pos());
         Vec3 dest = place == Place.OVERWORLD
                 ? back != null ? back : left != null ? ground(target, BlockPos.containing(left.pos())) : home(player, target)
-                : IslandTravel.arrival(place);
+                : place == Place.COLOSSUS_ISLE ? ColossusIsle.landing(target) : IslandTravel.arrival(place);
         if (dest == null) {
             return false;
         }

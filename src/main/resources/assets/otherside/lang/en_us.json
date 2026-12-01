@@ -1298,11 +1298,14 @@
   "atlas.otherside.place.colossus_isle.desc": "A vast grey isle walked by a colossus with an island on its back",
   "intro.otherside.colossus_isle": "Where the land walks",
   "loading.otherside.tip.colossus_isle.0": "The colossus does not attack. It walks round the isle: wait on the trail of prints.",
-  "loading.otherside.tip.colossus_isle.1": "Climb the thick roots hanging from its sides to reach the island on its back.",
+  "loading.otherside.tip.colossus_isle.1": "The colossus is solid from head to foot. Reach its back by flying: one can build up there.",
   "loading.otherside.tip.colossus_isle.2": "Mind its feet: they shove aside whoever is under them.",
-  "message.otherside.colossus.climb": "Hold %s or %s to climb the root",
   "subtitles.otherside.colossus.step": "Colossal footstep",
-  "subtitles.otherside.colossus.groan": "Colossus groans",
+  "subtitles.otherside.colossus.groan": "Colossus rumbles",
+  "screen.otherside.magic.unbeatable": "Cannot be fought",
+  "screen.otherside.magic.size.island_colossus": "Some 400 blocks long",
+  "message.otherside.colossus.cannot": "That will not stay on the colossus",
+  "message.otherside.colossus.full": "The colossus can bear no more blocks",
   "about.otherside.creature.dune_guardian": "The mod's first boss: a sandstone colossus asleep in the Dune Sanctuary, in the desert. It wakes when a Dune Core is placed on the altar and fights with boulders, sandstorms and Sand Servants.",
   "history.otherside.creature.dune_guardian.1.1.0": "Came as the boss of a small sandstone temple, summoned at the Dune Altar.",
   "history.otherside.creature.dune_guardian.1.2.0": "Remade from scratch: the Dune Sanctuary with a sealed vault, a new model, boulders, Call of the Sands and a rematch with a Dune Core.",
@@ -1688,8 +1691,7 @@
   "history.otherside.item.archmage_trousers.1.77.0": "Came with the mage's room.",
   "about.otherside.item.archmage_boots": "The boots of the Archmage's attire, found in the room under the Fountain Plaza's lake. Each piece protects a little and takes 8% off magic damage and 15% off Divine Magic (such as the Little Angel's). In the whole attire the grimoire's spells work without a grimoire and each cast gives twice the XP.",
   "history.otherside.item.archmage_boots.1.77.0": "Came with the mage's room.",
-  "about.otherside.creature.island_colossus": "A colossus of stone with a turtle's head that carries a whole island on its back, with woods, streams falling from its edges, an old tree and ruins. It walks without end round the Colossus Isle, a lap of some fifteen minutes, and attacks no one: it only shoves aside whoever is under its feet. Each step shakes the ground. The thick roots hanging from its sides serve as ladders up to its back, which one can walk like any island.",
+  "about.otherside.creature.island_colossus": "An immense colossus of stone that carries a whole island on its back, with woods, an old tree, towers, a temple and ruins. It has no mouth; two white eyes with no pupils shine in its face, and runes light up in the joints of its shell, with rocks floating about it. It walks without end round the Colossus Isle and attacks no one. Each step shakes the ground. It is solid from head to foot: on its back one can walk as on any island, and build.",
   "history.otherside.creature.island_colossus.1.78.0": "Came with the Colossus Isle.",
-  "screen.otherside.magic.unbeatable": "Cannot be fought",
-  "screen.otherside.magic.size.island_colossus": "Some 115 blocks long"
+  "history.otherside.creature.island_colossus.1.79.0": "Three times the size and far more detailed, with shading and new effects; no water and no mouth, white eyes; solid all over; blocks can be set on its back; the climbing roots are gone."
 }

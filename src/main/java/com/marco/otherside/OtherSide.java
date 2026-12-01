@@ -1324,6 +1324,10 @@ public class OtherSide {
         com.marco.otherside.world.SkySanctuary.register(modEventBus);
         com.marco.otherside.world.FountainPlaza.register(modEventBus);
         com.marco.otherside.world.ColossusIsle.register(modEventBus);
+        com.marco.otherside.world.ColossusBuild.register(modEventBus);
+        // 1.79.0: the colossus is sculpted in the background, before it is first needed
+        modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> net.minecraft.Util.backgroundExecutor()
+                .execute(() -> com.marco.otherside.colossus.ColossusParts.shape(0)));
         com.marco.otherside.world.MitQuest.register(modEventBus);
         com.marco.otherside.world.VoidArena.register(modEventBus);
         com.marco.otherside.world.VoidKnights.register();

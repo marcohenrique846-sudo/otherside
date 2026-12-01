@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 1.78.0: one standing on the colossus (or climbing its roots) has no blocks under them, which a server that forbids flying
+ * 1.78.0: one standing on the colossus has no blocks under them, which a server that forbids flying
  * takes for flying and kicks. Riding it is not flying.
  */
 @Mixin(ServerGamePacketListenerImpl.class)
@@ -27,7 +27,8 @@ public abstract class ColossusFloatingMixin {
     @Inject(method = "handleMovePlayer", at = @At("TAIL"))
     private void otherside$riding(ServerboundMovePlayerPacket packet, CallbackInfo ci) {
         if (this.clientIsFloating && ColossusIsle.here(this.player.level())
-                && ColossusRide.riding(ColossusIsle.frame(this.player.level()), this.player.position())) {
+                && ColossusRide.riding(this.player.level().getGameTime(), this.player.position(),
+                ColossusIsle.built(this.player.level())) >= 0) {
             this.clientIsFloating = false;
         }
     }

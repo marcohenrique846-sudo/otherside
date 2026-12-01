@@ -1,7 +1,6 @@
 package com.marco.otherside.world;
 
 import com.marco.otherside.OtherSide;
-import com.marco.otherside.colossus.ColossusIsland;
 import com.marco.otherside.colossus.ColossusRide;
 import com.marco.otherside.colossus.ColossusWalk;
 import com.marco.otherside.magic.Bestiary;
@@ -26,7 +25,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import javax.annotation.Nullable;
@@ -37,10 +35,11 @@ import java.util.WeakHashMap;
 
 /**
  * 1.78.0: the Colossus Isle, a great grey island under heavy fog ({@link ColossusPlan}), reached by the Star Atlas, and the
- * colossus that walks round it carrying an island on its back ({@link ColossusWalk}, {@link ColossusIsland}). It is not
- * an entity: where it is follows from the world's clock. This lays it onto the world: bodies bump into the island on its
- * back (a mixin asks {@link #shapes}) and ride along on it, one climbs its hanging roots, and its feet push aside whoever
- * is under them. It never attacks.
+ * colossus that walks round it carrying an island on its back ({@link ColossusWalk}, {@link
+ * com.marco.otherside.colossus.ColossusParts}). It is not an entity: where it is follows from the world's clock. This lays
+ * it onto the world: bodies bump into every part of it (a mixin asks {@link #shapes}), ride along on whatever of it bears
+ * them, and are put out of the way of whatever of it moves into them; blocks are set down on it ({@link ColossusBuild}).
+ * It never attacks.
  * <p>
  * A player is moved by their own client, so only the client holds them up and carries them; the server does both for
  * everything else (and trusts the client for players: {@code mixin.core.ColossusFloatingMixin} keeps it from taking one
@@ -57,13 +56,10 @@ public final class ColossusIsle {
     }
 
     /** How near (blocks, across) the colossus a player must be to have met it (its bestiary entry). */
-    public static final double SIGHT = 150.0D;
-    /** How fast one goes up a root, and slips down it. */
-    public static final double CLIMB = 0.32D;
-    private static final double SLIP = -0.14D;
+    public static final double SIGHT = 320.0D;
 
-    /** Whether a player on a root is trying to go up it (the client reads its keys: forward or jump). */
-    public static java.util.function.Predicate<Player> goingUp = player -> player.zza > 0.0F;
+    /** The blocks set down on the colossus as this client knows them (the client keeps it filled in). */
+    public static ColossusRide.Built clientBuilt = ColossusRide.Built.NOTHING;
 
     /** For the GameTests, whose server has no such world: a level taken for the isle. */
     @Nullable
@@ -80,14 +76,6 @@ public final class ColossusIsle {
             Entity entity = event.getEntity();
             if (here(entity.level()) && moves(entity)) {
                 tick(entity, entity.level().getGameTime());
-            }
-        });
-        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post event) -> {
-            // one climbing is not falling (the server counts the fall from what the client tells it)
-            Player player = event.getEntity();
-            if (!player.level().isClientSide && here(player.level())
-                    && ColossusRide.root(ColossusWalk.frame(player.level().getGameTime()), player.position()) != null) {
-                player.resetFallDistance();
             }
         });
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
@@ -112,6 +100,15 @@ public final class ColossusIsle {
         return Vec3.atBottomCenterOf(ColossusPlan.ARRIVAL);
     }
 
+    /** The landing, or the ground over it where that land was made before the landing was moved there (1.79.0). */
+    public static Vec3 landing(ServerLevel level) {
+        Vec3 at = arrival();
+        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(at);
+        level.getChunk(pos);
+        int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
+        return top > at.y ? new Vec3(at.x, top, at.z) : at;
+    }
+
     /** Where the colossus is now in {@code level}. */
     public static ColossusWalk.Frame frame(Level level) {
         return ColossusWalk.frame(level.getGameTime());
@@ -128,7 +125,15 @@ public final class ColossusIsle {
         return !(entity instanceof Player) && !(entity.getControllingPassenger() instanceof Player);
     }
 
-    /** The island's blocks that {@code box} overlaps, for {@code entity} (null: anything) in {@code level}. */
+    /** The blocks set down on the colossus, as {@code level}'s side knows them. */
+    public static ColossusRide.Built built(Level level) {
+        if (level.isClientSide) {
+            return clientBuilt;
+        }
+        return level instanceof ServerLevel server ? ColossusBuild.of(server).built() : ColossusRide.Built.NOTHING;
+    }
+
+    /** What of the colossus {@code box} overlaps, for {@code entity} (null: anything) in {@code level}. */
     public static List<VoxelShape> shapes(Level level, @Nullable Entity entity, AABB box) {
         // (a player on the server is moved as their client says)
         if (entity instanceof Player && !level.isClientSide || entity != null && !level.isClientSide
@@ -138,21 +143,27 @@ public final class ColossusIsle {
         if (entity instanceof Player player && player.isSpectator()) {
             return List.of();
         }
-        return ColossusRide.shapes(frame(level), box);
+        return ColossusRide.shapes(level.getGameTime(), box, built(level));
     }
 
-    /** Before a body's own tick at {@code time}: carried along if it rides, climbing, pushed from under a foot. */
+    /**
+     * Before a body's own tick at {@code time}: carried along by whatever of the colossus bears it, and put out of the way
+     * of whatever of it has moved into it.
+     */
     public static void tick(Entity entity, long time) {
-        if (entity instanceof Player player && (player.getAbilities().flying || player.isSpectator())) {
+        if (entity.noPhysics || entity instanceof Player spectator && spectator.isSpectator()) {
             LAST.remove(entity);
             return;
         }
+        ColossusRide.Built built = built(entity.level());
         Long seen = LAST.put(entity, time);
         // where it stood was where the colossus was a tick ago (or, if this body was last seen a moment before that, then)
         long from = seen != null && time - seen > 0L && time - seen <= 20L ? seen : time - 1L;
-        ColossusWalk.Frame before = ColossusWalk.frame(from);
-        if (ColossusRide.riding(before, entity.position())) {
-            Vec3 at = ColossusRide.carried(entity.position(), from, time);
+        // one who flies is not borne by it, though still put out of its way
+        boolean flies = entity instanceof Player player && player.getAbilities().flying;
+        int part = flies ? -1 : ColossusRide.riding(from, entity.position(), built);
+        if (part >= 0) {
+            Vec3 at = ColossusRide.carried(entity.position(), part, from, time);
             float turn = ColossusRide.turned(from, time);
             entity.setPos(at.x, at.y, at.z);
             entity.setYRot(entity.getYRot() + turn);
@@ -161,42 +172,18 @@ public final class ColossusIsle {
                 living.yHeadRot += turn;
             }
         }
-        ColossusWalk.Frame now = ColossusWalk.frame(time);
-        if (entity instanceof Player player) {
-            climb(player, now, goingUp.test(player));
+        Vec3 out = ColossusRide.escape(time, entity.getBoundingBox(), built);
+        if (out == null) {
+            out = ColossusRide.settle(time, entity.getBoundingBox(), built);
         }
-        Vec3 pushed = ColossusRide.pushed(time, entity.position());
-        if (pushed != null) {
-            entity.setPos(pushed.x, pushed.y, pushed.z);
+        if (out != null) {
+            entity.setPos(entity.getX() + out.x, entity.getY() + out.y, entity.getZ() + out.z);
+            entity.resetFallDistance();
+            Vec3 motion = entity.getDeltaMovement();
+            if (out.y > 0.0D && motion.y < 0.0D) {
+                entity.setDeltaMovement(motion.x, 0.0D, motion.z);
+            }
         }
-    }
-
-    /**
-     * Climbing a root: going {@code up} (forward or jump) climbs, sneaking holds still, otherwise one slips down; at the
-     * top, a step onto the island.
-     */
-    public static void climb(Player player, ColossusWalk.Frame frame, boolean up) {
-        ColossusIsland.Root root = ColossusRide.root(frame, player.position());
-        if (root == null || player.isPassenger()) {
-            return;
-        }
-        Vec3 local = frame.toLocal(player.position());
-        // standing on the ground by it, not trying to go up: nothing holds them
-        if (!up && player.onGround()) {
-            return;
-        }
-        player.resetFallDistance();
-        Vec3 motion = player.getDeltaMovement();
-        if (up && local.y > root.top() - 0.7D) {
-            // over the rim: onto the island
-            Vec3 in = frame.toWorld(local.x + root.inward(), local.y, local.z).subtract(player.position()).normalize().scale(0.24D);
-            player.setDeltaMovement(in.x, 0.3D, in.z);
-            return;
-        }
-        // drawn gently to the root
-        Vec3 to = frame.toWorld(root.u(), local.y, root.v()).subtract(player.position()).scale(0.12D);
-        double rise = up ? CLIMB : player.isShiftKeyDown() ? 0.0D : SLIP;
-        player.setDeltaMovement(motion.x * 0.4D + to.x, rise, motion.z * 0.4D + to.z);
     }
 
     /** A player near the colossus has met it. */

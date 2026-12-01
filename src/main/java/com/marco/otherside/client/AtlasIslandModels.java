@@ -156,8 +156,9 @@ public final class AtlasIslandModels {
                 box(out, -3, 4, -3, 3, 5, 2, 0x7C786E);
                 box(out, -1, 4, 3, 1, 5, 4, 0x8E8A7E);
                 box(out, -1, 3, 5, 1, 4, 5, 0x9A968A);
-                out.add(new Block(-1, 4, 5, 0xFFB030));
-                out.add(new Block(1, 4, 5, 0xFFB030));
+                // its white eyes
+                out.add(new Block(-1, 4, 5, 0xF4FBFF));
+                out.add(new Block(1, 4, 5, 0xF4FBFF));
                 box(out, -4, 6, -5, 4, 6, 2, 0x6B8250);
                 box(out, -4, 5, -5, 4, 5, -4, 0x6E5E50);
                 box(out, -1, 7, -2, -1, 8, -2, 0x4A3826);
@@ -167,8 +168,10 @@ public final class AtlasIslandModels {
                 for (int[] t : new int[][]{{-4, 1}, {3, -4}, {-3, -5}, {1, -5}}) {
                     box(out, t[0], 7, t[1], t[0], 8, t[1], 0x35523A);
                 }
-                // water falling from its side, and trees on the ground under it
-                box(out, -5, 2, -1, -5, 5, -1, 0x7FA8B8);
+                // rocks floating about it, and trees on the ground under it
+                out.add(new Block(-6, 7, -1, 0x6A6760));
+                out.add(new Block(6, 9, 2, 0x7C786E));
+                out.add(new Block(5, 5, -5, 0x6A6760));
                 for (int[] t : new int[][]{{-6, 3}, {6, -3}, {5, 5}, {-4, -6}}) {
                     box(out, t[0], 1, t[1], t[0], 2, t[1], 0x3E5A40);
                 }

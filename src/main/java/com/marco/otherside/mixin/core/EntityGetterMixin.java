@@ -16,8 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 1.78.0: the island on the colossus's back is solid. The game asks here for the entities a moving body bumps into (to
- * move it, to see whether there is room, to keep a sneaking player from an edge): on the colossus's isle its blocks are
+ * 1.78.0: the colossus is solid (1.79.0: the whole of it). The game asks here for the entities a moving body bumps into (to
+ * move it, to see whether there is room, to keep a sneaking player from an edge): on the colossus's isle its boxes are
  * added to the answer.
  */
 @Mixin(EntityGetter.class)

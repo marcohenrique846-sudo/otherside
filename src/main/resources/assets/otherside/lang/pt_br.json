@@ -1298,11 +1298,14 @@
   "atlas.otherside.place.colossus_isle.desc": "Uma ilha imensa e cinzenta onde caminha um colosso com uma ilha nas costas",
   "intro.otherside.colossus_isle": "Onde a terra anda",
   "loading.otherside.tip.colossus_isle.0": "O colosso não ataca. Ele dá voltas pela ilha: espere na trilha das pegadas.",
-  "loading.otherside.tip.colossus_isle.1": "Suba pelas raízes grossas penduradas dos lados dele para chegar à ilha das costas.",
+  "loading.otherside.tip.colossus_isle.1": "O colosso é sólido da cabeça aos pés. Chegue às costas dele voando: lá em cima dá para construir.",
   "loading.otherside.tip.colossus_isle.2": "Cuidado com os pés: eles empurram quem estiver embaixo.",
-  "message.otherside.colossus.climb": "Segure %s ou %s para subir pela raiz",
   "subtitles.otherside.colossus.step": "Passo colossal",
-  "subtitles.otherside.colossus.groan": "Gemido do colosso",
+  "subtitles.otherside.colossus.groan": "Ronco do colosso",
+  "screen.otherside.magic.unbeatable": "Não pode ser enfrentado",
+  "screen.otherside.magic.size.island_colossus": "Cerca de 400 blocos de comprimento",
+  "message.otherside.colossus.cannot": "Isso não fica firme nas costas do colosso",
+  "message.otherside.colossus.full": "O colosso não aguenta mais blocos",
   "about.otherside.creature.dune_guardian": "O primeiro chefe do mod: um colosso de arenito que dorme no Santuário das Dunas, no deserto. Desperta quando um Núcleo das Dunas é posto no altar e luta com rochas, tempestades de areia e Servos das Areias.",
   "history.otherside.creature.dune_guardian.1.1.0": "Chegou como chefe de um pequeno templo de arenito, invocado no Altar das Dunas.",
   "history.otherside.creature.dune_guardian.1.2.0": "Refeito por inteiro: Santuário das Dunas com cofre selado, modelo novo, rochas, Chamado das Areias e revanche com um Núcleo das Dunas.",
@@ -1688,8 +1691,7 @@
   "history.otherside.item.archmage_trousers.1.77.0": "Chegou junto com a sala do mago.",
   "about.otherside.item.archmage_boots": "As botas do traje do Arquimago, achado na sala debaixo do lago da Praça da Fonte. Cada peça protege um pouco, tira 8% do dano mágico e 15% do dano de Magia Divina (como o do Little Angel). Com o traje completo, as magias do Grimório funcionam sem o Grimório e cada magia dá o dobro de XP.",
   "history.otherside.item.archmage_boots.1.77.0": "Chegou junto com a sala do mago.",
-  "about.otherside.creature.island_colossus": "Um colosso de pedra com cabeça de tartaruga que carrega uma ilha inteira nas costas, com mata, córregos que caem pelas bordas, uma árvore antiga e ruínas. Caminha sem parar em volta da Ilha do Colosso, numa volta de uns quinze minutos, e não ataca ninguém: só empurra quem estiver debaixo dos pés. Cada passo estremece o chão. As raízes grossas penduradas dos lados dele servem de escada até as costas, onde dá para andar como numa ilha de verdade.",
+  "about.otherside.creature.island_colossus": "Um colosso de pedra imenso que carrega uma ilha inteira nas costas, com mata, uma árvore antiga, torres, um templo e ruínas. Não tem boca; dois olhos brancos sem pupila brilham no rosto, e runas acendem nas fendas da carapaça, com pedras flutuando em volta. Caminha sem parar em volta da Ilha do Colosso e não ataca ninguém. Cada passo estremece o chão. É sólido da cabeça aos pés: nas costas dá para andar como numa ilha de verdade e construir.",
   "history.otherside.creature.island_colossus.1.78.0": "Chegou com a Ilha do Colosso.",
-  "screen.otherside.magic.unbeatable": "Não pode ser enfrentado",
-  "screen.otherside.magic.size.island_colossus": "Cerca de 115 blocos de comprimento"
+  "history.otherside.creature.island_colossus.1.79.0": "Três vezes maior e muito mais detalhado, com sombras e novos efeitos; sem água e sem boca, de olhos brancos; sólido por inteiro; dá para colocar blocos nas costas dele; as raízes de escalar saíram."
 }

@@ -6,6 +6,37 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.79.0] - 2026-12-01
+
+### Colosso Andarilho refeito
+- **Três vezes maior**: cerca de 400 blocos de comprimento, com a copa da árvore a mais de 200 blocos do chão.
+- **Muito mais detalhado**: carapaça e pernas em placas de pedra com fendas fundas, chifres, cristas, esporões, garras,
+  pontas de rocha sob a barriga; nas costas, um planalto com a grande árvore, dezenas de pinheiros e carvalhos, caminhos,
+  torre com escada, torre de vigia, templo com colunas e cúpula, grande arco, casas em ruínas, pontes sobre uma fenda,
+  obeliscos e pedregulhos.
+- **Sombras**: sombra de oclusão nos cantos e vãos, sombras que o próprio corpo projeta e uma **sombra no chão** embaixo
+  dele e de cada pé.
+- **Sem água e sem boca**; **olhos brancos sem pupila**, que brilham.
+- **Efeitos novos**: runas que pulsam nas fendas, pedras flutuando em volta (dá para pousar nelas), pedras e poeira
+  caindo dele, anel de poeira e entulho voando a cada passo, névoa nos pés, partículas de luz e um bando de pássaros.
+- **Sólido por inteiro**: cabeça, cauda, pernas e pés não podem mais ser atravessados; uma parte que se move contra
+  você o empurra para fora.
+- Anda mais rápido e com passadas bem maiores (uma volta a cada 11 minutos); os passos são mais graves e vão mais longe.
+- **As raízes de escalar foram retiradas**: agora se chega às costas **voando** (élitros, Asa Serafim ou criativo).
+
+### Construir em cima do colosso
+- Dá para **colocar blocos no corpo e nas costas dele**: eles viajam junto, são sólidos e continuam lá ao sair e voltar.
+- Escadas viram para onde você olha, **baús, mesas de trabalho e fornalhas funcionam**, portas abrem, e o que você
+  quebra cai ali mesmo.
+- Limites: não vale para areia e cascalho (cairiam), camas, baldes, nem em cabeça, cauda e pernas.
+
+### Ilha do Colosso
+- O colosso gigante precisa de mais chão: as pegadas ficaram maiores e em dois anéis, a faixa do trajeto é mais larga
+  e plana, a névoa começa mais longe e o desembarque passou para o meio da ilha. O mundo da ilha ficou mais alto.
+- Partes da ilha que você já tinha visitado continuam como eram (com as pegadas antigas).
+
+---
+
 ## [1.78.0] - 2026-12-01
 
 ### Ilha do Colosso (novo destino no Atlas Estelar, sempre aberto)

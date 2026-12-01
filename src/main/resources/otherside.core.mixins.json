@@ -6,6 +6,7 @@
   "mixins": [
     "AbstractContainerMenuMixin",
     "ColossusFloatingMixin",
+    "ColossusReachMixin",
     "EntityGetterMixin"
   ],
   "client": [

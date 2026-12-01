@@ -92,9 +92,11 @@ entre as contas do Claude.
   nos baús (`tools/divine_seal_loot_176.py`); nas ilhas o Atlas Estelar não sai do inventário (`world/AtlasKeeper`).
 - Desde a 1.77.0: o traje, a chave, a fechadura e os baús do mago vêm de `tools/wizard_177_assets.py` (as caixas da textura
   são as de `client/armor/ArchmageModel`); o poço e a sala são de `worldgen/plaza/PlazaWizard`.
-- Desde a 1.78.0: o colosso da **Ilha do Colosso** não é uma entidade: tudo vem do `gameTime` (`colossus/ColossusWalk`); o
-  desenho (`client/colossus/ColossusModel`) e a colisão usam a mesma grade (`colossus/ColossusIsland`). Sons e JSONs:
-  `tools/colossus_178_assets.py`. As animações de combate são quadros-chave em `combat/CombatClips`.
+- Desde a 1.78.0: o colosso da **Ilha do Colosso** não é uma entidade: tudo vem do `gameTime` (`colossus/ColossusWalk`). Desde
+  a 1.79.0 são peças de células (`colossus/ColossusParts`; escultura em `ColossusIsland`/`ColossusAnatomy`) usadas pelo
+  desenho (`client/colossus/ColossusMesh`) e pela colisão (`ColossusRide`); os blocos postos nele são blocos reais num
+  terreno oculto (`world/ColossusBuild`, x/z +1.000.000). Assets: `tools/colossus_178_assets.py` e `colossus_179_assets.py`.
+  As animações de combate são quadros-chave em `combat/CombatClips`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

@@ -86,7 +86,8 @@ public final class IslandTravel {
             return null;
         }
         // facing the castle, the temple, the fountain or the isle's middle
-        return new DimensionTransition(level, arrival(place), Vec3.ZERO, 180.0F, 0.0F, DimensionTransition.DO_NOTHING);
+        Vec3 at = place == StarAtlas.Place.COLOSSUS_ISLE ? ColossusIsle.landing(level) : arrival(place);
+        return new DimensionTransition(level, at, Vec3.ZERO, 180.0F, 0.0F, DimensionTransition.DO_NOTHING);
     }
 
     /** Remembers where {@code player} stands, if that is in the Overworld (they are about to leave it). */

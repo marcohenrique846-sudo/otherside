@@ -638,7 +638,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
-    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01',
+    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01',
     '1.76.0': '2026-11-30',
     '1.75.0': '2026-11-30',
     '1.74.0': '2026-11-30',
@@ -708,9 +708,11 @@ DATA[(I, 'star_atlas')][2].append(('1.77.0', 'Corrigido: apertar a tecla de larg
 
 # 1.78.0: the grey isle and its colossus; the boss bar made compact; the combat mode's animations remade
 DATA[(C, 'island_colossus')] = (
-    'Um colosso de pedra com cabeça de tartaruga que carrega uma ilha inteira nas costas, com mata, córregos que caem pelas bordas, uma árvore antiga e ruínas. Caminha sem parar em volta da Ilha do Colosso, numa volta de uns quinze minutos, e não ataca ninguém: só empurra quem estiver debaixo dos pés. Cada passo estremece o chão. As raízes grossas penduradas dos lados dele servem de escada até as costas, onde dá para andar como numa ilha de verdade.',
-    'A colossus of stone with a turtle\'s head that carries a whole island on its back, with woods, streams falling from its edges, an old tree and ruins. It walks without end round the Colossus Isle, a lap of some fifteen minutes, and attacks no one: it only shoves aside whoever is under its feet. Each step shakes the ground. The thick roots hanging from its sides serve as ladders up to its back, which one can walk like any island.',
-    [('1.78.0', 'Chegou com a Ilha do Colosso.', 'Came with the Colossus Isle.')])
+    'Um colosso de pedra imenso que carrega uma ilha inteira nas costas, com mata, uma árvore antiga, torres, um templo e ruínas. Não tem boca; dois olhos brancos sem pupila brilham no rosto, e runas acendem nas fendas da carapaça, com pedras flutuando em volta. Caminha sem parar em volta da Ilha do Colosso e não ataca ninguém. Cada passo estremece o chão. É sólido da cabeça aos pés: nas costas dá para andar como numa ilha de verdade e construir.',
+    'An immense colossus of stone that carries a whole island on its back, with woods, an old tree, towers, a temple and ruins. It has no mouth; two white eyes with no pupils shine in its face, and runes light up in the joints of its shell, with rocks floating about it. It walks without end round the Colossus Isle and attacks no one. Each step shakes the ground. It is solid from head to foot: on its back one can walk as on any island, and build.',
+    [('1.78.0', 'Chegou com a Ilha do Colosso.', 'Came with the Colossus Isle.'),
+     ('1.79.0', 'Três vezes maior e muito mais detalhado, com sombras e novos efeitos; sem água e sem boca, de olhos brancos; sólido por inteiro; dá para colocar blocos nas costas dele; as raízes de escalar saíram.',
+      'Three times the size and far more detailed, with shading and new effects; no water and no mouth, white eyes; solid all over; blocks can be set on its back; the climbing roots are gone.')])
 DATA[(I, 'star_atlas')][2].append(('1.78.0', 'Ganhou um novo destino, sempre aberto: a Ilha do Colosso.',
                                    'Got a new destination, always open: the Colossus Isle.'))
 DATA[(C, 'little_angel')][2].append(('1.78.0', 'Barra de chefe mais compacta, com o nome colado nela e mais perto do alto da tela.',

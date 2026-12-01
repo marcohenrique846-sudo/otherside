@@ -22,7 +22,8 @@ import java.util.Map;
  * 1.78.0: the grey island the colossus walks: a great shelf of land alone in a misty sky, some eight hundred and sixty
  * blocks across, grassy terraces and grey scree, ponds, scattered woods and dead trees, boulders and broken ruins, a
  * rocky height to the north-east, a ragged rim of stone and under it a mass of rock hanging in spikes. Round it runs the
- * broad flat way the colossus treads, marked with the great prints of its feet.
+ * broad flat way the colossus treads, marked with the two rings of great prints its feet leave (nothing stands where they
+ * come down; between and beside them things grow).
  * <p>
  * Everything comes from the position alone (no seed), so every chunk can be made on its own.
  */
@@ -33,13 +34,15 @@ public final class ColossusPlan {
     /** The island's radius, before its ragged edge. */
     public static final double RADIUS = 430.0D;
     /** Half the width of the flat way round it, and how far beyond that the hills come back in full. */
-    public static final double WAY = 44.0D;
+    public static final double WAY = 116.0D;
     private static final double WAY_BLEND = 22.0D;
     /** The radius of a footprint. */
-    private static final double PRINT = 5.0D;
+    public static final double PRINT = 20.0D;
+    /** How tall the isle's world is (the colossus stands some three hundred blocks over its ground). */
+    public static final int HEIGHT = 448;
 
-    /** Where the Star Atlas brings one: a ruined landing inside the way's circle, to the south. */
-    public static final BlockPos ARRIVAL = new BlockPos(0, G + 9, 160);
+    /** Where the Star Atlas brings one: a ruined landing in the middle of the isle, inside the way's circle. */
+    public static final BlockPos ARRIVAL = new BlockPos(0, G + 9, 34);
     private static final double LANDING = 13.0D;
 
     /** The prints the feet leave, in cells of 16 by 16 blocks. */
@@ -103,13 +106,25 @@ public final class ColossusPlan {
         return Math.abs(Math.hypot(x, z) - ColossusWalk.PATH_RADIUS) <= WAY;
     }
 
+    /** Whether the column is where the feet come down: within one of the two rings of prints. */
+    public static boolean trodden(int x, int z) {
+        double r = Math.hypot(x, z);
+        for (ColossusWalk.Leg leg : new ColossusWalk.Leg[]{ColossusWalk.Leg.LEFT_FRONT, ColossusWalk.Leg.RIGHT_FRONT}) {
+            net.minecraft.world.phys.Vec3 rest = leg.rest();
+            if (Math.abs(r - Math.hypot(ColossusWalk.PATH_RADIUS + rest.x, rest.z)) < PRINT + 14.0D) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether the column is part of a footprint. */
     public static boolean printed(int x, int z) {
         List<double[]> near = PRINTS.get(ChunkPos.asLong(x >> 4, z >> 4));
         if (near != null) {
             double ragged = (smooth(x, z, 3.0D, 4) - 0.5D) * 1.6D;
             for (double[] p : near) {
-                if (Math.hypot(x + 0.5D - p[0], z + 0.5D - p[1]) < PRINT - 0.8D + ragged) {
+                if (Math.hypot(x + 0.5D - p[0], z + 0.5D - p[1]) < PRINT - 2.0D + ragged * 2.5D) {
                     return true;
                 }
             }
@@ -124,8 +139,8 @@ public final class ColossusPlan {
         double land = smooth(x, z, 74.0D, 5) * 15.0D + smooth(x, z, 29.0D, 6) * 6.0D - 6.0D;
         double step = Math.floor(land / 2.0D) * 2.0D + Mth.clamp((land / 2.0D - Math.floor(land / 2.0D) - 0.72D) / 0.28D, 0.0D, 1.0D) * 2.0D;
         // the rocky height to the north-east
-        double hill = Math.max(0.0D, 1.0D - Math.hypot(x - 108, z + 104) / 72.0D)
-                + Math.max(0.0D, 1.0D - Math.hypot(x + 250, z - 262) / 60.0D) * 0.7D;
+        double hill = Math.max(0.0D, 1.0D - Math.hypot(x - 296, z + 262) / 74.0D)
+                + Math.max(0.0D, 1.0D - Math.hypot(x + 286, z - 280) / 64.0D) * 0.75D;
         double crag = hill > 0.0D ? Math.pow(Math.min(1.0D, hill), 1.4D) * 36.0D + smooth(x, z, 6.0D, 7) * 5.0D * hill : 0.0D;
         int h = G + (int) Math.round((step + crag) * rough);
         double landing = Math.hypot(x - ARRIVAL.getX(), z - ARRIVAL.getZ());
@@ -138,7 +153,7 @@ public final class ColossusPlan {
 
     /** Whether the column is under a pond's water (its surface level with the ground round it). */
     private static boolean pond(int x, int z, int h) {
-        if (rough(x, z) < 1.0D || smooth(x, z, 23.0D, 8) < 0.76D) {
+        if (trodden(x, z) || smooth(x, z, 23.0D, 8) < 0.76D) {
             return false;
         }
         // (only where the ground around is no lower than here: the water would spill)
@@ -152,7 +167,7 @@ public final class ColossusPlan {
 
     private static BlockState surface(int x, int z, int h, double in, double pick) {
         if (printed(x, z)) {
-            return (pick < 0.4D ? Blocks.GRAVEL : pick < 0.75D ? Blocks.TUFF : Blocks.ANDESITE).defaultBlockState();
+            return (pick < 0.6D ? Blocks.TUFF : pick < 0.82D ? Blocks.COBBLED_DEEPSLATE : Blocks.ANDESITE).defaultBlockState();
         }
         double scree = smooth(x, z, 19.0D, 9) + smooth(x, z, 5.0D, 10) * 0.3D;
         if (in < 7.0D + smooth(x, z, 11.0D, 11) * 8.0D) {
@@ -162,8 +177,8 @@ public final class ColossusPlan {
             return (pick < 0.45D ? Blocks.STONE : pick < 0.65D ? Blocks.ANDESITE : pick < 0.8D ? Blocks.TUFF
                     : pick < 0.9D ? Blocks.MOSSY_COBBLESTONE : Blocks.GRAVEL).defaultBlockState();
         }
-        if (onWay(x, z) && Math.abs(Math.hypot(x, z) - ColossusWalk.PATH_RADIUS) < 30.0D && scree > 0.96D) {
-            return (pick < 0.5D ? Blocks.ANDESITE : Blocks.GRAVEL).defaultBlockState();
+        if (trodden(x, z) && scree > 0.95D) {
+            return (pick < 0.5D ? Blocks.TUFF : Blocks.ANDESITE).defaultBlockState();
         }
         if (scree > 0.98D) {
             return (pick < 0.5D ? Blocks.STONE : pick < 0.75D ? Blocks.ANDESITE : Blocks.GRAVEL).defaultBlockState();
@@ -308,8 +323,9 @@ public final class ColossusPlan {
         }
         int x = cx * CELL + (int) (hash(cx, cz, 26) * CELL);
         int z = cz * CELL + (int) (hash(cx, cz, 27) * CELL);
-        double ring = Math.abs(Math.hypot(x, z) - ColossusWalk.PATH_RADIUS);
-        if (inside(x, z) < 12.0D || ring < WAY + SPREAD + 2.0D || Math.hypot(x - ARRIVAL.getX(), z - ARRIVAL.getZ()) < LANDING + 9.0D) {
+        boolean way = trodden(x, z) || trodden(x + SPREAD, z) || trodden(x - SPREAD, z) || trodden(x, z + SPREAD)
+                || trodden(x, z - SPREAD);
+        if (inside(x, z) < 12.0D || way || Math.hypot(x - ARRIVAL.getX(), z - ARRIVAL.getZ()) < LANDING + 9.0D) {
             return null;
         }
         int h = height(x, z);
