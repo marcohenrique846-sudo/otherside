@@ -206,7 +206,7 @@ public final class Judgment {
                 it.remove();
                 continue;
             }
-            if (!player.isAlive() || player.isSpectator() || player.level().dimension() != charge.dimension() || !Magic.hasGrimoire(player)) {
+            if (!player.isAlive() || player.isSpectator() || player.level().dimension() != charge.dimension() || !Magic.knowsGrimoireSpells(player)) {
                 it.remove();
                 fade(player, charge, "message.otherside.judgment.cancel");
                 continue;

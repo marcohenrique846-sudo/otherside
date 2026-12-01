@@ -6,6 +6,35 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.77.0] - 2026-11-30
+
+### Praça da Fonte: o segredo do mago
+- **Velho poço** a sudoeste, do outro lado da ilha em relação ao lago: coberto, com escada até um nicho acima da água, e ali um baú com a **Chave do Arquimago**.
+- **Fechadura no chão do coreto** do lago: girando a chave, o piso afunda pedra por pedra e abre um buraco de 3 por 3 com uma **escada em espiral**.
+- **Sala do mago** debaixo do lago: estantes, ametista, teto de luzes, mesa de encantamento, caldeirão e um baú com o traje.
+- **Traje do Arquimago** (chapéu, manto, calças e botas, com modelo próprio):
+  - com o traje completo, as **magias do Grimório funcionam sem o Grimório** e cada magia dá **o dobro de XP de magia** (com o Grimório junto, o quádruplo);
+  - cada peça dá um pouco de armadura, tira **8% do dano mágico** e **15% do dano de Magia Divina** (o completo tira 60% do dano do Little Angel).
+- **Vendedores** agora ficam logo atrás do balcão.
+- **Caminhos corrigidos:** o caminho do lago atravessa a praça até a fonte (havia canteiro, árvore e banco no meio) e o píer agora sai direto do caminho leste.
+- Como o terreno mudou, a ilha é gerada de novo em mundos que já a tinham.
+
+### Asa Serafim: voo novo
+Ao planar com ela, o voo é como no mod Do a Barrel Roll:
+- o **mouse** inclina para os lados (rola) e levanta ou abaixa o voo; a visão gira junto, e dá para fazer loopings;
+- **A** e **D** viram; asa inclinada também faz curva;
+- **W** acelera e **S** freia, e a velocidade fica onde você deixar (marcador ao lado dos poderes);
+- **W duas vezes** rápido dá o avanço (o mesmo Avanço Serafim, com a mesma recarga).
+
+### Correções
+- **Atlas Estelar:** apertar a tecla de largar numa ilha não faz mais o Atlas sumir da mão.
+- O corpo do jogador não some mais em alguns momentos do voo planado.
+
+### Mit
+- **Voz nova** em todas as falas.
+
+---
+
 ## [1.76.0] - 2026-11-30
 
 ### Little Angel

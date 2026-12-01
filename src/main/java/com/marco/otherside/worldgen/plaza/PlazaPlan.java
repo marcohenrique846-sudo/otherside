@@ -39,6 +39,7 @@ import java.util.List;
  * <li>The park: low rolling hills full of trees (oak, birch, cherry and great dark oaks), bushes and flowers; four lit paths
  * leave the square: south to the arrival, north to the bell tower, east and west to round lookouts near the island's edge.</li>
  * <li>1.76.0: the great lake ({@link PlazaLake}) filling the north-east quarter, with the castle there on an islet.</li>
+ * <li>1.77.0: the old well at the south-west and the mage's room under the lake ({@link PlazaWizard}).</li>
  * </ul>
  */
 public final class PlazaPlan {
@@ -74,9 +75,9 @@ public final class PlazaPlan {
             return this.dx;
         }
 
-        /** Where the shopkeeper stands, behind the counter. */
+        /** Where the shopkeeper stands: right behind the counter (1.77.0: it stood a block further back). */
         public BlockPos keeper() {
-            return new BlockPos(this.x + this.dx * 2, G + 1, this.z + this.dz * 2);
+            return new BlockPos(this.x + this.dx, G + 1, this.z + this.dz);
         }
 
         /** Where a customer stands, before the counter. */
@@ -85,6 +86,7 @@ public final class PlazaPlan {
         }
     }
 
+    // (a stall's keeper stands right behind its counter: see Stall.keeper)
     public static final Stall[] STALLS = {
             new Stall(26, -11, 1, 0, PlazaMerchantEntity.Shop.WEAPONS),
             new Stall(26, 11, 1, 0, PlazaMerchantEntity.Shop.FOOD),
@@ -138,7 +140,9 @@ public final class PlazaPlan {
             Blocks.ORANGE_TULIP.defaultBlockState(), Blocks.PINK_TULIP.defaultBlockState(), Blocks.AZURE_BLUET.defaultBlockState(),
             Blocks.LILY_OF_THE_VALLEY.defaultBlockState()};
     /** The trees standing on the square itself, in grass planters (x, z): cherries. */
-    private static final int[][] SQUARE_TREES = {{19, 20}, {-19, 20}, {20, -19}, {-20, -19}};
+    private static final int[][] SQUARE_TREES = {{19, 20}, {-19, 20}, {-20, -19}};
+    /** 1.77.0: how wide each side of the diagonal the way from the lake's bridge crosses the square is kept clear. */
+    private static final int LAKE_WAY = 5;
     /** The size of the cells of the park's trees (one tree at most in each, placed somewhere inside it). */
     private static final int CELL = 7;
 
@@ -233,6 +237,8 @@ public final class PlazaPlan {
                 * smooth(8.0D, 13.0D, r(x - ARRIVAL.getX(), z - ARRIVAL.getZ()))
                 * smooth(2.0D, 12.0D, PlazaCastle.clearance(x, z))
                 * smooth(2.0D, 12.0D, PlazaLake.clearance(x, z))
+                * smooth(1.0D, 7.0D, PlazaLake.pierClearance(x, z))
+                * smooth(5.0D, 12.0D, r(x - PlazaWizard.WELL_X, z - PlazaWizard.WELL_Z))
                 * (1.0D - smooth(e - 14.0D, e - 3.0D, r));
         int drop = r > e - 3.0D ? (int) Math.round((r - (e - 3.0D)) * 0.8D) : 0;
         return G + (int) Math.round(hill * w) - drop;
@@ -297,6 +303,9 @@ public final class PlazaPlan {
     private static BlockState build(int x, int y, int z, List<Tree> trees) {
         int h = y - G;
         BlockState s;
+        if ((s = PlazaWizard.at(x, y, z)) != null) {
+            return s;
+        }
         if ((s = PlazaCastle.at(x, y, z)) != null) {
             return s;
         }
@@ -424,7 +433,7 @@ public final class PlazaPlan {
             for (int sz = -1; sz <= 1; sz += 2) {
                 int cx = sx * 14;
                 int cz = sz * 14;
-                if (z == cz && Math.abs(x - cx) <= 1) {
+                if (z == cz && Math.abs(x - cx) <= 1 && !(sx > 0 && sz < 0)) { // (none across the way to the lake)
                     return Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, sz > 0 ? Direction.SOUTH : Direction.NORTH);
                 }
             }
@@ -435,7 +444,8 @@ public final class PlazaPlan {
     /** Flower beds along the border, in the arcs between the stalls and the paths. */
     private static boolean bed(int x, int z) {
         double r = r(x, z);
-        if (r < SQUARE_R - 4.5D || r > SQUARE_R - 2.5D || Math.abs(x) <= 6 || Math.abs(z) <= 6) {
+        if (r < SQUARE_R - 4.5D || r > SQUARE_R - 2.5D || Math.abs(x) <= 6 || Math.abs(z) <= 6
+                || x > 0 && z < 0 && Math.abs(x + z) <= LAKE_WAY) { // (1.77.0: the way to the lake's bridge)
             return false;
         }
         for (Stall st : STALLS) {
@@ -857,7 +867,9 @@ public final class PlazaPlan {
         if (r < SQUARE_R + 5.0D || r > edge(x, z) - 6.0D || pathDistance(x, z) < 7
                 || r(x - TOWER_X, z - TOWER_Z) < 11.0D || Math.min(r(x - LOOKOUT, z), r(x + LOOKOUT, z)) < 10.0D
                 || r(x - ARRIVAL.getX(), z - ARRIVAL.getZ()) < 9.0D || PlazaCastle.clearance(x, z) < 5.0D
-                || PlazaLake.clearance(x, z) < 6.0D || Math.abs(x + z) <= 9 && x > 0 && x < 50) {
+                || PlazaLake.clearance(x, z) < 6.0D || PlazaLake.pierClearance(x, z) < 5.0D
+                || Math.abs(x + z) <= 9 && x > 0 && x < 50
+                || r(x - PlazaWizard.WELL_X, z - PlazaWizard.WELL_Z) < 10.0D) {
             return null;
         }
         int base = top(x, z);
@@ -989,12 +1001,30 @@ public final class PlazaPlan {
                     chunk.setBlockState(pos, s, false);
                     ocean.update(lx, y, lz, s);
                     surface.update(lx, y, lz, s);
+                    if (s.is(Blocks.CHEST)) {
+                        loot(chunk, x, y, z); // (1.77.0: the well's and the mage's chests)
+                    }
                     if (com.marco.otherside.worldgen.Connections.needsUpdate(s)) {
                         chunk.markPosForPostprocessing(pos); // (1.73.0: bars, panes and walls joined too)
                     }
                 }
             }
         }
+    }
+
+    /** Puts the loot of one of the plan's chests ({@link PlazaWizard#lootAt}) in the block entity it will get. */
+    private static void loot(ChunkAccess chunk, int x, int y, int z) {
+        var table = PlazaWizard.lootAt(x, y, z);
+        if (table == null) {
+            return;
+        }
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("id", "minecraft:chest");
+        tag.putInt("x", x);
+        tag.putInt("y", y);
+        tag.putInt("z", z);
+        tag.putString("LootTable", table.location().toString());
+        chunk.setBlockEntityNbt(tag);
     }
 
     /** Kept for tests: the block the plan puts at a place (null: air). */

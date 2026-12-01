@@ -44,6 +44,11 @@ public final class Additions {
             Map.entry("sap_log", "1.11.0"),
             Map.entry("mystic_sap", "1.11.0"),
             Map.entry("mystic_cauldron", "1.11.0"),
+            Map.entry("archmage_key", "1.77.0"),
+            Map.entry("archmage_hat", "1.77.0"),
+            Map.entry("archmage_robe", "1.77.0"),
+            Map.entry("archmage_trousers", "1.77.0"),
+            Map.entry("archmage_boots", "1.77.0"),
             Map.entry("soul_altar", "1.75.0"),
             Map.entry("divine_seal", "1.75.0"),
             Map.entry("fairy_crystal", "1.11.0"),
@@ -222,13 +227,19 @@ public final class Additions {
             Map.entry("item:void_key", List.of("1.44.0", "1.45.0", "1.46.0", "1.47.0", "1.48.0", "1.49.0")),
             Map.entry("creature:silhouette", List.of("1.47.0", "1.48.0", "1.57.0", "1.68.0")),
             Map.entry("creature:void_knight", List.of("1.48.0")),
-            Map.entry("item:star_atlas", List.of("1.49.0", "1.52.0", "1.57.0", "1.68.0", "1.69.0", "1.76.0")),
+            Map.entry("item:star_atlas", List.of("1.49.0", "1.52.0", "1.57.0", "1.68.0", "1.69.0", "1.76.0", "1.77.0")),
             Map.entry("item:celestial_key", List.of("1.57.0", "1.68.0")),
-            Map.entry("item:seraph_wing", List.of("1.58.0", "1.62.0", "1.75.0")),
-            Map.entry("item:astral_key", List.of("1.68.0")));
+            Map.entry("item:seraph_wing", List.of("1.58.0", "1.62.0", "1.75.0", "1.77.0")),
+            Map.entry("item:astral_key", List.of("1.68.0")),
+            Map.entry("item:archmage_key", List.of("1.77.0")),
+            Map.entry("item:archmage_hat", List.of("1.77.0")),
+            Map.entry("item:archmage_robe", List.of("1.77.0")),
+            Map.entry("item:archmage_trousers", List.of("1.77.0")),
+            Map.entry("item:archmage_boots", List.of("1.77.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
+            Map.entry("1.77.0", "2026-11-30"),
             Map.entry("1.76.0", "2026-11-30"),
             Map.entry("1.75.0", "2026-11-30"),
             Map.entry("1.74.0", "2026-11-30"),

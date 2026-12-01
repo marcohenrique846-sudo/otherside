@@ -376,6 +376,6 @@ public final class SpellMenuRenderer {
             return true;
         }
         return MagicClient.cooldownLeft(spell) <= 0 && state.mana() >= spell.manaCost && !Magic.defending(mc.player)
-                && (!spell.grimoire || Magic.hasGrimoire(mc.player));
+                && (!spell.grimoire || Magic.knowsGrimoireSpells(mc.player));
     }
 }

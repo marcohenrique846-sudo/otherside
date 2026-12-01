@@ -536,6 +536,21 @@ public class OtherSide {
     public static final DeferredItem<com.marco.otherside.item.DivineSealItem> DIVINE_SEAL = ITEMS.register(
             "divine_seal", () -> new com.marco.otherside.item.DivineSealItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
 
+    // 1.77.0: the keyhole in the lake pavilion's floor (set only by the island's generator) and its key
+    public static final DeferredBlock<com.marco.otherside.block.ArcaneKeyholeBlock> ARCANE_KEYHOLE = BLOCKS.registerBlock(
+            "arcane_keyhole",
+            com.marco.otherside.block.ArcaneKeyholeBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(-1.0F, 3600000.0F)
+                    .noLootTable()
+                    .sound(SoundType.DEEPSLATE_BRICKS)
+                    .lightLevel(state -> 10)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+    );
+    public static final DeferredItem<com.marco.otherside.item.MageKeyItem> ARCHMAGE_KEY = ITEMS.register(
+            "archmage_key", () -> new com.marco.otherside.item.MageKeyItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
+
     public static final DeferredItem<Item> MYSTIC_SAP = ITEMS.registerSimpleItem(
             "mystic_sap", new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
 
@@ -1214,6 +1229,11 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(MYSTIC_CAULDRON_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(SOUL_ALTAR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(DIVINE_SEAL.get()),
+                            () -> new net.minecraft.world.item.ItemStack(ARCHMAGE_KEY.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.MageAttire.HAT.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.MageAttire.ROBE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.MageAttire.TROUSERS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.MageAttire.BOOTS.get()),
                             () -> new net.minecraft.world.item.ItemStack(SERVER_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(MONITOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(GLASS_DOOR_ITEM.get()),
@@ -1288,6 +1308,7 @@ public class OtherSide {
         com.marco.otherside.world.AngelBurst.register(modEventBus);
         com.marco.otherside.world.AngelParticles.register(modEventBus);
         com.marco.otherside.magic.DivineWard.register();
+        com.marco.otherside.armor.MageAttire.register(modEventBus);
         com.marco.otherside.world.IslandTravel.register();
         com.marco.otherside.world.AtlasKeeper.register();
         com.marco.otherside.world.StarAtlas.register(modEventBus);

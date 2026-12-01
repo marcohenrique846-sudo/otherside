@@ -8,10 +8,12 @@
   ],
   "client": [
     "CustomHeadLayerMixin",
+    "EntityTurnMixin",
     "HumanoidArmorLayerMixin",
     "HumanoidModelCastMixin",
     "LevelRendererRainMixin",
-    "LivingEntityRendererCombatMixin"
+    "LivingEntityRendererCombatMixin",
+    "PlayerRendererGlideMixin"
   ],
   "injectors": {
     "defaultRequire": 1

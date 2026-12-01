@@ -18,7 +18,7 @@ import time
 import urllib.error
 import urllib.request
 
-VOICE = "ba6bc3c80bc3400895f77f8f18b21a2c"
+VOICE = "570b3b9c665a451398cb2dfac081de6c"
 MODEL = "s2.1-pro-free"  # the free model (the account has no paid API credit)
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "otherside")

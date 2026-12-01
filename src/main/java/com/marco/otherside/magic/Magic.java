@@ -355,16 +355,21 @@ public final class Magic {
         return com.marco.otherside.accessory.Accessories.grimoire(player).getItem() instanceof com.marco.otherside.item.GrimoireItem;
     }
 
+    /** 1.77.0: whether the grimoire's spells can be cast: with a grimoire, or in the Archmage's whole attire. */
+    public static boolean knowsGrimoireSpells(Player player) {
+        return hasGrimoire(player) || com.marco.otherside.armor.MageAttire.whole(player);
+    }
+
     /**
      * Whether {@code player} can use {@code spell} with what they wear (both sides): the grimoire's spells need a
-     * grimoire equipped, Shapeshift the Druid Gem Necklace (or to be in a shape already, to turn back). The spells they
+     * grimoire equipped (or the Archmage's attire), Shapeshift the Druid Gem Necklace (or to be in a shape already, to turn back). The spells they
      * cannot use stay out of the spell menu.
      */
     public static boolean canUse(Player player, Spell spell) {
         if (spell == Spell.MORPH) {
             return Morph.isMorphed(player) || Morph.hasNecklace(player);
         }
-        return !spell.grimoire || hasGrimoire(player);
+        return !spell.grimoire || knowsGrimoireSpells(player);
     }
 
     /** What {@code spell} does at {@code level} for {@code player} (stronger with a grimoire). */
@@ -472,7 +477,7 @@ public final class Magic {
             player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.5F, 0.6F);
             return false;
         }
-        if (spell.grimoire && !hasGrimoire(player)) {
+        if (spell.grimoire && !knowsGrimoireSpells(player)) {
             player.displayClientMessage(Component.translatable("message.otherside.no_grimoire").withStyle(ChatFormatting.LIGHT_PURPLE), true);
             player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.5F, 0.6F);
             return false;
@@ -562,8 +567,9 @@ public final class Magic {
         if (!player.getAbilities().instabuild) {
             data.spend(cost(player, spell));
         }
-        // a grimoire trains magic faster
-        int training = hasGrimoire(player) ? GRIMOIRE_TRAINING : 1;
+        // a grimoire trains magic faster, and so does the Archmage's attire (1.77.0: both together, four times)
+        int training = (hasGrimoire(player) ? GRIMOIRE_TRAINING : 1)
+                * (com.marco.otherside.armor.MageAttire.whole(player) ? com.marco.otherside.armor.MageAttire.TRAINING : 1);
         data.addXp((XP_PER_CAST + (hit ? XP_PER_HIT : 0)) * training);
         if (hasGrimoire(player)) {
             fromGrimoire(player, spell);

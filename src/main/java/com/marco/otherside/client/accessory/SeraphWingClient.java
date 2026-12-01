@@ -808,6 +808,13 @@ public final class SeraphWingClient {
         int y = h / 2 + 12;
         pip(g, w / 2 - 19, y, new ItemStack(Items.FEATHER), dash, SeraphWing.DASH_COOLDOWN, mc.player.isFallFlying());
         pip(g, w / 2 + 3, y, new ItemStack(Items.AMETHYST_SHARD), crown, SeraphWing.CROWN_COOLDOWN, !mc.player.isFallFlying());
+        if (SeraphFlight.active()) {
+            // 1.77.0: the speed set, a thin gauge beside the powers
+            int full = Math.round(Mth.clamp(SeraphFlight.speedShare(), 0.0F, 1.0F) * 16.0F);
+            g.renderOutline(w / 2 + 23, y - 1, 5, 18, 0xE0FFCF5C);
+            g.fill(w / 2 + 24, y, w / 2 + 27, y + 16, 0x901A1206);
+            g.fillGradient(w / 2 + 24, y + 16 - full, w / 2 + 27, y + 16, 0xFFFFF4C8, 0xFFE09028);
+        }
     }
 
     private static void pip(GuiGraphics g, int x, int y, ItemStack icon, int left, int total, boolean active) {

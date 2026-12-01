@@ -638,6 +638,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
+    '1.77.0': '2026-11-30',
     '1.76.0': '2026-11-30',
     '1.75.0': '2026-11-30',
     '1.74.0': '2026-11-30',
@@ -688,6 +689,22 @@ DATA[(C, 'little_angel')][2].append(('1.76.0', 'Barra de chefe própria, música
                                      'A boss bar of its own, music in the fight and a scene for its fall.'))
 DATA[(I, 'star_atlas')][2].append(('1.76.0', 'Nas ilhas ele não sai mais do inventário: não é largado, guardado nem perdido na morte. Cada ilha ganhou uma tela de carregamento.',
                                    'On the islands it no longer leaves the inventory: it cannot be dropped, stored or lost in death. Each island got a loading screen.'))
+
+# 1.77.0: the mage's secret on the Fountain Island; the Seraph Wing's flight; the atlas that seemed to vanish
+DATA[(I, 'archmage_key')] = (
+    'Guardada num baú dentro do velho poço, a sudoeste da Praça da Fonte. Girada na fechadura do chão do coreto, no lago, abre o chão e revela a escada em espiral até a sala do mago. A chave fica na fechadura.',
+    'Kept in a chest inside the old well, south-west of the Fountain Plaza. Turned in the lock in the lake pavilion\'s floor, it opens the ground onto the spiral stair down to the mage\'s room. The key stays in the lock.',
+    [('1.77.0', 'Chegou junto com a sala do mago.', "Came with the mage's room.")])
+for _id, _pt, _en in [('archmage_hat', 'O chapéu', 'The hat'), ('archmage_robe', 'O manto', 'The robe'),
+                      ('archmage_trousers', 'As calças', 'The trousers'), ('archmage_boots', 'As botas', 'The boots')]:
+    DATA[(I, _id)] = (
+        _pt + ' do traje do Arquimago, achado na sala debaixo do lago da Praça da Fonte. Cada peça protege um pouco, tira 8% do dano mágico e 15% do dano de Magia Divina (como o do Little Angel). Com o traje completo, as magias do Grimório funcionam sem o Grimório e cada magia dá o dobro de XP.',
+        _en + " of the Archmage's attire, found in the room under the Fountain Plaza's lake. Each piece protects a little and takes 8% off magic damage and 15% off Divine Magic (such as the Little Angel's). In the whole attire the grimoire's spells work without a grimoire and each cast gives twice the XP.",
+        [('1.77.0', 'Chegou junto com a sala do mago.', "Came with the mage's room.")])
+DATA[(I, 'seraph_wing')][2].append(('1.77.0', 'Voo novo ao planar: o mouse inclina e levanta o voo, A e D viram, W e S controlam a velocidade e W duas vezes dá um avanço.',
+                                    'A new way of gliding: the mouse rolls and pitches, A and D turn, W and S set the speed and W twice dashes.'))
+DATA[(I, 'star_atlas')][2].append(('1.77.0', 'Corrigido: apertar a tecla de largar numa ilha fazia o Atlas sumir da mão.',
+                                   'Fixed: the drop key on an island made the Atlas vanish from the hand.'))
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

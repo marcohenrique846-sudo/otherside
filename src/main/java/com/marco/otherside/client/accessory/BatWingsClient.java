@@ -108,8 +108,8 @@ public final class BatWingsClient {
         if (Accessories.isGliding(player) && (!wings || player.onGround() || player.isInWater())) {
             Accessories.setGliding(player, false); // landed: the server ends it too
         }
-        if (Accessories.isGliding(player) && player.isFallFlying()) {
-            Accessories.glideThrust(player);
+        if (Accessories.isGliding(player) && player.isFallFlying() && !com.marco.otherside.accessory.SeraphWing.worn(player)) {
+            Accessories.glideThrust(player); // (1.77.0: the Seraph Wing's speed is set by the flyer, SeraphFlight)
         }
 
         // Animate the wings of everyone in view

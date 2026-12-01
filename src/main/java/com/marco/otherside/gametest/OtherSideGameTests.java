@@ -2137,7 +2137,7 @@ public class OtherSideGameTests {
      * At half health the Little Angel carries its target up to a floor of clouds in the sky; whoever falls is put back on
      * it; when it is beaten everyone is brought back down and the clouds go away.
      */
-    @GameTest(template = "flat17", timeoutTicks = LittleAngelEntity.ASCEND_DURATION + LittleAngelEntity.DEATH_DURATION + 80)
+    @GameTest(batch = "angelSky", template = "flat17", timeoutTicks = LittleAngelEntity.ASCEND_DURATION + LittleAngelEntity.DEATH_DURATION + 80)
     public static void testLittleAngelCarriesTheFightToTheSky(GameTestHelper helper) {
         var player = mockPlayerAt(helper, new BlockPos(8, 2, 5));
         net.minecraft.world.phys.Vec3 start = player.position();
@@ -9011,6 +9011,37 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /**
+     * 1.77.0: the drop key on an island. The player's own game takes the atlas out of the hand before asking the server,
+     * so the refusal must send it back, or it looks lost.
+     */
+    @GameTest(template = "flat17")
+    public static void testAtlasRefusedDropIsSentBack(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        var channel = (io.netty.channel.embedded.EmbeddedChannel) player.connection.getConnection().channel();
+        net.minecraft.world.item.Item atlas = OtherSide.STAR_ATLAS.get();
+        player.getInventory().selected = 0;
+        player.getInventory().setItem(0, new ItemStack(atlas));
+        com.marco.otherside.world.AtlasKeeper.holdForTest(player, true);
+        for (boolean all : new boolean[]{false, true}) {
+            channel.runPendingTasks();
+            channel.outboundMessages().clear();
+            helper.assertFalse(player.drop(all), "Not dropped");
+            channel.runPendingTasks();
+            boolean sent = false;
+            for (Object packet : channel.outboundMessages()) {
+                sent |= packet instanceof net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket content
+                        && content.getContainerId() == player.inventoryMenu.containerId
+                        && content.getItems().get(36).is(atlas);
+            }
+            helper.assertTrue(sent, "The hotbar slot holding the atlas is sent to the player again");
+            helper.assertTrue(player.getInventory().getItem(0).is(atlas), "Still in the hand");
+        }
+        com.marco.otherside.world.AtlasKeeper.holdForTest(player, false);
+        helper.assertTrue(player.drop(false), "Off the islands it drops as ever");
+        helper.succeed();
+    }
+
     /** 1.76.0: the Anti-Divine Seal has no recipe; it is found in the castle's chests. */
     @GameTest(template = "flat17")
     public static void testDivineSealIsOnlyFound(GameTestHelper helper) {
@@ -9103,6 +9134,303 @@ public class OtherSideGameTests {
         helper.assertTrue(plan.apply(new BlockPos(0, g, -30)) != null && !com.marco.otherside.worldgen.plaza.PlazaLake.isWater(4, -60)
                 && !com.marco.otherside.worldgen.plaza.PlazaLake.isWater(60, -4), "The paths stay dry");
         helper.succeed();
+    }
+
+    /**
+     * 1.77.0: every way on the Fountain Island can be walked: the four paths, the way from the fountain across the square to
+     * the lake's bridge (a flower bed, a tree and a bench stood across it) and the pier, which now leaves the east path.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 400)
+    public static void testFountainIslandPaths(GameTestHelper helper) {
+        int g = com.marco.otherside.worldgen.plaza.PlazaPlan.G;
+        java.util.List<int[]> cells = new java.util.ArrayList<>();
+        for (int k = 13; k <= 31; k++) { // the diagonal, from the fountain's rim to where the bridge's own path begins
+            for (int off = -1; off <= 1; off++) {
+                cells.add(new int[]{k + off, -k});
+            }
+        }
+        for (int z = 17; z <= com.marco.otherside.worldgen.plaza.PlazaCastle.GATE_Z - 3; z++) { // (up to the gate's portcullis)
+            cells.add(new int[]{0, z});
+        }
+        for (int z = -39; z <= -17; z++) {
+            cells.add(new int[]{0, z});
+        }
+        for (int x = 17; x <= com.marco.otherside.worldgen.plaza.PlazaPlan.LOOKOUT; x++) {
+            cells.add(new int[]{x, 0});
+            cells.add(new int[]{-x, 0});
+        }
+        for (int z = -22; z <= -1; z++) { // from the east path out along the pier
+            cells.add(new int[]{com.marco.otherside.worldgen.plaza.PlazaLake.PIER_X, z});
+        }
+        for (int[] c : cells) {
+            var col = com.marco.otherside.worldgen.plaza.PlazaPlan.column(c[0], c[1], g, g + 2);
+            helper.assertTrue(col[0] != null && col[0].getFluidState().isEmpty(), "Ground underfoot at " + c[0] + " " + c[1]);
+            for (int h = 1; h <= 2; h++) {
+                helper.assertTrue(col[h] == null, "Nothing in the way at " + c[0] + " " + (g + h) + " " + c[1] + ": " + col[h]);
+            }
+        }
+        helper.succeed();
+    }
+
+    /** 1.77.0: the shopkeepers stand right behind their counters. */
+    @GameTest(template = "flat17")
+    public static void testMerchantsStandAtTheCounter(GameTestHelper helper) {
+        for (var stall : com.marco.otherside.worldgen.plaza.PlazaPlan.STALLS) {
+            BlockPos k = stall.keeper();
+            helper.assertTrue(Math.abs(k.getX() - stall.x()) + Math.abs(k.getZ() - stall.z()) == 1,
+                    "Right behind the counter of " + stall.shop() + ": " + k);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * 1.77.0: under the lake pavilion, the hatch hides a stair that goes down half a block a step, with room over every
+     * step, into a closed room: no water gets in and the only way is the stair.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 400)
+    public static void testMageRoomUnderTheLake(GameTestHelper helper) {
+        int g = com.marco.otherside.worldgen.plaza.PlazaPlan.G;
+        int px = com.marco.otherside.worldgen.plaza.PlazaLake.PAVILION_X;
+        int pz = com.marco.otherside.worldgen.plaza.PlazaLake.PAVILION_Z;
+        int floor = com.marco.otherside.worldgen.plaza.PlazaWizard.ROOM_FLOOR;
+        int[][] ring = com.marco.otherside.worldgen.plaza.PlazaWizard.RING;
+        java.util.function.Function<BlockPos, net.minecraft.world.level.block.state.BlockState> plan =
+                com.marco.otherside.worldgen.plaza.PlazaPlan::at;
+        helper.assertTrue(plan.apply(new BlockPos(px, g, pz)).is(OtherSide.ARCANE_KEYHOLE.get()), "The keyhole in the pavilion's floor");
+        for (int[] c : ring) {
+            var lid = plan.apply(new BlockPos(px + c[0], g, pz + c[1]));
+            helper.assertTrue(lid != null && lid.getBlock() != net.minecraft.world.level.block.Blocks.AIR, "The hatch is shut");
+        }
+        // down the stair
+        double before = g + 1;
+        for (int k = 1; k <= com.marco.otherside.worldgen.plaza.PlazaWizard.STEPS; k++) {
+            int[] c = ring[(k - 1) % ring.length];
+            BlockPos at = new BlockPos(px + c[0], g - k / 2, pz + c[1]);
+            var step = k == 1 ? com.marco.otherside.worldgen.plaza.PlazaWizard.opened(c[0], c[1]) : plan.apply(at);
+            helper.assertTrue(step != null && step.getBlock() instanceof net.minecraft.world.level.block.SlabBlock, "Step " + k + " at " + at);
+            boolean low = step.getValue(net.minecraft.world.level.block.SlabBlock.TYPE) == net.minecraft.world.level.block.state.properties.SlabType.BOTTOM;
+            double surface = at.getY() + (low ? 0.5D : 1.0D);
+            helper.assertTrue(Math.abs(before - surface - 0.5D) < 1.0E-6D, "Half a block down at step " + k + ": " + before + " to " + surface);
+            before = surface;
+            for (int up = 1; up <= 2; up++) {
+                BlockPos over = at.above(up);
+                if (over.getY() < g) {
+                    helper.assertTrue(plan.apply(over) == null, "Headroom over step " + k + ": " + plan.apply(over));
+                }
+            }
+        }
+        helper.assertTrue(Math.abs(before - (g + floor + 1)) < 0.51D, "The last step reaches the room's floor: " + before);
+        // all the open air that can be reached from the foot of the stair stays inside
+        java.util.ArrayDeque<BlockPos> open = new java.util.ArrayDeque<>();
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        BlockPos start = new BlockPos(px + 3, g + floor + 3, pz);
+        helper.assertTrue(plan.apply(start) == null, "Open air in the room");
+        open.add(start);
+        seen.add(start);
+        while (!open.isEmpty()) {
+            BlockPos at = open.poll();
+            for (var side : net.minecraft.core.Direction.values()) {
+                BlockPos next = at.relative(side);
+                var state = plan.apply(next);
+                if (state != null) {
+                    helper.assertTrue(state.getFluidState().isEmpty(), "No water by the room at " + next);
+                    continue;
+                }
+                helper.assertTrue(Math.abs(next.getX() - px) <= 6 && Math.abs(next.getZ() - pz) <= 6
+                        && next.getY() > g + floor && next.getY() < g, "The room is closed, open at " + next);
+                if (seen.add(next)) {
+                    open.add(next);
+                }
+            }
+        }
+        helper.assertTrue(seen.size() > 300, "A room of good size: " + seen.size());
+        BlockPos chest = new BlockPos(px, g + floor + 1, pz - 5);
+        helper.assertTrue(plan.apply(chest).is(net.minecraft.world.level.block.Blocks.CHEST) && plan.apply(chest.above()) == null
+                && com.marco.otherside.worldgen.plaza.PlazaWizard.lootAt(chest.getX(), chest.getY(), chest.getZ())
+                == com.marco.otherside.worldgen.plaza.PlazaWizard.ROOM_LOOT, "The attire's chest, free to open");
+        helper.succeed();
+    }
+
+    /** 1.77.0: the old well across the island: a ladder down to the chest with the key, which the loot always gives. */
+    @GameTest(template = "flat17")
+    public static void testOldWellKeepsTheKey(GameTestHelper helper) {
+        int g = com.marco.otherside.worldgen.plaza.PlazaPlan.G;
+        int wx = com.marco.otherside.worldgen.plaza.PlazaWizard.WELL_X;
+        int wz = com.marco.otherside.worldgen.plaza.PlazaWizard.WELL_Z;
+        helper.assertTrue(wx < 0 && wz > 0 && com.marco.otherside.worldgen.plaza.PlazaLake.PAVILION_X > 0
+                && com.marco.otherside.worldgen.plaza.PlazaLake.PAVILION_Z < 0, "Across the island from the lake");
+        java.util.function.Function<BlockPos, net.minecraft.world.level.block.state.BlockState> plan =
+                com.marco.otherside.worldgen.plaza.PlazaPlan::at;
+        for (int h = -8; h <= 1; h++) {
+            var ladder = plan.apply(new BlockPos(wx, g + h, wz - 1));
+            helper.assertTrue(ladder != null && ladder.is(net.minecraft.world.level.block.Blocks.LADDER), "A ladder at " + h);
+            helper.assertTrue(plan.apply(new BlockPos(wx, g + h, wz - 2)) != null, "Something holds it at " + h);
+        }
+        helper.assertTrue(plan.apply(new BlockPos(wx + 1, g - 8, wz)).is(net.minecraft.world.level.block.Blocks.WATER)
+                && plan.apply(new BlockPos(wx + 1, g - 9, wz)) != null, "Water at the bottom");
+        BlockPos chest = new BlockPos(wx, g - 7, wz + 2);
+        helper.assertTrue(plan.apply(chest).is(net.minecraft.world.level.block.Blocks.CHEST), "The chest in its niche");
+        var above = plan.apply(chest.above());
+        helper.assertTrue(above != null && above.is(net.minecraft.world.level.block.Blocks.LANTERN), "A lamp over it that lets it open");
+        var key = com.marco.otherside.worldgen.plaza.PlazaWizard.lootAt(chest.getX(), chest.getY(), chest.getZ());
+        helper.assertTrue(key == com.marco.otherside.worldgen.plaza.PlazaWizard.WELL_LOOT, "The well's loot");
+        var level = helper.getLevel();
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, helper.absoluteVec(net.minecraft.world.phys.Vec3.ZERO))
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        for (int i = 0; i < 20; i++) {
+            helper.assertTrue(level.getServer().reloadableRegistries().getLootTable(key).getRandomItems(params).stream()
+                    .anyMatch(st -> st.is(OtherSide.ARCHMAGE_KEY.get())), "Always the key");
+            var room = level.getServer().reloadableRegistries()
+                    .getLootTable(com.marco.otherside.worldgen.plaza.PlazaWizard.ROOM_LOOT).getRandomItems(params);
+            for (var piece : com.marco.otherside.armor.MageAttire.ALL) {
+                helper.assertTrue(room.stream().anyMatch(st -> st.is(piece.get())), "The whole attire in the mage's chest");
+            }
+        }
+        for (var holder : level.getRecipeManager().getRecipes()) {
+            var made = holder.value().getResultItem(level.registryAccess());
+            helper.assertFalse(made.is(OtherSide.ARCHMAGE_KEY.get()) || made.getItem() instanceof com.marco.otherside.item.MageAttireItem,
+                    "Only found, never crafted: " + holder.id());
+        }
+        helper.succeed();
+    }
+
+    /** 1.77.0: the keyhole opens only to the Archmage's Key: the floor sinks stone by stone, leaving the first step. */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testArchmageKeyOpensTheFloor(GameTestHelper helper) {
+        BlockPos lock = new BlockPos(8, 3, 8);
+        int[][] ring = com.marco.otherside.worldgen.plaza.PlazaWizard.RING;
+        for (int[] c : ring) {
+            helper.setBlock(lock.offset(c[0], 0, c[1]), net.minecraft.world.level.block.Blocks.POLISHED_DEEPSLATE);
+        }
+        helper.setBlock(lock, OtherSide.ARCANE_KEYHOLE.get());
+        var player = mockPlayerAt(helper, new BlockPos(8, 4, 5));
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(lock);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false);
+        ItemStack stick = new ItemStack(net.minecraft.world.item.Items.STICK);
+        level.getBlockState(at).useItemOn(stick, level, player, InteractionHand.MAIN_HAND, hit);
+        level.getBlockState(at).useWithoutItem(level, player, hit);
+        helper.assertTrue(level.getBlockState(at).getValue(com.marco.otherside.block.ArcaneKeyholeBlock.TURN) == 0, "Locked without the key");
+        helper.assertTrue(level.getBlockState(at).getDestroySpeed(level, at) < 0.0F, "It cannot be broken");
+        ItemStack key = new ItemStack(OtherSide.ARCHMAGE_KEY.get());
+        player.setGameMode(GameType.SURVIVAL);
+        level.getBlockState(at).useItemOn(key, level, player, InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(level.getBlockState(at).getValue(com.marco.otherside.block.ArcaneKeyholeBlock.TURN) == 1, "The key turns");
+        helper.runAfterDelay(com.marco.otherside.block.ArcaneKeyholeBlock.FIRST + 9 * com.marco.otherside.block.ArcaneKeyholeBlock.EACH + 10, () -> {
+            helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.AIR, lock);
+            for (int i = 0; i < ring.length; i++) {
+                var left = i == 0 ? net.minecraft.world.level.block.Blocks.DEEPSLATE_TILE_SLAB : net.minecraft.world.level.block.Blocks.AIR;
+                helper.assertBlockPresent(left, lock.offset(ring[i][0], 0, ring[i][1]));
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * 1.77.0: the Archmage's whole attire casts the grimoire's spells without a grimoire and doubles the Magic XP; each
+     * piece takes a little off magic and much off Divine Magic.
+     */
+    @GameTest(template = "flat17", batch = "mageAttire")
+    public static void testArchmageAttire(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var slots = new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD,
+                net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 4));
+        Magic.unlock(player);
+        MagicData data = Magic.of(player);
+        data.setLevel(Spell.FLAME, 1);
+        data.select(Spell.FLAME);
+        helper.assertFalse(Magic.canUse(player, Spell.FLAME), "A grimoire spell needs a grimoire");
+        helper.assertFalse(Magic.cast(player), "No casting it bare");
+        for (int i = 0; i < 3; i++) {
+            player.setItemSlot(slots[i], new ItemStack(com.marco.otherside.armor.MageAttire.ALL.get(i).get()));
+        }
+        helper.assertFalse(Magic.canUse(player, Spell.FLAME), "Three pieces are not the attire");
+        player.setItemSlot(slots[3], new ItemStack(com.marco.otherside.armor.MageAttire.BOOTS.get()));
+        helper.assertTrue(com.marco.otherside.armor.MageAttire.whole(player) && Magic.canUse(player, Spell.FLAME), "Whole, it casts it");
+        int before = data.getXp();
+        data.setMana(data.getMaxMana());
+        helper.assertTrue(Magic.cast(player), "Cast without a grimoire");
+        helper.assertTrue(data.getXp() - before == Magic.XP_PER_CAST * com.marco.otherside.armor.MageAttire.TRAINING,
+                "Twice the XP: " + (data.getXp() - before));
+        int armor = 0;
+        for (var piece : com.marco.otherside.armor.MageAttire.ALL) {
+            armor += piece.get().getDefense();
+        }
+        helper.assertTrue(armor == 13, "A little armor: " + armor);
+        // the harm taken off: on one husk, bare and then dressed
+        Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(4, 2, 12));
+        husk.setNoAi(true);
+        LittleAngelEntity angel = helper.spawn(OtherSide.LITTLE_ANGEL.get(), new BlockPos(12, 2, 12));
+        angel.setNoAi(true);
+        var holy = angel.damageSources().indirectMagic(angel, angel);
+        float[] taken = new float[4];
+        for (int i = 0; i < 4; i++) {
+            if (i == 2) {
+                for (int k = 0; k < 4; k++) {
+                    husk.setItemSlot(slots[k], new ItemStack(com.marco.otherside.armor.MageAttire.ALL.get(k).get()));
+                }
+            }
+            husk.setHealth(husk.getMaxHealth());
+            husk.invulnerableTime = 0;
+            husk.hurt(i % 2 == 0 ? level.damageSources().magic() : holy, 10.0F);
+            taken[i] = husk.getMaxHealth() - husk.getHealth();
+        }
+        helper.assertTrue(taken[0] > 0.0F && Math.abs(taken[2] - taken[0] * 0.68F) < 0.1F, "32% off magic: " + taken[2] + " of " + taken[0]);
+        helper.assertTrue(taken[1] > 0.0F && Math.abs(taken[3] - taken[1] * 0.4F) < 0.1F, "60% off Divine Magic: " + taken[3] + " of " + taken[1]);
+        helper.assertTrue(com.marco.otherside.armor.MageAttire.reduction(level.damageSources().generic(), 4) == 0.0F, "Nothing off the rest");
+        angel.discard();
+        husk.discard();
+        helper.succeed();
+    }
+
+    /** 1.77.0: the Seraph Wing's flight: its turns are the flyer's own, loops and all, and forward and back set the speed. */
+    @GameTest(template = "flat17")
+    public static void testSeraphFlightTurns(GameTestHelper helper) {
+        var level = com.marco.otherside.accessory.FlightFrame.of(30.0F, 10.0F, 25.0F);
+        helper.assertTrue(near(level.yaw(), 30.0F) && near(level.pitch(), 10.0F) && near(level.roll(), 25.0F),
+                "The game's angles come back: " + level.yaw() + " " + level.pitch() + " " + level.roll());
+        var flat = com.marco.otherside.accessory.FlightFrame.of(0.0F, 0.0F, 0.0F);
+        helper.assertTrue(near(flat.pitch(-10.0D).pitch(), -10.0F), "Pulling back noses up");
+        helper.assertTrue(near(flat.roll(15.0D).roll(), 15.0F) && flat.roll(15.0D).up().x < 0.0D, "A roll dips the right wing (west, facing south)");
+        var banked = flat.roll(90.0D).pitch(-10.0D);
+        helper.assertTrue(near(banked.yaw(), 10.0F) && near(banked.pitch(), 0.0F), "Rolled on its side, pulling up turns: " + banked.yaw());
+        helper.assertTrue(near(flat.yawBy(20.0D).yaw(), 20.0F) && near(flat.turn(20.0D).yaw(), 20.0F), "Turning right");
+        // a loop: over the top upside down, and round to where it began
+        var f = flat;
+        for (int i = 1; i <= 72; i++) {
+            f = f.pitch(-5.0D);
+            if (i == 36) {
+                helper.assertTrue(f.forward().z < -0.999D && Math.abs(Math.abs(f.roll()) - 180.0F) < 0.5F,
+                        "Half way round, heading back on its back: " + f.roll());
+            }
+            if (i == 18) {
+                helper.assertTrue(near(f.pitch(), -90.0F) && Float.isFinite(f.yaw()) && Float.isFinite(f.roll()), "Straight up");
+            }
+        }
+        helper.assertTrue(f.forward().distanceTo(flat.forward()) < 1.0E-6D && f.up().distanceTo(flat.up()) < 1.0E-6D, "A whole loop");
+        for (int i = 0; i < 5000; i++) {
+            f = f.roll(3.1D).pitch(-1.7D).yawBy(0.9D).turn(0.4D);
+        }
+        helper.assertTrue(Math.abs(f.forward().length() - 1.0D) < 1.0E-6D && Math.abs(f.forward().dot(f.up())) < 1.0E-6D, "Stays true");
+        double speed = 1.0D;
+        helper.assertTrue(com.marco.otherside.accessory.FlightFrame.throttle(speed, false, false) == speed, "Left alone it stays");
+        helper.assertTrue(com.marco.otherside.accessory.FlightFrame.throttle(speed, true, false) > speed
+                && com.marco.otherside.accessory.FlightFrame.throttle(speed, false, true) < speed, "Forward faster, back slower");
+        for (int i = 0; i < 200; i++) {
+            speed = com.marco.otherside.accessory.FlightFrame.throttle(speed, true, false);
+        }
+        helper.assertTrue(speed == com.marco.otherside.accessory.FlightFrame.MAX_SPEED, "No faster than the wing goes");
+        for (int i = 0; i < 200; i++) {
+            speed = com.marco.otherside.accessory.FlightFrame.throttle(speed, false, true);
+        }
+        helper.assertTrue(speed == com.marco.otherside.accessory.FlightFrame.MIN_SPEED, "No slower than its slowest");
+        helper.succeed();
+    }
+
+    private static boolean near(float a, float b) {
+        return Math.abs(net.minecraft.util.Mth.wrapDegrees(a - b)) < 0.05F;
     }
 
     /** 1.76.0: the shopkeepers uncross their arms to greet a customer, wave, welcome and say goodbye, never jumping. */

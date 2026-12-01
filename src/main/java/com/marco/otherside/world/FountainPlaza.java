@@ -31,7 +31,7 @@ import java.util.List;
  */
 public final class FountainPlaza {
 
-    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "fountain_lake")); // (renamed when the island changes, so worlds that saw it get it whole: 1.69.0 fountain_island, 1.72.0 fountain_castle, 1.73.0 fountain_keep, 1.76.0 fountain_lake)
+    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "fountain_arcana")); // (renamed when the island changes, so worlds that saw it get it whole: 1.69.0 fountain_island, 1.72.0 fountain_castle, 1.73.0 fountain_keep, 1.76.0 fountain_lake, 1.77.0 fountain_arcana)
     public static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS = DeferredRegister.create(Registries.CHUNK_GENERATOR, OtherSide.MODID);
 
     static {

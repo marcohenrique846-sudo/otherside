@@ -34,6 +34,8 @@ public class SeraphWingItem extends Item {
         String id = this.getDescriptionId();
         tooltip.add(Component.translatable(id + ".desc").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(id + ".desc2", glideKeyName.get()).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(id + ".flight").withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.translatable(id + ".flight2").withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.translatable(id + ".dash", powerKeyName.get()).withStyle(ChatFormatting.LIGHT_PURPLE));
         tooltip.add(Component.translatable(id + ".crown", powerKeyName.get()).withStyle(ChatFormatting.GOLD));
     }

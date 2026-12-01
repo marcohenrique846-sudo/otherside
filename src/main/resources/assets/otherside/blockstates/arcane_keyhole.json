@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "turn=0": {
+      "model": "otherside:block/arcane_keyhole"
+    },
+    "turn=1": {
+      "model": "otherside:block/arcane_keyhole_open"
+    },
+    "turn=2": {
+      "model": "otherside:block/arcane_keyhole_open"
+    },
+    "turn=3": {
+      "model": "otherside:block/arcane_keyhole_open"
+    },
+    "turn=4": {
+      "model": "otherside:block/arcane_keyhole_open"
+    },
+    "turn=5": {
+      "model": "otherside:block/arcane_keyhole_open"
+    },
+    "turn=6": {
+      "model": "otherside:block/arcane_keyhole_open"
+    },
+    "turn=7": {
+      "model": "otherside:block/arcane_keyhole_open"
+    },
+    "turn=8": {
+      "model": "otherside:block/arcane_keyhole_open"
+    },
+    "turn=9": {
+      "model": "otherside:block/arcane_keyhole_open"
+    }
+  }
+}

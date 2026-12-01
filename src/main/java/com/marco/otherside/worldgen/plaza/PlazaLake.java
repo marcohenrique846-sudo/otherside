@@ -41,9 +41,12 @@ public final class PlazaLake {
     public static final double BRIDGE_TO = 96.0D;
     /** The bridge's rise at its middle, in half blocks. */
     private static final int ARCH = 6;
-    /** The pier: along this x, from the south shore northward. */
+    /**
+     * The pier: along this x, from the east path's verge northward (1.77.0: it began five blocks short of the path, in a
+     * cutting in the grass that led nowhere).
+     */
     public static final int PIER_X = 46;
-    private static final int PIER_FROM = -8;
+    public static final int PIER_FROM = -3;
     private static final int PIER_TO = -27;
 
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
@@ -137,6 +140,13 @@ public final class PlazaLake {
     /** How far (x, z) is outside the lake's outer shore (0 or less: in the lake or on its islets): trees and hills keep off. */
     public static double clearance(int x, int z) {
         return -shore(x, z);
+    }
+
+    /** How far (x, z) is from the pier's way: hills and trees keep off, so it leaves the path on the level. */
+    public static double pierClearance(int x, int z) {
+        int dx = Math.max(0, Math.abs(x - PIER_X) - 2);
+        int dz = Math.max(0, Math.max(PIER_TO - z, z - PIER_FROM));
+        return Math.sqrt(dx * dx + dz * dz);
     }
 
     /** How deep the water is at (x, z), in blocks (0: land). */

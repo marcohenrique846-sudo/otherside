@@ -44,7 +44,11 @@ public class StarAtlasItem extends Item {
     /** 1.76.0: on an island it cannot be thrown away. */
     @Override
     public boolean onDroppedByPlayer(ItemStack stack, Player player) {
-        return !com.marco.otherside.world.AtlasKeeper.bound(player);
+        if (!com.marco.otherside.world.AtlasKeeper.bound(player)) {
+            return true;
+        }
+        com.marco.otherside.world.AtlasKeeper.refusedDrop(player);
+        return false;
     }
 
     @Override

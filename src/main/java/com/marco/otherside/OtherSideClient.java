@@ -99,6 +99,9 @@ public class OtherSideClient {
         modEventBus.addListener(com.marco.otherside.client.injury.InjuryLayer::addLayers);
         modEventBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers e) -> com.marco.otherside.client.combat.PairedDaggerLayer.addLayers(e));
         modEventBus.addListener(com.marco.otherside.client.armor.SubArmorLayer::addLayers);
+        modEventBus.addListener(com.marco.otherside.client.armor.ArchmageModel::registerLayers); // (1.77.0: the Archmage's attire)
+        modEventBus.addListener(com.marco.otherside.client.armor.ArchmageModel::forget);
+        modEventBus.addListener(com.marco.otherside.client.armor.ArchmageModel::registerExtensions);
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) -> {
             event.register(com.marco.otherside.energy.Energy.SOLAR_PANEL_MENU.get(), com.marco.otherside.client.energy.SolarPanelScreen::new);
             event.register(com.marco.otherside.energy.Energy.ELECTRIC_FURNACE_MENU.get(), com.marco.otherside.client.energy.ElectricFurnaceScreen::new);
@@ -146,6 +149,12 @@ public class OtherSideClient {
         // 1.58.0: the worn Seraph Wing (its pose, trails, circles, crown and HUD)
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.SeraphWingClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.SeraphWingClient::onRenderStage);
+        // 1.77.0: the Seraph Wing's flight: rolling, speed and dash
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.SeraphFlight::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.SeraphFlight::onCamera);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                com.marco.otherside.client.accessory.SeraphFlight::onRenderPlayerPre);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.SeraphFlight::onRenderPlayerPost);
         com.marco.otherside.client.accessory.SeraphWingClient.init();
         NeoForge.EVENT_BUS.addListener(XRayClient::onClientTick);
         // The Spirit Dimension: roots over the blocks, thick fog, hidden animals (ghosts through the Ethereal Goggles), ghostly monsters
@@ -470,6 +479,9 @@ public class OtherSideClient {
         }
         if (com.marco.otherside.client.cutscene.TentacleDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.TentacleDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.ArcanaDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArcanaDemo::onClientTick);
         }
         if (com.marco.otherside.client.cutscene.IslesDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslesDemo::onClientTick);

@@ -90,6 +90,8 @@ entre as contas do Claude.
   `tools/seraph_wing_175_export.js` leva as edições para o mod; `seraph_wing_175_model.js` a reconstrói do zero.
 - Desde a 1.76.0: a barra do Little Angel vem de `tools/angel_bossbar_176.py`; o Selo Anti-Divino não tem receita, só aparece
   nos baús (`tools/divine_seal_loot_176.py`); nas ilhas o Atlas Estelar não sai do inventário (`world/AtlasKeeper`).
+- Desde a 1.77.0: o traje, a chave, a fechadura e os baús do mago vêm de `tools/wizard_177_assets.py` (as caixas da textura
+  são as de `client/armor/ArchmageModel`); o poço e a sala são de `worldgen/plaza/PlazaWizard`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

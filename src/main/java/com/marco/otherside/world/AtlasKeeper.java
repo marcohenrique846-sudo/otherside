@@ -108,6 +108,17 @@ public final class AtlasKeeper {
         return true;
     }
 
+    /**
+     * 1.77.0: the drop key was refused. The player's own game had already taken the atlas out of the hand before asking (it
+     * never asks the item), so unless the server sends the inventory again it seems to have vanished.
+     */
+    public static void refusedDrop(Player player) {
+        if (player instanceof ServerPlayer sp && sp.connection != null) {
+            sp.containerMenu.sendAllDataToRemote();
+        }
+        warn(player);
+    }
+
     public static void register() {
         // whatever else would throw it out: it goes straight back
         NeoForge.EVENT_BUS.addListener((ItemTossEvent event) -> {

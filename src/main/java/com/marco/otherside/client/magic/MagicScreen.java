@@ -289,6 +289,11 @@ public class MagicScreen extends Screen {
         return this.minecraft != null && this.minecraft.player != null ? com.marco.otherside.magic.Magic.grimoirePower(this.minecraft.player) : 1.0F;
     }
 
+    private boolean knowsGrimoireSpells() {
+        return this.minecraft != null && this.minecraft.player != null
+                && com.marco.otherside.magic.Magic.knowsGrimoireSpells(this.minecraft.player);
+    }
+
     /** Can be learned now, but for the Magic XP. */
     private static boolean open(MagicPayloads.Sync state, Spell spell) {
         return practiceLevel(state) >= spell.practice && rooted(state, spell);
@@ -1175,7 +1180,7 @@ public class MagicScreen extends Screen {
         if (state.selected() == spell.ordinal()) {
             tag = Component.translatable("screen.otherside.magic.in_use");
             color = 0xFF000000 | spell.color;
-        } else if (spell.grimoire && this.grimoire() <= 1.0F) {
+        } else if (spell.grimoire && !this.knowsGrimoireSpells()) {
             tag = Component.translatable("screen.otherside.magic.needs_grimoire");
             color = 0xFFFF7070;
         }
@@ -2322,7 +2327,7 @@ public class MagicScreen extends Screen {
             lines.add(Component.translatable(spell.group.nameKey()).withColor(spell.group.frame & 0xFFFFFF));
             if (spell.grimoire) {
                 lines.add(Component.translatable("screen.otherside.magic.needs_grimoire")
-                        .withStyle(this.grimoire() > 1.0F ? ChatFormatting.GREEN : ChatFormatting.LIGHT_PURPLE));
+                        .withStyle(this.knowsGrimoireSpells() ? ChatFormatting.GREEN : ChatFormatting.LIGHT_PURPLE));
             }
             if (level > 0) {
                 lines.add(Component.translatable("screen.otherside.magic.level", level, Spell.MAX_LEVEL).withStyle(ChatFormatting.GRAY));
@@ -2396,7 +2401,8 @@ public class MagicScreen extends Screen {
         y += ch + 6;
 
         if (spell.grimoire && y + 10 <= textBottom) {
-            this.small(g, Component.translatable("screen.otherside.magic.needs_grimoire").getString(), x, y + 1, width, boost > 1.0F ? 0xFF55FF55 : 0xFFD080FF);
+            this.small(g, Component.translatable("screen.otherside.magic.needs_grimoire").getString(), x, y + 1, width,
+                    this.knowsGrimoireSpells() ? 0xFF55FF55 : 0xFFD080FF);
             y += 10;
         } else if (boost > 1.0F && y + 10 <= textBottom) {
             this.small(g, Component.translatable("screen.otherside.magic.grimoire_bonus", Math.round((boost - 1.0F) * 100.0F),

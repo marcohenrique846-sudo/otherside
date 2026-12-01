@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "otherside:block/arcane_keyhole_top",
+    "side": "otherside:block/arcane_keyhole_side",
+    "bottom": "otherside:block/arcane_keyhole_side"
+  }
+}
