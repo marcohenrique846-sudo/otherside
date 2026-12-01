@@ -237,13 +237,14 @@ public final class Additions {
             Map.entry("item:archmage_robe", List.of("1.77.0")),
             Map.entry("item:archmage_trousers", List.of("1.77.0")),
             Map.entry("item:archmage_boots", List.of("1.77.0")),
-            Map.entry("creature:island_colossus", List.of("1.78.0", "1.79.0")));
+            Map.entry("creature:island_colossus", List.of("1.78.0", "1.79.0", "1.80.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
             Map.entry("1.77.0", "2026-11-30"),
             Map.entry("1.78.0", "2026-12-01"),
             Map.entry("1.79.0", "2026-12-01"),
+            Map.entry("1.80.0", "2026-12-01"),
             Map.entry("1.76.0", "2026-11-30"),
             Map.entry("1.75.0", "2026-11-30"),
             Map.entry("1.74.0", "2026-11-30"),

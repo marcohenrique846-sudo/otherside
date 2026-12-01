@@ -62,7 +62,12 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
         EXPLORER(VillagerProfession.CARTOGRAPHER, 0x3C44AA),
         APOTHECARY(VillagerProfession.LEATHERWORKER, 0x80C71F),
         FOOD(VillagerProfession.BUTCHER, 0xF9801D),
-        TECH(VillagerProfession.TOOLSMITH, 0x169C9C);
+        TECH(VillagerProfession.TOOLSMITH, 0x169C9C),
+        // 1.80.0: the people of the hotel in the colossus
+        RECEPTION(VillagerProfession.LIBRARIAN, 0xF4EFE4),
+        BAKERY(VillagerProfession.FARMER, 0xD9A066),
+        BAR(VillagerProfession.SHEPHERD, 0x7A4B2A),
+        SWEETS(VillagerProfession.FLETCHER, 0xE8A0B8);
 
         public final VillagerProfession profession;
         public final int color;
@@ -127,6 +132,34 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
                         sell(() -> Items.CAKE, 1, 3),
                         buy(Items.WHEAT, 20, 1),
                         buy(Items.CARROT, 22, 1));
+                case RECEPTION -> List.of(
+                        sell(() -> Items.WHITE_BED, 1, 4),
+                        sell(() -> Items.CLOCK, 1, 2),
+                        sell(() -> Items.LANTERN, 2, 1),
+                        sell(() -> Items.WRITABLE_BOOK, 1, 2),
+                        sell(() -> Items.RED_CARPET, 8, 1),
+                        sell(() -> Items.MAP, 1, 1));
+                case BAKERY -> List.of(
+                        sell(() -> Items.BREAD, 8, 1),
+                        sell(() -> Items.COOKIE, 8, 1),
+                        sell(() -> Items.PUMPKIN_PIE, 2, 1),
+                        sell(() -> Items.CAKE, 1, 3),
+                        buy(Items.WHEAT, 20, 1),
+                        buy(Items.SUGAR, 16, 1));
+                case BAR -> List.of(
+                        sell(() -> Items.HONEY_BOTTLE, 2, 1),
+                        sell(() -> Items.MILK_BUCKET, 1, 2),
+                        sellStack(() -> PotionContents.createItemStack(Items.POTION, Potions.NIGHT_VISION), 4),
+                        sellStack(() -> PotionContents.createItemStack(Items.POTION, Potions.SWIFTNESS), 4),
+                        sell(() -> Items.SWEET_BERRIES, 6, 1),
+                        buy(Items.GLASS_BOTTLE, 8, 1));
+                case SWEETS -> List.of(
+                        sell(() -> Items.COOKIE, 12, 1),
+                        sell(() -> Items.GLOW_BERRIES, 6, 1),
+                        sell(() -> Items.HONEY_BOTTLE, 1, 1),
+                        sell(() -> Items.GOLDEN_CARROT, 2, 2),
+                        sell(() -> Items.GOLDEN_APPLE, 1, 6),
+                        buy(Items.COCOA_BEANS, 12, 1));
                 case TECH -> List.of(
                         sell(OtherSide.SOLAR_PANEL_ITEM::get, 1, 6),
                         sell(OtherSide.CABLE_ITEM::get, 8, 2),
@@ -153,6 +186,8 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
 
     @Nullable
     private Vec3 home;
+    /** 1.80.0: which place of the colossus's hotel they keep ({@link com.marco.otherside.colossus.ColossusHotel#KEEPERS}), or -1. */
+    private int slot = -1;
     /** 1.76.0: how near (blocks) a customer is greeted, and how far they must go to be said goodbye to. */
     public static final double GREET_RANGE = 6.0D;
     public static final double LEAVE_RANGE = 8.0D;
@@ -198,6 +233,45 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
 
     public void setHome(Vec3 home) {
         this.home = home;
+    }
+
+    /** Has them keep a place of the colossus's hotel: they go along with the colossus, standing where that place is. */
+    public void keep(int slot) {
+        this.slot = slot;
+    }
+
+    public int slot() {
+        return this.slot;
+    }
+
+    /** Whether they stand in the colossus's hotel (and so go along with it). */
+    public boolean onColossus() {
+        return this.slot >= 0;
+    }
+
+    /** Where in the world the place they keep is now, and which way they face (a yaw). */
+    private void carryWithColossus() {
+        var keeper = com.marco.otherside.colossus.ColossusHotel.KEEPERS.get(this.slot);
+        var frame = com.marco.otherside.colossus.ColossusWalk.frame(this.level().getGameTime());
+        Vec3 at = frame.toWorld(keeper.u(), keeper.y(), keeper.v());
+        float yaw = keeper.yaw() + (float) Math.toDegrees(frame.yaw());
+        this.moveTo(at.x, at.y, at.z, yaw, 0.0F);
+        this.setDeltaMovement(Vec3.ZERO);
+        this.setNoGravity(true);
+        if (this.level().getNearestPlayer(this.getX(), this.getY(), this.getZ(), GREET_RANGE,
+                net.minecraft.world.entity.EntitySelector.NO_SPECTATORS) == null) {
+            this.yBodyRot = yaw;
+        }
+        // (two of one place: the one that came later goes)
+        if (this.tickCount % 40 == 7) {
+            for (PlazaMerchantEntity other : this.level().getEntitiesOfClass(PlazaMerchantEntity.class, this.getBoundingBox().inflate(4.0D),
+                    m -> m != this && m.slot == this.slot && m.isAlive())) {
+                if (other.getUUID().compareTo(this.getUUID()) < 0) {
+                    this.discard();
+                    return;
+                }
+            }
+        }
     }
 
     @Override
@@ -260,6 +334,11 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
             if (near != null) {
                 this.getLookControl().setLookAt(near, 40.0F, 40.0F);
             }
+        }
+        if (!this.level().isClientSide && this.slot >= 0
+                && this.slot < com.marco.otherside.colossus.ColossusHotel.KEEPERS.size()
+                && com.marco.otherside.world.ColossusIsle.here(this.level())) {
+            this.carryWithColossus();
         }
         if (!this.level().isClientSide && this.home != null && this.position().distanceToSqr(this.home) > 0.25D) {
             this.teleportTo(this.home.x, this.home.y, this.home.z);
@@ -389,6 +468,7 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Shop", this.entityData.get(SHOP));
+        tag.putInt("ColossusSlot", this.slot);
         if (this.home != null) {
             tag.putDouble("HomeX", this.home.x);
             tag.putDouble("HomeY", this.home.y);
@@ -400,6 +480,7 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.entityData.set(SHOP, tag.getInt("Shop"));
+        this.slot = tag.contains("ColossusSlot") ? tag.getInt("ColossusSlot") : -1;
         if (tag.contains("HomeX")) {
             this.home = new Vec3(tag.getDouble("HomeX"), tag.getDouble("HomeY"), tag.getDouble("HomeZ"));
         }

@@ -19,6 +19,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -40,6 +41,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -105,11 +107,17 @@ public final class ColossusBuild extends SavedData {
         });
         // what drops in the plot falls where the colossus is
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent event) -> {
-            if (!event.getLevel().isClientSide && (event.getEntity() instanceof ItemEntity || event.getEntity() instanceof ExperienceOrb)
-                    && ColossusIsle.here(event.getLevel()) && inPlot(event.getEntity().blockPosition())) {
+            if (!event.getLevel().isClientSide && (event.getEntity() instanceof ItemEntity || event.getEntity() instanceof ExperienceOrb
+                    || event.getEntity() instanceof PrimedTnt) && ColossusIsle.here(event.getLevel()) && inPlot(event.getEntity().blockPosition())) {
                 Vec3 at = event.getEntity().position();
                 Vec3 to = ColossusWalk.frame(event.getLevel().getGameTime()).toWorld(at.x - PLOT, at.y, at.z - PLOT);
                 event.getEntity().setPos(to.x, to.y + 0.1D, to.z);
+            }
+        });
+        // a blast on the colossus breaks what is built where it comes (and not the world's ground beneath it)
+        NeoForge.EVENT_BUS.addListener((ExplosionEvent.Detonate event) -> {
+            if (event.getLevel() instanceof ServerLevel level && ColossusIsle.here(level)) {
+                bombed(level, event.getExplosion().center(), event.getExplosion().radius(), event.getAffectedBlocks());
             }
         });
         // and what sounds there is heard there
@@ -146,7 +154,7 @@ public final class ColossusBuild extends SavedData {
     }
 
     public static boolean inPlot(BlockPos pos) {
-        return pos.getX() > PLOT - 1000 && pos.getZ() > PLOT - 1000;
+        return Math.abs(pos.getX() - PLOT) < 1000 && Math.abs(pos.getZ() - PLOT) < 1000;
     }
 
     public static boolean allowed(BlockPos cell) {
@@ -286,6 +294,37 @@ public final class ColossusBuild extends SavedData {
                     (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
         }
         return done;
+    }
+
+    /**
+     * A blast of {@code radius} at {@code center} (in the world): the blocks set down on the colossus round that spot are
+     * broken (those that would give way) and their drops fall there; the world's own blocks under it are left whole.
+     */
+    public static void bombed(ServerLevel level, Vec3 center, float radius, List<BlockPos> world) {
+        ColossusWalk.Frame frame = ColossusWalk.frame(level.getGameTime());
+        Vec3 at = frame.toLocal(center);
+        var body = ColossusParts.posed(level.getGameTime()).get(ColossusParts.BODY).bounds();
+        if (!body.inflate(radius).contains(center)) {
+            return;
+        }
+        world.clear();
+        ColossusBuild data = of(level);
+        double reach = radius * 1.1D;
+        for (long key : data.blocks.keySet().toLongArray()) {
+            BlockPos cell = BlockPos.of(key);
+            double dist = Math.sqrt(cell.distToCenterSqr(at.x, at.y, at.z));
+            if (dist > reach) {
+                continue;
+            }
+            BlockPos in = plot(cell);
+            BlockState state = level.getBlockState(in);
+            float resistance = state.getBlock().getExplosionResistance();
+            double power = radius * (1.0D - dist / reach) * (0.7D + level.random.nextDouble() * 0.6D) + 0.4D;
+            if (!state.isAir() && state.getDestroySpeed(level, in) >= 0.0F && resistance * 0.3D + 0.3D < power) {
+                level.destroyBlock(in, level.random.nextFloat() < 0.3F);
+            }
+        }
+        data.look(level);
     }
 
     /** Where the colossus is solid round a cell, a block stands in for it in the plot. */

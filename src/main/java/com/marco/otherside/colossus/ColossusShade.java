@@ -36,9 +36,16 @@ public final class ColossusShade {
         return ColossusSculpt.noise(x, y, z, 177);
     }
 
+    /** Whether the cell shuts out the light: leaves, which let it through between them, do not (1.80.0: a crown was black). */
     private static boolean blocks(ColossusShape shape, int x, int y, int z) {
         ColossusMaterial m = shape.get(x, y, z);
-        return m != null && m.solid();
+        return m != null && m.solid() && m.shape != ColossusMaterial.Shape.LEAVES;
+    }
+
+    /** How much the cell dims the light passing through it (leaves a little, a solid not at all let through). */
+    private static double dims(ColossusShape shape, int x, int y, int z) {
+        ColossusMaterial m = shape.get(x, y, z);
+        return m == null || !m.solid() ? 0.0D : m.shape == ColossusMaterial.Shape.LEAVES ? 0.22D : 1.0D;
     }
 
     /**
@@ -126,6 +133,7 @@ public final class ColossusShade {
         double px = x + 0.5D + (cx - 0.5D) * 0.7D + d.getStepX() * (d.getAxis() == Direction.Axis.X ? 0.7D : 0.0D);
         double py = y + 0.5D + (cy - 0.5D) * 0.7D + d.getStepY() * (d.getAxis() == Direction.Axis.Y ? 0.7D : 0.0D);
         double pz = z + 0.5D + (cz - 0.5D) * 0.7D + d.getStepZ() * (d.getAxis() == Direction.Axis.Z ? 0.7D : 0.0D);
+        double through = 1.0D;
         for (double r = 0.6D; r < FAR; r += r < 12.0D ? 0.8D : 1.6D) {
             int ax = Mth.floor(px + SUN[0] * r);
             int ay = Mth.floor(py + SUN[1] * r);
@@ -133,11 +141,16 @@ public final class ColossusShade {
             if (ay > shape.maxY || ax > shape.maxX || az > shape.maxZ) {
                 break;
             }
-            if (blocks(shape, ax, ay, az) && !(ax == x && ay == y && az == z)) {
-                // a shadow's edge is softer the farther off what casts it
-                return SHADOW + (1.0D - SHADOW) * Math.min(0.5D, r / FAR);
+            double dim = dims(shape, ax, ay, az);
+            if (dim > 0.0D && !(ax == x && ay == y && az == z)) {
+                if (dim >= 1.0D) {
+                    // a shadow's edge is softer the farther off what casts it
+                    return Math.min(through, SHADOW + (1.0D - SHADOW) * Math.min(0.5D, r / FAR));
+                }
+                // a crown only dapples it
+                through = Math.max(SHADOW, through - dim * (1.0D - SHADOW) * 0.5D);
             }
         }
-        return 1.0D;
+        return through;
     }
 }

@@ -13,17 +13,12 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 1.78.0: the grey island the colossus walks: a great shelf of land alone in a misty sky, some eight hundred and sixty
  * blocks across, grassy terraces and grey scree, ponds, scattered woods and dead trees, boulders and broken ruins, a
  * rocky height to the north-east, a ragged rim of stone and under it a mass of rock hanging in spikes. Round it runs the
- * broad flat way the colossus treads, marked with the two rings of great prints its feet leave (nothing stands where they
- * come down; between and beside them things grow).
+ * broad flat way the colossus treads (1.80.0: whole ground, not broken where its feet come down; little grows on it).
  * <p>
  * Everything comes from the position alone (no seed), so every chunk can be made on its own.
  */
@@ -36,30 +31,12 @@ public final class ColossusPlan {
     /** Half the width of the flat way round it, and how far beyond that the hills come back in full. */
     public static final double WAY = 116.0D;
     private static final double WAY_BLEND = 22.0D;
-    /** The radius of a footprint. */
-    public static final double PRINT = 20.0D;
     /** How tall the isle's world is (the colossus stands some three hundred blocks over its ground). */
     public static final int HEIGHT = 448;
 
     /** Where the Star Atlas brings one: a ruined landing in the middle of the isle, inside the way's circle. */
     public static final BlockPos ARRIVAL = new BlockPos(0, G + 9, 34);
     private static final double LANDING = 13.0D;
-
-    /** The prints the feet leave, in cells of 16 by 16 blocks. */
-    private static final Map<Long, List<double[]>> PRINTS = new HashMap<>();
-
-    static {
-        for (ColossusWalk.Leg leg : ColossusWalk.Leg.values()) {
-            for (int n = 0; n < ColossusWalk.STRIDES; n++) {
-                var p = ColossusWalk.plant(leg, n);
-                for (int cx = Mth.floor((p.x - PRINT) / 16.0D); cx <= Mth.floor((p.x + PRINT) / 16.0D); cx++) {
-                    for (int cz = Mth.floor((p.z - PRINT) / 16.0D); cz <= Mth.floor((p.z + PRINT) / 16.0D); cz++) {
-                        PRINTS.computeIfAbsent(ChunkPos.asLong(cx, cz), k -> new ArrayList<>()).add(new double[]{p.x, p.z});
-                    }
-                }
-            }
-        }
-    }
 
     private ColossusPlan() {
     }
@@ -111,24 +88,15 @@ public final class ColossusPlan {
         double r = Math.hypot(x, z);
         for (ColossusWalk.Leg leg : new ColossusWalk.Leg[]{ColossusWalk.Leg.LEFT_FRONT, ColossusWalk.Leg.RIGHT_FRONT}) {
             net.minecraft.world.phys.Vec3 rest = leg.rest();
-            if (Math.abs(r - Math.hypot(ColossusWalk.PATH_RADIUS + rest.x, rest.z)) < PRINT + 14.0D) {
+            if (Math.abs(r - Math.hypot(ColossusWalk.PATH_RADIUS + rest.x, rest.z)) < 34.0D) {
                 return true;
             }
         }
         return false;
     }
 
-    /** Whether the column is part of a footprint. */
+    /** Whether the column is part of a footprint: none (1.80.0: the colossus no longer breaks the ground where it treads). */
     public static boolean printed(int x, int z) {
-        List<double[]> near = PRINTS.get(ChunkPos.asLong(x >> 4, z >> 4));
-        if (near != null) {
-            double ragged = (smooth(x, z, 3.0D, 4) - 0.5D) * 1.6D;
-            for (double[] p : near) {
-                if (Math.hypot(x + 0.5D - p[0], z + 0.5D - p[1]) < PRINT - 2.0D + ragged * 2.5D) {
-                    return true;
-                }
-            }
-        }
         return false;
     }
 

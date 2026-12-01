@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 final class ColossusAnatomy {
 
     /** Where the eyes are, in the head's own frame (the one to the +x side; the other mirrors it). */
-    static final Vec3 EYE = new Vec3(14.5D, 18.0D, 100.0D);
+    static final Vec3 EYE = new Vec3(14.5D, 18.0D, 91.5D);
 
     private ColossusAnatomy() {
     }
@@ -77,26 +77,30 @@ final class ColossusAnatomy {
         }
     }
 
-    /** Deep dark sockets, and in each a white shining eye with no pupil. */
+    /** Deep dark sockets, cut far into the head, and at the bottom of each a white shining eye with no pupil. */
     private static void eyes(ColossusShape s) {
         for (int side = -1; side <= 1; side += 2) {
-            double cx = side * 15.0D;
-            for (int x = Mth.floor(cx - 14); x <= Mth.floor(cx + 14); x++) {
-                for (int y = 6; y <= 30; y++) {
-                    for (int z = 88; z <= 118; z++) {
-                        double dx = (x + 0.5D - cx) / 8.0D;
-                        double dy = (y + 0.5D - EYE.y) / 6.5D;
-                        double dz = (z + 0.5D - 104.0D) / 9.0D;
-                        double d = dx * dx + dy * dy + dz * dz;
-                        if (d <= 1.0D) {
+            double cx = side * EYE.x;
+            for (int x = Mth.floor(cx - 16); x <= Mth.floor(cx + 16); x++) {
+                for (int y = 2; y <= 36; y++) {
+                    for (int z = 82; z <= 120; z++) {
+                        // a pit that widens toward the face, its wall ringed in black stone
+                        double flare = 1.0D + Math.min(0.28D, Math.max(0.0D, z - 96.0D) * 0.02D);
+                        double dx = (x + 0.5D - cx) / (7.6D * flare);
+                        double dy = (y + 0.5D - EYE.y) / (6.6D * flare);
+                        double d = dx * dx + dy * dy;
+                        if (d <= 1.0D && z >= 86) {
                             s.set(x, y, z, null);
-                        } else if (d <= 2.1D && s.filled(x, y, z)) {
+                        } else if (d <= 1.55D && z >= 80 && s.filled(x, y, z)) {
+                            s.set(x, y, z, ColossusMaterial.SOCKET);
+                        } else if (z < 86 && z >= 84 && d <= 1.0D) {
                             s.set(x, y, z, ColossusMaterial.SOCKET);
                         }
                     }
                 }
             }
-            ColossusSculpt.ellipsoid(s, side * EYE.x, EYE.y, EYE.z - 0.5D, 6.0D, 5.0D, 6.0D, 0.0D, ColossusMaterial.EYE, 54);
+            // the eye itself, a good way down
+            ColossusSculpt.ellipsoid(s, cx, EYE.y, EYE.z, 5.4D, 4.8D, 5.4D, 0.0D, ColossusMaterial.EYE, 54);
         }
     }
 

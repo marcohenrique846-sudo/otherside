@@ -7,7 +7,10 @@ import com.marco.otherside.client.colossus.ColossusEffects;
 import com.marco.otherside.client.colossus.ColossusMesh;
 import com.marco.otherside.client.colossus.ColossusSenses;
 import com.marco.otherside.client.magic.MagicScreen;
+import com.marco.otherside.client.colossus.ColossusGrip;
+import com.marco.otherside.colossus.ColossusHotel;
 import com.marco.otherside.colossus.ColossusIsland;
+import com.marco.otherside.colossus.ColossusParkour;
 import com.marco.otherside.colossus.ColossusParts;
 import com.marco.otherside.colossus.ColossusRide;
 import com.marco.otherside.colossus.ColossusWalk;
@@ -24,7 +27,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -47,6 +52,8 @@ public final class ColossusDemo {
     private static Vec3 localBefore;
     private static int[] spot;
     private static ColossusWalk.Leg walkedAt;
+    private static UUID dropped;
+    private static Vec3 droppedLocal;
 
     private ColossusDemo() {
     }
@@ -81,6 +88,22 @@ public final class ColossusDemo {
             float yaw = (float) Math.toDegrees(Math.atan2(look.z, look.x)) - 90.0F;
             float pitch = (float) -Math.toDegrees(Math.atan2(look.y, Math.hypot(look.x, look.z)));
             player.teleportTo(level, eye.x, eye.y - 1.62D, eye.z, yaw, pitch);
+        });
+    }
+
+    /** Puts the player on their feet at a spot of the colossus's own frame (carried along from there), facing {@code yaw} in it. */
+    private static void stand(MinecraftServer server, UUID uuid, double u, double y, double v, float yaw, float pitch) {
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+            ServerLevel level = server.getLevel(ColossusIsle.LEVEL);
+            player.setGameMode(GameType.SURVIVAL);
+            player.getAbilities().invulnerable = true;
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+            ColossusWalk.Frame frame = ColossusWalk.frame(level.getGameTime() + 3);
+            Vec3 at = frame.toWorld(u, y, v);
+            player.resetFallDistance();
+            player.teleportTo(level, at.x, at.y, at.z, yaw + (float) Math.toDegrees(frame.yaw()), pitch);
         });
     }
 
@@ -156,6 +179,14 @@ public final class ColossusDemo {
         if (ticks == 262 && !ColossusMesh.complete() && wait++ < 3600) {
             ticks--;
             return;
+        }
+        if (ticks > 3885 && ticks < 3925 && dropped != null) {
+            // (walking at the diamonds, turning to them as they are)
+            for (ItemEntity found : mc.level.getEntitiesOfClass(ItemEntity.class, new AABB(mc.player.blockPosition()).inflate(20.0D),
+                    e -> e.getItem().is(Items.DIAMOND))) {
+                Vec3 at = ColossusWalk.frame(mc.level.getGameTime()).toLocal(found.position());
+                face(mc, at.x, at.y + 0.2D, at.z);
+            }
         }
         switch (ticks) {
             case 20 -> {
@@ -376,8 +407,173 @@ public final class ColossusDemo {
             case 3010 -> {
                 shot(mc, "atlas");
                 mc.setScreen(null);
+                mc.options.hideGui = true;
             }
-            case 3025 -> server.execute(() -> {
+            // 1.80.0: the hotel inside it
+            case 3020 -> stand(server, uuid, 0.5D, ColossusHotel.FLOOR + 1.05D, -68.0D, 0.0F, 4.0F);
+            case 3100 -> {
+                log("in the hotel " + fmt(local(mc)) + " ground " + mc.player.onGround());
+                int found = 0;
+                for (var keeper : mc.level.getEntitiesOfClass(com.marco.otherside.entity.PlazaMerchantEntity.class,
+                        new AABB(mc.player.blockPosition()).inflate(90.0D))) {
+                    found++;
+                    log("keeper " + keeper.shop() + " slot " + keeper.slot() + " at " + fmt(ColossusWalk.frame(mc.level.getGameTime())
+                            .toLocal(keeper.position())));
+                }
+                log("keepers seen: " + found);
+                shot(mc, "hotel_lobby");
+            }
+            case 3105 -> stand(server, uuid, 0.5D, ColossusHotel.FLOOR + 1.05D, -2.0D, 0.0F, 8.0F);
+            case 3170 -> shot(mc, "hotel_restaurant");
+            case 3175 -> stand(server, uuid, 0.5D, ColossusHotel.FLOOR + 1.05D, -68.0D, 90.0F, -32.0F);
+            case 3240 -> shot(mc, "hotel_atrium");
+            case 3245 -> stand(server, uuid, 15.5D, ColossusHotel.MEZZ + 1.05D, -28.0D, -90.0F, 6.0F);
+            case 3310 -> shot(mc, "hotel_gallery");
+            case 3315 -> stand(server, uuid, ColossusHotel.BALCONY_U1 - 4.5D, ColossusHotel.FLOOR + 1.05D, ColossusHotel.DOOR_V + 0.5D, -90.0F, 4.0F);
+            case 3380 -> {
+                log("on the balcony " + fmt(local(mc)) + " ground " + mc.player.onGround());
+                shot(mc, "balcony");
+            }
+            case 3385 -> view(server, uuid, f -> f.toWorld(175.0D, 96.0D, -64.0D), f -> f.toWorld(76.0D, 84.0D, -64.0D));
+            case 3480 -> shot(mc, "balcony_outside");
+            // and the parkour on its leg
+            case 3485 -> view(server, uuid, f -> f.toWorld(150.0D, 50.0D, -30.0D), f -> f.toWorld(80.0D, 46.0D, -66.0D));
+            case 3590 -> shot(mc, "parkour");
+            case 3595 -> server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                ServerLevel level = server.getLevel(ColossusIsle.LEVEL);
+                player.setGameMode(GameType.SURVIVAL);
+                player.getAbilities().invulnerable = true;
+                player.getAbilities().flying = false;
+                player.onUpdateAbilities();
+                // in the air, the hands at a grip on the shin
+                long soon = level.getGameTime() + 3;
+                int piece = ColossusParkour.thigh() + 1;
+                var posed = ColossusParts.posed(soon).get(piece);
+                int[] cell = ColossusParkour.grips(posed.shape(), piece).get(5);
+                Vec3 at = posed.toWorld(cell[0] + 0.5D, cell[1] + 0.5D, cell[2] + 0.5D);
+                // (out in the open air beside the grip, the hands up at it)
+                int[] out = ColossusParkour.outward(piece);
+                Vec3 beside = posed.toWorld(cell[0] + 0.5D + out[0] * 1.1D, cell[1] + 0.5D, cell[2] + 0.5D + out[1] * 1.1D);
+                player.teleportTo(level, beside.x, beside.y - 2.0D, beside.z, 0.0F, 0.0F);
+            });
+            case 3612 -> {
+                mc.options.keyUse.setDown(true);
+                localBefore = Vec3.ZERO;
+            }
+            case 3625 -> {
+                log("holding a grip: " + ColossusGrip.hanging() + " ground " + mc.player.onGround() + " at " + mc.player.position());
+                localBefore = mc.player.position();
+                droppedLocal = ColossusParts.posed(mc.level.getGameTime()).get(ColossusParkour.thigh() + 1).toLocal(mc.player.position());
+            }
+            case 3700 -> {
+                var now = ColossusParts.posed(mc.level.getGameTime()).get(ColossusParkour.thigh() + 1).toLocal(mc.player.position());
+                log("after 4 s still hanging: " + ColossusGrip.hanging() + ", moved in the leg's frame " + String.format("%.3f", now.distanceTo(droppedLocal))
+                        + ", in the world " + String.format("%.1f", mc.player.position().distanceTo(localBefore)));
+                shot(mc, "hanging");
+                mc.options.keyJump.setDown(true);
+            }
+            case 3706 -> {
+                mc.options.keyJump.setDown(false);
+                mc.options.keyUse.setDown(false);
+                log("pushed off: hanging " + ColossusGrip.hanging() + " motion " + mc.player.getDeltaMovement());
+            }
+            // a dropped item on its back can be picked up, and a TNT set off there goes off there
+            case 3710 -> server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                ServerLevel level = server.getLevel(ColossusIsle.LEVEL);
+                player.setGameMode(GameType.SURVIVAL);
+                player.getAbilities().invulnerable = true;
+                player.onUpdateAbilities();
+                player.getInventory().clearContent();
+                ColossusWalk.Frame frame = ColossusWalk.frame(level.getGameTime() + 3);
+                Vec3 at = frame.toWorld(spot[0] + 0.5D, spot[1] + 2.2D, spot[2] + 0.5D);
+                player.teleportTo(level, at.x, at.y, at.z, (float) Math.toDegrees(frame.yaw()), 20.0F);
+            });
+            case 3770 -> server.execute(() -> {
+                ServerLevel level = server.getLevel(ColossusIsle.LEVEL);
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                Vec3 local = ColossusWalk.frame(level.getGameTime()).toLocal(player.position());
+                Vec3 at = ColossusWalk.frame(level.getGameTime()).toWorld(local.x + 2.0D, local.y + 0.3D, local.z + 2.0D);
+                ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, new ItemStack(Items.DIAMOND, 3));
+                item.setPickUpDelay(0);
+                item.setDeltaMovement(Vec3.ZERO);
+                level.addFreshEntity(item);
+                dropped = item.getUUID();
+                droppedLocal = ColossusWalk.frame(level.getGameTime()).toLocal(item.position());
+            });
+            case 3880 -> server.execute(() -> {
+                ServerLevel level = server.getLevel(ColossusIsle.LEVEL);
+                var item = level.getEntity(dropped);
+                log("the item after 5 s: " + (item == null ? "gone" : fmt(ColossusWalk.frame(level.getGameTime()).toLocal(item.position())))
+                        + " (put at " + fmt(droppedLocal) + ")");
+            });
+            case 3885 -> {
+                for (ItemEntity found : mc.level.getEntitiesOfClass(ItemEntity.class, new AABB(mc.player.blockPosition()).inflate(20.0D),
+                        e -> e.getItem().is(Items.DIAMOND))) {
+                    Vec3 at = ColossusWalk.frame(mc.level.getGameTime()).toLocal(found.position());
+                    log("the item as the client sees it: " + fmt(at) + " me " + fmt(local(mc)));
+                    face(mc, at.x, at.y, at.z);
+                    localBefore = at;
+                }
+                mc.options.keyUp.setDown(true);
+            }
+            // and diamonds put right where the player stands are taken by the game by itself
+            case 3918 -> server.execute(() -> {
+                ServerLevel level = server.getLevel(ColossusIsle.LEVEL);
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                if (level.getEntity(dropped) instanceof ItemEntity item) {
+                    item.setPos(player.getX(), player.getY() + 0.05D, player.getZ());
+                }
+            });
+            case 3924 -> server.execute(() -> log("the diamonds put under the player: " + (server.getLevel(ColossusIsle.LEVEL).getEntity(dropped) == null
+                    ? "picked up" : "still there")));
+            case 3925 -> {
+                mc.options.keyUp.setDown(false);
+                int diamonds = 0;
+                for (ItemStack stack : mc.player.getInventory().items) {
+                    if (stack.is(Items.DIAMOND)) {
+                        diamonds += stack.getCount();
+                    }
+                }
+                log("picked up: " + diamonds + " diamonds, me " + fmt(local(mc)));
+            }
+            case 3930 -> hand(server, uuid, new ItemStack(Items.TNT, 4));
+            case 3945 -> put(mc, -2, 0, 2);
+            case 3950 -> hand(server, uuid, new ItemStack(Items.FLINT_AND_STEEL));
+            case 3965 -> {
+                face(mc, spot[0] - 1.5D, spot[1] + 1.5D, spot[2] + 2.5D);
+                ColossusBuilding.Aim aim = ColossusBuilding.aim(mc, ColossusBuilding.bodies(mc));
+                log("light " + (aim == null ? "nothing" : aim.cell().toShortString() + " block " + aim.block()));
+                if (aim != null) {
+                    ColossusBuilding.use(InteractionHand.MAIN_HAND, aim);
+                }
+            }
+            case 3990 -> server.execute(() -> {
+                ServerLevel level = server.getLevel(ColossusIsle.LEVEL);
+                ColossusWalk.Frame frame = ColossusWalk.frame(level.getGameTime());
+                for (var tnt : level.getEntitiesOfClass(net.minecraft.world.entity.item.PrimedTnt.class,
+                        new AABB(server.getPlayerList().getPlayer(uuid).blockPosition()).inflate(400.0D, 400.0D, 400.0D))) {
+                    log("server: primed TNT at " + fmt(frame.toLocal(tnt.position())) + " fuse " + tnt.getFuse());
+                }
+                log("server blocks at the TNT's cells: " + ColossusBuild.of(level).get(new BlockPos(spot[0] - 2, spot[1] + 1, spot[2] + 2))
+                        + " / " + ColossusBuild.of(level).get(new BlockPos(spot[0] - 1, spot[1] + 1, spot[2] + 2)));
+            });
+            case 4010 -> {
+                int primed = 0;
+                for (var found : mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.PrimedTnt.class, new AABB(mc.player.blockPosition()).inflate(40.0D))) {
+                    primed++;
+                    log("primed TNT at " + fmt(ColossusWalk.frame(mc.level.getGameTime()).toLocal(found.position())) + " fuse " + found.getFuse());
+                }
+                log("primed TNT seen: " + primed);
+                shot(mc, "tnt_lit");
+            }
+            case 4090 -> {
+                log("after the blast: " + blocks(server));
+                shot(mc, "tnt_after");
+                mc.options.hideGui = false;
+            }
+            case 4100 -> server.execute(() -> {
                 // left standing safely for the next run
                 ServerPlayer player = server.getPlayerList().getPlayer(uuid);
                 player.setGameMode(GameType.CREATIVE);
@@ -385,7 +581,7 @@ public final class ColossusDemo {
                 Vec3 at = ColossusIsle.landing(level);
                 player.teleportTo(level, at.x, at.y + 0.1D, at.z, 0.0F, 0.0F);
             });
-            case 3030 -> {
+            case 4105 -> {
                 log("done, steps heard " + ColossusSenses.steps);
                 mc.stop();
             }

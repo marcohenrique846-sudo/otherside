@@ -27,8 +27,11 @@ public abstract class ColossusFloatingMixin {
     @Inject(method = "handleMovePlayer", at = @At("TAIL"))
     private void otherside$riding(ServerboundMovePlayerPacket packet, CallbackInfo ci) {
         if (this.clientIsFloating && ColossusIsle.here(this.player.level())
-                && ColossusRide.riding(this.player.level().getGameTime(), this.player.position(),
-                ColossusIsle.built(this.player.level())) >= 0) {
+                && (ColossusRide.riding(this.player.level().getGameTime(), this.player.position(),
+                ColossusIsle.built(this.player.level())) >= 0
+                // (or hanging from a grip of the parkour)
+                || com.marco.otherside.colossus.ColossusParkour.nearest(this.player.level().getGameTime(),
+                this.player.position().add(0.0D, this.player.getBbHeight() + 0.15D, 0.0D), 3.0D) != null)) {
             this.clientIsFloating = false;
         }
     }

@@ -746,6 +746,7 @@ public final class PlazaPlan {
             case APOTHECARY -> Blocks.BREWING_STAND.defaultBlockState();
             case FOOD -> Blocks.SMOKER.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, out);
             case TECH -> Blocks.BLAST_FURNACE.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, out);
+            default -> Blocks.BARREL.defaultBlockState();
         };
     }
 
@@ -757,6 +758,7 @@ public final class PlazaPlan {
             case APOTHECARY -> Blocks.LIME_WOOL.defaultBlockState();
             case FOOD -> Blocks.ORANGE_WOOL.defaultBlockState();
             case TECH -> Blocks.CYAN_WOOL.defaultBlockState();
+            default -> Blocks.WHITE_WOOL.defaultBlockState();
         };
     }
 
@@ -768,6 +770,7 @@ public final class PlazaPlan {
             case APOTHECARY -> Blocks.LIME_CARPET.defaultBlockState();
             case FOOD -> Blocks.ORANGE_CARPET.defaultBlockState();
             case TECH -> Blocks.CYAN_CARPET.defaultBlockState();
+            default -> Blocks.WHITE_CARPET.defaultBlockState();
         };
     }
 

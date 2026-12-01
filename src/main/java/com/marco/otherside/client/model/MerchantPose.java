@@ -183,6 +183,44 @@ public final class MerchantPose {
                 lean = -0.06F;
                 p.hop += 1.0F * w * Math.abs(Mth.sin(t * 0.3F));
             }
+            case RECEPTION -> {
+                // a hand held out to welcome, then laid on the counter's bell
+                float bell = Math.max(bump(t, 8.0F, 8.0F), bump(t, 20.0F, 8.0F));
+                rx = Mth.lerp(bell, -1.9F, -0.9F);
+                rz = 0.35F;
+                lx = -0.7F;
+                lz = -0.2F;
+                lean = 0.05F;
+                p.nod += 0.2F * w;
+            }
+            case BAKERY -> {
+                // kneading dough
+                float knead = Mth.sin(t * 0.7F) * 0.25F;
+                rx = -1.1F + knead;
+                lx = -1.1F - knead;
+                rz = 0.25F;
+                lz = -0.25F;
+                lean = 0.18F;
+                p.nod += 0.12F * w;
+            }
+            case BAR -> {
+                // wiping a glass, round and round
+                rx = -1.25F + Mth.sin(t * 0.6F) * 0.2F;
+                rz = -0.3F + Mth.cos(t * 0.6F) * 0.2F;
+                lx = -1.0F;
+                lz = 0.3F;
+                lean = 0.08F;
+                p.tilt += Mth.sin(t * 0.2F) * 0.1F * w;
+            }
+            case SWEETS -> {
+                // holding up a sweet to show it, and a little hop
+                rx = -2.3F + Mth.sin(t * 0.35F) * 0.12F;
+                rz = 0.2F;
+                lx = -0.4F;
+                lz = -0.3F;
+                lean = -0.1F;
+                p.hop += 0.8F * w * Math.abs(Mth.sin(t * 0.4F));
+            }
             case TECH -> {
                 // tinkering: one hand and then the other, quickly
                 rx = -1.15F + Math.max(0.0F, Mth.sin(t * 1.4F)) * -0.4F;

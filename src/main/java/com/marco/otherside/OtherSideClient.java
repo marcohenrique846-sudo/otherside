@@ -374,6 +374,7 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusBuilding::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusBuilding::onLoggedOut);
         com.marco.otherside.world.ColossusBuild.clientSync = com.marco.otherside.client.colossus.ColossusBuilding::accept;
+        com.marco.otherside.world.ColossusIsle.grip = com.marco.otherside.client.colossus.ColossusGrip::handle;
         com.marco.otherside.world.ColossusIsle.clientBuilt = com.marco.otherside.client.colossus.ColossusBuilding::boxes;
         // 1.76.0: the cutscene of the Little Angel's fall
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onClientTick);

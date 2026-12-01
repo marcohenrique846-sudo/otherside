@@ -47,6 +47,7 @@ public final class ColossusIsland {
             structures(made, r);
             woods(made, r);
             greenery(made, r);
+            ColossusHotel.build(made);
             int[] tops = new int[(made.maxX - made.minX + 1) * (made.maxZ - made.minZ + 1)];
             for (int u = made.minX; u <= made.maxX; u++) {
                 for (int v = made.minZ; v <= made.maxZ; v++) {

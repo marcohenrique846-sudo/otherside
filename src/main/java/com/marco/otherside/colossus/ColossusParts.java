@@ -85,6 +85,14 @@ public final class ColossusParts {
                 made[LEGS + leg * 3 + 1] = shin;
                 made[LEGS + leg * 3 + 2] = foot;
             }
+            // (1.80.0) one leg is climbed: its pieces are its own, with the rungs of the parkour
+            ColossusShape climbed = ColossusAnatomy.thigh();
+            ColossusShape climbedShin = ColossusAnatomy.shin();
+            ColossusShape climbedFoot = ColossusAnatomy.foot();
+            ColossusParkour.build(climbed, climbedShin, climbedFoot);
+            made[ColossusParkour.thigh()] = climbed;
+            made[ColossusParkour.thigh() + 1] = climbedShin;
+            made[ColossusParkour.thigh() + 2] = climbedFoot;
             ColossusShape[] rocks = {ColossusAnatomy.rock(5, 179_010L), ColossusAnatomy.rock(7, 179_011L), ColossusAnatomy.rock(9, 179_012L)};
             for (int i = 0; i < ROCK_COUNT; i++) {
                 made[ROCKS + i] = rocks[i % rocks.length];
@@ -98,7 +106,7 @@ public final class ColossusParts {
     public static Vec3[] eyes(double time) {
         Posed head = posed(time).get(HEAD);
         Vec3 eye = ColossusAnatomy.EYE;
-        return new Vec3[]{head.toWorld(eye.x, eye.y, eye.z + 6.0D), head.toWorld(-eye.x, eye.y, eye.z + 6.0D)};
+        return new Vec3[]{head.toWorld(eye.x, eye.y, eye.z + 9.0D), head.toWorld(-eye.x, eye.y, eye.z + 9.0D)};
     }
 
     /** Where each piece is in the colossus's own frame at {@code time}. */

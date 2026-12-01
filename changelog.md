@@ -6,6 +6,35 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.80.0] - 2026-12-01
+
+### Dentro do colosso: um hotel
+- **Um hotel grande e chique na barriga do colosso**, de madeira de carvalho escura com detalhes brancos e dourados: um salão
+  com **recepção** (a **recepcionista** fica atrás do balcão), sofás e estantes, um **restaurante** com quatro balcões
+  (**cozinheiro, padeiro, barman e confeiteiro** vendem comida e bebida por esmeraldas), mesas, pilares, lustres e, em
+  cima, galerias com **quartos** (cama, mesa de cabeceira e luz) ligadas por uma escada de cada lado.
+- Dá para entrar por **buracos nos flancos**: um túnel de cada lado sai numa pequena sacada de pedra.
+- O pessoal do hotel **anda junto com o colosso**, sempre no lugar deles, e cumprimenta quem chega perto.
+
+### Parkour numa das pernas
+- A perna traseira esquerda tem um **parkour**: degraus de madeira e **garras de cobre** do chão, pelo pé, pela canela e pela coxa,
+  até a sacada do hotel. A perna anda enquanto você sobe.
+- **Segure o botão direito no ar, perto de uma garra, para se agarrar** e não cair: a garra vai junto com a perna. **Pule**
+  para se impulsionar para cima; solte o botão ou agache para soltar.
+
+### O colosso, ajustes
+- **Não quebra mais o chão ao pisar**: as pegadas no terreno e o entulho que voava saíram (só ficam poeira e fumaça).
+  *Partes da ilha que você já visitou continuam com as pegadas antigas.*
+- **Quem fica embaixo de um pé que desce é esmagado.**
+- A **onda de choque** do pé faz quem está no chão por perto **pular um pouquinho**.
+- A **vibração da câmera** só acontece até **50 blocos** de distância de um pé.
+- Os **olhos ficaram fundos**: cada um no fundo de uma cova escura.
+- **Folhas** das árvores do colosso arrumadas: não ficam mais pretas e sombreadas demais.
+- **Itens soltos** em cima dele agora **podem ser pegos** (antes o jogo achava que quem estava lá caía e o item ficava fora do alcance) e andam junto com ele por inteiro.
+- **TNT** aceso em cima do colosso agora explode lá, quebra os blocos construídos em volta e fere quem está perto, sem sumir.
+
+---
+
 ## [1.79.0] - 2026-12-01
 
 ### Colosso Andarilho refeito

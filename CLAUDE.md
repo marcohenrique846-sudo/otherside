@@ -97,6 +97,12 @@ entre as contas do Claude.
   desenho (`client/colossus/ColossusMesh`) e pela colisão (`ColossusRide`); os blocos postos nele são blocos reais num
   terreno oculto (`world/ColossusBuild`, x/z +1.000.000). Assets: `tools/colossus_178_assets.py` e `colossus_179_assets.py`.
   As animações de combate são quadros-chave em `combat/CombatClips`.
+- Desde a 1.80.0: o colosso tem um **hotel** na barriga (`colossus/ColossusHotel`: salão, galerias, túneis e sacadas; as pessoas são
+  `PlazaMerchantEntity` com `keep(slot)` que andam junto, mantidas por `ColossusIsle.staff`) e um **parkour** numa perna
+  (`colossus/ColossusParkour`: degraus e garras acham-se numa pose de referência; `client/colossus/ColossusGrip` é o agarrar). Os
+  pés esmagam (`ColossusIsle.crush`) e explosões quebram os blocos postos nele (`ColossusBuild.bombed`). Os materiais do colosso
+  são preguiçosos (`ColossusMaterial` não toca em `Blocks` ao carregar), então o relatório `src/test/.../ColossusReport` mede a
+  geometria sem abrir o jogo. Textos: `tools/colossus_180_assets.py`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

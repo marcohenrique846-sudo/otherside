@@ -108,21 +108,13 @@ public final class ColossusEffects {
         PEBBLES.add(p);
     }
 
-    /** A foot has come down at {@code foot}: a ring of dust spreads from it and rubble flies. */
+    /** A foot has come down at {@code foot}: a ring of dust spreads from it (1.80.0: and no rubble flies: the ground is whole). */
     static void footfall(Vec3 foot, RandomSource r) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             return;
         }
         RINGS.add(new Ring(foot, mc.level.getGameTime()));
-        for (int i = 0; i < 60; i++) {
-            float a = r.nextFloat() * Mth.TWO_PI;
-            double d = 18.0D + r.nextDouble() * 14.0D;
-            double out = 0.15D + r.nextDouble() * 0.55D;
-            pebble(foot.add(Mth.cos(a) * d, 0.5D, Mth.sin(a) * d),
-                    new Vec3(Mth.cos(a) * out, 0.5D + r.nextDouble() * 0.9D, Mth.sin(a) * out), 0.4F + r.nextFloat() * r.nextFloat() * 2.4F,
-                    60, r);
-        }
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -177,12 +169,8 @@ public final class ColossusEffects {
             for (int i = 0; i < 5; i++) {
                 float a = r.nextFloat() * Mth.TWO_PI;
                 double d = r.nextDouble() * 24.0D;
-                mc.level.addAlwaysVisibleParticle(new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.COARSE_DIRT.defaultBlockState()),
+                mc.level.addAlwaysVisibleParticle(new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.ANDESITE.defaultBlockState()),
                         true, foot.x + Mth.cos(a) * d, foot.y + 0.3D, foot.z + Mth.sin(a) * d, 0.0D, 0.0D, 0.0D);
-            }
-            if (r.nextInt(3) == 0) {
-                float a = r.nextFloat() * Mth.TWO_PI;
-                pebble(foot.add(Mth.cos(a) * 18.0D, 1.0D, Mth.sin(a) * 18.0D), Vec3.ZERO, 0.4F + r.nextFloat(), 80, r);
             }
         }
         // a few pale sparks rising from its eyes

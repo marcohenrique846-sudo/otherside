@@ -8352,8 +8352,9 @@ public class OtherSideGameTests {
         }
         helper.assertTrue(all.contains(OtherSide.LONGSWORD.get()) && all.contains(OtherSide.STAR_ATLAS.get()) && all.contains(OtherSide.SOUL.get()),
                 "The mod's own wares are sold");
-        helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaPlan.STALLS.length == com.marco.otherside.entity.PlazaMerchantEntity.Shop.values().length,
-                "A stall for each trade");
+        // (1.80.0: the four trades of the colossus's hotel have no stall in the plaza)
+        helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaPlan.STALLS.length == com.marco.otherside.entity.PlazaMerchantEntity.Shop.values().length
+                        - 4, "A stall for each trade of the plaza");
         helper.succeed();
     }
 
@@ -9696,20 +9697,22 @@ public class OtherSideGameTests {
     public static void testColossusIsleGround(GameTestHelper helper) {
         int g = com.marco.otherside.worldgen.colossus.ColossusPlan.G;
         helper.assertTrue(com.marco.otherside.worldgen.colossus.ColossusPlan.RADIUS >= 400.0D, "A great island");
-        int prints = 0;
         for (int i = 0; i < 360; i += 3) {
             for (int out = -100; out <= 100; out += 10) {
                 double r = com.marco.otherside.colossus.ColossusWalk.PATH_RADIUS + out;
                 int x = (int) Math.round(Math.cos(Math.toRadians(i)) * r);
                 int z = (int) Math.round(Math.sin(Math.toRadians(i)) * r);
                 helper.assertTrue(com.marco.otherside.worldgen.colossus.ColossusPlan.height(x, z) == g, "The way is flat at " + x + " " + z);
-                prints += com.marco.otherside.worldgen.colossus.ColossusPlan.printed(x, z) ? 1 : 0;
+                // (1.80.0) and whole: the colossus does not break the ground where it treads
+                helper.assertTrue(!com.marco.otherside.worldgen.colossus.ColossusPlan.printed(x, z), "No print at " + x + " " + z);
             }
         }
-        helper.assertTrue(prints > 30, "Prints along the way: " + prints);
         for (var leg : com.marco.otherside.colossus.ColossusWalk.Leg.values()) {
             var p = com.marco.otherside.colossus.ColossusWalk.plant(leg, 7);
-            helper.assertTrue(com.marco.otherside.worldgen.colossus.ColossusPlan.printed((int) Math.floor(p.x), (int) Math.floor(p.z)), leg + " leaves its print");
+            int px = (int) Math.floor(p.x);
+            int pz = (int) Math.floor(p.z);
+            var column = com.marco.otherside.worldgen.colossus.ColossusPlan.column(px, pz, 0, 255);
+            helper.assertTrue(column[g] != null && column[g].blocksMotion(), leg + " treads on whole ground");
         }
         for (int cx = -32; cx <= 32; cx++) {
             for (int cz = -32; cz <= 32; cz++) {
@@ -9882,6 +9885,10 @@ public class OtherSideGameTests {
                 for (int side = 0; side < 8; side++) {
                     double a = side * Math.PI / 4.0D + 0.2D;
                     stand.setPos(foot.x + Math.cos(a) * 46.0D, foot.y + 1.5D, foot.z + Math.sin(a) * 46.0D);
+                    if (com.marco.otherside.colossus.ColossusRide.inside(time, stand.getBoundingBox(), nothing) >= 0) {
+                        // (another foot is there just now: this way is not the one that is tried)
+                        continue;
+                    }
                     for (int step = 0; step < 150; step++) {
                         stand.move(net.minecraft.world.entity.MoverType.SELF,
                                 new net.minecraft.world.phys.Vec3(-Math.cos(a) * 0.3D, 0.0D, -Math.sin(a) * 0.3D));
@@ -9979,6 +9986,245 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /** 1.80.0: the hotel in its belly: a floor, air, a way in from each flank to its people, and a stair to the gallery. */
+    @GameTest(template = "flat17", timeoutTicks = 400)
+    public static void testColossusHotelInside(GameTestHelper helper) {
+        var body = com.marco.otherside.colossus.ColossusParts.shape(com.marco.otherside.colossus.ColossusParts.BODY);
+        int floor = com.marco.otherside.colossus.ColossusHotel.FLOOR;
+        int door = com.marco.otherside.colossus.ColossusHotel.DOOR_V;
+        helper.assertTrue(body.solid(0, floor, -30) && body.solid(20, floor, 0) && body.solid(-20, floor, -60), "A floor");
+        for (int y = floor + 1; y <= floor + 8; y++) {
+            helper.assertTrue(!body.solid(0, y, -30) && !body.solid(2, y, -52), "Air above the lobby at " + y);
+        }
+        // the ways in: a tunnel from each flank out to a balcony, with a floor under it
+        for (int side = -1; side <= 1; side += 2) {
+            for (int u = side * 34; Math.abs(u) <= com.marco.otherside.colossus.ColossusHotel.BALCONY_U1 - 2; u += side) {
+                helper.assertTrue(body.solid(u, floor, door), "A floor under the way in at " + u);
+                for (int y = floor + 1; y <= floor + 4; y++) {
+                    helper.assertTrue(!body.solid(u, y, door), "The way in is open at " + u + " " + y);
+                }
+            }
+        }
+        // its people stand on the floor with room over them
+        helper.assertTrue(com.marco.otherside.colossus.ColossusHotel.KEEPERS.size() >= 5, "A receptionist and cooks");
+        for (var keeper : com.marco.otherside.colossus.ColossusHotel.KEEPERS) {
+            int u = (int) Math.floor(keeper.u());
+            int y = (int) Math.floor(keeper.y());
+            int v = (int) Math.floor(keeper.v());
+            helper.assertTrue(body.solid(u, y - 1, v) && !body.solid(u, y, v) && !body.solid(u, y + 1, v), "Room for " + keeper);
+            com.marco.otherside.entity.PlazaMerchantEntity.Shop.valueOf(keeper.shop());
+        }
+        helper.assertTrue(com.marco.otherside.colossus.ColossusHotel.KEEPERS.stream().anyMatch(k -> k.shop().equals("RECEPTION")), "A receptionist");
+        // one may walk from the balcony to the receptionist, and up the stair to the gallery and a room
+        int[][] goals = {{0, floor + 1, -52}, {14, com.marco.otherside.colossus.ColossusHotel.MEZZ + 1, -30},
+                {24, com.marco.otherside.colossus.ColossusHotel.MEZZ + 1, -40}, {-24, floor + 1, 8}};
+        for (int side = -1; side <= 1; side += 2) {
+            var reached = walk(body, new int[]{side * (com.marco.otherside.colossus.ColossusHotel.BALCONY_U1 - 3), floor + 1, door});
+            for (int[] goal : goals) {
+                helper.assertTrue(reached.contains(java.util.List.of(goal[0], goal[1], goal[2])),
+                        "From the balcony on side " + side + " one can get to " + java.util.Arrays.toString(goal) + " (reached " + reached.size() + ")");
+            }
+        }
+        helper.succeed();
+    }
+
+    /** What one on foot can reach in the trunk's cells from {@code start} (feet cell): steps up one, down a few. */
+    private static java.util.Set<java.util.List<Integer>> walk(com.marco.otherside.colossus.ColossusShape s, int[] start) {
+        java.util.Set<java.util.List<Integer>> seen = new java.util.HashSet<>();
+        java.util.ArrayDeque<int[]> queue = new java.util.ArrayDeque<>();
+        queue.add(start);
+        seen.add(java.util.List.of(start[0], start[1], start[2]));
+        int[][] around = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!queue.isEmpty()) {
+            int[] at = queue.poll();
+            for (int[] d : around) {
+                int u = at[0] + d[0];
+                int v = at[2] + d[1];
+                for (int y = at[1] + 1; y >= at[1] - 3; y--) {
+                    boolean standable = s.solid(u, y - 1, v) && !s.solid(u, y, v) && !s.solid(u, y + 1, v);
+                    // (a step up needs room over the one who jumps)
+                    if (y > at[1] && s.solid(at[0], at[1] + 2, at[2])) {
+                        continue;
+                    }
+                    if (standable && seen.add(java.util.List.of(u, y, v))) {
+                        queue.add(new int[]{u, y, v});
+                    }
+                    if (standable) {
+                        break;
+                    }
+                }
+            }
+        }
+        return seen;
+    }
+
+    /** 1.80.0: the parkour on one leg: grips on that leg's three pieces only, near enough one to the next all the stride long. */
+    @GameTest(template = "flat17", timeoutTicks = 800)
+    public static void testColossusParkourOnOneLeg(GameTestHelper helper) {
+        int mine = com.marco.otherside.colossus.ColossusParkour.thigh();
+        int total = 0;
+        for (int piece = 0; piece < com.marco.otherside.colossus.ColossusParts.COUNT; piece++) {
+            int n = com.marco.otherside.colossus.ColossusParkour.grips(com.marco.otherside.colossus.ColossusParts.shape(piece), piece).size();
+            if (com.marco.otherside.colossus.ColossusParkour.carries(piece)) {
+                helper.assertTrue(n >= 10, "Grips on piece " + piece + ": " + n);
+                total += n;
+            } else if (piece == com.marco.otherside.colossus.ColossusParts.BODY) {
+                helper.assertTrue(n == 6, "The grips at the ends of the landing stages: " + n);
+            } else {
+                helper.assertTrue(n == 0, "No grips on piece " + piece + ": " + n);
+            }
+        }
+        System.out.println("[colossus parkour] grips " + total + ", pads up the thigh " + com.marco.otherside.colossus.ColossusParkour.padsPlaced);
+        // whenever its foot is planted, the grips lead from the ground up to the grips at the end of the hotel's landing stage
+        for (double t : new double[]{180.0D, 240.0D, 300.0D, 180.0D + com.marco.otherside.colossus.ColossusWalk.CYCLE * 3}) {
+            java.util.List<net.minecraft.world.phys.Vec3> grips = new java.util.ArrayList<>();
+            for (int p = mine; p <= mine + 2; p++) {
+                var posed = com.marco.otherside.colossus.ColossusParts.posed(t).get(p);
+                for (int[] c : com.marco.otherside.colossus.ColossusParkour.grips(posed.shape(), p)) {
+                    grips.add(posed.toWorld(c[0] + 0.5D, c[1] + 0.5D, c[2] + 0.5D));
+                }
+            }
+            int legGrips = grips.size();
+            var trunk = com.marco.otherside.colossus.ColossusParts.posed(t).get(com.marco.otherside.colossus.ColossusParts.BODY);
+            for (int v = com.marco.otherside.colossus.ColossusHotel.DOOR_V - 1; v <= com.marco.otherside.colossus.ColossusHotel.DOOR_V + 1; v++) {
+                grips.add(trunk.toWorld(com.marco.otherside.colossus.ColossusHotel.BALCONY_U1 + 0.5D, com.marco.otherside.colossus.ColossusHotel.FLOOR + 0.5D, v + 0.5D));
+            }
+            int low = 0;
+            for (int i = 1; i < legGrips; i++) {
+                if (grips.get(i).y < grips.get(low).y) {
+                    low = i;
+                }
+            }
+            helper.assertTrue(grips.get(low).y - com.marco.otherside.colossus.ColossusWalk.GROUND < 6.0D, "The first grip is low, at " + (grips.get(low).y - com.marco.otherside.colossus.ColossusWalk.GROUND));
+            java.util.Set<Integer> seen = new java.util.HashSet<>();
+            java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<>();
+            seen.add(low);
+            queue.add(low);
+            while (!queue.isEmpty()) {
+                int i = queue.poll();
+                for (int j = 0; j < grips.size(); j++) {
+                    if (!seen.contains(j) && grips.get(i).distanceTo(grips.get(j)) <= 6.0D) {
+                        seen.add(j);
+                        queue.add(j);
+                    }
+                }
+            }
+            boolean arrives = false;
+            for (int j = legGrips; j < grips.size(); j++) {
+                arrives |= seen.contains(j);
+            }
+            helper.assertTrue(arrives, "From the ground up the leg to the hotel's landing stage at time " + t + " (reached " + seen.size() + " of " + grips.size() + ")");
+        }
+        // and the nearest grip to the hands is found, going along with the leg
+        var posed = com.marco.otherside.colossus.ColossusParts.posed(100.0D).get(mine);
+        int[] cell = com.marco.otherside.colossus.ColossusParkour.grips(posed.shape(), mine).get(0);
+        var at = posed.toWorld(cell[0] + 0.5D, cell[1] + 0.5D, cell[2] + 0.5D);
+        var found = com.marco.otherside.colossus.ColossusParkour.nearest(100.0D, at.add(0.3D, -0.2D, 0.1D), 1.5D);
+        helper.assertTrue(found != null && found.piece() >= mine && found.piece() <= mine + 2, "A grip is found by the hands");
+        helper.assertTrue(com.marco.otherside.colossus.ColossusParkour.nearest(100.0D, at.add(0.0D, 0.0D, 90.0D), 1.5D) == null, "None far off");
+        helper.succeed();
+    }
+
+    /** 1.80.0: what is dropped on its back stays where it was dropped, carried along, and is not left behind or sunk into it. */
+    @GameTest(template = "flat17", timeoutTicks = 500)
+    public static void testColossusKeepsWhatIsDropped(GameTestHelper helper) {
+        var level = helper.getLevel();
+        com.marco.otherside.world.ColossusIsle.treatAsIsleForTest(level);
+        int[] spot = colossusSpot();
+        var frame = com.marco.otherside.colossus.ColossusWalk.frame(level.getGameTime());
+        var at = frame.toWorld(spot[0] + 0.5D, spot[1] + 1.3D, spot[2] + 0.5D);
+        // (the chunks it will pass over are kept ticking while it is watched)
+        java.util.List<net.minecraft.world.level.ChunkPos> forced = new java.util.ArrayList<>();
+        for (int cx = -4; cx <= 4; cx++) {
+            for (int cz = -4; cz <= 4; cz++) {
+                var chunk = new net.minecraft.world.level.ChunkPos((int) Math.floor(at.x / 16.0D) + cx, (int) Math.floor(at.z / 16.0D) + cz);
+                level.setChunkForced(chunk.x, chunk.z, true);
+                forced.add(chunk);
+            }
+        }
+        var item = new net.minecraft.world.entity.item.ItemEntity(level, at.x, at.y, at.z, new ItemStack(Items.DIAMOND, 3));
+        item.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        item.setPickUpDelay(0);
+        level.addFreshEntity(item);
+        var start = frame.toLocal(item.position());
+        double[] worst = {0.0D};
+        for (int t = 10; t <= 300; t += 10) {
+            int when = t;
+            helper.runAfterDelay(when, () -> {
+                Runnable tidy = () -> {
+                    item.discard();
+                    forced.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
+                    com.marco.otherside.world.ColossusIsle.treatAsIsleForTest(null);
+                };
+                try {
+                    var now = com.marco.otherside.colossus.ColossusWalk.frame(level.getGameTime()).toLocal(item.position());
+                    worst[0] = Math.max(worst[0], Math.hypot(now.x - start.x, now.z - start.z));
+                    helper.assertTrue(item.isAlive() && Math.abs(now.y - (spot[1] + 1.0D)) < 0.8D, "It rests on the back after " + when + " ticks: " + now + " from " + start);
+                    helper.assertTrue(worst[0] < 1.5D, "Carried along, not left behind: " + worst[0] + " after " + when + " ticks");
+                } catch (RuntimeException e) {
+                    tidy.run();
+                    throw e;
+                }
+                if (when == 300) {
+                    tidy.run();
+                    helper.succeed();
+                }
+            });
+        }
+    }
+
+    /** 1.80.0: whoever is under a foot coming down is crushed; one beside it, or under one lifted high, is not. */
+    @GameTest(template = "flat17", timeoutTicks = 600)
+    public static void testColossusCrushesUnderItsFoot(GameTestHelper helper) {
+        var level = helper.getLevel();
+        com.marco.otherside.world.ColossusIsle.treatAsIsleForTest(level);
+        try {
+            var leg = com.marco.otherside.colossus.ColossusWalk.Leg.LEFT_FRONT;
+            // a moment when its foot is coming down, low over the ground
+            long when = -1L;
+            for (long t = 400L; t < 2000L && when < 0L; t++) {
+                var foot = com.marco.otherside.colossus.ColossusWalk.foot(leg, t);
+                if (com.marco.otherside.colossus.ColossusWalk.swinging(leg, t) && com.marco.otherside.world.ColossusIsle.treading(leg, t)
+                        && foot.y - com.marco.otherside.colossus.ColossusWalk.GROUND < 0.6D) {
+                    when = t;
+                }
+            }
+            helper.assertTrue(when > 0L, "A foot comes down");
+            var foot = com.marco.otherside.colossus.ColossusWalk.foot(leg, when);
+            level.getChunk(net.minecraft.core.BlockPos.containing(foot));
+            level.getChunk(net.minecraft.core.BlockPos.containing(foot.x + 80.0D, foot.y, foot.z));
+            var under = net.minecraft.world.entity.EntityType.PIG.create(level);
+            under.moveTo(foot.x + 1.0D, foot.y + 0.05D, foot.z + 1.0D, 0.0F, 0.0F);
+            var beside = net.minecraft.world.entity.EntityType.PIG.create(level);
+            beside.moveTo(foot.x + 80.0D, foot.y, foot.z, 0.0F, 0.0F);
+            level.addFreshEntity(under);
+            level.addFreshEntity(beside);
+            com.marco.otherside.world.ColossusIsle.crush(level, when);
+            helper.assertTrue(!under.isAlive(), "Crushed under the foot");
+            helper.assertTrue(beside.isAlive(), "Not beside it");
+            beside.discard();
+            // one under a foot held high over the ground is not (yet)
+            long high = -1L;
+            for (long t = when + 1L; t < when + 400L && high < 0L; t++) {
+                if (com.marco.otherside.colossus.ColossusWalk.foot(leg, t).y - com.marco.otherside.colossus.ColossusWalk.GROUND > 12.0D) {
+                    high = t;
+                }
+            }
+            helper.assertTrue(high > 0L, "A foot held high");
+            var up = com.marco.otherside.colossus.ColossusWalk.foot(leg, high);
+            level.getChunk(net.minecraft.core.BlockPos.containing(up));
+            var fine = net.minecraft.world.entity.EntityType.PIG.create(level);
+            fine.moveTo(up.x + 1.0D, com.marco.otherside.colossus.ColossusWalk.GROUND, up.z + 1.0D, 0.0F, 0.0F);
+            level.addFreshEntity(fine);
+            com.marco.otherside.world.ColossusIsle.crush(level, high);
+            helper.assertTrue(fine.isAlive(), "Not under a foot held high");
+            fine.discard();
+        } finally {
+            com.marco.otherside.world.ColossusIsle.treatAsIsleForTest(null);
+        }
+        helper.succeed();
+    }
+
     /** 1.79.0: blocks set down on its back stand there: solid, a chest reached while one is by it, drops falling there. */
     @GameTest(template = "flat17", timeoutTicks = 400)
     public static void testColossusIsBuiltOn(GameTestHelper helper) {
@@ -10048,6 +10294,15 @@ public class OtherSideGameTests {
             com.marco.otherside.world.ColossusBuild.use(player, InteractionHand.MAIN_HAND, ground, net.minecraft.core.Direction.UP,
                     new net.minecraft.world.phys.Vec3(0.5D, 1.0D, 0.5D));
             helper.assertTrue(data.get(set) == null, "No sand");
+            // (1.80.0) a blast on it breaks what is built where it comes, and leaves the world's own ground whole
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT, 3));
+            com.marco.otherside.world.ColossusBuild.use(player, InteractionHand.MAIN_HAND, ground, net.minecraft.core.Direction.UP,
+                    new net.minecraft.world.phys.Vec3(0.5D, 1.0D, 0.5D));
+            helper.assertTrue(data.get(set) != null, "Set down again");
+            java.util.List<BlockPos> blast = new java.util.ArrayList<>(java.util.List.of(BlockPos.ZERO));
+            com.marco.otherside.world.ColossusBuild.bombed(level, middle, 4.0F, blast);
+            helper.assertTrue(data.get(set) == null, "A blast breaks what is built on it");
+            helper.assertTrue(blast.isEmpty(), "And the world's ground under it is left whole");
             dropped.forEach(net.minecraft.world.entity.Entity::discard);
         } finally {
             for (var cell : new BlockPos[]{chest, set}) {

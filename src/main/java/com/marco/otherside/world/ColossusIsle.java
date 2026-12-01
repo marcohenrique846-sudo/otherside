@@ -25,6 +25,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import javax.annotation.Nullable;
@@ -58,6 +59,9 @@ public final class ColossusIsle {
     /** How near (blocks, across) the colossus a player must be to have met it (its bestiary entry). */
     public static final double SIGHT = 320.0D;
 
+    /** 1.80.0: the client's hold on the grips of the parkour: true when it has placed {@code entity} (hanging from one). */
+    public static java.util.function.BiPredicate<Entity, Long> grip = (entity, time) -> false;
+
     /** The blocks set down on the colossus as this client knows them (the client keeps it filled in). */
     public static ColossusRide.Built clientBuilt = ColossusRide.Built.NOTHING;
 
@@ -78,13 +82,103 @@ public final class ColossusIsle {
                 tick(entity, entity.level().getGameTime());
             }
         });
+        // 1.80.0: a player on the server has no colossus under them (their client holds them up), so their own tick would let them
+        // fall on, a block or more a tick, and what they should pick up (at their feet, within half a block) is left behind
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Pre event) -> {
+            Player player = event.getEntity();
+            if (!player.level().isClientSide && here(player.level()) && !player.getAbilities().flying && !player.isSpectator()
+                    && player.getDeltaMovement().y < -0.1D
+                    && ColossusRide.riding(player.level().getGameTime(), player.position(), built(player.level())) >= 0) {
+                Vec3 motion = player.getDeltaMovement();
+                player.setDeltaMovement(motion.x, -0.1D, motion.z);
+            }
+        });
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
-            if (event.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL && level.getGameTime() % 20 == 0) {
-                for (ServerPlayer player : level.players()) {
-                    meet(player, level.getGameTime());
+            if (event.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) {
+                crush(level, level.getGameTime());
+                if (level.getGameTime() % 100 == 3) {
+                    staff(level, level.getGameTime());
+                }
+                if (level.getGameTime() % 20 == 0) {
+                    for (ServerPlayer player : level.players()) {
+                        meet(player, level.getGameTime());
+                    }
                 }
             }
         });
+    }
+
+    /**
+     * 1.80.0: the people of the hotel are where they should be: whoever of them is missing is put at their place (while a player
+     * is near enough that it is loaded), and a place that has more than one is left with one.
+     */
+    public static void staff(ServerLevel level, long time) {
+        if (level.players().isEmpty()) {
+            return;
+        }
+        ColossusWalk.Frame frame = ColossusWalk.frame(time);
+        var keepers = com.marco.otherside.colossus.ColossusHotel.KEEPERS;
+        for (int i = 0; i < keepers.size(); i++) {
+            var keeper = keepers.get(i);
+            Vec3 at = frame.toWorld(keeper.u(), keeper.y(), keeper.v());
+            net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(at);
+            if (!level.isLoaded(pos) || !level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(pos))) {
+                continue;
+            }
+            int place = i;
+            List<com.marco.otherside.entity.PlazaMerchantEntity> here = level.getEntitiesOfClass(
+                    com.marco.otherside.entity.PlazaMerchantEntity.class, new AABB(pos).inflate(40.0D), m -> m.slot() == place);
+            if (here.isEmpty()) {
+                com.marco.otherside.entity.PlazaMerchantEntity m = OtherSide.PLAZA_MERCHANT.get().create(level);
+                if (m != null) {
+                    float yaw = keeper.yaw() + (float) Math.toDegrees(frame.yaw());
+                    m.moveTo(at.x, at.y, at.z, yaw, 0.0F);
+                    m.setYHeadRot(yaw);
+                    m.setYBodyRot(yaw);
+                    m.setShop(com.marco.otherside.entity.PlazaMerchantEntity.Shop.valueOf(keeper.shop()));
+                    m.keep(i);
+                    level.addFreshEntity(m);
+                }
+            } else {
+                for (int k = 1; k < here.size(); k++) {
+                    here.get(k).discard();
+                }
+            }
+        }
+    }
+
+    /** Whether the foot of {@code leg} is coming down at {@code time}, or has only just come down. */
+    public static boolean treading(ColossusWalk.Leg leg, double time) {
+        Vec3 now = ColossusWalk.foot(leg, time);
+        Vec3 before = ColossusWalk.foot(leg, time - 1.0D);
+        if (now.y < before.y - 0.02D) {
+            return true;
+        }
+        double in = time / ColossusWalk.CYCLE - leg.phase - ColossusWalk.stride(leg, time);
+        return in >= ColossusWalk.SWING && (in - ColossusWalk.SWING) * ColossusWalk.CYCLE < 4.0D;
+    }
+
+    /** 1.80.0: whoever is caught under a foot as it comes down is crushed. */
+    public static void crush(ServerLevel level, long time) {
+        if (level.players().isEmpty()) {
+            return;
+        }
+        ColossusRide.Built built = built(level);
+        for (ColossusWalk.Leg leg : ColossusWalk.Leg.values()) {
+            if (!treading(leg, time)) {
+                continue;
+            }
+            int index = com.marco.otherside.colossus.ColossusParts.LEGS + leg.ordinal() * 3 + 2;
+            AABB reach = com.marco.otherside.colossus.ColossusParts.posed(time).get(index).bounds();
+            for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, reach.inflate(1.0D),
+                    entity -> entity.isAlive() && !entity.isSpectator() && !entity.noPhysics)) {
+                // (their head, and the little way it is about to come down)
+                AABB body = victim.getBoundingBox().deflate(0.12D, 0.0D, 0.12D).expandTowards(0.0D, 0.8D, 0.0D);
+                if (ColossusRide.touches(time, body, built, index)) {
+                    victim.hurt(level.damageSources().cramming(), 1000.0F);
+                }
+            }
+        }
     }
 
     public static boolean here(Level level) {
@@ -120,9 +214,12 @@ public final class ColossusIsle {
             return false;
         }
         if (entity.level().isClientSide) {
-            return entity.isControlledByLocalInstance();
+            // (a dropped item is told about only now and then: the client carries it along itself, as the server does)
+            return entity.isControlledByLocalInstance() || entity instanceof net.minecraft.world.entity.item.ItemEntity
+                    || entity instanceof net.minecraft.world.entity.ExperienceOrb;
         }
-        return !(entity instanceof Player) && !(entity.getControllingPassenger() instanceof Player);
+        return !(entity instanceof Player) && !(entity.getControllingPassenger() instanceof Player)
+                && !(entity instanceof com.marco.otherside.entity.PlazaMerchantEntity keeper && keeper.onColossus());
     }
 
     /** The blocks set down on the colossus, as {@code level}'s side knows them. */
@@ -151,8 +248,15 @@ public final class ColossusIsle {
      * of whatever of it has moved into it.
      */
     public static void tick(Entity entity, long time) {
-        if (entity.noPhysics || entity instanceof Player spectator && spectator.isSpectator()) {
+        // (a dropped item that overlaps a block's edge turns its physics off to be shoved out of it, and must go along all the same)
+        boolean thing = entity instanceof net.minecraft.world.entity.item.ItemEntity || entity instanceof net.minecraft.world.entity.ExperienceOrb
+                || entity instanceof net.minecraft.world.entity.item.PrimedTnt;
+        if (entity.noPhysics && !thing || entity instanceof Player spectator && spectator.isSpectator()) {
             LAST.remove(entity);
+            return;
+        }
+        if (entity.level().isClientSide && grip.test(entity, time)) {
+            LAST.put(entity, time);
             return;
         }
         ColossusRide.Built built = built(entity.level());

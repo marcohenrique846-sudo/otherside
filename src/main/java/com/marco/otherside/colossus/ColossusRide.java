@@ -143,6 +143,11 @@ public final class ColossusRide {
         return -1;
     }
 
+    /** Whether {@code box} overlaps the piece {@code index} of it at {@code time}. */
+    public static boolean touches(double time, AABB box, Built built, int index) {
+        return !visit(ColossusParts.posed(time).get(index), box, built, cell -> false);
+    }
+
     /** The piece a body with its feet at {@code at} stands on at {@code time}, or -1. */
     public static int support(double time, Vec3 at, Built built) {
         AABB probe = new AABB(at.x - 0.32D, at.y - 0.75D, at.z - 0.32D, at.x + 0.32D, at.y + 0.08D, at.z + 0.32D);

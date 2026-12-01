@@ -638,7 +638,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
-    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01',
+    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01',
     '1.76.0': '2026-11-30',
     '1.75.0': '2026-11-30',
     '1.74.0': '2026-11-30',
@@ -708,11 +708,13 @@ DATA[(I, 'star_atlas')][2].append(('1.77.0', 'Corrigido: apertar a tecla de larg
 
 # 1.78.0: the grey isle and its colossus; the boss bar made compact; the combat mode's animations remade
 DATA[(C, 'island_colossus')] = (
-    'Um colosso de pedra imenso que carrega uma ilha inteira nas costas, com mata, uma árvore antiga, torres, um templo e ruínas. Não tem boca; dois olhos brancos sem pupila brilham no rosto, e runas acendem nas fendas da carapaça, com pedras flutuando em volta. Caminha sem parar em volta da Ilha do Colosso e não ataca ninguém. Cada passo estremece o chão. É sólido da cabeça aos pés: nas costas dá para andar como numa ilha de verdade e construir.',
-    'An immense colossus of stone that carries a whole island on its back, with woods, an old tree, towers, a temple and ruins. It has no mouth; two white eyes with no pupils shine in its face, and runes light up in the joints of its shell, with rocks floating about it. It walks without end round the Colossus Isle and attacks no one. Each step shakes the ground. It is solid from head to foot: on its back one can walk as on any island, and build.',
+    'Um colosso de pedra imenso que carrega uma ilha inteira nas costas, com mata, uma árvore antiga, torres, um templo e ruínas. Não tem boca; dois olhos brancos sem pupila brilham no rosto, e runas acendem nas fendas da carapaça, com pedras flutuando em volta. Caminha sem parar em volta da Ilha do Colosso e não ataca ninguém. Cada passo estremece o chão. É sólido da cabeça aos pés e esmaga quem ficar embaixo de um pé que desce: nas costas dá para andar como numa ilha de verdade e construir, e por dentro tem um hotel grande de carvalho escuro, com recepcionista e vendedores de comida, aberto por túneis nos flancos; uma perna tem um parkour de degraus e garras para subir.',
+    'An immense colossus of stone that carries a whole island on its back, with woods, an old tree, towers, a temple and ruins. It has no mouth; two white eyes with no pupils shine in its face, and runes light up in the joints of its shell, with rocks floating about it. It walks without end round the Colossus Isle and attacks no one. Each step shakes the ground. It is solid from head to foot and crushes whoever is under a foot coming down: on its back one can walk as on any island, and build, and inside it holds a great hotel of dark oak with a receptionist and food sellers, opened by tunnels in its flanks; one leg has a parkour of rungs and grips to climb.',
     [('1.78.0', 'Chegou com a Ilha do Colosso.', 'Came with the Colossus Isle.'),
      ('1.79.0', 'Três vezes maior e muito mais detalhado, com sombras e novos efeitos; sem água e sem boca, de olhos brancos; sólido por inteiro; dá para colocar blocos nas costas dele; as raízes de escalar saíram.',
-      'Three times the size and far more detailed, with shading and new effects; no water and no mouth, white eyes; solid all over; blocks can be set on its back; the climbing roots are gone.')])
+      'Three times the size and far more detailed, with shading and new effects; no water and no mouth, white eyes; solid all over; blocks can be set on its back; the climbing roots are gone.'),
+     ('1.80.0', 'Não quebra mais o chão ao pisar; o abalo na câmera só até 50 blocos e o choque do pé faz pular um pouco; esmaga quem fica embaixo do pé; olhos fundos; tem um hotel por dentro, com túneis nos flancos, e um parkour numa perna; TNT e itens soltos funcionam em cima dele.',
+      'It no longer breaks the ground where it treads; the camera shake only within 50 blocks and the shock of a foot makes one hop; it crushes whoever is under a foot; deep-set eyes; a hotel inside, with tunnels in its flanks, and a parkour on one leg; TNT and dropped items work on it.')])
 DATA[(I, 'star_atlas')][2].append(('1.78.0', 'Ganhou um novo destino, sempre aberto: a Ilha do Colosso.',
                                    'Got a new destination, always open: the Colossus Isle.'))
 DATA[(C, 'little_angel')][2].append(('1.78.0', 'Barra de chefe mais compacta, com o nome colado nela e mais perto do alto da tela.',

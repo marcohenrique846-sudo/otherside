@@ -2,6 +2,7 @@ package com.marco.otherside.client.colossus;
 
 import com.marco.otherside.OtherSide;
 import com.marco.otherside.client.CinematicShader;
+import com.marco.otherside.colossus.ColossusHotel;
 import com.marco.otherside.colossus.ColossusMaterial;
 import com.marco.otherside.colossus.ColossusParts;
 import com.marco.otherside.colossus.ColossusShape;
@@ -325,6 +326,12 @@ public final class ColossusMesh {
                 int cz = c[i * 3 + 2] > 0.5F ? 1 : 0;
                 shade[i] = (float) (ColossusShade.corner(shape, x, y, z, d, cx, cy, cz) * open
                         * ColossusShade.sun(shape, x, y, z, d, cx, cy, cz)) * vary;
+            }
+        }
+        // the rooms of the hotel are lit of themselves, however shut in
+        if (!shines && ColossusHotel.lit(x, y, z) && shape == ColossusParts.shape(ColossusParts.BODY)) {
+            for (int i = 0; i < 4; i++) {
+                shade[i] = Math.max(shade[i], 0.86F * vary);
             }
         }
         // the quad is split along the diagonal that keeps its shade even

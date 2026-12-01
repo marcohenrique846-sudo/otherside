@@ -8,29 +8,29 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 /**
- * 1.78.0: what one hears and feels of the colossus: each foot coming down with a very heavy step (dust and stones thrown
- * up, the view shaking the nearer one is), a long deep rumble now and then, and the isle's heavy grey fog.
+ * 1.78.0: what one hears and feels of the colossus: each foot coming down with a very heavy step (a ring of dust, the view
+ * shaking the nearer one is, within fifty blocks, and a little jump from the shock of it), a long deep rumble now and then,
+ * and the isle's heavy grey fog.
  */
 public final class ColossusSenses {
 
     /** Where the fog hides everything (blocks), and how far toward there it begins. */
     public static final float FOG_END = 420.0F;
     private static final float FOG_BEGINS = 0.3F;
-    /** How near a step shakes the view. */
-    private static final double SHAKE_RANGE = 330.0D;
+    /** How near a step shakes the view, and how near its shock makes one jump. */
+    private static final double SHAKE_RANGE = 50.0D;
+    private static final double JUMP_RANGE = 40.0D;
     /** Ticks from one rumble to the next. */
     private static final int GROAN_EVERY = 900;
 
@@ -89,20 +89,22 @@ public final class ColossusSenses {
         play(foot.add(0.0D, 4.0D, 0.0D), "step", 11.0F, 0.7F + random.nextFloat() * 0.16F, random);
         double away = Math.sqrt(player.distanceToSqr(foot));
         shake = Math.max(shake, (float) (Math.pow(Math.max(0.0D, 1.0D - away / SHAKE_RANGE), 1.5D) * 3.2D));
+        // the shock of it lifts whoever stands on the ground near, a little
+        if (away < JUMP_RANGE && player.onGround() && !player.getAbilities().flying && !player.isPassenger()) {
+            double lift = 0.2D + 0.26D * (1.0D - away / JUMP_RANGE);
+            Vec3 motion = player.getDeltaMovement();
+            player.setDeltaMovement(motion.x, Math.max(motion.y, lift), motion.z);
+            player.hasImpulse = true;
+        }
         ColossusEffects.footfall(foot, random);
-        BlockParticleOption dirt = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COARSE_DIRT.defaultBlockState());
-        BlockParticleOption gravel = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GRAVEL.defaultBlockState());
-        for (int i = 0; i < 220; i++) {
+        // (only dust and smoke: the ground is not broken where it treads)
+        for (int i = 0; i < 90; i++) {
             float a = random.nextFloat() * Mth.TWO_PI;
-            double r = 18.0D + random.nextDouble() * 14.0D;
+            double r = 14.0D + random.nextDouble() * 16.0D;
             double x = foot.x + Mth.cos(a) * r;
             double z = foot.z + Mth.sin(a) * r;
-            mc.level.addAlwaysVisibleParticle(i % 2 == 0 ? dirt : gravel, true, x, foot.y + 0.3D, z, Mth.cos(a) * 0.9D,
-                    0.6D + random.nextDouble() * 1.1D, Mth.sin(a) * 0.9D);
-            if (i % 2 == 0) {
-                mc.level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, x, foot.y + 0.2D + random.nextDouble() * 4.0D,
-                        z, Mth.cos(a) * 0.2D, 0.02D + random.nextDouble() * 0.08D, Mth.sin(a) * 0.2D);
-            }
+            mc.level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, x, foot.y + 0.2D + random.nextDouble() * 4.0D,
+                    z, Mth.cos(a) * 0.3D, 0.02D + random.nextDouble() * 0.1D, Mth.sin(a) * 0.3D);
         }
     }
 
