@@ -129,6 +129,10 @@ public class OtherSideClient {
         // The Spirit Dimension's darker look (its dimension type's "effects")
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent event) -> event.register(
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "spirit"), new com.marco.otherside.client.SpiritEffects()));
+        // 1.78.0: the colossus isle's grey, sunless sky
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent event) -> event.register(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "colossus_isle"),
+                new com.marco.otherside.client.colossus.ColossusSky()));
         // 1.47.0: the Void Castle's wheeling clouds
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent event) -> event.register(
                 com.marco.otherside.client.VoidCastleEffects.ID, new com.marco.otherside.client.VoidCastleEffects()));
@@ -359,6 +363,13 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AgentBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AncientBladeBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelBossBar::onBossBar);
+        // 1.78.0: the colossus of the grey isle: drawn where the clock puts it, heard, felt and climbed
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusSenses::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusSenses::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusSenses::onRenderFog);
+        com.marco.otherside.world.ColossusIsle.goingUp = player -> player instanceof net.minecraft.client.player.LocalPlayer local
+                ? local.input.jumping || local.input.forwardImpulse > 0.0F : player.zza > 0.0F;
         // 1.76.0: the cutscene of the Little Angel's fall
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelDeathCutscene::onCameraAngles);
@@ -480,6 +491,9 @@ public class OtherSideClient {
         if (com.marco.otherside.client.cutscene.TentacleDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.TentacleDemo::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.ColossusDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ColossusDemo::onClientTick);
+        }
         if (com.marco.otherside.client.cutscene.ArcanaDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ArcanaDemo::onClientTick);
         }
@@ -535,6 +549,7 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.RED_BAT.get(), RedBatRenderer::create);
         event.registerEntityRenderer(OtherSide.BONE_NIGHTMARE.get(), BoneNightmareRenderer::new);
         event.registerEntityRenderer(OtherSide.LITTLE_ANGEL.get(), com.marco.otherside.client.renderer.LittleAngelRenderer::new);
+        event.registerEntityRenderer(OtherSide.ISLAND_COLOSSUS.get(), com.marco.otherside.client.colossus.ColossusRenderer.Picture::new);
         event.registerEntityRenderer(OtherSide.SAF.get(), com.marco.otherside.client.renderer.SafRenderer::new);
         event.registerEntityRenderer(OtherSide.SAF_CORE.get(), com.marco.otherside.client.renderer.SafRenderer::new);
         event.registerEntityRenderer(OtherSide.SAF_ARM.get(), com.marco.otherside.client.renderer.SafArmRenderer::new);

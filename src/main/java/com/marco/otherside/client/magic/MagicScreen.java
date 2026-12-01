@@ -1544,7 +1544,9 @@ public class MagicScreen extends Screen {
         boolean boss = !item && Bestiary.isBoss(id);
         k = this.appear(n++);
         popIn(g, k, MARGIN, ly);
-        this.text(g, this.font.plainSubstrByWidth(name, (int) (leftW / 1.5F)), MARGIN, ly, boss ? INK_GOLD : 0xFFF2ECE0, false, 1.5F);
+        // (a long name is drawn smaller rather than cut)
+        float titleScale = Mth.clamp(leftW / (float) Math.max(1, this.font.width(name)), 1.0F, 1.5F);
+        this.text(g, this.font.plainSubstrByWidth(name, (int) (leftW / titleScale)), MARGIN, ly, boss ? INK_GOLD : 0xFFF2ECE0, false, titleScale);
         g.pose().popPose();
         ly += 16;
         List<String> facts = new ArrayList<>();
@@ -1553,6 +1555,9 @@ public class MagicScreen extends Screen {
         boolean locked = !item && !Bestiary.detailed(Bestiary.client, id);
         if (model != null && locked) {
             facts.add(Component.translatable("screen.otherside.magic.seen").getString());
+        } else if (model != null && Bestiary.unbeatable(id)) {
+            facts.add(Component.translatable("screen.otherside.magic.unbeatable").getString());
+            facts.add(Component.translatable("screen.otherside.magic.size." + id.getPath()).getString());
         } else if (model != null) {
             facts.add(Component.translatable("screen.otherside.magic.stat_health", number(model.getMaxHealth())).getString());
             var attack = model.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);

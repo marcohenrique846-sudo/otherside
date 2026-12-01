@@ -823,6 +823,15 @@ public class OtherSide {
             () -> new DeferredSpawnEggItem(BONE_NIGHTMARE, 0xE6DCC0, 0x3FE0C8, new Item.Properties())
     );
 
+    // 1.78.0: the colossus of the grey isle, as the bestiary knows it (the one that walks there is not an entity)
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.ColossusEntity>> ISLAND_COLOSSUS = ENTITY_TYPES.register(
+            "island_colossus",
+            () -> EntityType.Builder.<com.marco.otherside.entity.ColossusEntity>of(com.marco.otherside.entity.ColossusEntity::new, MobCategory.MISC)
+                    .sized(4.0F, 3.4F)
+                    .noSave()
+                    .build("island_colossus")
+    );
+
     // Little Angel: winged knight called down from the sky with a Celestial Feather; fights its second half on clouds
     public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.LittleAngelEntity>> LITTLE_ANGEL = ENTITY_TYPES.register(
             "little_angel",
@@ -1314,6 +1323,7 @@ public class OtherSide {
         com.marco.otherside.world.StarAtlas.register(modEventBus);
         com.marco.otherside.world.SkySanctuary.register(modEventBus);
         com.marco.otherside.world.FountainPlaza.register(modEventBus);
+        com.marco.otherside.world.ColossusIsle.register(modEventBus);
         com.marco.otherside.world.MitQuest.register(modEventBus);
         com.marco.otherside.world.VoidArena.register(modEventBus);
         com.marco.otherside.world.VoidKnights.register();
@@ -1354,6 +1364,7 @@ public class OtherSide {
         event.put(RED_BAT.get(), net.minecraft.world.entity.ambient.Bat.createAttributes().build());
         event.put(BONE_NIGHTMARE.get(), BoneNightmareEntity.createAttributes().build());
         event.put(LITTLE_ANGEL.get(), com.marco.otherside.entity.LittleAngelEntity.createAttributes().build());
+        event.put(ISLAND_COLOSSUS.get(), com.marco.otherside.entity.ColossusEntity.createAttributes().build());
         event.put(TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.entity.TrainingDummyEntity.createAttributes().build());
         event.put(MIT.get(), com.marco.otherside.entity.MitEntity.createAttributes().build());
         event.put(PLAZA_MERCHANT.get(), com.marco.otherside.entity.PlazaMerchantEntity.createAttributes().build());

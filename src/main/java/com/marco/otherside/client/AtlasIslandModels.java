@@ -62,6 +62,13 @@ public final class AtlasIslandModels {
                 stone = 0xC9C2B4;
                 stone2 = 0xA8A090;
             }
+            case COLOSSUS_ISLE -> {
+                grass = 0x768A66;
+                grass2 = 0x64775A;
+                dirt = 0x6E5E50;
+                stone = 0x84878A;
+                stone2 = 0x5E6164;
+            }
             default -> {
                 grass = 0x5DBB4A;
                 grass2 = 0x4FA63E;
@@ -139,6 +146,31 @@ public final class AtlasIslandModels {
                 // clouds round its feet
                 for (int[] c : new int[][]{{-7, 0, 2}, {-6, 0, 3}, {6, -1, -3}, {7, -1, -2}, {5, -1, -4}, {-2, -1, 7}, {-1, -1, 7}}) {
                     out.add(new Block(c[0], c[1], c[2], 0xF4F8FF));
+                }
+            }
+            case COLOSSUS_ISLE -> {
+                // the colossus: four legs of rock, its body, the turtle's head, and on its back an island with a tree and a tower
+                for (int[] leg : new int[][]{{-3, -3}, {3, -3}, {-3, 2}, {3, 2}}) {
+                    box(out, leg[0], 1, leg[1], leg[0], 3, leg[1], 0x6A6760);
+                }
+                box(out, -3, 4, -3, 3, 5, 2, 0x7C786E);
+                box(out, -1, 4, 3, 1, 5, 4, 0x8E8A7E);
+                box(out, -1, 3, 5, 1, 4, 5, 0x9A968A);
+                out.add(new Block(-1, 4, 5, 0xFFB030));
+                out.add(new Block(1, 4, 5, 0xFFB030));
+                box(out, -4, 6, -5, 4, 6, 2, 0x6B8250);
+                box(out, -4, 5, -5, 4, 5, -4, 0x6E5E50);
+                box(out, -1, 7, -2, -1, 8, -2, 0x4A3826);
+                box(out, -2, 9, -3, 0, 9, -1, 0x4C7438);
+                out.add(new Block(-1, 10, -2, 0x5C8844));
+                box(out, 2, 7, 0, 3, 10, 1, 0xB0AC9E);
+                for (int[] t : new int[][]{{-4, 1}, {3, -4}, {-3, -5}, {1, -5}}) {
+                    box(out, t[0], 7, t[1], t[0], 8, t[1], 0x35523A);
+                }
+                // water falling from its side, and trees on the ground under it
+                box(out, -5, 2, -1, -5, 5, -1, 0x7FA8B8);
+                for (int[] t : new int[][]{{-6, 3}, {6, -3}, {5, 5}, {-4, -6}}) {
+                    box(out, t[0], 1, t[1], t[0], 2, t[1], 0x3E5A40);
                 }
             }
             case FOUNTAIN_PLAZA -> {

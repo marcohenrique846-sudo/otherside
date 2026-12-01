@@ -1,0 +1,37 @@
+package com.marco.otherside.mixin.core;
+
+import com.marco.otherside.world.ColossusIsle;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.EntityGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 1.78.0: the island on the colossus's back is solid. The game asks here for the entities a moving body bumps into (to
+ * move it, to see whether there is room, to keep a sneaking player from an edge): on the colossus's isle its blocks are
+ * added to the answer.
+ */
+@Mixin(EntityGetter.class)
+public interface EntityGetterMixin {
+
+    @Inject(method = "getEntityCollisions", at = @At("RETURN"), cancellable = true)
+    private void otherside$colossus(@Nullable Entity entity, AABB box, CallbackInfoReturnable<List<VoxelShape>> cir) {
+        if (this instanceof Level level && ColossusIsle.here(level) && box.getSize() >= 1.0E-7D) {
+            List<VoxelShape> island = ColossusIsle.shapes(level, entity, box);
+            if (!island.isEmpty()) {
+                List<VoxelShape> all = new ArrayList<>(cir.getReturnValue());
+                all.addAll(island);
+                cir.setReturnValue(all);
+            }
+        }
+    }
+}

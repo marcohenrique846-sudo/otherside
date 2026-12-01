@@ -1,0 +1,10 @@
+{
+  "type": "otherside:colossus_isle",
+  "generator": {
+    "type": "otherside:colossus_isle",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "otherside:colossus_isle"
+    }
+  }
+}

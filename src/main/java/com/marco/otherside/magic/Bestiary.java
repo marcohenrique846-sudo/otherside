@@ -60,11 +60,15 @@ public final class Bestiary {
             ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "bone_nightmare"),
             ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "little_angel"),
             ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "silhouette"),
+            ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "island_colossus"),
             ResourceLocation.withDefaultNamespace("ender_dragon"),
             ResourceLocation.withDefaultNamespace("wither"),
             ResourceLocation.withDefaultNamespace("warden"),
             ResourceLocation.withDefaultNamespace("elder_guardian"));
 
+    /** The ones that cannot be fought (1.78.0: the colossus): their page is open in full once met. */
+    private static final java.util.Set<ResourceLocation> UNBEATABLE = java.util.Set.of(
+            ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "island_colossus"));
     /** Client: the local player's bestiary as last sent (kind -> defeated). */
     public static Map<ResourceLocation, Integer> client = new LinkedHashMap<>();
     /** Client: the mod's items the local player has found, and the boss cutscenes they have watched. */
@@ -256,7 +260,12 @@ public final class Bestiary {
      * creature it is. {@code kills}: the kinds met and how many of each were defeated.
      */
     public static boolean detailed(Map<ResourceLocation, Integer> kills, ResourceLocation id) {
-        return kills.getOrDefault(id, 0) > 0;
+        return kills.getOrDefault(id, 0) > 0 || unbeatable(id) && kills.containsKey(id);
+    }
+
+    /** Whether the creature {@code id} cannot be fought at all. */
+    public static boolean unbeatable(ResourceLocation id) {
+        return UNBEATABLE.contains(id);
     }
 
     /** Once a second: the creatures in sight are met; the player is told when anything changed. */

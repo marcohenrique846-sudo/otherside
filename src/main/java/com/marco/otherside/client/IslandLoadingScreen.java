@@ -100,6 +100,7 @@ public class IslandLoadingScreen extends ReceivingLevelScreen {
         return switch (this.place) {
             case VOID_CASTLE -> new int[]{0xFF05020E, 0xFF261248};
             case SKY_SANCTUARY -> new int[]{0xFF14102A, 0xFF7A5424};
+            case COLOSSUS_ISLE -> new int[]{0xFF1A2022, 0xFF6E7A78};
             default -> new int[]{0xFF020A16, 0xFF0C3440};
         };
     }
@@ -166,6 +167,22 @@ public class IslandLoadingScreen extends ReceivingLevelScreen {
                     float x = Mth.frac(seed(i, 9) + t * (0.008F + seed(i, 10) * 0.012F)) * (w + 240.0F) - 120.0F;
                     float y = h * (0.45F + seed(i, 11) * 0.55F);
                     glow(buf, m, x, y, 60.0F + seed(i, 12) * 70.0F, 12.0F + seed(i, 13) * 14.0F, 0xFFE8C0, 0.1F);
+                }
+            }
+            case COLOSSUS_ISLE -> {
+                // banks of mist crossing, low and slow, and birds circling high up
+                for (int i = 0; i < 34; i++) {
+                    float x = Mth.frac(seed(i, 9) + t * (0.01F + seed(i, 10) * 0.02F)) * (w + 320.0F) - 160.0F;
+                    float y = h * (0.3F + seed(i, 11) * 0.72F);
+                    glow(buf, m, x, y, 70.0F + seed(i, 12) * 90.0F, 10.0F + seed(i, 13) * 18.0F, 0xC8D2D0, 0.09F);
+                }
+                for (int i = 0; i < 9; i++) {
+                    float a = t * (0.25F + seed(i, 14) * 0.2F) + i * 2.1F;
+                    float x = cx + Mth.cos(a) * h * (0.35F + seed(i, 15) * 0.3F);
+                    float y = h * 0.17F + Mth.sin(a) * h * 0.06F + seed(i, 16) * h * 0.1F;
+                    float flap = 0.6F + 0.4F * Mth.sin(t * 7.0F + i);
+                    glow(buf, m, x - 2.5F, y - flap, 3.0F, 0.9F, 0xE8ECEA, 0.7F);
+                    glow(buf, m, x + 2.5F, y - flap, 3.0F, 0.9F, 0xE8ECEA, 0.7F);
                 }
             }
             default -> {

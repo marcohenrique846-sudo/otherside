@@ -1,6 +1,8 @@
 package com.marco.otherside.client.combat;
 
+import com.marco.otherside.combat.CombatClips;
 import com.marco.otherside.combat.CombatPayloads;
+import com.marco.otherside.combat.CombatPose;
 import com.marco.otherside.combat.CombatWeaponItem;
 import com.marco.otherside.combat.Move;
 import com.marco.otherside.combat.Style;
@@ -48,9 +50,10 @@ import java.util.Set;
 
 /**
  * The combat mode as everyone sees it, in the manner of Epic Fight: the blows posed on the whole body of whoever strikes
- * them (players and armed monsters, told by the server: {@link CombatPayloads.Moved}). A blow coils up first (the weapon
- * drawn back further, the body turned away and leaning back), snaps through its strike, carries on a little past it and
- * comes back into the guard; the hips drop into a lunge, the torso leans into the blow and the whole body turns with it.
+ * them (players and armed monsters, told by the server: {@link CombatPayloads.Moved}). Since 1.78.0 every blow is a set of
+ * keyframes with smooth curves between them ({@link CombatClips}): it gathers itself, coils up, drives through its strike,
+ * carries on past it and comes back into the guard, the legs, the torso and the whole body with it; a blow struck while the
+ * one before is still going starts from wherever that one had got to.
  * The blade leaves a trail of light along its path. A blow that lands freezes both bodies for an instant (the hit-stop,
  * {@link CombatFx}). Players in the combat mode stand on guard, each weapon its own way (the greatsword over the
  * shoulder, the spear low and forward, the daggers close to the chest), breathing; holding the use button raises the
@@ -59,8 +62,8 @@ import java.util.Set;
  * Seen from one's own eyes the arms are the body's own (as Epic Fight does): the same posed arms, holding the same items,
  * drawn from the camera, so the first person shows exactly the blows the others see.
  * <p>
- * The poses are given as directions: where the arm points and where the blade (the held item) points, in the body's
- * own frame (right, up, forward), turned into the arm's rotations ({@link #aim}).
+ * The poses ({@link CombatPose}) give directions: where each arm points and where its blade (the held item) points, in
+ * the body's own frame (right, up, forward), turned into the arm's rotations ({@link #aim}).
  */
 public final class CombatAnimator {
 
@@ -78,6 +81,20 @@ public final class CombatAnimator {
         /** A clash: the blow held where the blades met ({@code bounceT}), then thrown back along its path from {@code bounceAt}. */
         private float bounceAt = -1.0F;
         private float bounceT;
+        /** The pose it began in (null: the guard), and its keys, made when first posed. */
+        @Nullable
+        CombatPose from;
+        @Nullable
+        private CombatClips.Clip clip;
+
+        CombatClips.Clip clip(LivingEntity entity) {
+            if (this.clip == null) {
+                ItemStack stack = entity.getMainHandItem();
+                Style style = Style.of(stack);
+                this.clip = CombatClips.build(this.move, style, entity.getMainArm() == HumanoidArm.RIGHT, twoHanded(stack, style), this.from);
+            }
+            return this.clip;
+        }
 
         Active(Move move, int start, float speed, float angle, float pinned) {
             this.move = move;
@@ -184,7 +201,15 @@ public final class CombatAnimator {
         Minecraft mc = Minecraft.getInstance();
         Entity entity = mc.level != null ? mc.level.getEntity(moved.entity()) : null;
         if (entity != null) {
-            ACTIVE.put(entity.getId(), new Active(Move.byIndex(moved.move()), entity.tickCount, moved.speed(), moved.angle(), -1.0F));
+            Active next = new Active(Move.byIndex(moved.move()), entity.tickCount, moved.speed(), moved.angle(), -1.0F);
+            Active before = ACTIVE.get(entity.getId());
+            if (before != null && entity instanceof LivingEntity living) {
+                float t = before.time(entity, 0.0F);
+                if (t >= 0.0F && t < before.move.duration) {
+                    next.from = before.clip(living).sample(t);
+                }
+            }
+            ACTIVE.put(entity.getId(), next);
         }
     }
 
@@ -232,6 +257,7 @@ public final class CombatAnimator {
         if (mc.level == null) {
             ACTIVE.clear();
             STANCE.clear();
+            GUARDED.clear();
             previewEntity = null;
             previewActive = null;
             return;
@@ -241,6 +267,7 @@ public final class CombatAnimator {
             return entity == null || e.getValue().pinned < 0.0F && e.getValue().time(entity, 0.0F) >= e.getValue().move.duration + 1;
         });
         STANCE.removeIf(id -> !(mc.level.getEntity(id) instanceof LivingEntity));
+        GUARDED.keySet().removeIf(id -> mc.level.getEntity(id) == null);
     }
 
     // ---------------------------------------------------------------------
@@ -250,53 +277,6 @@ public final class CombatAnimator {
     private static float smooth(float x) {
         x = Mth.clamp(x, 0.0F, 1.0F);
         return x * x * (3.0F - 2.0F * x);
-    }
-
-    /** How long the strike itself takes (the heavy blows a little longer). */
-    private static float strikeLength(Move move) {
-        return move.duration >= 15 ? 3.0F : 2.0F;
-    }
-
-    /** When the strike begins (after the wind-up) and ends, in the move's ticks. */
-    private static float swingStart(Move move) {
-        return Math.max(1.0F, move.firstHit() - strikeLength(move));
-    }
-
-    private static float swingEnd(Move move) {
-        return move.firstHit() + 1.0F;
-    }
-
-    /** How far the strike has gone: 0 wound up, 1 struck through (fast at first, then slowing). */
-    private static float swing(Move move, float t) {
-        float a = swingStart(move);
-        float b = swingEnd(move);
-        if (t <= a) {
-            return 0.0F;
-        }
-        if (t >= b) {
-            return 1.0F;
-        }
-        float x = (t - a) / (b - a);
-        return 1.0F - (1.0F - x) * (1.0F - x) * (1.0F - x);
-    }
-
-    /** How far the body has coiled up for the strike: 0 to 1 through the wind-up (and let go as it strikes, with {@code 1 - swing}). */
-    private static float coil(Move move, float t) {
-        return smooth(t / swingStart(move)) * (1.0F - swing(move, t));
-    }
-
-    /** The follow-through: the blade carrying on a little past the strike and coming back, 0, 1, 0 over 3 ticks. */
-    private static float follow(Move move, float t) {
-        float x = (t - swingEnd(move)) / 3.0F;
-        return x <= 0.0F || x >= 1.0F ? 0.0F : Mth.sin(x * Mth.PI);
-    }
-
-    /** How much of the move's pose shows over the guard: it comes in fast and lets go at the end. */
-    private static float weight(Move move, float t) {
-        float in = smooth(t / Math.min(2.5F, swingStart(move)));
-        float hold = swingEnd(move) + (move.duration - swingEnd(move)) * 0.4F;
-        float out = 1.0F - smooth((t - hold) / Math.max(1.0F, move.duration - hold));
-        return Math.min(in, out);
     }
 
     // ---------------------------------------------------------------------
@@ -324,6 +304,20 @@ public final class CombatAnimator {
     private static float rigTwist;
     private static float rigLean;
     private static float rigLunge;
+    private static float rigRightLeg;
+    private static float rigLeftLeg;
+    private static float rigSpread;
+    private static float rigRightPush;
+    private static float rigLeftPush;
+    /** Posing the arms for one's own eyes: the body's crouching does not carry them down out of view. */
+    private static boolean ownEyes;
+    /** Whether the hips sink with the legs' stance (not while tumbling). */
+    private static boolean rigSink;
+
+    /** When each body last held its guard up (its age, ticks), to lower it smoothly. */
+    private static final Map<Integer, Float> GUARDED = new HashMap<>();
+    /** Ticks the guard takes to go up or come down. */
+    private static final float RAISE = 4.0F;
 
     /**
      * Poses {@code model} for {@code entity}'s blow or guard, after the model's own animation (a mixin calls it, with
@@ -363,19 +357,110 @@ public final class CombatAnimator {
         rigTwist = 0.0F;
         rigLean = 0.0F;
         rigLunge = 0.0F;
-        if (stance) {
-            if (guarding(entity)) {
-                poseGuard(model, entity);
-            } else {
-                poseStance(model, entity, age);
+        rigRightLeg = -0.55F;
+        rigLeftLeg = 0.45F;
+        rigSpread = 0.1F;
+        rigSink = true;
+        rigRightPush = 0.0F;
+        rigLeftPush = 0.0F;
+        if (active != null) {
+            CombatPose pose = active.clip(entity).sample(t);
+            // coming into the end of the blow, the legs go back to walking if the body is on the move (as the guard does)
+            float ending = smooth((t - active.move.duration + 3.0F) / 3.0F);
+            pose.v[CombatPose.LUNGE] *= Mth.lerp(ending, 1.0F, still(entity));
+            // one not on guard (no stance to start from) eases into the blow and out of it
+            float blend = stance ? 1.0F : smooth(t / 2.0F) * (1.0F - smooth((t - active.move.duration + 2.0F) / 2.0F));
+            rigSink = active.move.anim != Move.Anim.ROLL;
+            lay(model, pose, blend);
+        } else if (stance) {
+            lay(model, standing(entity, age), 1.0F);
+            if (model.attackTime > 0.0F && !guarding(entity)) {
+                poseWork(model, entity, model.attackTime);
             }
         }
-        if (active != null) {
-            poseMove(model, entity, active, t);
-        } else if (stance && model.attackTime > 0.0F) {
-            poseWork(model, entity, model.attackTime);
-        }
         finish(model);
+    }
+
+    /** How much the body stands still (1) rather than walks (0): the guard's stance of the legs is for standing. */
+    private static float still(LivingEntity entity) {
+        return 1.0F - Mth.clamp(entity.walkAnimation.speed() * 2.5F, 0.0F, 1.0F);
+    }
+
+    /** The guard now: the weapon's own, breathing, the block raised over it while the use button is held. */
+    private static CombatPose standing(LivingEntity entity, float age) {
+        ItemStack stack = entity.getMainHandItem();
+        Style style = Style.of(stack);
+        boolean mainRight = entity.getMainArm() == HumanoidArm.RIGHT;
+        CombatPose pose = CombatClips.guard(style, mainRight, twoHanded(stack, style));
+        float breath = Mth.sin(age * 0.09F) * 0.035F;
+        pose.dir(CombatPose.RIGHT_ARM, pose.dir(CombatPose.RIGHT_ARM).add(0.0D, breath, 0.0D));
+        pose.dir(CombatPose.LEFT_ARM, pose.dir(CombatPose.LEFT_ARM).add(0.0D, breath, 0.0D));
+        pose.add(CombatPose.LEAN, breath * 0.5F);
+        // (the weight shifting a little from foot to foot)
+        pose.add(CombatPose.TWIST, Mth.sin(age * 0.045F) * 0.025F);
+        pose.v[CombatPose.LUNGE] *= still(entity);
+        float raised = raised(entity, age);
+        return raised > 0.0F ? CombatPose.lerp(pose, blocking(style, mainRight), raised) : pose;
+    }
+
+    /** How far the guard is raised (0..1): up over a few ticks while the use button is held, down again after. */
+    private static float raised(LivingEntity entity, float age) {
+        if (guarding(entity)) {
+            GUARDED.put(entity.getId(), age);
+            return smooth((entity.getTicksUsingItem() + 1.0F) / RAISE);
+        }
+        Float last = GUARDED.get(entity.getId());
+        return last == null || age < last ? 0.0F : 1.0F - smooth((age - last) / RAISE);
+    }
+
+    /** Holding the use button: the blade raised across the body (two hands on it), the feet set. */
+    private static CombatPose blocking(Style style, boolean mainRight) {
+        CombatPose p = new CombatPose().set(CombatPose.RIGHT_WEIGHT, 1.0F).set(CombatPose.LEFT_WEIGHT, 1.0F)
+                .set(CombatPose.LUNGE, 0.55F).set(CombatPose.LEAN, 0.12F).set(CombatPose.RIGHT_LEG, 0.4F)
+                .set(CombatPose.LEFT_LEG, -0.5F).set(CombatPose.SPREAD, 0.14F).set(CombatPose.HEAD, 0.05F)
+                .dir(CombatPose.RIGHT_ARM, 0.15D, -0.4D, 0.9D);
+        if (style == Style.DAGGERS) {
+            // the two blades crossed before the face
+            p.dir(CombatPose.RIGHT_BLADE, -0.7D, 0.7D, 0.2D).dir(CombatPose.LEFT_ARM, -0.15D, -0.4D, 0.9D)
+                    .dir(CombatPose.LEFT_BLADE, 0.7D, 0.7D, 0.2D);
+        } else {
+            if (style == Style.SPEAR) {
+                p.dir(CombatPose.RIGHT_BLADE, -0.8D, 0.55D, 0.3D);
+            } else {
+                p.dir(CombatPose.RIGHT_BLADE, -1.0D, 0.3D, 0.2D);
+            }
+            p.dir(CombatPose.LEFT_ARM, -0.15D, -0.4D, 0.9D).set(CombatPose.LEFT_GRIP, 1.0F)
+                    .dir(CombatPose.LEFT_BLADE, p.dir(CombatPose.RIGHT_BLADE));
+        }
+        return mainRight ? p : p.mirrored();
+    }
+
+    /** Lays a pose on the model (by {@code blend}, over the model's own animation): the arms now, the rest in {@link #finish}. */
+    private static void lay(HumanoidModel<?> model, CombatPose p, float blend) {
+        Vec3 rightArm = p.dir(CombatPose.RIGHT_ARM);
+        Vec3 rightBlade = p.dir(CombatPose.RIGHT_BLADE);
+        Vec3 leftArm = p.dir(CombatPose.LEFT_ARM);
+        Vec3 leftBlade = p.dir(CombatPose.LEFT_BLADE);
+        float rightGrip = p.get(CombatPose.RIGHT_GRIP);
+        float leftGrip = p.get(CombatPose.LEFT_GRIP);
+        if (leftGrip > 0.0F) {
+            leftArm = leftArm.lerp(toward(1.0F, rightArm.normalize(), -1.0F), leftGrip);
+            leftBlade = leftBlade.lerp(rightBlade, leftGrip);
+        } else if (rightGrip > 0.0F) {
+            rightArm = rightArm.lerp(toward(-1.0F, leftArm.normalize(), -1.0F), rightGrip);
+            rightBlade = rightBlade.lerp(leftBlade, rightGrip);
+        }
+        aim(model.rightArm, rightArm, rightBlade, p.get(CombatPose.RIGHT_WEIGHT) * blend);
+        aim(model.leftArm, leftArm, leftBlade, p.get(CombatPose.LEFT_WEIGHT) * blend);
+        rigRightPush = p.get(CombatPose.RIGHT_PUSH) * blend;
+        rigLeftPush = p.get(CombatPose.LEFT_PUSH) * blend;
+        model.head.xRot += p.get(CombatPose.HEAD) * blend;
+        rigTwist = p.get(CombatPose.TWIST) * blend;
+        rigLean = p.get(CombatPose.LEAN) * blend;
+        rigLunge = p.get(CombatPose.LUNGE) * blend;
+        rigRightLeg = p.get(CombatPose.RIGHT_LEG);
+        rigLeftLeg = p.get(CombatPose.LEFT_LEG);
+        rigSpread = p.get(CombatPose.SPREAD);
     }
 
     /**
@@ -431,9 +516,9 @@ public final class CombatAnimator {
         model.head.yRot += rigTwist * 0.2F;
         float b = model.body.yRot;
         model.rightArm.x = -Mth.cos(b) * 5.0F;
-        model.rightArm.z = Mth.sin(b) * 5.0F;
+        model.rightArm.z = Mth.sin(b) * 5.0F - rigRightPush;
         model.leftArm.x = Mth.cos(b) * 5.0F;
-        model.leftArm.z = -Mth.sin(b) * 5.0F;
+        model.leftArm.z = -Mth.sin(b) * 5.0F - rigLeftPush;
         float drop = 0.0F;
         float lean = rigLean;
         if (Math.abs(lean) > 1.0E-3F) {
@@ -449,13 +534,15 @@ public final class CombatAnimator {
         }
         if (!model.riding && rigLunge > 1.0E-3F) {
             float k = Math.min(1.0F, rigLunge);
-            model.rightLeg.xRot = Mth.lerp(k, model.rightLeg.xRot, -0.55F);
-            model.leftLeg.xRot = Mth.lerp(k, model.leftLeg.xRot, 0.45F);
-            model.rightLeg.zRot = Mth.lerp(k, model.rightLeg.zRot, 0.1F);
-            model.leftLeg.zRot = Mth.lerp(k, model.leftLeg.zRot, -0.1F);
-            drop += 12.0F * (1.0F - Mth.cos(0.5F * k));
+            model.rightLeg.xRot = Mth.lerp(k, model.rightLeg.xRot, rigRightLeg);
+            model.leftLeg.xRot = Mth.lerp(k, model.leftLeg.xRot, rigLeftLeg);
+            model.rightLeg.zRot = Mth.lerp(k, model.rightLeg.zRot, rigSpread);
+            model.leftLeg.zRot = Mth.lerp(k, model.leftLeg.zRot, -rigSpread);
+            if (rigSink) {
+                drop += 12.0F * (1.0F - Mth.cos(0.5F * k * (Math.abs(rigRightLeg) + Math.abs(rigLeftLeg))));
+            }
         }
-        if (!model.riding && drop > 0.0F) {
+        if (!model.riding && !ownEyes && drop > 0.0F) {
             model.head.y += drop;
             model.body.y += drop;
             model.rightArm.y += drop;
@@ -473,84 +560,6 @@ public final class CombatAnimator {
         }
     }
 
-    /** The guard stance, each weapon its own way; breathing; the feet apart when standing still. */
-    private static void poseStance(HumanoidModel<?> model, LivingEntity entity, float age) {
-        ItemStack stack = entity.getMainHandItem();
-        Style style = Style.of(stack);
-        boolean right = entity.getMainArm() == HumanoidArm.RIGHT;
-        ModelPart main = right ? model.rightArm : model.leftArm;
-        ModelPart off = right ? model.leftArm : model.rightArm;
-        float side = right ? 1.0F : -1.0F;
-        float br = Mth.sin(age * 0.09F) * 0.035F;
-        float k = 0.85F;
-        boolean two = twoHanded(stack, style);
-        switch (style) {
-            case FISTS -> {
-                aim(main, dir(0.15F * side, -0.45F + br, 0.75F), UP, k);
-                aim(off, dir(-0.1F * side, -0.35F + br, 0.8F), UP, k);
-            }
-            case SWORD, AXE -> {
-                boolean axe = style == Style.AXE;
-                aim(main, axe ? dir(0.25F * side, -0.85F + br, 0.4F) : dir(0.15F * side, -0.75F + br, 0.55F),
-                        axe ? dir(-0.05F * side, 0.85F, 0.5F) : dir(-0.15F * side, 0.6F, 0.8F), k);
-                aim(off, dir(-0.2F * side, -0.85F + br, 0.35F), UP, k * 0.7F);
-            }
-            case LONGSWORD -> {
-                Vec3 arm = dir(0.1F * side, -0.7F + br, 0.6F);
-                Vec3 blade = dir(-0.25F * side, 0.75F, 0.6F);
-                aim(main, arm, blade, k);
-                if (two) {
-                    aim(off, toward(side, arm, -1.0F), blade, k);
-                }
-            }
-            case GREATSWORD -> {
-                // resting over the shoulder, the blade pointing up behind
-                Vec3 arm = dir(0.3F * side, -0.6F + br, 0.55F);
-                Vec3 blade = dir(0.3F * side, 0.55F, -0.75F);
-                aim(main, arm, blade, k);
-                if (two) {
-                    aim(off, toward(side, arm, -1.0F), blade, k);
-                }
-            }
-            case SPEAR -> {
-                // low and forward, the point up a little, the other hand further along the shaft
-                Vec3 blade = dir(-0.1F * side, 0.35F, 1.0F);
-                aim(main, dir(0.25F * side, -0.85F + br, 0.4F), blade, k);
-                if (two) {
-                    aim(off, dir(-0.05F * side, -0.5F + br, 0.85F), blade, k);
-                }
-            }
-            case DAGGERS -> {
-                aim(main, dir(0.12F * side, -0.6F + br, 0.75F), dir(0.1F * side, -0.35F, 0.9F), k);
-                aim(off, dir(-0.12F * side, -0.55F + br, 0.8F), dir(-0.1F * side, -0.3F, 0.9F), k);
-            }
-        }
-        float still = 1.0F - Mth.clamp(entity.walkAnimation.speed() * 2.5F, 0.0F, 1.0F);
-        rigLunge = 0.4F * still;
-        rigLean = 0.06F + br * 0.5F;
-    }
-
-    /** Holding the use button: the blade raised across the body (two hands on it), the feet set. */
-    private static void poseGuard(HumanoidModel<?> model, LivingEntity entity) {
-        Style style = Style.of(entity.getMainHandItem());
-        boolean right = entity.getMainArm() == HumanoidArm.RIGHT;
-        ModelPart main = right ? model.rightArm : model.leftArm;
-        ModelPart off = right ? model.leftArm : model.rightArm;
-        float side = right ? 1.0F : -1.0F;
-        Vec3 arm = dir(0.15F * side, -0.4F, 0.9F);
-        if (style == Style.DAGGERS) {
-            // the two blades crossed before the face
-            aim(main, arm, dir(-0.7F * side, 0.7F, 0.2F), 1.0F);
-            aim(off, dir(-0.15F * side, -0.4F, 0.9F), dir(0.7F * side, 0.7F, 0.2F), 1.0F);
-        } else {
-            Vec3 blade = style == Style.SPEAR ? dir(-0.8F * side, 0.55F, 0.3F) : dir(-1.0F * side, 0.3F, 0.2F);
-            aim(main, arm, blade, 1.0F);
-            aim(off, toward(side, arm, -1.0F), blade, 1.0F);
-        }
-        rigLunge = 0.5F;
-        rigLean = 0.1F;
-    }
-
     private static boolean twoHanded(ItemStack stack, Style style) {
         return stack.getItem() instanceof CombatWeaponItem && (style == Style.LONGSWORD || style == Style.GREATSWORD || style == Style.SPEAR);
     }
@@ -560,131 +569,12 @@ public final class CombatAnimator {
         return (entity.getMainArm() == HumanoidArm.RIGHT) != move.offHand;
     }
 
-    private static void poseMove(HumanoidModel<?> model, LivingEntity entity, Active active, float t) {
-        Move move = active.move;
-        float k = weight(move, t);
-        float s = swing(move, t);
-        float coil = coil(move, t);
-        float follow = follow(move, t);
-        boolean useRight = rightArm(entity, move);
-        ModelPart arm = useRight ? model.rightArm : model.leftArm;
-        ModelPart other = useRight ? model.leftArm : model.rightArm;
-        float side = useRight ? 1.0F : -1.0F;
-        switch (move.anim) {
-            case SLASH, SMASH -> {
-                boolean smash = move.anim == Move.Anim.SMASH;
-                float a = move.angle * Mth.DEG_TO_RAD;
-                // where the slash comes from (seen from behind), mirrored for the other hand
-                Vec3 from = RIGHT.scale(Mth.cos(a) * side).add(UP.scale(Mth.sin(a)));
-                // drawn back further while coiling, carried on past the end after the strike
-                float theta = (Mth.lerp(s, smash ? 150.0F : 110.0F, smash ? -70.0F : -100.0F) + 28.0F * coil - 16.0F * follow) * Mth.DEG_TO_RAD;
-                Vec3 blade = FORWARD.scale(Mth.cos(theta)).add(from.scale(Mth.sin(theta))).normalize();
-                Vec3 armDir = blade.scale(0.75D).add(UP.scale(-0.35D)).add(FORWARD.scale(0.35D + 0.2D * s)).add(RIGHT.scale(0.2D * side)).normalize();
-                aim(arm, armDir, blade, k);
-                if (move.twoHanded || smash) {
-                    aim(other, toward(side, armDir, -1.0F), blade, k);
-                } else {
-                    // the free arm thrown back the other way, for balance
-                    aim(other, dir(-0.55F * side, -0.75F, -0.15F - 0.25F * s), FORWARD, k * 0.75F);
-                }
-                float twist = (float) Math.atan2(blade.x, Math.max(0.2D, blade.z)) * 0.55F;
-                rigTwist = Mth.lerp(k, rigTwist, twist);
-                rigLean = Mth.lerp(k, rigLean, smash ? -0.2F * coil + 0.55F * s : -0.1F * coil + 0.25F * s);
-                rigLunge = Mth.lerp(k, rigLunge, 0.4F + 0.6F * s);
-                if (smash) {
-                    model.head.xRot += 0.15F * s * k;
-                }
-            }
-            case THRUST -> {
-                Vec3 armDir = UP.scale(-0.8D + 0.3D * s).add(FORWARD.scale(-0.55D - 0.3D * coil + 1.35D * s)).add(RIGHT.scale(0.15D * side)).normalize();
-                Vec3 blade = FORWARD.add(UP.scale(0.05D));
-                aim(arm, armDir, blade, k);
-                arm.z -= (3.5F * s - 1.5F * coil) * k;
-                if (move.twoHanded) {
-                    aim(other, UP.scale(-0.75D).add(FORWARD.scale(0.6D * s)).add(RIGHT.scale(0.35D * side)).normalize(), blade, k);
-                    other.z -= 1.5F * s * k;
-                } else {
-                    aim(other, dir(-0.5F * side, -0.8F, -0.2F * s), FORWARD, k * 0.7F);
-                }
-                rigTwist = Mth.lerp(k, rigTwist, (0.3F * coil - 0.3F * s) * side);
-                rigLean = Mth.lerp(k, rigLean, -0.08F * coil + 0.3F * s);
-                rigLunge = Mth.lerp(k, rigLunge, 0.3F + 0.8F * s);
-            }
-            case SPIN -> {
-                Vec3 armDir = RIGHT.scale(0.85D * side).add(UP.scale(-0.2D)).add(FORWARD.scale(0.3D)).normalize();
-                Vec3 blade = FORWARD.add(RIGHT.scale(0.4D * side)).normalize();
-                aim(arm, armDir, blade, k);
-                if (move.twoHanded) {
-                    aim(other, toward(side, armDir, -1.0F), blade, k);
-                } else {
-                    aim(other, RIGHT.scale(-0.8D * side).add(UP.scale(-0.4D)).normalize(), FORWARD, k * 0.7F);
-                }
-                rigLean = Mth.lerp(k, rigLean, 0.15F);
-                rigLunge = Mth.lerp(k, rigLunge, 0.7F);
-            }
-            case PUNCH -> {
-                Vec3 armDir = UP.scale(-0.35D + 0.3D * s).add(FORWARD.scale(-0.5D - 0.35D * coil + 1.5D * s)).add(RIGHT.scale(0.25D * side * (1.0F - s))).normalize();
-                aim(arm, armDir, UP, k);
-                arm.z -= 2.5F * s * k;
-                aim(other, dir(-0.1F * side, -0.4F, 0.8F - 0.3F * s), UP, k * 0.8F);
-                rigTwist = Mth.lerp(k, rigTwist, (0.3F * coil - 0.4F * s) * side);
-                rigLean = Mth.lerp(k, rigLean, 0.18F * s);
-                rigLunge = Mth.lerp(k, rigLunge, 0.6F);
-            }
-            case UPPERCUT -> {
-                float theta = Mth.lerp(s, -40.0F, 150.0F) * Mth.DEG_TO_RAD;
-                Vec3 armDir = UP.scale(-Mth.cos(theta)).add(FORWARD.scale(Math.max(0.3F, Mth.sin(theta)))).normalize();
-                aim(arm, armDir, FORWARD, k);
-                aim(other, dir(-0.2F * side, -0.6F, 0.5F), UP, k * 0.7F);
-                // crouched to spring up, then up and back with the blow
-                rigLean = Mth.lerp(k, rigLean, 0.35F * coil - 0.25F * s);
-                rigLunge = Mth.lerp(k, rigLunge, 0.8F * coil + 0.3F);
-            }
-            case FLURRY -> {
-                // the hands stab in turn, two ticks each
-                float phase = t / 2.0F;
-                int beat = Mth.floor(phase);
-                float ext = Mth.sin((phase - beat) * Mth.PI);
-                ModelPart stabbing = beat % 2 == 0 ? arm : other;
-                ModelPart resting = beat % 2 == 0 ? other : arm;
-                float sideNow = beat % 2 == 0 ? side : -side;
-                aim(stabbing, UP.scale(-0.6D + 0.4D * ext).add(FORWARD.scale(-0.2D + 1.2D * ext)).add(RIGHT.scale(0.2D * sideNow)).normalize(), FORWARD, k);
-                stabbing.z -= 3.0F * ext * k;
-                aim(resting, dir(-0.15F * sideNow, -0.7F, 0.4F), dir(0, 0.6F, 0.8F), k);
-                rigTwist = Mth.lerp(k, rigTwist, -0.25F * sideNow * ext);
-                rigLean = Mth.lerp(k, rigLean, 0.2F);
-                rigLunge = Mth.lerp(k, rigLunge, 0.7F);
-            }
-            case ROLL -> {
-                // tucked in while the body tumbles (the turn itself in onRenderPre)
-                float tuck = smooth(t / 2.0F) * (1.0F - smooth((t - move.duration + 3.0F) / 3.0F));
-                aim(model.rightArm, dir(-0.2F, -0.3F, 0.9F), FORWARD, tuck);
-                aim(model.leftArm, dir(0.2F, -0.3F, 0.9F), FORWARD, tuck);
-                model.rightLeg.xRot = Mth.lerp(tuck, model.rightLeg.xRot, -1.4F);
-                model.leftLeg.xRot = Mth.lerp(tuck, model.leftLeg.xRot, -1.2F);
-                model.head.xRot = Mth.lerp(tuck, model.head.xRot, 0.6F);
-                rigLunge *= 1.0F - tuck;
-                rigLean *= 1.0F - tuck;
-            }
-            case STEP -> {
-                float lean = Mth.sin(Mth.clamp(t / move.duration, 0.0F, 1.0F) * Mth.PI);
-                aim(model.rightArm, dir(0.3F, -0.8F, 0.3F), FORWARD, lean * 0.6F);
-                aim(model.leftArm, dir(-0.3F, -0.8F, 0.3F), FORWARD, lean * 0.6F);
-            }
-        }
-    }
-
     /** The other hand's arm reaching for the first's hand (two hands on one grip). */
     private static Vec3 toward(float side, Vec3 armDir, float otherSide) {
         Vec3 shoulder = RIGHT.scale(5.0D * side);
         Vec3 hand = shoulder.add(armDir.scale(10.0D));
         Vec3 otherShoulder = RIGHT.scale(5.0D * side * otherSide);
         return hand.subtract(otherShoulder).normalize();
-    }
-
-    /** A direction in the body's frame (right, up, forward). */
-    private static Vec3 dir(float right, float up, float forward) {
-        return new Vec3(right, up, forward).normalize();
     }
 
     /**
@@ -727,25 +617,7 @@ public final class CombatAnimator {
 
     /** How far the whole body (feet and all) is turned to the right by the blow now, in degrees. */
     private static float wholeYaw(Active active, float t, LivingEntity entity) {
-        Move move = active.move;
-        float k = weight(move, t);
-        float s = swing(move, t);
-        float side = rightArm(entity, move) ? 1.0F : -1.0F;
-        return switch (move.anim) {
-            case SPIN -> {
-                float turn = smooth((t - swingStart(move) + 2.0F) / (move.duration - swingStart(move)));
-                if (move.hits.length > 1) {
-                    turn = smooth(t / move.duration) * 2.0F; // the whirlwind: two turns
-                }
-                yield 360.0F * turn;
-            }
-            case SLASH, SMASH -> {
-                float fromX = Mth.cos(move.angle * Mth.DEG_TO_RAD) * side;
-                yield k * fromX * Mth.lerp(s, 8.0F + 12.0F * coil(move, t) / Math.max(0.01F, 1.0F - s), -16.0F) * (move.anim == Move.Anim.SMASH ? 0.5F : 1.0F);
-            }
-            case THRUST, PUNCH -> k * side * (12.0F * coil(move, t) - 14.0F * s);
-            default -> 0.0F;
-        };
+        return active.clip(entity).sample(t).get(CombatPose.YAW);
     }
 
     public static void onRenderPre(RenderLivingEvent.Pre<?, ?> event) {
@@ -756,40 +628,25 @@ public final class CombatAnimator {
             PUSHED.push(false);
             return;
         }
-        Move move = active.move;
+        CombatPose body = active.clip(entity).sample(t);
         PoseStack pose = event.getPoseStack();
         float h = entity.getBbHeight();
-        switch (move.anim) {
-            case ROLL -> {
-                pose.pushPose();
-                float p = smooth(t / move.duration);
-                double rad = active.angle * Mth.DEG_TO_RAD;
-                float dx = (float) -Math.sin(rad);
-                float dz = (float) Math.cos(rad);
-                pose.translate(0.0F, h * 0.45F - Mth.sin(p * Mth.PI) * h * 0.2F, 0.0F);
-                pose.mulPose(Axis.of(new Vector3f(dz, 0.0F, -dx)).rotationDegrees(360.0F * p));
-                pose.translate(0.0F, -h * 0.45F, 0.0F);
-                PUSHED.push(true);
-            }
-            case STEP -> {
-                pose.pushPose();
-                float lean = Mth.sin(Mth.clamp(t / move.duration, 0.0F, 1.0F) * Mth.PI) * 14.0F;
-                double rad = active.angle * Mth.DEG_TO_RAD;
-                float dx = (float) -Math.sin(rad);
-                float dz = (float) Math.cos(rad);
-                pose.mulPose(Axis.of(new Vector3f(dz, 0.0F, -dx)).rotationDegrees(lean));
-                PUSHED.push(true);
-            }
-            default -> {
-                float yaw = wholeYaw(active, t, entity);
-                if (Math.abs(yaw) > 0.01F) {
-                    pose.pushPose();
-                    pose.mulPose(Axis.YP.rotationDegrees(-yaw));
-                    PUSHED.push(true);
-                } else {
-                    PUSHED.push(false);
-                }
-            }
+        pose.pushPose();
+        PUSHED.push(true);
+        pose.translate(0.0F, body.get(CombatPose.LIFT), 0.0F);
+        if (active.move.dodge()) {
+            // over (or leaning) the way the dodge goes
+            double rad = active.angle * Mth.DEG_TO_RAD;
+            float dx = (float) -Math.sin(rad);
+            float dz = (float) Math.cos(rad);
+            boolean roll = active.move == Move.ROLL;
+            float middle = roll ? h * 0.45F : 0.0F;
+            float sink = roll ? -Mth.sin(Mth.clamp(t / active.move.duration, 0.0F, 1.0F) * Mth.PI) * h * 0.2F : 0.0F;
+            pose.translate(0.0F, middle + sink, 0.0F);
+            pose.mulPose(Axis.of(new Vector3f(dz, 0.0F, -dx)).rotationDegrees(body.get(CombatPose.TUMBLE)));
+            pose.translate(0.0F, -middle, 0.0F);
+        } else {
+            pose.mulPose(Axis.YP.rotationDegrees(-body.get(CombatPose.YAW)));
         }
     }
 
@@ -845,8 +702,8 @@ public final class CombatAnimator {
         if (length <= 0.0F) {
             return;
         }
-        float from = swingStart(move) - 0.5F;
-        float to = move.anim == Move.Anim.SPIN ? move.duration - 2.0F : swingEnd(move) + 1.5F;
+        float from = CombatClips.windUp(move) - 0.25F;
+        float to = move.anim == Move.Anim.SPIN ? move.duration - 2.0F : move.firstHit() + 2.5F;
         float lo = Math.max(from, t - TRAIL);
         float hi = Math.min(t, to);
         if (hi - lo < 0.1F) {
@@ -940,6 +797,7 @@ public final class CombatAnimator {
         boolean moving = active != null && t >= 0.0F && t < active.move.duration;
         boolean trail = moving && hasTrail(active.move);
         Snapshot base = Snapshot.of(model);
+        ownEyes = true;
         apply(model, player, moving ? active : null, t, true, age);
         float yaw = moving ? wholeYaw(active, t, player) : 0.0F;
         pose.pushPose();
@@ -967,6 +825,7 @@ public final class CombatAnimator {
         if (trail) {
             trail(model, player, active, t, true, age, pose, buffer, base, yaw, 0.7F, true);
         }
+        ownEyes = false;
         pose.popPose();
     }
 

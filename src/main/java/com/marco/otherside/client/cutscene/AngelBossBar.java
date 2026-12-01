@@ -26,6 +26,8 @@ import java.util.UUID;
  * the groove from pale gold through amber to red, sparks drifting through it; what was just taken away lingers white a
  * moment, and a blow shakes the bar and ruffles the wings. The wings unfold and the groove fills as it first appears. Its
  * three phases are told under the medallion (on the ground, in the sky, in its wrath, when everything burns redder).
+ * Since 1.78.0 it is compact and sits at the top of the screen: the lettering rests right on the frame and the wings are
+ * smaller and lower.
  * Textures: {@code tools/angel_bossbar_176.py} (the places here are in its frame's pixels).
  */
 public final class AngelBossBar {
@@ -39,12 +41,17 @@ public final class AngelBossBar {
 
     private static final int GROOVE_X0 = 214;
     private static final int GROOVE_X1 = 916;
-    private static final int GROOVE_Y0 = 96;
+    private static final int GROOVE_Y0 = AngelBarLayout.GROOVE_Y0;
     private static final int GROOVE_Y1 = 140;
     /** How wide the whole thing is, wings and all, in frame pixels; the frame's own middle. */
-    private static final float WHOLE = 1414.0F;
+    private static final float WHOLE = AngelBarLayout.WHOLE;
     private static final float MIDDLE = 565.0F;
     private static final float INTRO = 40.0F;
+    /** The wings' root (frame pixels) and their size. */
+    private static final float WING_ROOT_Y = 128.0F;
+    private static final float WING_SIZE = 0.72F;
+    /** The bottom of the whole thing (the phase's name included), in frame pixels. */
+    private static final float BOTTOM = 214.0F;
 
     /** What a bar remembers between frames. */
     private static final class State {
@@ -111,12 +118,12 @@ public final class AngelBossBar {
         }
 
         int screen = g.guiWidth();
-        float width = Math.min(screen - 8.0F, Mth.clamp(screen * 0.56F, 270.0F, 390.0F));
+        float width = AngelBarLayout.width(screen);
         float s = width / WHOLE;
         float come = BossCutscene.ease(state.since / INTRO);
         float struck = Math.max(0.0F, 1.0F - state.hit / 8.0F);
         float shake = Mth.sin(time * 3.3F) * struck * 1.6F;
-        float top = event.getY() - 4.0F + 168.0F * s;
+        float top = AngelBarLayout.top(event.getY(), s);
 
         var pose = g.pose();
         pose.pushPose();
@@ -132,12 +139,12 @@ public final class AngelBossBar {
         float unfold = (1.0F - come) * 46.0F - struck * 5.0F * Mth.sin(state.hit * 1.4F);
         for (int side = 0; side < 2; side++) {
             pose.pushPose();
-            pose.translate(side == 0 ? 236.0F : 2.0F * MIDDLE - 236.0F, 100.0F, 0.0F);
+            pose.translate(side == 0 ? 236.0F : 2.0F * MIDDLE - 236.0F, WING_ROOT_Y, 0.0F);
             if (side == 1) {
                 pose.scale(-1.0F, 1.0F, 1.0F);
             }
             pose.mulPose(Axis.ZP.rotationDegrees(-unfold + beat * (side == 0 ? 1.0F : 0.85F)));
-            float grow = 0.55F + 0.45F * come;
+            float grow = (0.55F + 0.45F * come) * WING_SIZE;
             pose.scale(grow, grow, 1.0F);
             blit(g, WING, -378, -262, 420, 310, 1.0F, phase == 3 ? 0.78F : 1.0F, phase == 3 ? 0.68F : 1.0F, come);
             pose.popPose();
@@ -212,10 +219,10 @@ public final class AngelBossBar {
         // the lettering over it
         float words = BossCutscene.ease((state.since - 14.0F) / 24.0F);
         if (words > 0.02F) {
-            int rise = Math.round((1.0F - words) * 24.0F);
-            blit(g, TITLE, (int) MIDDLE - 320, -100 + rise, 640, 84, 1.0F, 1.0F, 1.0F, words);
+            int rise = Math.round((1.0F - words) * 18.0F);
+            blit(g, TITLE, (int) MIDDLE - 320, AngelBarLayout.TITLE_Y + rise, 640, 84, 1.0F, 1.0F, 1.0F, words);
             String lang = Component.translatable("bossbar.otherside.little_angel.lettering").getString();
-            blit(g, tex("subtitle_" + (lang.equals("pt") ? "pt" : "en")), (int) MIDDLE - 320, -22 + rise, 640, 46, 1.0F, 1.0F, 1.0F, words);
+            blit(g, tex("subtitle_" + (lang.equals("pt") ? "pt" : "en")), (int) MIDDLE - 320, AngelBarLayout.SUBTITLE_Y + rise, 640, 46, 1.0F, 1.0F, 1.0F, words);
         }
         pose.popPose();
         RenderSystem.disableBlend();
@@ -224,10 +231,10 @@ public final class AngelBossBar {
         if (come > 0.5F) {
             Component label = Component.translatable("bossbar.otherside.little_angel.phase." + phase);
             int x = Math.round(screen / 2.0F + (128.0F - MIDDLE) * s + shake);
-            int y = Math.round(top + 210.0F * s);
+            int y = Math.round(top + BOTTOM * s) - 4;
             g.drawCenteredString(mc.font, label, x, y, phase == 3 ? 0xFFFF9070 : 0xFFF2D890);
         }
-        event.setIncrement(Math.round(top + 210.0F * s - event.getY()) + 14);
+        event.setIncrement(Math.round(top + BOTTOM * s - event.getY()) + 12);
     }
 
     private static void blit(GuiGraphics g, ResourceLocation tex, int x, int y, int w, int h, float red, float green, float blue,

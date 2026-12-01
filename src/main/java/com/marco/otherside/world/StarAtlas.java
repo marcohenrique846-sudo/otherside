@@ -42,7 +42,7 @@ public final class StarAtlas {
     public static Runnable clientOpen = () -> {
     };
     /** Client: the places the player has opened (bits by ordinal), as the server last said. */
-    public static int clientOpened = 0b1001;
+    public static int clientOpened = 0b11001;
     /** Client: called when the server says a place has just been opened (for the atlas's unseal animation). */
     public static java.util.function.IntConsumer clientUnsealed = i -> {
     };
@@ -61,7 +61,9 @@ public final class StarAtlas {
         /** 1.57.0: sealed until a Celestial Key opens it (since 1.68.0 Mit gives it, once The Silhouette is beaten). */
         SKY_SANCTUARY(SkySanctuary.LEVEL, 112.0F, -12.0F, -128.0F, 12.0F, 0xFFD46B, () -> OtherSide.CELESTIAL_KEY.get()),
         /** 1.68.0: the market square round the giant fountain, where Mit waits; always open. */
-        FOUNTAIN_PLAZA(FountainPlaza.LEVEL, -34.0F, -22.0F, 104.0F, 9.0F, 0x5FE0C8, null);
+        FOUNTAIN_PLAZA(FountainPlaza.LEVEL, -34.0F, -22.0F, 104.0F, 9.0F, 0x5FE0C8, null),
+        /** 1.78.0: the great grey isle the colossus walks; always open. */
+        COLOSSUS_ISLE(ColossusIsle.LEVEL, -118.0F, -26.0F, 88.0F, 13.0F, 0xA9BDB0, null);
 
         public final ResourceKey<Level> dimension;
         public final float x;

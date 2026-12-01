@@ -6,6 +6,35 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.78.0] - 2026-12-01
+
+### Ilha do Colosso (novo destino no Atlas Estelar, sempre aberto)
+- Uma ilha **enorme** (cerca de 860 blocos de ponta a ponta), cinzenta e com névoa: campos em degraus, lagos, matas,
+  árvores mortas, pedras, ruínas, um morro rochoso e a borda de pedra com pontas penduradas por baixo.
+- Você chega num patamar antigo de pedra, dentro do círculo por onde o colosso caminha.
+
+### Colosso Andarilho
+- Um colosso de pedra com cabeça de tartaruga que **carrega uma ilha nas costas**, com mata, uma árvore antiga, torre,
+  arco, santuário, córregos que caem pelas bordas e cipós pendurados.
+- **Não ataca.** Dá voltas na ilha sempre pelo mesmo trajeto (uma volta a cada 15 minutos), deixando **pegadas** no chão.
+- **Passos muito pesados**: som grave, poeira e pedras voando e a tela treme quanto mais perto você está. De vez em
+  quando ele abre a boca e solta um gemido.
+- **Dá para andar em cima dele como numa ilha de verdade**: suba por uma das quatro **raízes grossas** penduradas dos
+  lados (segure pulo ou W; agachado você se segura). Ele leva você junto.
+- Quem fica debaixo dos pés é empurrado para o lado.
+- Aparece no bestiário como chefe (a página fica completa ao encontrá-lo).
+
+### Combate
+- **Todas as animações do modo de combate foram refeitas com quadros-chave suaves**: preparo, recuo, golpe, continuação
+  do movimento e volta à guarda, com pernas, tronco e corpo inteiro acompanhando.
+- Um golpe emendado no outro começa de onde o anterior estava, sem saltos; a defesa sobe e desce suavemente.
+- Em primeira pessoa, os braços não somem mais para baixo quando o corpo se agacha no golpe.
+
+### Little Angel
+- **Barra de chefe mais compacta**: o nome fica colado na barra, as asas são menores e tudo fica mais no alto da tela.
+
+---
+
 ## [1.77.0] - 2026-11-30
 
 ### Praça da Fonte: o segredo do mago

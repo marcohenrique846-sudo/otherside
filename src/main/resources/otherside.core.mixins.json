@@ -4,7 +4,9 @@
   "package": "com.marco.otherside.mixin.core",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "AbstractContainerMenuMixin"
+    "AbstractContainerMenuMixin",
+    "ColossusFloatingMixin",
+    "EntityGetterMixin"
   ],
   "client": [
     "CustomHeadLayerMixin",

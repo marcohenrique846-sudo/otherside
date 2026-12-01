@@ -638,7 +638,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
-    '1.77.0': '2026-11-30',
+    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01',
     '1.76.0': '2026-11-30',
     '1.75.0': '2026-11-30',
     '1.74.0': '2026-11-30',
@@ -705,6 +705,19 @@ DATA[(I, 'seraph_wing')][2].append(('1.77.0', 'Voo novo ao planar: o mouse incli
                                     'A new way of gliding: the mouse rolls and pitches, A and D turn, W and S set the speed and W twice dashes.'))
 DATA[(I, 'star_atlas')][2].append(('1.77.0', 'Corrigido: apertar a tecla de largar numa ilha fazia o Atlas sumir da mão.',
                                    'Fixed: the drop key on an island made the Atlas vanish from the hand.'))
+
+# 1.78.0: the grey isle and its colossus; the boss bar made compact; the combat mode's animations remade
+DATA[(C, 'island_colossus')] = (
+    'Um colosso de pedra com cabeça de tartaruga que carrega uma ilha inteira nas costas, com mata, córregos que caem pelas bordas, uma árvore antiga e ruínas. Caminha sem parar em volta da Ilha do Colosso, numa volta de uns quinze minutos, e não ataca ninguém: só empurra quem estiver debaixo dos pés. Cada passo estremece o chão. As raízes grossas penduradas dos lados dele servem de escada até as costas, onde dá para andar como numa ilha de verdade.',
+    'A colossus of stone with a turtle\'s head that carries a whole island on its back, with woods, streams falling from its edges, an old tree and ruins. It walks without end round the Colossus Isle, a lap of some fifteen minutes, and attacks no one: it only shoves aside whoever is under its feet. Each step shakes the ground. The thick roots hanging from its sides serve as ladders up to its back, which one can walk like any island.',
+    [('1.78.0', 'Chegou com a Ilha do Colosso.', 'Came with the Colossus Isle.')])
+DATA[(I, 'star_atlas')][2].append(('1.78.0', 'Ganhou um novo destino, sempre aberto: a Ilha do Colosso.',
+                                   'Got a new destination, always open: the Colossus Isle.'))
+DATA[(C, 'little_angel')][2].append(('1.78.0', 'Barra de chefe mais compacta, com o nome colado nela e mais perto do alto da tela.',
+                                     'A more compact boss bar, its name resting on it, nearer the top of the screen.'))
+for _id in ('longsword', 'greatsword', 'spear', 'daggers'):
+    DATA[(I, _id)][2].append(('1.78.0', 'Golpes e guarda refeitos com quadros-chave suaves: preparo, golpe, continuação e volta, e um golpe emenda no outro.',
+                              'Blows and guard remade with smooth keyframes: gathering, strike, follow-through and return, one blow flowing into the next.'))
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

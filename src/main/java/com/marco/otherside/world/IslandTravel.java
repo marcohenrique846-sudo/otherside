@@ -69,6 +69,7 @@ public final class IslandTravel {
             case VOID_CASTLE -> Vec3.atBottomCenterOf(CastlePlan.ARRIVAL);
             case SKY_SANCTUARY -> SkySanctuary.arrival();
             case FOUNTAIN_PLAZA -> FountainPlaza.arrival();
+            case COLOSSUS_ISLE -> ColossusIsle.arrival();
             case OVERWORLD -> null;
         };
     }
@@ -84,7 +85,7 @@ public final class IslandTravel {
         if (level == null) {
             return null;
         }
-        // facing the castle, the temple or the fountain
+        // facing the castle, the temple, the fountain or the isle's middle
         return new DimensionTransition(level, arrival(place), Vec3.ZERO, 180.0F, 0.0F, DimensionTransition.DO_NOTHING);
     }
 

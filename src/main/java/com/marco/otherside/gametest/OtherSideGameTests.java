@@ -4233,7 +4233,8 @@ public class OtherSideGameTests {
         helper.assertTrue(recipe, "The atlas can be crafted");
         // since 1.52.0 only the Overworld and the castle (and, since 1.57.0, the Sky Sanctuary): the other worlds are reached the old ways
         // (and, since 1.68.0, the Fountain Plaza)
-        helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.values().length == 4, "Only the Overworld, the Void Castle, the Sky Sanctuary and the Fountain Plaza");
+        // (and, since 1.78.0, the Colossus Isle)
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.values().length == 5, "The Overworld and the four islands");
         for (var gone : java.util.List.of(net.minecraft.world.level.Level.NETHER, net.minecraft.world.level.Level.END, com.marco.otherside.world.SpiritDimension.SPIRIT)) {
             helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.of(gone) == null, "Not in the atlas any more: " + gone.location());
         }
@@ -9548,6 +9549,308 @@ public class OtherSideGameTests {
             var shot = com.marco.otherside.client.cutscene.AngelDeathPath.at(t);
             helper.assertTrue(shot.distance() > 5.0F && shot.distance() < 30.0F, "The camera stands off at " + t);
         }
+    }
+
+    /** 1.78.0: every blow of the combat mode begins and ends on guard, moves without a leap and strikes where it should. */
+    @GameTest(template = "flat17")
+    public static void testCombatBlowsAreSmoothKeys(GameTestHelper helper) {
+        var styles = com.marco.otherside.combat.Style.values();
+        int built = 0;
+        for (var move : com.marco.otherside.combat.Move.values()) {
+            for (var style : styles) {
+                if (!style.combo.contains(move) && style.special != move && style != com.marco.otherside.combat.Style.SWORD) {
+                    continue;
+                }
+                for (boolean right : new boolean[]{true, false}) {
+                    boolean two = style == com.marco.otherside.combat.Style.LONGSWORD || style == com.marco.otherside.combat.Style.GREATSWORD
+                            || style == com.marco.otherside.combat.Style.SPEAR;
+                    var clip = com.marco.otherside.combat.CombatClips.build(move, style, right, two, null);
+                    var guard = com.marco.otherside.combat.CombatClips.guard(style, right, two);
+                    String name = move + " of " + style + (right ? "" : " (left)");
+                    built++;
+                    helper.assertTrue(clip.size() >= 5 && Math.abs(clip.length() - move.duration) < 1.0E-4F, name + ": keys to its end");
+                    for (int i = 1; i < clip.size(); i++) {
+                        helper.assertTrue(clip.time(i) > clip.time(i - 1), name + ": keys in order at " + i);
+                    }
+                    var start = clip.sample(0.0F);
+                    var end = clip.sample(move.duration);
+                    for (int c = 0; c < com.marco.otherside.combat.CombatPose.SIZE; c++) {
+                        boolean turn = c == com.marco.otherside.combat.CombatPose.YAW || c == com.marco.otherside.combat.CombatPose.TUMBLE;
+                        float back = turn ? net.minecraft.util.Mth.wrapDegrees(end.get(c) - guard.get(c)) : end.get(c) - guard.get(c);
+                        helper.assertTrue(Math.abs(start.get(c) - guard.get(c)) < 1.0E-3F, name + ": starts on guard, channel " + c);
+                        helper.assertTrue(Math.abs(back) < 1.0E-3F, name + ": ends on guard, channel " + c);
+                    }
+                    var last = start;
+                    for (float t = 0.05F; t <= move.duration; t += 0.05F) {
+                        var pose = clip.sample(t);
+                        for (int arm : new int[]{com.marco.otherside.combat.CombatPose.RIGHT_ARM, com.marco.otherside.combat.CombatPose.LEFT_ARM}) {
+                            double turned = pose.dir(arm).distanceTo(last.dir(arm));
+                            helper.assertTrue(turned < 0.4D, name + ": the arm leaps at " + t + " by " + turned);
+                        }
+                        helper.assertTrue(Math.abs(pose.get(com.marco.otherside.combat.CombatPose.YAW) - last.get(com.marco.otherside.combat.CombatPose.YAW)) < 20.0F,
+                                name + ": the body leaps round at " + t);
+                        helper.assertTrue(Math.abs(pose.get(com.marco.otherside.combat.CombatPose.LEAN) - last.get(com.marco.otherside.combat.CombatPose.LEAN)) < 0.15F,
+                                name + ": the torso leaps at " + t);
+                        last = pose;
+                    }
+                    // a stab or a punch points ahead on the tick it strikes
+                    var anim = move.anim;
+                    if (anim == com.marco.otherside.combat.Move.Anim.THRUST || anim == com.marco.otherside.combat.Move.Anim.PUNCH) {
+                        boolean strikes = right != move.offHand;
+                        var hit = clip.sample(move.hits[move.hits.length - 1]);
+                        var arm = hit.dir(strikes ? com.marco.otherside.combat.CombatPose.RIGHT_ARM : com.marco.otherside.combat.CombatPose.LEFT_ARM);
+                        helper.assertTrue(arm.normalize().z > 0.85D, name + ": reaching ahead as it strikes " + arm);
+                    }
+                }
+            }
+        }
+        helper.assertTrue(built > 70, "Every blow built: " + built);
+        // a blow struck before the one before is over starts from where that one is
+        var sword = com.marco.otherside.combat.Style.SWORD;
+        var first = com.marco.otherside.combat.CombatClips.build(com.marco.otherside.combat.Move.SWORD_1, sword, true, false, null);
+        var midway = first.sample(6.5F);
+        var second = com.marco.otherside.combat.CombatClips.build(com.marco.otherside.combat.Move.SWORD_2, sword, true, false, midway);
+        for (int c = 0; c < com.marco.otherside.combat.CombatPose.SIZE; c++) {
+            helper.assertTrue(Math.abs(second.sample(0.0F).get(c) - midway.get(c)) < 1.0E-3F, "The combo flows on, channel " + c);
+        }
+        // the wind-up goes the other way from the strike (anticipation), and the strike carries past the contact
+        int yaw = com.marco.otherside.combat.CombatPose.YAW;
+        float wound = first.sample(com.marco.otherside.combat.CombatClips.windUp(com.marco.otherside.combat.Move.SWORD_1)).get(yaw);
+        float struck = first.sample(com.marco.otherside.combat.Move.SWORD_1.firstHit()).get(yaw);
+        float past = first.sample(com.marco.otherside.combat.Move.SWORD_1.firstHit() + 1.7F).get(yaw);
+        helper.assertTrue(wound > 8.0F && struck < -8.0F && past < struck - 5.0F, "Coil, strike, follow-through: " + wound + " " + struck + " " + past);
+        helper.succeed();
+    }
+
+    /** 1.78.0: the Little Angel's boss bar is compact, its lettering at the top of the screen and resting on the frame. */
+    @GameTest(template = "flat17")
+    public static void testAngelBossBarCompact(GameTestHelper helper) {
+        for (int screen : new int[]{320, 427, 640, 960}) {
+            float width = com.marco.otherside.client.cutscene.AngelBarLayout.width(screen);
+            helper.assertTrue(width <= 330.0F && width <= screen, "Compact on " + screen + ": " + width);
+            float s = width / 1414.0F;
+            float top = com.marco.otherside.client.cutscene.AngelBarLayout.top(12, s);
+            float letters = top + com.marco.otherside.client.cutscene.AngelBarLayout.LETTERS_TOP * s;
+            helper.assertTrue(letters >= 0.0F && letters <= 8.0F, "The lettering at the top: " + letters);
+            helper.assertTrue(top + 96.0F * s < 40.0F, "The bar high up: " + (top + 96.0F * s));
+        }
+        int gap = 96 - (com.marco.otherside.client.cutscene.AngelBarLayout.SUBTITLE_Y + 46);
+        helper.assertTrue(gap >= 0 && gap < 40, "The words rest on the frame: " + gap);
+        helper.succeed();
+    }
+
+    /** 1.78.0: the colossus walks a closed circle; each foot stays put while it stands and is always within its leg's reach. */
+    @GameTest(template = "flat17")
+    public static void testColossusWalks(GameTestHelper helper) {
+        var start = com.marco.otherside.colossus.ColossusWalk.frame(1234.0D);
+        var lap = com.marco.otherside.colossus.ColossusWalk.frame(1234.0D + com.marco.otherside.colossus.ColossusWalk.LAP);
+        helper.assertTrue(Math.abs(start.x() - lap.x()) < 1.0E-6D && Math.abs(start.z() - lap.z()) < 1.0E-6D, "Round to where it began");
+        // forward is the way it goes
+        var ahead = com.marco.otherside.colossus.ColossusWalk.frame(1334.0D);
+        var there = start.toLocal(ahead.middle());
+        helper.assertTrue(there.z > 5.0D && Math.abs(there.x) < 0.5D, "It walks forward: " + there);
+        var back = start.toLocal(start.toWorld(7.0D, 3.0D, -11.0D));
+        helper.assertTrue(back.distanceTo(new net.minecraft.world.phys.Vec3(7.0D, 3.0D, -11.0D)) < 1.0E-6D, "To the world and back: " + back);
+        for (var leg : com.marco.otherside.colossus.ColossusWalk.Leg.values()) {
+            net.minecraft.world.phys.Vec3 last = null;
+            int landings = 0;
+            long count = com.marco.otherside.colossus.ColossusWalk.landings(leg, 0.0D);
+            for (double t = 0.0D; t <= com.marco.otherside.colossus.ColossusWalk.CYCLE * 6; t += 0.5D) {
+                var foot = com.marco.otherside.colossus.ColossusWalk.foot(leg, t);
+                if (last != null) {
+                    helper.assertTrue(foot.distanceTo(last) < 1.4D, leg + " never leaps: " + foot.distanceTo(last) + " at " + t);
+                    boolean planted = !com.marco.otherside.colossus.ColossusWalk.swinging(leg, t)
+                            && !com.marco.otherside.colossus.ColossusWalk.swinging(leg, t - 0.5D);
+                    helper.assertTrue(!planted || foot.distanceTo(last) < 1.0E-6D, leg + " stays where it stands at " + t);
+                }
+                helper.assertTrue(foot.y >= com.marco.otherside.colossus.ColossusWalk.GROUND - 1.0E-6D, leg + " above the ground");
+                double off = Math.abs(Math.hypot(foot.x, foot.z) - com.marco.otherside.colossus.ColossusWalk.PATH_RADIUS);
+                helper.assertTrue(off + com.marco.otherside.colossus.ColossusRide.FOOT_RADIUS < com.marco.otherside.worldgen.colossus.ColossusPlan.WAY,
+                        leg + " treads the way: " + off);
+                var local = com.marco.otherside.colossus.ColossusWalk.frame(t).toLocal(foot);
+                double reach = local.add(0.0D, com.marco.otherside.client.colossus.ColossusModel.ANKLE, 0.0D).distanceTo(leg.hip());
+                helper.assertTrue(reach < com.marco.otherside.client.colossus.ColossusModel.THIGH + com.marco.otherside.client.colossus.ColossusModel.SHIN - 0.5D
+                        && reach > 8.0D, leg + " within reach: " + reach + " at " + t);
+                var knee = com.marco.otherside.colossus.ColossusWalk.knee(leg.hip(), local.add(0.0D, 4.0D, 0.0D), 14.0D, 14.0D,
+                        new net.minecraft.world.phys.Vec3(leg.side, 0.0D, leg.fore));
+                helper.assertTrue(Math.abs(knee.distanceTo(leg.hip()) - 14.0D) < 1.0E-3D, leg + " thigh keeps its length");
+                long now = com.marco.otherside.colossus.ColossusWalk.landings(leg, t);
+                landings += (int) (now - count);
+                count = now;
+                last = foot;
+            }
+            helper.assertTrue(landings == 6, leg + " comes down once a stride: " + landings);
+        }
+        helper.succeed();
+    }
+
+    /** 1.78.0: the isle: a flat way marked with prints round it, a landing to arrive on, hills and rock under it. */
+    @GameTest(template = "flat17", timeoutTicks = 400)
+    public static void testColossusIsleGround(GameTestHelper helper) {
+        int g = com.marco.otherside.worldgen.colossus.ColossusPlan.G;
+        helper.assertTrue(com.marco.otherside.worldgen.colossus.ColossusPlan.RADIUS >= 400.0D, "A great island");
+        int prints = 0;
+        for (int i = 0; i < 360; i += 3) {
+            for (int out = -40; out <= 40; out += 8) {
+                double r = com.marco.otherside.colossus.ColossusWalk.PATH_RADIUS + out;
+                int x = (int) Math.round(Math.cos(Math.toRadians(i)) * r);
+                int z = (int) Math.round(Math.sin(Math.toRadians(i)) * r);
+                helper.assertTrue(com.marco.otherside.worldgen.colossus.ColossusPlan.height(x, z) == g, "The way is flat at " + x + " " + z);
+                prints += com.marco.otherside.worldgen.colossus.ColossusPlan.printed(x, z) ? 1 : 0;
+            }
+        }
+        helper.assertTrue(prints > 30, "Prints along the way: " + prints);
+        for (var leg : com.marco.otherside.colossus.ColossusWalk.Leg.values()) {
+            var p = com.marco.otherside.colossus.ColossusWalk.plant(leg, 7);
+            helper.assertTrue(com.marco.otherside.worldgen.colossus.ColossusPlan.printed((int) Math.floor(p.x), (int) Math.floor(p.z)), leg + " leaves its print");
+        }
+        for (int cx = -32; cx <= 32; cx++) {
+            for (int cz = -32; cz <= 32; cz++) {
+                var f = com.marco.otherside.worldgen.colossus.ColossusPlan.feature(cx, cz);
+                helper.assertTrue(f == null || !com.marco.otherside.worldgen.colossus.ColossusPlan.onWay(f.base().getX(), f.base().getZ()),
+                        "Nothing stands on the way: " + f);
+            }
+        }
+        var arrival = com.marco.otherside.worldgen.colossus.ColossusPlan.ARRIVAL;
+        var column = com.marco.otherside.worldgen.colossus.ColossusPlan.column(arrival.getX() + 3, arrival.getZ(), 0, 255);
+        helper.assertTrue(column[arrival.getY() - 1] != null && column[arrival.getY() - 1].blocksMotion() && column[arrival.getY()] == null
+                && column[arrival.getY() + 1] == null, "A floor to arrive on");
+        int high = 0;
+        int deep = 255;
+        for (int x = -400; x <= 400; x += 16) {
+            for (int z = -400; z <= 400; z += 16) {
+                var c = com.marco.otherside.worldgen.colossus.ColossusPlan.column(x, z, 0, 255);
+                for (int y = 0; y < 256; y++) {
+                    if (c[y] != null) {
+                        deep = Math.min(deep, y);
+                        if (c[y].blocksMotion()) {
+                            high = Math.max(high, y);
+                        }
+                    }
+                }
+            }
+        }
+        helper.assertTrue(high > g + 14, "Hills stand: " + (high - g));
+        helper.assertTrue(deep < g - 50 && deep >= 4, "Rock hangs far below: " + (g - deep));
+        helper.assertTrue(com.marco.otherside.worldgen.colossus.ColossusPlan.inside(520, 0) < 0.0D, "Sky beyond the rim");
+        helper.succeed();
+    }
+
+    /** 1.78.0: the island on the colossus's back is solid, carries what stands on it, and its roots are climbed to it. */
+    @GameTest(template = "flat17")
+    public static void testColossusIsWalkedOn(GameTestHelper helper) {
+        var level = helper.getLevel();
+        com.marco.otherside.world.ColossusIsle.treatAsIsleForTest(level);
+        try {
+            long time = level.getGameTime();
+            var frame = com.marco.otherside.colossus.ColossusWalk.frame(time);
+            // a clear spot of its island
+            int u = -6;
+            int v = -2;
+            int top = com.marco.otherside.colossus.ColossusIsland.top(u, v);
+            helper.assertTrue(top > com.marco.otherside.colossus.ColossusIsland.SHELF - 4, "Land on its back: " + top);
+            var at = frame.toWorld(u + 0.5D, top + 2.0D, v + 0.5D);
+            var falling = new net.minecraft.world.entity.decoration.ArmorStand(level, at.x, at.y, at.z);
+            falling.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(0.0D, -6.0D, 0.0D));
+            double stood = falling.getY() - com.marco.otherside.colossus.ColossusWalk.GROUND;
+            helper.assertTrue(falling.onGround() && stood >= top - 0.01D && stood <= top + 1.01D, "It lands on the back: " + stood + " of " + top);
+            helper.assertTrue(!level.noCollision(falling, falling.getBoundingBox().move(0.0D, -0.2D, 0.0D)), "No falling through (sneaking too)");
+            helper.assertTrue(com.marco.otherside.colossus.ColossusRide.riding(frame, falling.position()), "It rides");
+            // a moment later it has gone along, on the same spot of the back
+            var local = frame.toLocal(falling.position());
+            com.marco.otherside.world.ColossusIsle.tick(falling, time + 1);
+            com.marco.otherside.world.ColossusIsle.tick(falling, time + 12);
+            var after = com.marco.otherside.colossus.ColossusWalk.frame(time + 12).toLocal(falling.position());
+            helper.assertTrue(after.distanceTo(local) < 0.01D, "Carried with it: " + local + " " + after);
+            helper.assertTrue(falling.position().distanceTo(frame.toWorld(local)) > 0.5D, "And so it has moved");
+            // a player on the server is moved by their own client: nothing added for them there
+            var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+            helper.assertTrue(com.marco.otherside.world.ColossusIsle.shapes(level, player, falling.getBoundingBox().inflate(1.0D)).isEmpty(), "Trusted");
+            // far from it, and on the ground beneath it, nothing rides
+            helper.assertTrue(!com.marco.otherside.colossus.ColossusRide.riding(frame, frame.toWorld(200.0D, 50.0D, 0.0D)), "Not far off");
+            helper.assertTrue(!com.marco.otherside.colossus.ColossusRide.riding(frame, frame.toWorld(0.0D, 0.0D, -5.0D)), "Not beneath it");
+        } finally {
+            com.marco.otherside.world.ColossusIsle.treatAsIsleForTest(null);
+        }
+        helper.succeed();
+    }
+
+    /** 1.78.0: the roots reach from near the ground past the rim, clear of rock; climbing goes up and steps on; feet shove aside. */
+    @GameTest(template = "flat17")
+    public static void testColossusRootsAndFeet(GameTestHelper helper) {
+        var frame = com.marco.otherside.colossus.ColossusWalk.frame(5000.0D);
+        helper.assertTrue(com.marco.otherside.colossus.ColossusIsland.ROOTS.size() == 4, "Four roots");
+        for (var root : com.marco.otherside.colossus.ColossusIsland.ROOTS) {
+            helper.assertTrue(com.marco.otherside.colossus.ColossusRide.root(frame, frame.toWorld(root.u(), 0.0D, root.v())) == root,
+                    "Within reach from the ground: " + root);
+            for (int y = 4; y < root.top() + 1; y++) {
+                helper.assertTrue(!com.marco.otherside.colossus.ColossusIsland.solid((int) Math.floor(root.u()), y, (int) Math.floor(root.v())),
+                        "Clear to climb at " + y + ": " + root);
+            }
+            // a step inward from the top there is ground to stand on, no higher than the climb ends
+            boolean ground = false;
+            for (int in = 1; in <= 5; in++) {
+                int top = com.marco.otherside.colossus.ColossusIsland.top((int) Math.floor(root.u() + root.inward() * in), (int) Math.floor(root.v()));
+                ground |= top > 0 && top <= root.top() + 0.4D;
+            }
+            helper.assertTrue(ground, "It leads onto the island: " + root);
+        }
+        var root = com.marco.otherside.colossus.ColossusIsland.ROOTS.get(0);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var at = frame.toWorld(root.u(), 10.0D, root.v());
+        player.setPos(at.x, at.y, at.z);
+        player.setOnGround(false);
+        com.marco.otherside.world.ColossusIsle.climb(player, frame, true);
+        helper.assertTrue(player.getDeltaMovement().y > 0.2D, "Up: " + player.getDeltaMovement());
+        com.marco.otherside.world.ColossusIsle.climb(player, frame, false);
+        helper.assertTrue(player.getDeltaMovement().y < 0.0D, "Slipping down");
+        player.setShiftKeyDown(true);
+        com.marco.otherside.world.ColossusIsle.climb(player, frame, false);
+        helper.assertTrue(player.getDeltaMovement().y == 0.0D, "Holding on");
+        player.setShiftKeyDown(false);
+        var over = frame.toWorld(root.u(), root.top() - 0.2D, root.v());
+        player.setPos(over.x, over.y, over.z);
+        com.marco.otherside.world.ColossusIsle.climb(player, frame, true);
+        var step = frame.toLocal(player.position().add(player.getDeltaMovement()));
+        helper.assertTrue((step.x - root.u()) * root.inward() > 0.1D && player.getDeltaMovement().y > 0.0D, "Over the rim: " + step);
+        // under a foot one is shoved out to its side; away from them nothing happens
+        var foot = com.marco.otherside.colossus.ColossusWalk.foot(com.marco.otherside.colossus.ColossusWalk.Leg.LEFT_FRONT, 5000.0D);
+        var under = new net.minecraft.world.phys.Vec3(foot.x + 1.0D, com.marco.otherside.colossus.ColossusWalk.GROUND, foot.z);
+        var out = com.marco.otherside.colossus.ColossusRide.pushed(5000.0D, under);
+        helper.assertTrue(out == null && com.marco.otherside.colossus.ColossusWalk.swinging(com.marco.otherside.colossus.ColossusWalk.Leg.LEFT_FRONT, 5000.0D)
+                || out != null && Math.hypot(out.x - foot.x, out.z - foot.z) >= com.marco.otherside.colossus.ColossusRide.FOOT_RADIUS - 0.01D,
+                "Shoved aside: " + out);
+        helper.assertTrue(com.marco.otherside.colossus.ColossusRide.pushed(5000.0D, frame.middle()) == null, "Nothing between its feet");
+        helper.succeed();
+    }
+
+    /** 1.78.0: the Colossus Isle is in the atlas, open to all; the colossus is in the bestiary, its page whole once met. */
+    @GameTest(template = "flat17")
+    public static void testColossusIsleInTheAtlas(GameTestHelper helper) {
+        var place = com.marco.otherside.world.StarAtlas.Place.COLOSSUS_ISLE;
+        var player = helper.makeMockServerPlayerInLevel();
+        helper.assertTrue(!place.sealed && com.marco.otherside.world.StarAtlas.isOpen(player, place), "Open to all");
+        helper.assertTrue(com.marco.otherside.world.IslandTravel.arrival(place).equals(com.marco.otherside.world.ColossusIsle.arrival()), "An arrival");
+        var id = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(OtherSide.ISLAND_COLOSSUS.get());
+        helper.assertTrue(com.marco.otherside.magic.Bestiary.isBoss(id), "A boss in the bestiary");
+        var data = com.marco.otherside.magic.Bestiary.of(player);
+        com.marco.otherside.world.ColossusIsle.meet(player, 0L);
+        helper.assertTrue(!data.has(id), "Not met from afar");
+        var frame = com.marco.otherside.colossus.ColossusWalk.frame(0.0D);
+        player.setPos(frame.x() + 40.0D, com.marco.otherside.colossus.ColossusWalk.GROUND, frame.z());
+        com.marco.otherside.world.ColossusIsle.meet(player, 0L);
+        helper.assertTrue(data.has(id), "Met nearby");
+        helper.assertTrue(com.marco.otherside.magic.Bestiary.detailed(java.util.Map.of(id, 0), id), "Its page is whole once met");
+        helper.assertTrue(com.marco.otherside.magic.Additions.creature(id) != null, "With its update");
+        for (String file : new String[]{"dimension/colossus_isle", "dimension_type/colossus_isle", "worldgen/biome/colossus_isle"}) {
+            helper.assertTrue(OtherSide.class.getResource("/data/otherside/" + file + ".json") != null, "Its world: " + file);
+        }
+        String sounds = readResource("/assets/otherside/sounds.json");
+        for (String sound : new String[]{"step1", "step2", "step3", "groan1", "groan2"}) {
+            helper.assertTrue(sounds.contains("otherside:colossus/" + sound), "Heard: " + sound);
+            helper.assertTrue(OtherSide.class.getResource("/assets/otherside/sounds/colossus/" + sound + ".ogg") != null, "Its file: " + sound);
+        }
+        helper.succeed();
     }
 
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */

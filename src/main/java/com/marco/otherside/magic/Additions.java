@@ -28,6 +28,7 @@ public final class Additions {
             Map.entry("red_bat", "1.18.0"),
             Map.entry("bone_nightmare", "1.18.0"),
             Map.entry("little_angel", "1.34.0"),
+            Map.entry("island_colossus", "1.78.0"),
             Map.entry("stone_mimic", "1.40.2"),
             Map.entry("silhouette", "1.47.0"),
             Map.entry("void_knight", "1.48.0"));
@@ -140,7 +141,7 @@ public final class Additions {
             Map.entry("creature:stone_sentinel", List.of("1.16.0", "1.17.0", "1.23.0", "1.23.1", "1.24.3", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.50.0", "1.65.0")),
             Map.entry("creature:red_bat", List.of("1.18.0", "1.23.2")),
             Map.entry("creature:bone_nightmare", List.of("1.18.0", "1.18.1", "1.23.1", "1.28.5", "1.31.0", "1.32.1", "1.32.2", "1.32.3")),
-            Map.entry("creature:little_angel", List.of("1.34.0", "1.57.0", "1.58.0", "1.59.0", "1.62.0", "1.74.0", "1.75.0", "1.76.0")),
+            Map.entry("creature:little_angel", List.of("1.34.0", "1.57.0", "1.58.0", "1.59.0", "1.62.0", "1.74.0", "1.75.0", "1.76.0", "1.78.0")),
             Map.entry("item:celestial_feather", List.of("1.34.0")),
             Map.entry("item:server", List.of("1.35.0", "1.36.0", "1.37.0", "1.38.0", "1.39.0")),
             Map.entry("item:monitor", List.of("1.35.0")),
@@ -197,10 +198,10 @@ public final class Additions {
             Map.entry("item:solid_soul", List.of("1.31.0")),
             Map.entry("item:grappling_hook", List.of("1.31.0")),
             Map.entry("item:training_dummy", List.of("1.32.4")),
-            Map.entry("item:longsword", List.of("1.40.0", "1.41.0", "1.66.0")),
-            Map.entry("item:greatsword", List.of("1.40.0", "1.66.0")),
-            Map.entry("item:spear", List.of("1.40.0", "1.66.0")),
-            Map.entry("item:daggers", List.of("1.40.0", "1.66.0")),
+            Map.entry("item:longsword", List.of("1.40.0", "1.41.0", "1.66.0", "1.78.0")),
+            Map.entry("item:greatsword", List.of("1.40.0", "1.66.0", "1.78.0")),
+            Map.entry("item:spear", List.of("1.40.0", "1.66.0", "1.78.0")),
+            Map.entry("item:daggers", List.of("1.40.0", "1.66.0", "1.78.0")),
             Map.entry("item:vampire_blood", List.of("1.40.2")),
             Map.entry("item:data_server", List.of("1.40.2")),
             Map.entry("item:holo_projector", List.of("1.40.2", "1.41.0", "1.42.0")),
@@ -227,7 +228,7 @@ public final class Additions {
             Map.entry("item:void_key", List.of("1.44.0", "1.45.0", "1.46.0", "1.47.0", "1.48.0", "1.49.0")),
             Map.entry("creature:silhouette", List.of("1.47.0", "1.48.0", "1.57.0", "1.68.0")),
             Map.entry("creature:void_knight", List.of("1.48.0")),
-            Map.entry("item:star_atlas", List.of("1.49.0", "1.52.0", "1.57.0", "1.68.0", "1.69.0", "1.76.0", "1.77.0")),
+            Map.entry("item:star_atlas", List.of("1.49.0", "1.52.0", "1.57.0", "1.68.0", "1.69.0", "1.76.0", "1.77.0", "1.78.0")),
             Map.entry("item:celestial_key", List.of("1.57.0", "1.68.0")),
             Map.entry("item:seraph_wing", List.of("1.58.0", "1.62.0", "1.75.0", "1.77.0")),
             Map.entry("item:astral_key", List.of("1.68.0")),
@@ -235,11 +236,13 @@ public final class Additions {
             Map.entry("item:archmage_hat", List.of("1.77.0")),
             Map.entry("item:archmage_robe", List.of("1.77.0")),
             Map.entry("item:archmage_trousers", List.of("1.77.0")),
-            Map.entry("item:archmage_boots", List.of("1.77.0")));
+            Map.entry("item:archmage_boots", List.of("1.77.0")),
+            Map.entry("creature:island_colossus", List.of("1.78.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
             Map.entry("1.77.0", "2026-11-30"),
+            Map.entry("1.78.0", "2026-12-01"),
             Map.entry("1.76.0", "2026-11-30"),
             Map.entry("1.75.0", "2026-11-30"),
             Map.entry("1.74.0", "2026-11-30"),
