@@ -91,6 +91,39 @@ public final class ColossusDemo {
         });
     }
 
+    private static long pendingAt = -1L;
+    private static String pendingName;
+
+    /**
+     * A view from a spot of one of the leg's pieces (0 thigh, 1 shin, 2 foot), in its own cells, at another, as it will be when
+     * the leg is next planted for a while; the picture is taken then (see {@link #pendingAt}).
+     */
+    private static void viewPiece(MinecraftServer server, UUID uuid, int part, double[] from, double[] at, String name) {
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+            ServerLevel level = server.getLevel(ColossusIsle.LEVEL);
+            player.setGameMode(GameType.SPECTATOR);
+            long now = level.getGameTime();
+            long when = now + 100;
+            for (long d = 40; d <= 140; d += 4) {
+                long t = now + d;
+                if (!ColossusWalk.swinging(ColossusParkour.LEG, t) && !ColossusWalk.swinging(ColossusParkour.LEG, t + 50)
+                        && !ColossusWalk.swinging(ColossusParkour.LEG, t - 50)) {
+                    when = t;
+                    break;
+                }
+            }
+            var posed = ColossusParts.posed(when).get(ColossusParkour.thigh() + part);
+            Vec3 eye = posed.toWorld(from[0], from[1], from[2]);
+            Vec3 look = posed.toWorld(at[0], at[1], at[2]).subtract(eye);
+            float yaw = (float) Math.toDegrees(Math.atan2(look.z, look.x)) - 90.0F;
+            float pitch = (float) -Math.toDegrees(Math.atan2(look.y, Math.hypot(look.x, look.z)));
+            player.teleportTo(level, eye.x, eye.y - 1.62D, eye.z, yaw, pitch);
+            pendingName = name;
+            pendingAt = when;
+        });
+    }
+
     /** Puts the player on their feet at a spot of the colossus's own frame (carried along from there), facing {@code yaw} in it. */
     private static void stand(MinecraftServer server, UUID uuid, double u, double y, double v, float yaw, float pitch) {
         server.execute(() -> {
@@ -593,11 +626,39 @@ public final class ColossusDemo {
                 player.teleportTo(level, at.x, at.y + 0.1D, at.z, 0.0F, 0.0F);
             });
             case 4110 -> view(server, uuid, f -> f.toWorld(45.0D, 118.0D, 255.0D), f -> f.toWorld(0.0D, 106.0D, 172.0D));
-            case 4470 -> {
+            case 4705 -> mc.options.hideGui = true;
+            case 4710 -> stand(server, uuid, 0.5D, ColossusHotel.FLOOR + 1.05D, -62.0D, 180.0F, -6.0F);
+            case 4770 -> shot(mc, "hotel_atrium");
+            case 4775 -> stand(server, uuid, 0.5D, ColossusHotel.FLOOR + 1.05D, -76.0D, 180.0F, -22.0F);
+            case 4835 -> shot(mc, "hotel_atrium_up");
+            case 4840 -> stand(server, uuid, -8.5D, ColossusHotel.LEVEL1 + 1.05D, -75.0D, -90.0F, 10.0F);
+            case 4900 -> shot(mc, "hotel_balcony_l1");
+            case 4905 -> stand(server, uuid, 23.5D, ColossusHotel.FLOOR + 1.05D, -46.0D, 0.0F, -18.0F);
+            case 4965 -> shot(mc, "hotel_stairs");
+            case 4970 -> stand(server, uuid, 8.5D, ColossusHotel.LEVEL1 + 1.05D, -83.0D, -90.0F, 6.0F);
+            case 5030 -> shot(mc, "hotel_suite");
+            case 5035 -> stand(server, uuid, -1.0D, ColossusHotel.LEVEL2 + 1.05D, -72.0D, 90.0F, 6.0F);
+            case 5095 -> shot(mc, "hotel_leisure");
+            case 5100 -> stand(server, uuid, -1.0D, ColossusHotel.LEVEL3 + 1.05D, -72.0D, 90.0F, 6.0F);
+            case 5160 -> shot(mc, "hotel_gym");
+            case 5165 -> stand(server, uuid, -1.0D, ColossusHotel.LEVEL2 + 1.05D, 20.0D, 90.0F, 6.0F);
+            case 5225 -> shot(mc, "hotel_cinema");
+            case 5230 -> stand(server, uuid, 12.0D, ColossusHotel.FLOOR + 1.05D, -88.0D, -90.0F, 0.0F);
+            case 5290 -> shot(mc, "hotel_lobby_right");
+            case 5295 -> stand(server, uuid, -12.0D, ColossusHotel.FLOOR + 1.05D, -88.0D, 90.0F, 0.0F);
+            case 5355 -> shot(mc, "hotel_lobby_left");
+            case 5365 -> viewPiece(server, uuid, 2, new double[]{34.0D, 14.0D, 34.0D}, new double[]{0.0D, 2.0D, 16.0D}, "leg_foot");
+            case 5560 -> viewPiece(server, uuid, 2, new double[]{44.0D, 30.0D, -6.0D}, new double[]{14.0D, 4.0D, 2.0D}, "leg_foot_side");
+            case 5760 -> viewPiece(server, uuid, 1, new double[]{44.0D, -10.0D, 0.0D}, new double[]{0.0D, -10.0D, 0.0D}, "leg_shin");
+            case 5960 -> {
                 log("done, steps heard " + ColossusSenses.steps + ", blink shots " + blinkShots);
                 mc.stop();
             }
             default -> {
+                if (pendingAt > 0 && mc.level != null && mc.level.getGameTime() >= pendingAt) {
+                    shot(mc, pendingName);
+                    pendingAt = -1L;
+                }
             }
         }
     }

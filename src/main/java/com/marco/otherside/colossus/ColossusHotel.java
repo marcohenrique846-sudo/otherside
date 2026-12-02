@@ -119,8 +119,9 @@ public final class ColossusHotel {
                 }
             }
             for (int y = base + 1; y <= airTop(level); y++) {
-                s.set(u, y, d - 2, ColossusMaterial.PILLAR);
-                s.set(u, y, d + 2, ColossusMaterial.PILLAR);
+                // (a gold plate on each post, where a room's number would be)
+                s.set(u, y, d - 2, y == base + 3 ? ColossusMaterial.GOLD : ColossusMaterial.PILLAR);
+                s.set(u, y, d + 2, y == base + 3 ? ColossusMaterial.GOLD : ColossusMaterial.PILLAR);
             }
             s.set(u, base + 5, d, ColossusMaterial.LANTERN);
         }
@@ -141,8 +142,8 @@ public final class ColossusHotel {
                 }
             }
             for (int y = base + 1; y <= airTop(level); y++) {
-                s.set(d - 2, y, v, ColossusMaterial.PILLAR);
-                s.set(d + 2, y, v, ColossusMaterial.PILLAR);
+                s.set(d - 2, y, v, y == base + 3 ? ColossusMaterial.GOLD : ColossusMaterial.PILLAR);
+                s.set(d + 2, y, v, y == base + 3 ? ColossusMaterial.GOLD : ColossusMaterial.PILLAR);
             }
             s.set(d, base + 5, v, ColossusMaterial.LANTERN);
         }
@@ -161,9 +162,15 @@ public final class ColossusHotel {
         }
     }
 
+    /** A table (a cloth over it, red in the middle) with a warm lamp on it. */
     private static void table(ColossusShape s, int u, int y, int v, int r) {
-        box(s, u - r, u + r, y, y, v - r, v + r, ColossusMaterial.PLANKS);
-        s.set(u, y + 1, v, ColossusMaterial.LANTERN);
+        for (int a = -r; a <= r; a++) {
+            for (int b = -r; b <= r; b++) {
+                boolean corner = Math.abs(a) == r && Math.abs(b) == r;
+                s.set(u + a, y, v + b, r == 0 || corner ? ColossusMaterial.PLANKS : a == 0 && b == 0 ? ColossusMaterial.RED_WOOL : ColossusMaterial.WOOL);
+            }
+        }
+        s.set(u, y + 1, v, ColossusMaterial.GLOWSTONE);
     }
 
     private static void plant(ColossusShape s, int u, int y, int v) {
@@ -186,9 +193,14 @@ public final class ColossusHotel {
         box(s, head - dir, head - dir, y, y + 1, v, v + 1, ColossusMaterial.PLANKS);
     }
 
+    /** An arcade machine: a dark cabinet, a coloured screen on the side that faces {@code toward}, a lit marquee. */
     private static void arcade(ColossusShape s, int u, int y, int v, int toward) {
+        ColossusMaterial[] screens = {ColossusMaterial.BLUE_WOOL, ColossusMaterial.PURPLE_WOOL, ColossusMaterial.ORANGE_WOOL,
+                ColossusMaterial.GREEN_WOOL, ColossusMaterial.YELLOW_WOOL};
         box(s, u, u, y, y + 2, v, v + 1, ColossusMaterial.DEEP_TILES);
-        box(s, u + toward, u + toward, y + 1, y + 1, v, v + 1, ColossusMaterial.LANTERN);
+        box(s, u + toward, u + toward, y + 1, y + 1, v, v + 1, screens[Math.floorMod(v, screens.length)]);
+        box(s, u, u, y + 3, y + 3, v, v + 1, ColossusMaterial.GLOWSTONE);
+        box(s, u + toward, u + toward, y, y, v, v + 1, ColossusMaterial.RED_WOOL);
     }
 
     private static void chandelier(ColossusShape s, int u, int v, int top, int drop) {
@@ -202,6 +214,93 @@ public final class ColossusHotel {
             s.set(u, top - drop, v + 1, ColossusMaterial.GOLD);
             s.set(u, top - drop, v - 1, ColossusMaterial.GOLD);
         }
+    }
+
+    /** A line of posts (a rail) from (u0, v0) to (u1, v1) along one axis at height {@code y}, gold at its ends and every sixth. */
+    private static void rail(ColossusShape s, int u0, int v0, int u1, int v1, int y) {
+        int du = Integer.signum(u1 - u0);
+        int dv = Integer.signum(v1 - v0);
+        int n = Math.max(Math.abs(u1 - u0), Math.abs(v1 - v0));
+        for (int k = 0; k <= n; k++) {
+            s.set(u0 + du * k, y, v0 + dv * k, k == 0 || k == n || k % 6 == 0 ? ColossusMaterial.GOLD_POST : ColossusMaterial.FENCE);
+        }
+    }
+
+    /**
+     * A framed picture on a wall, {@code w} wide and {@code h} high with its foot at {@code y}: on the plane u = {@code fixed}
+     * (spreading over v about {@code mid}) when {@code onSide}, else on v = {@code fixed} (spreading over u). Gold frame; the
+     * picture is a landscape (0), a sunset (1), a starry night (2) or a pattern (3).
+     */
+    private static void painting(ColossusShape s, boolean onSide, int fixed, int y, int mid, int w, int h, int style) {
+        for (int a = -(w / 2); a <= w / 2; a++) {
+            for (int b = 0; b < h; b++) {
+                boolean frame = Math.abs(a) == w / 2 || b == 0 || b == h - 1;
+                double t = h > 3 ? (b - 1) / (double) (h - 3) : 0.5D;
+                ColossusMaterial m;
+                if (frame) {
+                    m = ColossusMaterial.GOLD;
+                } else if (style == 0) {
+                    boolean hill = t < 0.45D + 0.18D * Math.sin(a * 0.7D);
+                    m = hill ? (t < 0.2D ? ColossusMaterial.GREEN_WOOL : ColossusMaterial.MOSS) : ColossusMaterial.BLUE_WOOL;
+                    if (!hill && t > 0.7D && a == -(w / 2) + 2) {
+                        m = ColossusMaterial.YELLOW_WOOL;
+                    }
+                } else if (style == 1) {
+                    m = t < 0.3D ? ColossusMaterial.ORANGE_WOOL : t < 0.6D ? ColossusMaterial.RED_WOOL : ColossusMaterial.PURPLE_WOOL;
+                    if (t >= 0.25D && t <= 0.5D && Math.abs(a) <= 1) {
+                        m = ColossusMaterial.YELLOW_WOOL;
+                    }
+                } else if (style == 2) {
+                    m = t < 0.15D ? ColossusMaterial.BLUE_WOOL : ColossusMaterial.BLACK_WOOL;
+                    if (m == ColossusMaterial.BLACK_WOOL && Math.floorMod(a * 7 + b * 13, 5) == 0) {
+                        m = ColossusMaterial.YELLOW_WOOL;
+                    }
+                } else {
+                    ColossusMaterial[] pattern = {ColossusMaterial.RED_WOOL, ColossusMaterial.WOOL, ColossusMaterial.BLUE_WOOL, ColossusMaterial.YELLOW_WOOL};
+                    m = pattern[Math.floorMod(a + b * 2, pattern.length)];
+                }
+                if (onSide) {
+                    s.set(fixed, y + b, mid + a, m);
+                } else {
+                    s.set(mid + a, y + b, fixed, m);
+                }
+            }
+        }
+    }
+
+    /** A great chandelier: a chain down from {@code top} to rings of gold with warm lamps about them. */
+    private static void grandChandelier(ColossusShape s, int u, int v, int top, int drop) {
+        for (int y = top; y > top - drop; y--) {
+            s.set(u, y, v, ColossusMaterial.WALL);
+        }
+        int y = top - drop;
+        for (int a = -3; a <= 3; a++) {
+            for (int b = -3; b <= 3; b++) {
+                int r2 = a * a + b * b;
+                if (r2 >= 6 && r2 <= 10) {
+                    s.set(u + a, y, v + b, ColossusMaterial.GOLD);
+                }
+            }
+        }
+        s.set(u, y, v, ColossusMaterial.GOLD);
+        for (int[] p : new int[][]{{3, 0}, {-3, 0}, {0, 3}, {0, -3}}) {
+            s.set(u + p[0], y - 1, v + p[1], ColossusMaterial.GLOWSTONE);
+        }
+        for (int[] p : new int[][]{{2, 2}, {-2, 2}, {2, -2}, {-2, -2}}) {
+            s.set(u + p[0], y - 1, v + p[1], ColossusMaterial.GOLD_POST);
+        }
+        // the upper ring, smaller, on four spokes
+        for (int[] p : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            s.set(u + p[0], y + 2, v + p[1], ColossusMaterial.GOLD);
+            s.set(u + 2 * p[0], y + 1, v + 2 * p[1], ColossusMaterial.GOLD);
+            s.set(u + 2 * p[0], y + 2, v + 2 * p[1], ColossusMaterial.LANTERN);
+        }
+        s.set(u, y + 1, v, ColossusMaterial.LANTERN);
+    }
+
+    /** A lamp set into a wall (flush with it, so that it is in no one's way). */
+    private static void lamp(ColossusShape s, int u, int y, int v) {
+        s.set(u, y, v, ColossusMaterial.GLOWSTONE);
     }
 
     // ---------------------------------------------------------------------------------------------------------------------
@@ -239,6 +338,7 @@ public final class ColossusHotel {
         spa(s);
         garden(s);
         halls(s);
+        atrium(s);
     }
 
     private static void outerWalls(ColossusShape s, int level) {
@@ -425,6 +525,22 @@ public final class ColossusHotel {
                             s.set(side * u, y, start + 2 * j + 1, ColossusMaterial.PLANKS);
                         }
                     }
+                    // a red carpet down the middle of the steps, and (where the slab is not yet over them) a rail with a lamp
+                    int top = base + 1 + j;
+                    for (int u = LANE0 + 1; u <= LANE1 - 1; u++) {
+                        s.set(side * u, top, start + 2 * j, ColossusMaterial.RED_WOOL);
+                        s.set(side * u, top, start + 2 * j + 1, ColossusMaterial.RED_WOOL);
+                    }
+                    if (j <= rise - 6) {
+                        for (int dv = 0; dv <= 1; dv++) {
+                            s.set(side * (LANE0 - 1), top + 1, start + 2 * j + dv, ColossusMaterial.FENCE);
+                            s.set(side * (LANE1 + 1), top + 1, start + 2 * j + dv, ColossusMaterial.FENCE);
+                        }
+                        if (j % 2 == 0) {
+                            s.set(side * (LANE0 - 1), top + 2, start + 2 * j, ColossusMaterial.GLOWSTONE);
+                            s.set(side * (LANE1 + 1), top + 2, start + 2 * j, ColossusMaterial.GLOWSTONE);
+                        }
+                    }
                 }
                 // the slab over the last steps is cut away, so one comes up through it
                 int lowV = start + 2 * (rise - 5);
@@ -437,11 +553,11 @@ public final class ColossusHotel {
                             s.set(side * u, next - 1, v, null);
                         }
                     }
-                    s.set(side * (LANE0 - 1), next + 1, v, ColossusMaterial.WALL);
-                    s.set(side * (LANE1 + 1), next + 1, v, ColossusMaterial.WALL);
+                    s.set(side * (LANE0 - 1), next + 1, v, v == lowV || v == highV ? ColossusMaterial.GOLD_POST : ColossusMaterial.FENCE);
+                    s.set(side * (LANE1 + 1), next + 1, v, v == lowV || v == highV ? ColossusMaterial.GOLD_POST : ColossusMaterial.FENCE);
                 }
                 for (int u = LANE0; u <= LANE1; u++) {
-                    s.set(side * u, next + 1, lowV - 1, ColossusMaterial.WALL);
+                    s.set(side * u, next + 1, lowV - 1, ColossusMaterial.FENCE);
                 }
             }
         }
@@ -469,7 +585,7 @@ public final class ColossusHotel {
             }
         }
         // the fountain in the middle of the lobby
-        int fv = -76;
+        int fv = -72;
         for (int u = -7; u <= 7; u++) {
             for (int v = fv - 7; v <= fv + 7; v++) {
                 double r = Math.hypot(u, v - fv);
@@ -506,6 +622,48 @@ public final class ColossusHotel {
             both(s, 20, 30, f + 1, f + 6, V0, V0 + 1, ColossusMaterial.BOOKS);
         }
         box(s, -2, 2, f, f, -34, -30, ColossusMaterial.WOOL);
+        lobbyDetails(s);
+    }
+
+    /** The lobby's finery: rings of stone about the fountain, pictures and lamps on the walls, a piano and a fireplace. */
+    private static void lobbyDetails(ColossusShape s) {
+        int f = FLOOR;
+        int fv = -72;
+        // the floor about the fountain: black, gold and white rings, like a compass set in the stone
+        for (int u = -11; u <= 11; u++) {
+            for (int v = fv - 11; v <= fv + 11; v++) {
+                double r = Math.hypot(u, v - fv);
+                if (r > 6.6D && r <= 7.6D) {
+                    s.set(u, f, v, ColossusMaterial.DEEP_TILES);
+                } else if (r > 7.6D && r <= 8.6D) {
+                    s.set(u, f, v, ColossusMaterial.GOLD);
+                } else if (r > 8.6D && r <= 10.2D) {
+                    s.set(u, f, v, ((u + v) & 1) == 0 ? ColossusMaterial.CHISELED_QUARTZ : ColossusMaterial.QUARTZ);
+                }
+            }
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            // pictures over the couches, and the lamps set in the wall between
+            painting(s, true, side * 30, f + 3, -92, 9, 5, side < 0 ? 0 : 1);
+            painting(s, true, side * 30, f + 3, -82, 9, 5, side < 0 ? 2 : 3);
+            painting(s, true, side * 30, f + 3, -72, 7, 5, side < 0 ? 1 : 0);
+            for (int v : new int[]{-96, -88, -80, -72, -56, -48}) {
+                lamp(s, side * (HALF_U + 1), f + 5, v);
+            }
+        }
+        painting(s, false, V0, f + 3, 0, 5, 5, 0);
+        // a piano in the left-hand corner, with its stool
+        box(s, -19, -16, f + 1, f + 1, -98, -96, ColossusMaterial.BLACK_WOOL);
+        box(s, -19, -16, f + 2, f + 2, -98, -97, ColossusMaterial.BLACK_WOOL);
+        box(s, -19, -16, f + 1, f + 1, -95, -95, ColossusMaterial.WOOL);
+        s.set(-17, f + 1, -93, ColossusMaterial.RED_WOOL);
+        // a fireplace in the right-hand corner, with a mantel and an armchair
+        box(s, 28, 30, f + 1, airTop(0), -97, -95, ColossusMaterial.BRICKS);
+        s.set(28, f + 1, -96, ColossusMaterial.GLOWSTONE);
+        s.set(28, f + 2, -96, ColossusMaterial.ORANGE_WOOL);
+        box(s, 27, 27, f + 3, f + 3, -97, -95, ColossusMaterial.PLANKS);
+        box(s, 25, 26, f + 1, f + 1, -98, -97, ColossusMaterial.RED_WOOL);
+        box(s, 25, 25, f + 2, f + 2, -98, -97, ColossusMaterial.RED_WOOL);
     }
 
     /** Shops along the middle band of the ground floor: a counter and shelves in each, and benches to wait on. */
@@ -563,29 +721,44 @@ public final class ColossusHotel {
                 table(s, u, f + 1, v, 1);
                 s.set(u - 3, f + 1, v, ColossusMaterial.RED_WOOL);
                 s.set(u + 3, f + 1, v, ColossusMaterial.RED_WOOL);
+                // a lamp hung over each table on a chain
+                s.set(u, airTop(0), v, ColossusMaterial.GOLD);
+                s.set(u, airTop(0) - 1, v, ColossusMaterial.WALL);
+                s.set(u, airTop(0) - 2, v, ColossusMaterial.WALL);
+                s.set(u, airTop(0) - 3, v, ColossusMaterial.GLOWSTONE);
             }
         }
         plant(s, -29, f + 1, 4);
         plant(s, 29, f + 1, 4);
+        for (int side = -1; side <= 1; side += 2) {
+            painting(s, true, side * 30, f + 3, 11, 11, 5, side < 0 ? 1 : 0);
+            painting(s, true, side * 30, f + 3, 24, 9, 5, side < 0 ? 0 : 2);
+            for (int v : new int[]{6, 17, 28}) {
+                lamp(s, side * (HALF_U + 1), f + 5, v);
+            }
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------------------------
     // The first floor: suites
     // ---------------------------------------------------------------------------------------------------------------------
 
-    /** A guest suite on each side of the corridor, each with a bed, a desk, a couch and a rug. */
+    /** The back suites' wall is this far from the middle (the hall between is wide, for the well of the lobby to open into). */
+    private static final int BACK_W = 10;
+
+    /** A guest suite on each side of the corridor, each with a bed, a desk, a wardrobe, a couch and a rug. */
     private static void suites(ColossusShape s, int level) {
         int y = LEVELS[level];
         int[] back = {-101, -89, -77, -65, -53, -45};
         int[] front = {1, 14, 27, 41};
         for (int side = -1; side <= 1; side += 2) {
-            wallU(s, level, side * 5, -100, -46, -95, -83, -71, -59, -49);
+            wallU(s, level, side * BACK_W, -100, -46, -95, -83, -71, -59, -49);
             wallU(s, level, side * 5, 2, 40, 7, 20, 34);
             for (int p : back) {
                 if (p == back[0] || p == back[back.length - 1]) {
                     continue;
                 }
-                for (int a = 5; a <= 30; a++) {
+                for (int a = BACK_W; a <= 30; a++) {
                     for (int yy = y + 1; yy <= airTop(level); yy++) {
                         s.set(side * a, yy, p, wall(yy, y));
                     }
@@ -602,30 +775,45 @@ public final class ColossusHotel {
                 }
             }
             for (int r = 0; r < back.length - 1; r++) {
-                suite(s, level, side, back[r] + 1, back[r + 1] - 1, (back[r] + back[r + 1]) / 2);
+                suite(s, level, side, back[r] + 1, back[r + 1] - 1, (back[r] + back[r + 1]) / 2, BACK_W);
             }
             for (int r = 0; r < front.length - 1; r++) {
-                suite(s, level, side, front[r] + 1, front[r + 1] - 1, (front[r] + front[r + 1]) / 2);
+                suite(s, level, side, front[r] + 1, front[r + 1] - 1, (front[r] + front[r + 1]) / 2, 5);
             }
         }
+        // (the back wall across the hall is opened as wide as the hall)
+        openU(s, level, -(BACK_W - 1), BACK_W - 1, -45, 7);
     }
 
-    private static void suite(ColossusShape s, int level, int side, int v0, int v1, int mid) {
+    private static void suite(ColossusShape s, int level, int side, int v0, int v1, int mid, int w) {
         int y = LEVELS[level] + 1;
         bed(s, y, side * 29, -side, mid - 1);
-        box(s, side * 29, side * 29, y, y + 1, mid + 2, mid + 2, ColossusMaterial.PLANKS);
-        s.set(side * 29, y + 2, mid + 2, ColossusMaterial.LANTERN);
+        // a nightstand with a warm lamp on each side of the bed
+        box(s, side * 29, side * 29, y, y, mid + 2, mid + 2, ColossusMaterial.PLANKS);
+        s.set(side * 29, y + 1, mid + 2, ColossusMaterial.GLOWSTONE);
         box(s, side * 29, side * 29, y, y, mid - 3, mid - 3, ColossusMaterial.PLANKS);
-        // a rug, a desk with its seat, a couch and a plant
-        box(s, side * 13, side * 22, y - 1, y - 1, mid - 2, mid + 2, ColossusMaterial.RED_WOOL);
+        s.set(side * 29, y + 1, mid - 3, ColossusMaterial.GLOWSTONE);
+        // a rug with a gold border
+        int r0 = Math.max(13, w + 6);
+        for (int a = r0; a <= 22; a++) {
+            for (int dv = -2; dv <= 2; dv++) {
+                boolean border = a == r0 || a == 22 || Math.abs(dv) == 2;
+                s.set(side * a, y - 1, mid + dv, border ? ColossusMaterial.YELLOW_WOOL : ColossusMaterial.RED_WOOL);
+            }
+        }
+        // a desk with its lamp and chair
         box(s, side * 24, side * 26, y, y, v0, v0, ColossusMaterial.PLANKS);
-        s.set(side * 25, y + 1, v0, ColossusMaterial.LANTERN);
+        s.set(side * 25, y + 1, v0, ColossusMaterial.GLOWSTONE);
         s.set(side * 25, y, v0 + 2, ColossusMaterial.RED_WOOL);
-        box(s, side * 10, side * 12, y, y, v1, v1, ColossusMaterial.BOOKS);
-        box(s, side * 10, side * 12, y + 1, y + 2, v1, v1, ColossusMaterial.BOOKS);
-        couch(s, y, side * 8, side * 9, v0 + 1, v0 + 3, -side);
+        // books, a wardrobe (with a gold handle), a couch and a plant against the other wall
+        box(s, side * (w + 5), side * (w + 7), y, y + 2, v1, v1, ColossusMaterial.BOOKS);
+        box(s, side * 26, side * 28, y, y + 2, v1, v1, ColossusMaterial.PLANKS);
+        s.set(side * 27, y + 1, v1, ColossusMaterial.GOLD);
+        couch(s, y, side * (w + 3), side * (w + 4), v0 + 1, v0 + 3, -side);
         plant(s, side * 29, y, v1);
-        s.set(side * 7, airTop(level) - 1, mid, ColossusMaterial.LANTERN);
+        // a light hung over the rug
+        s.set(side * 17, airTop(level), mid, ColossusMaterial.GOLD);
+        s.set(side * 17, airTop(level) - 1, mid, ColossusMaterial.GLOWSTONE);
     }
 
     // ---------------------------------------------------------------------------------------------------------------------
@@ -681,6 +869,13 @@ public final class ColossusHotel {
         for (int v : new int[]{6, 20, 34}) {
             s.set(-28, y + 3, v, ColossusMaterial.LANTERN);
         }
+        // red curtains at either end of the screen, a low stage before it, and a popcorn stand by the door
+        box(s, -28, -27, y, y + 3, 36, 38, ColossusMaterial.RED_WOOL);
+        box(s, -9, -8, y, y + 3, 36, 38, ColossusMaterial.RED_WOOL);
+        box(s, -26, -10, y, y, 35, 36, ColossusMaterial.QUARTZ);
+        box(s, -7, -6, y, y, 24, 28, ColossusMaterial.YELLOW_WOOL);
+        box(s, -7, -7, y + 1, y + 1, 24, 28, ColossusMaterial.RED_WOOL);
+        s.set(-6, y + 1, 26, ColossusMaterial.GLOWSTONE);
         // the cafe: a counter, tables, a light over each
         wallV(s, level, 21, 5, 30, 14);
         box(s, 8, 26, y, y, 18, 18, ColossusMaterial.QUARTZ);
@@ -795,6 +990,41 @@ public final class ColossusHotel {
                     s.set(side * 5 + 0, y + up, v, up == 4 ? ColossusMaterial.LANTERN : ColossusMaterial.WALL);
                 }
             }
+            // low hedges along the path (open every eighth cell to cross it), a pergola over each row of loungers
+            for (int v = 6; v <= 38; v++) {
+                if (v % 8 != 0 && v != 12 && v != 26) {
+                    s.set(side * 4, y, v, ColossusMaterial.AZALEA_LEAVES);
+                }
+            }
+        }
+        for (int[] pergola : new int[][]{{8, 25, 2, 6}, {8, 25, 32, 36}}) {
+            for (int u : new int[]{pergola[0], pergola[1]}) {
+                for (int v : new int[]{pergola[2], pergola[3]}) {
+                    box(s, u, u, y, y + 3, v, v, ColossusMaterial.DARK_WOOD);
+                }
+            }
+            box(s, pergola[0], pergola[1], y + 4, y + 4, pergola[2], pergola[2], ColossusMaterial.PLANKS);
+            box(s, pergola[0], pergola[1], y + 4, y + 4, pergola[3], pergola[3], ColossusMaterial.PLANKS);
+            for (int u = pergola[0]; u <= pergola[1]; u += 3) {
+                box(s, u, u, y + 4, y + 4, pergola[2], pergola[3], ColossusMaterial.PLANKS);
+            }
+            for (int u = pergola[0] + 1; u <= pergola[1]; u += 3) {
+                s.set(u, y + 5, (pergola[2] + pergola[3]) / 2, ColossusMaterial.AZALEA_LEAVES);
+            }
+        }
+        // a fountain at the far end of the path: a round basin of white with a golden jet
+        for (int u = -4; u <= 4; u++) {
+            for (int v = 27; v <= 37; v++) {
+                double r = Math.hypot(u, v - 32);
+                if (r <= 2.6D) {
+                    s.set(u, f, v, ColossusMaterial.POOL);
+                } else if (r <= 3.7D) {
+                    s.set(u, y, v, ColossusMaterial.CONCRETE);
+                }
+            }
+        }
+        for (int up = 0; up <= 2; up++) {
+            s.set(0, y + up, 32, ColossusMaterial.GOLD);
         }
     }
 
@@ -807,6 +1037,12 @@ public final class ColossusHotel {
                 table(s, side * 25, y, -41, 1);
                 plant(s, side * 29, y, -2);
                 plant(s, side * 7, y, -43);
+                for (int v : new int[]{-34, -24, -14, -6}) {
+                    lamp(s, side * (HALF_U + 1), y + 2, v);
+                }
+                if (level == 3) {
+                    painting(s, true, side * 30, y + 1, -24, 11, 5, side < 0 ? 1 : 2);
+                }
                 if (level == 1) {
                     box(s, side * 8, side * 18, y - 1, y - 1, -40, -4, ColossusMaterial.RED_WOOL);
                     for (int v : new int[]{-36, -10}) {
@@ -815,6 +1051,93 @@ public final class ColossusHotel {
                     }
                 }
             }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------
+    // The atrium: the lobby opened through the first floor, with a grand stair up either side
+    // ---------------------------------------------------------------------------------------------------------------------
+
+    /** The well through the first floor's slab: |u| up to this, and v from here to there. */
+    private static final int WELL_U = 5;
+    private static final int WELL_V0 = -99;
+    private static final int WELL_V1 = -62;
+    /** The grand stairs: the v of the first step's near edge, and how many steps (up to the first floor's own level). */
+    private static final int GRAND_V = -82;
+    private static final int GRAND_RISE = 9;
+
+    private static void atrium(ColossusShape s) {
+        int f = FLOOR;
+        int slab = LEVELS[1];
+        int air = airTop(1);
+        // the well, through the dark layer under the slab, the slab itself, and what hung in it (the beams come back)
+        for (int u = -WELL_U; u <= WELL_U; u++) {
+            for (int v = WELL_V0; v <= WELL_V1; v++) {
+                for (int y = f + 2; y <= air; y++) {
+                    s.set(u, y, v, null);
+                }
+            }
+        }
+        for (int v : new int[]{-94, -82, -70}) {
+            box(s, -WELL_U, WELL_U, air, air, v, v + 1, ColossusMaterial.STRIPPED);
+        }
+        // the edge of the balcony all round it, in chiselled quartz, with a rail on it (open where the stairs come up)
+        for (int v = WELL_V0 - 1; v <= WELL_V1 + 1; v++) {
+            s.set(-WELL_U - 1, slab, v, ColossusMaterial.CHISELED_QUARTZ);
+            s.set(WELL_U + 1, slab, v, ColossusMaterial.CHISELED_QUARTZ);
+        }
+        for (int u = -WELL_U - 1; u <= WELL_U + 1; u++) {
+            s.set(u, slab, WELL_V0 - 1, ColossusMaterial.CHISELED_QUARTZ);
+            s.set(u, slab, WELL_V1 + 1, ColossusMaterial.CHISELED_QUARTZ);
+        }
+        int topV = GRAND_V - 2 * (GRAND_RISE - 1) - 1;
+        for (int side = -1; side <= 1; side += 2) {
+            rail(s, side * (WELL_U + 1), topV + 4, side * (WELL_U + 1), WELL_V1 + 1, slab + 1);
+        }
+        rail(s, -WELL_U - 1, WELL_V0 - 1, WELL_U + 1, WELL_V0 - 1, slab + 1);
+        rail(s, -WELL_U - 1, WELL_V1 + 1, WELL_U + 1, WELL_V1 + 1, slab + 1);
+        // the fountain's jet, now that there is room: a golden column to a lantern, the chandelier beyond
+        for (int y = f + 2; y <= f + 5; y++) {
+            s.set(0, y, -72, ColossusMaterial.GOLD);
+        }
+        s.set(0, f + 6, -72, ColossusMaterial.GLOWSTONE);
+        grandChandelier(s, 0, -80, air, 7);
+        grandChandelier(s, 0, -66, air, 5);
+        // the grand stairs: dark oak below, a white tread with a red carpet down it, a rail along either side
+        for (int side = -1; side <= 1; side += 2) {
+            for (int j = 0; j < GRAND_RISE; j++) {
+                int top = f + 1 + j;
+                for (int u = 3; u <= WELL_U; u++) {
+                    for (int y = f + 1; y <= top; y++) {
+                        ColossusMaterial m = y == top ? (u == 4 ? ColossusMaterial.RED_WOOL : ColossusMaterial.QUARTZ) : ColossusMaterial.PLANKS;
+                        s.set(side * u, y, GRAND_V - 2 * j, m);
+                        s.set(side * u, y, GRAND_V - 2 * j - 1, m);
+                    }
+                }
+                for (int dv = 0; dv <= 1; dv++) {
+                    s.set(side * 2, top + 1, GRAND_V - 2 * j - dv, ColossusMaterial.FENCE);
+                    if (j <= 5) {
+                        s.set(side * (WELL_U + 1), top + 1, GRAND_V - 2 * j - dv, ColossusMaterial.FENCE);
+                    }
+                }
+                if (j % 3 == 1) {
+                    s.set(side * 2, top + 2, GRAND_V - 2 * j, ColossusMaterial.GLOWSTONE);
+                }
+            }
+            // (the nook behind the top step is a bookcase)
+            box(s, side * 3, side * WELL_U, f + 1, airTop(0), V0, V0, ColossusMaterial.BOOKS);
+        }
+        // the first floor's hall about the well: a red carpet down either side, lamps in the walls, plants at the ends
+        for (int side = -1; side <= 1; side += 2) {
+            for (int v = V0; v <= -46; v++) {
+                s.set(side * 7, slab, v, ColossusMaterial.RED_WOOL);
+                s.set(side * 8, slab, v, ColossusMaterial.RED_WOOL);
+            }
+            for (int v : new int[]{-89, -77, -65, -54}) {
+                lamp(s, side * BACK_W, slab + 3, v);
+            }
+            plant(s, side * (BACK_W - 1), slab + 1, V0);
+            plant(s, side * (BACK_W - 1), slab + 1, -47);
         }
     }
 }

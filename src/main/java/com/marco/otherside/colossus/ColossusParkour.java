@@ -117,7 +117,7 @@ public final class ColossusParkour {
         for (int x = s.minX + 3; x <= s.maxX - 3; x++) {
             for (int y = s.minY; y <= s.maxY - 3; y++) {
                 for (int z = s.minZ + 3; z <= s.maxZ - 3; z++) {
-                    if (!s.solid(x, y, z)) {
+                    if (!s.solid(x, y, z) || nearClaw(s, x, y, z)) {
                         continue;
                     }
                     for (int[] side : sides) {
@@ -173,6 +173,20 @@ public final class ColossusParkour {
         }
         lastGap = at.distance(to);
         return placed;
+    }
+
+    /** Whether a claw is within a shelf's reach of the cell (a shelf over a claw would leave a jumble of bricks and white points). */
+    private static boolean nearClaw(ColossusShape s, int x, int y, int z) {
+        for (int a = -4; a <= 4; a++) {
+            for (int b = -2; b <= 4; b++) {
+                for (int c = -4; c <= 4; c++) {
+                    if (s.get(x + a, y + b, z + c) == ColossusMaterial.CLAW) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /** One shelf on the face of the cell (x, y, z) that looks {@code dx}, {@code dz} (0, 0: up). */
@@ -231,7 +245,17 @@ public final class ColossusParkour {
         run(shin, base + 1, -41, 4, 0);
         Vector3d low = extreme(shin, local[base + 1], false);
         Vector3d high = extreme(shin, local[base + 1], true);
-        Vector3d ground = local[base + 2].transformPosition(new Vector3d(0.0D, 0.5D, 36.0D));
+        // (the foothold starts on the ground beside the middle of the foot's outer side, clear of the toes' claws)
+        int edge = foot.minX;
+        for (int z = -4; z <= 4; z++) {
+            for (int x = foot.maxX; x > edge; x--) {
+                if (foot.solid(x, 1, z)) {
+                    edge = x;
+                    break;
+                }
+            }
+        }
+        Vector3d ground = local[base + 2].transformPosition(new Vector3d(edge + 4.5D, 0.5D, 0.0D));
         pads(foot, local[base + 2], ground, low);
         Vector3d target = new Vector3d(ColossusHotel.PIER_U1 - 1.5D, ColossusHotel.PIER_Y + 1.0D, ColossusHotel.DOOR_V + 0.5D);
         padsPlaced = pads(thigh, local[base], high, target);

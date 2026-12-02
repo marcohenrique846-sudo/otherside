@@ -75,7 +75,20 @@ public enum ColossusMaterial {
     CONCRETE("white_concrete", () -> Blocks.WHITE_CONCRETE),
     /** The water of a pool or a fountain (drawn as tiles of pale blue). */
     POOL("light_blue_concrete", () -> Blocks.LIGHT_BLUE_CONCRETE),
-    GREEN_WOOL("green_wool", () -> Blocks.GREEN_WOOL);
+    GREEN_WOOL("green_wool", () -> Blocks.GREEN_WOOL),
+    // 1.82.0: colours and finer stone for the hotel's furnishings
+    BLUE_WOOL("blue_wool", () -> Blocks.BLUE_WOOL),
+    YELLOW_WOOL("yellow_wool", () -> Blocks.YELLOW_WOOL),
+    PURPLE_WOOL("purple_wool", () -> Blocks.PURPLE_WOOL),
+    ORANGE_WOOL("orange_wool", () -> Blocks.ORANGE_WOOL),
+    BLACK_WOOL("black_wool", () -> Blocks.BLACK_WOOL),
+    BRICKS("bricks", () -> Blocks.BRICKS),
+    /** A warm lamp (the lanterns are cold). */
+    GLOWSTONE("glowstone", () -> Blocks.GLOWSTONE),
+    CHISELED_QUARTZ("chiseled_quartz_block", "chiseled_quartz_block_top", "chiseled_quartz_block_top", () -> Blocks.CHISELED_QUARTZ_BLOCK),
+    /** The posts of the hotel's rails: dark oak, and gold at their ends. */
+    FENCE("dark_oak_planks", "dark_oak_planks", "dark_oak_planks", 0xFFFFFF, Shape.POST, () -> Blocks.DARK_OAK_FENCE),
+    GOLD_POST("gold_block", "gold_block", "gold_block", 0xFFFFFF, Shape.POST, () -> Blocks.DARK_OAK_FENCE);
 
     /** How a cell is drawn and bumped into. */
     public enum Shape {

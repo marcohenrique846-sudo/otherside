@@ -205,8 +205,10 @@ final class ColossusAnatomy {
         ColossusSculpt.plates(s, skin, 8.0D, 0.7D, 0.18D, 83);
         for (int i = 0; i < toes.length; i++) {
             double reach = i < 3 ? 25.0D : 21.0D;
+            // (slim claws, the rear toes' shorter still: thick short ones came out as heaps of white steps)
+            double tip = i < 3 ? 9.0D : 5.5D;
             ColossusSculpt.limb(s, new Vec3(Math.sin(toes[i]) * (reach + 1.0D), 4.0D, Math.cos(toes[i]) * (reach + 1.0D)),
-                    new Vec3(Math.sin(toes[i]) * (reach + 8.0D), 0.6D, Math.cos(toes[i]) * (reach + 8.0D)), 3.6D, 0.6D, 0.0D,
+                    new Vec3(Math.sin(toes[i]) * (reach + tip), 0.6D, Math.cos(toes[i]) * (reach + tip)), i < 3 ? 2.5D : 2.0D, 0.4D, 0.0D,
                     ColossusMaterial.CLAW, 84);
         }
         return s;

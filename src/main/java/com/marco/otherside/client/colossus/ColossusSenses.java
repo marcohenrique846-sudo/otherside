@@ -119,6 +119,16 @@ public final class ColossusSenses {
         event.setRoll(event.getRoll() + Mth.sin(t * 3.7F + 2.0F) * shake * 0.45F);
     }
 
+    /** Whether the point is inside the hotel in the colossus's body (the weather does not reach there: no rain-fog indoors). */
+    public static boolean indoors(Vec3 at) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !ColossusIsle.here(mc.level)) {
+            return false;
+        }
+        Vec3 local = com.marco.otherside.colossus.ColossusWalk.frame(mc.level.getGameTime()).toLocal(at);
+        return com.marco.otherside.colossus.ColossusHotel.lit(Mth.floor(local.x), Mth.floor(local.y), Mth.floor(local.z));
+    }
+
     public static void onRenderFog(ViewportEvent.RenderFog event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !ColossusIsle.here(mc.level) || event.getCamera().getFluidInCamera() != FogType.NONE

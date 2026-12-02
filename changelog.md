@@ -6,6 +6,27 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.82.0] - 2026-12-02
+
+### O hotel do colosso, por dentro, muito mais detalhado
+- **O saguão virou um átrio**: abre-se pelo primeiro andar num grande vão, com uma **escadaria grande de cada lado** (degraus brancos
+  com tapete vermelho, base de carvalho escuro e grade nos dois lados), uma sacada em volta do vão no primeiro andar, **lustres**
+  enormes de ouro, a fonte com piso de anéis (preto, ouro e branco) e um jato dourado.
+- **As escadas do meio** (do térreo à cobertura) ganharam tapete vermelho nos degraus, grades de carvalho com pontas douradas e
+  lâmpadas quentes.
+- **Quadros** nas paredes (paisagens, pôr do sol, noite estrelada), **lâmpadas embutidas**, plaquinhas douradas nas portas, **lareira** e
+  **piano** no saguão, mesas com toalha e lâmpada, lâmpadas penduradas no restaurante.
+- **Suítes** maiores no corredor largo do primeiro andar, com criados-mudos e abajures, tapete de borda dourada, escrivaninha,
+  armário e estante; fliperamas coloridos; cinema com cortinas, palco e bomboniere.
+- **Jardim**: sebes, pérgolas sobre as espreguiçadeiras e uma fonte redonda no fim do caminho.
+- Dentro do hotel não há mais a névoa branca da chuva forte.
+
+### Perna do colosso
+- As **garras do pé** eram grossas e curtas e pareciam montes de degraus brancos: agora são finas, as de trás mais curtas. Os apoios
+  de pedra para começar a subir não se misturam mais com elas: começam ao lado do pé e formam um caminho limpo.
+
+---
+
 ## [1.81.0] - 2026-12-02
 
 ### O hotel do colosso, enorme

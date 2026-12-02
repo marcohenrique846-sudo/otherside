@@ -70,6 +70,18 @@ public class ColossusGeometryTest {
                         + " (reached " + reached.size() + ", highest " + reached.stream().mapToInt(c -> c.get(1)).max().getAsInt() + ")");
             }
         }
+        // the grand stair up the lobby's well: each step is one up from the last, with room to stand and a rail on either hand
+        for (int side = -1; side <= 1; side += 2) {
+            for (int j = 0; j < 9; j++) {
+                for (int dv = 0; dv <= 1; dv++) {
+                    int v = -82 - 2 * j - dv;
+                    int u = side * 4;
+                    assertTrue(body.solid(u, floor + 1 + j, v) && !body.solid(u, floor + 2 + j, v) && !body.solid(u, floor + 3 + j, v),
+                            "A step to stand on at " + j + " on side " + side);
+                    assertTrue(body.solid(side * 2, floor + 2 + j, v), "A rail beside step " + j);
+                }
+            }
+        }
         // the rock is thick over the roof
         for (int u : new int[]{-32, 0, 32}) {
             for (int v : new int[]{-102, -60, 0, 42}) {

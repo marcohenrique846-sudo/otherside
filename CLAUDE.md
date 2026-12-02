@@ -106,6 +106,10 @@ entre as contas do Claude.
 - Desde a 1.81.0: o hotel (`colossus/ColossusHotel`) tem quatro andares (lajes em `LEVELS`, y 99/108/114/120), entra-se por uma porta
   na parede da ilha (galeria + terraço em y 99) e o parkour acaba num píer (`PIER_Y`) de onde há degraus na parede (`LEDGE_Y`)
   até o terraço; o colosso pisca (`ColossusParts.blink`, peças `LIDS`) e a respiração é `sounds/colossus/breath.ogg`.
+- Desde a 1.82.0: o saguão do hotel é um átrio (`ColossusHotel.atrium`: vão pela laje do 1º andar, `WELL_*`, escadaria grande `GRAND_*`,
+  lustres, grades `rail`); decoração com `painting`, `lamp`, materiais `FENCE`/`GOLD_POST` (postes) e as lãs coloridas; o corredor de
+  trás do 1º andar tem 19 de largura (`BACK_W`). Os apoios do pé do parkour evitam as garras (`ColossusParkour.nearClaw`) e a
+  névoa de chuva não vale dentro do hotel (`ColossusSenses.indoors`).
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

@@ -348,7 +348,8 @@ public final class RainClient {
     /** A downpour thickens the air: the fog closes in. */
     public static void onRenderFog(ViewportEvent.RenderFog event) {
         float h = heavy((float) event.getPartialTick());
-        if (h <= 0.01F || event.getMode() != FogRenderer.FogMode.FOG_TERRAIN || event.getCamera().getFluidInCamera() != FogType.NONE) {
+        if (h <= 0.01F || event.getMode() != FogRenderer.FogMode.FOG_TERRAIN || event.getCamera().getFluidInCamera() != FogType.NONE
+                || com.marco.otherside.client.colossus.ColossusSenses.indoors(event.getCamera().getPosition())) {
             return;
         }
         float far = event.getFarPlaneDistance();

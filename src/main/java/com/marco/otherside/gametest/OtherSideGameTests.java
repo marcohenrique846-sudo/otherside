@@ -10025,6 +10025,13 @@ public class OtherSideGameTests {
         for (int y = floor + 1; y <= floor + 7; y++) {
             helper.assertTrue(!body.solid(0, y, -30) && !body.solid(2, y, -52), "Air above the lobby at " + y);
         }
+        // 1.82.0: the lobby opens through the first floor in a well (a balcony about it, a rail on that), with a grand stair up it
+        int level1 = com.marco.otherside.colossus.ColossusHotel.LEVEL1;
+        helper.assertTrue(!body.solid(0, level1, -88) && !body.solid(0, level1 - 1, -88) && !body.solid(0, level1 + 3, -88) && body.solid(7, level1, -88),
+                "A well through the first floor, a balcony about it");
+        helper.assertTrue(body.solid(6, level1 + 1, -70) && body.solid(-6, level1 + 1, -70), "A rail on the balcony");
+        helper.assertTrue(body.solid(4, floor + 1, -82) && body.solid(-4, floor + 1, -82) && body.solid(4, level1, -98) && !body.solid(4, level1 + 1, -98)
+                && !body.solid(4, level1 + 2, -98), "A grand stair up the well, to the balcony's level");
         // the ways in: a tunnel from each flank out to a balcony, with a floor under it
         for (int side = -1; side <= 1; side += 2) {
             for (int u = side * 34; Math.abs(u) <= com.marco.otherside.colossus.ColossusHotel.TERRACE_U1 - 2; u += side) {
