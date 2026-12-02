@@ -242,7 +242,7 @@ public final class ColossusEffects {
         RenderType glow = RenderType.eyes(GLOW);
         VertexConsumer light = buffers.getBuffer(glow);
         // the eyes' light, breathing
-        float breath = 0.85F + 0.15F * Mth.sin((float) (time % 100000.0D) * 0.06F);
+        float breath = (0.85F + 0.15F * Mth.sin((float) (time % 100000.0D) * 0.06F)) * (1.0F - (float) ColossusParts.blink(time));
         for (Vec3 eye : ColossusParts.eyes(time)) {
             Vec3 toward = camera.subtract(eye).normalize().scale(5.0D);
             Vec3 at = eye.add(toward);

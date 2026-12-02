@@ -103,6 +103,9 @@ entre as contas do Claude.
   pés esmagam (`ColossusIsle.crush`) e explosões quebram os blocos postos nele (`ColossusBuild.bombed`). Os materiais do colosso
   são preguiçosos (`ColossusMaterial` não toca em `Blocks` ao carregar), então o relatório `src/test/.../ColossusReport` mede a
   geometria sem abrir o jogo. Textos: `tools/colossus_180_assets.py`.
+- Desde a 1.81.0: o hotel (`colossus/ColossusHotel`) tem quatro andares (lajes em `LEVELS`, y 99/108/114/120), entra-se por uma porta
+  na parede da ilha (galeria + terraço em y 99) e o parkour acaba num píer (`PIER_Y`) de onde há degraus na parede (`LEDGE_Y`)
+  até o terraço; o colosso pisca (`ColossusParts.blink`, peças `LIDS`) e a respiração é `sounds/colossus/breath.ogg`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

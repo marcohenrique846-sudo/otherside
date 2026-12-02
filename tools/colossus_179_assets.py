@@ -83,7 +83,7 @@ WORDS = {
     'screen.otherside.magic.size.island_colossus': ('Cerca de 400 blocos de comprimento', 'Some 400 blocks long'),
     'message.otherside.colossus.cannot': ('Isso não fica firme nas costas do colosso', 'That will not stay on the colossus'),
     'message.otherside.colossus.full': ('O colosso não aguenta mais blocos', 'The colossus can bear no more blocks'),
-    'subtitles.otherside.colossus.groan': ('Ronco do colosso', 'Colossus rumbles'),
+    'subtitles.otherside.colossus.breath': ('Respiração do colosso', 'Colossus breathes'),
 }
 GONE = ('message.otherside.colossus.climb',)
 

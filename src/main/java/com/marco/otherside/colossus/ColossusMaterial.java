@@ -70,7 +70,12 @@ public enum ColossusMaterial {
     BOOKS("bookshelf", "oak_planks", "oak_planks", () -> Blocks.BOOKSHELF),
     GOLD("gold_block", () -> Blocks.GOLD_BLOCK),
     /** A hold to hang from with the use key (the parkour on the leg). */
-    GRIP("chiseled_copper", () -> Blocks.CHISELED_COPPER);
+    GRIP("mossy_cobblestone", () -> Blocks.MOSSY_COBBLESTONE),
+    // 1.81.0: more of the hotel
+    CONCRETE("white_concrete", () -> Blocks.WHITE_CONCRETE),
+    /** The water of a pool or a fountain (drawn as tiles of pale blue). */
+    POOL("light_blue_concrete", () -> Blocks.LIGHT_BLUE_CONCRETE),
+    GREEN_WOOL("green_wool", () -> Blocks.GREEN_WOOL);
 
     /** How a cell is drawn and bumped into. */
     public enum Shape {

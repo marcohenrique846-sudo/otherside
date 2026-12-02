@@ -1305,7 +1305,7 @@
   "loading.otherside.tip.colossus_isle.1": "O colosso é sólido da cabeça aos pés. Chegue às costas voando ou subindo o parkour da perna: por dentro tem um hotel.",
   "loading.otherside.tip.colossus_isle.2": "Cuidado: quem ficar embaixo de um pé que desce é esmagado.",
   "subtitles.otherside.colossus.step": "Passo colossal",
-  "subtitles.otherside.colossus.groan": "Ronco do colosso",
+  "subtitles.otherside.colossus.breath": "Respiração do colosso",
   "screen.otherside.magic.unbeatable": "Não pode ser enfrentado",
   "screen.otherside.magic.size.island_colossus": "Cerca de 400 blocos de comprimento",
   "message.otherside.colossus.grip": "Segure o botão direito no ar, perto de uma garra, para se agarrar; pule para se impulsionar",
@@ -1696,8 +1696,9 @@
   "history.otherside.item.archmage_trousers.1.77.0": "Chegou junto com a sala do mago.",
   "about.otherside.item.archmage_boots": "As botas do traje do Arquimago, achado na sala debaixo do lago da Praça da Fonte. Cada peça protege um pouco, tira 8% do dano mágico e 15% do dano de Magia Divina (como o do Little Angel). Com o traje completo, as magias do Grimório funcionam sem o Grimório e cada magia dá o dobro de XP.",
   "history.otherside.item.archmage_boots.1.77.0": "Chegou junto com a sala do mago.",
-  "about.otherside.creature.island_colossus": "Um colosso de pedra imenso que carrega uma ilha inteira nas costas, com mata, uma árvore antiga, torres, um templo e ruínas. Não tem boca; dois olhos brancos sem pupila brilham no rosto, e runas acendem nas fendas da carapaça, com pedras flutuando em volta. Caminha sem parar em volta da Ilha do Colosso e não ataca ninguém. Cada passo estremece o chão. É sólido da cabeça aos pés e esmaga quem ficar embaixo de um pé que desce: nas costas dá para andar como numa ilha de verdade e construir, e por dentro tem um hotel grande de carvalho escuro, com recepcionista e vendedores de comida, aberto por túneis nos flancos; uma perna tem um parkour de degraus e garras para subir.",
+  "about.otherside.creature.island_colossus": "Um colosso de pedra imenso que carrega uma ilha inteira nas costas, com mata, uma árvore antiga, torres, um templo e ruínas. Não tem boca; dois olhos brancos sem pupila brilham no rosto, e runas acendem nas fendas da carapaça, com pedras flutuando em volta. Caminha sem parar em volta da Ilha do Colosso e não ataca ninguém. Cada passo estremece o chão. É sólido da cabeça aos pés e esmaga quem ficar embaixo de um pé que desce: nas costas dá para andar como numa ilha de verdade e construir, e por dentro tem um hotel enorme de quatro andares, de carvalho escuro, com recepcionista e vendedores de comida, quartos, cinema, spa e um jardim com piscina, aberto por uma porta na parede de cada flanco; uma perna tem um parkour discreto de degraus e garras para subir até lá. Pisca devagar.",
   "history.otherside.creature.island_colossus.1.78.0": "Chegou com a Ilha do Colosso.",
   "history.otherside.creature.island_colossus.1.79.0": "Três vezes maior e muito mais detalhado, com sombras e novos efeitos; sem água e sem boca, de olhos brancos; sólido por inteiro; dá para colocar blocos nas costas dele; as raízes de escalar saíram.",
-  "history.otherside.creature.island_colossus.1.80.0": "Não quebra mais o chão ao pisar; o abalo na câmera só até 50 blocos e o choque do pé faz pular um pouco; esmaga quem fica embaixo do pé; olhos fundos; tem um hotel por dentro, com túneis nos flancos, e um parkour numa perna; TNT e itens soltos funcionam em cima dele."
+  "history.otherside.creature.island_colossus.1.80.0": "Não quebra mais o chão ao pisar; o abalo na câmera só até 50 blocos e o choque do pé faz pular um pouco; esmaga quem fica embaixo do pé; olhos fundos; tem um hotel por dentro, com túneis nos flancos, e um parkour numa perna; TNT e itens soltos funcionam em cima dele.",
+  "history.otherside.creature.island_colossus.1.81.0": "Pisca devagar; o hotel ficou enorme, com quatro andares; entra-se por uma porta na parede dos flancos; o parkour ficou discreto, de pedra; respira com um som novo."
 }

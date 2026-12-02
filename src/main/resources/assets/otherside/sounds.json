@@ -1432,15 +1432,11 @@
       }
     ]
   },
-  "colossus.groan": {
-    "subtitle": "subtitles.otherside.colossus.groan",
+  "colossus.breath": {
+    "subtitle": "subtitles.otherside.colossus.breath",
     "sounds": [
       {
-        "name": "otherside:colossus/groan1",
-        "attenuation_distance": 40
-      },
-      {
-        "name": "otherside:colossus/groan2",
+        "name": "otherside:colossus/breath",
         "attenuation_distance": 40
       }
     ]

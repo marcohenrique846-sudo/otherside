@@ -188,6 +188,17 @@ public final class ColossusDemo {
                 face(mc, at.x, at.y + 0.2D, at.z);
             }
         }
+        // (1.81.0) the slow blink, caught shut and half way
+        if (ticks >= 4120 && ticks < 4460 && mc.level != null) {
+            double shut = ColossusParts.blink(mc.level.getGameTime());
+            if (shut > 0.97D && blinkShots == 0) {
+                blinkShots = 1;
+                shot(mc, "eyes_shut");
+            } else if (shut > 0.4D && shut < 0.6D && blinkShots == 1 && ticks % 2 == 0) {
+                blinkShots = 2;
+                shot(mc, "eyes_half");
+            }
+        }
         switch (ticks) {
             case 20 -> {
                 mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
@@ -410,7 +421,7 @@ public final class ColossusDemo {
                 mc.options.hideGui = true;
             }
             // 1.80.0: the hotel inside it
-            case 3020 -> stand(server, uuid, 0.5D, ColossusHotel.FLOOR + 1.05D, -68.0D, 0.0F, 4.0F);
+            case 3020 -> stand(server, uuid, 0.5D, ColossusHotel.FLOOR + 1.05D, -92.0D, 0.0F, 4.0F);
             case 3100 -> {
                 log("in the hotel " + fmt(local(mc)) + " ground " + mc.player.onGround());
                 int found = 0;
@@ -423,18 +434,18 @@ public final class ColossusDemo {
                 log("keepers seen: " + found);
                 shot(mc, "hotel_lobby");
             }
-            case 3105 -> stand(server, uuid, 0.5D, ColossusHotel.FLOOR + 1.05D, -2.0D, 0.0F, 8.0F);
+            case 3105 -> stand(server, uuid, 0.5D, ColossusHotel.FLOOR + 1.05D, 4.0D, 0.0F, 8.0F);
             case 3170 -> shot(mc, "hotel_restaurant");
-            case 3175 -> stand(server, uuid, 0.5D, ColossusHotel.FLOOR + 1.05D, -68.0D, 90.0F, -32.0F);
-            case 3240 -> shot(mc, "hotel_atrium");
-            case 3245 -> stand(server, uuid, 15.5D, ColossusHotel.MEZZ + 1.05D, -28.0D, -90.0F, 6.0F);
-            case 3310 -> shot(mc, "hotel_gallery");
-            case 3315 -> stand(server, uuid, ColossusHotel.BALCONY_U1 - 4.5D, ColossusHotel.FLOOR + 1.05D, ColossusHotel.DOOR_V + 0.5D, -90.0F, 4.0F);
+            case 3175 -> stand(server, uuid, 0.5D, ColossusHotel.LEVEL3 + 1.05D, 3.0D, -25.0F, 12.0F);
+            case 3240 -> shot(mc, "hotel_garden");
+            case 3245 -> stand(server, uuid, 0.5D, ColossusHotel.LEVEL1 + 1.05D, -92.0D, 0.0F, 2.0F);
+            case 3310 -> shot(mc, "hotel_corridor");
+            case 3315 -> stand(server, uuid, ColossusHotel.TERRACE_U1 - 4.5D, ColossusHotel.FLOOR + 1.05D, ColossusHotel.DOOR_V + 0.5D, -90.0F, 4.0F);
             case 3380 -> {
                 log("on the balcony " + fmt(local(mc)) + " ground " + mc.player.onGround());
                 shot(mc, "balcony");
             }
-            case 3385 -> view(server, uuid, f -> f.toWorld(175.0D, 96.0D, -64.0D), f -> f.toWorld(76.0D, 84.0D, -64.0D));
+            case 3385 -> view(server, uuid, f -> f.toWorld(150.0D, 112.0D, -64.0D), f -> f.toWorld(76.0D, 100.0D, -64.0D));
             case 3480 -> shot(mc, "balcony_outside");
             // and the parkour on its leg
             case 3485 -> view(server, uuid, f -> f.toWorld(150.0D, 50.0D, -30.0D), f -> f.toWorld(80.0D, 46.0D, -66.0D));
@@ -581,8 +592,9 @@ public final class ColossusDemo {
                 Vec3 at = ColossusIsle.landing(level);
                 player.teleportTo(level, at.x, at.y + 0.1D, at.z, 0.0F, 0.0F);
             });
-            case 4105 -> {
-                log("done, steps heard " + ColossusSenses.steps);
+            case 4110 -> view(server, uuid, f -> f.toWorld(45.0D, 118.0D, 255.0D), f -> f.toWorld(0.0D, 106.0D, 172.0D));
+            case 4470 -> {
+                log("done, steps heard " + ColossusSenses.steps + ", blink shots " + blinkShots);
                 mc.stop();
             }
             default -> {
@@ -616,6 +628,8 @@ public final class ColossusDemo {
         }
         return out.toString();
     }
+
+    private static int blinkShots;
 
     private static void shot(Minecraft mc, String name) {
         Screenshot.grab(mc.gameDirectory, "colossus_" + name + ".png", mc.getMainRenderTarget(),

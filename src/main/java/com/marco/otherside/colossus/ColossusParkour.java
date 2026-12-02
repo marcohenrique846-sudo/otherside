@@ -8,10 +8,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 1.80.0: the parkour up one leg of the colossus (its left hind leg): rungs of wood that stand out of the side of the foot, the
- * shin and the thigh, three blocks apart, each with a copper grip on its outer edge. One may stand on a rung, and one who is
+ * 1.80.0 (1.81.0: quiet, of the colossus's own stone): the parkour up one leg of the colossus (its left hind leg): rungs of
+ * stone bricks that stand out of the side of the foot, the shin and the thigh, three blocks apart, each with a mossy grip on its
+ * outer edge. One may stand on a rung, and one who is
  * slipping can hold a grip with the use key and hang there (the leg is moving all the while: the grips go along with it).
- * It climbs from the ground to the hip, where a pier of the hotel's balcony reaches out to meet it.
+ * It climbs from the ground to the hip, where a little pier reaches out to meet it; ledges up the wall go on from there to the
+ * hotel's door ({@link ColossusHotel}).
  */
 public final class ColossusParkour {
 
@@ -72,16 +74,15 @@ public final class ColossusParkour {
         s.set(axis[0] * out + (axis[0] == 0 ? lateral : 0), y, axis[1] * out + (axis[1] == 0 ? lateral : 0), m);
     }
 
-    /** A rung out to {@code plane}: the wood from inside the limb out to it, the copper grip on its edge, and a white cap. */
+    /** A rung out to {@code plane}: stone bricks from inside the limb out to it, and a mossy grip on its edge. */
     private static void rung(ColossusShape s, int[] axis, int y, int lateral, int plane) {
         int out = surface(s, axis, y, lateral);
-        for (int d = -2; d <= 2; d++) {
+        for (int d = -1; d <= 1; d++) {
             for (int o = out - 1; o <= plane; o++) {
-                put(s, axis, o, lateral + d, y, ColossusMaterial.PLANKS);
+                put(s, axis, o, lateral + d, y, ColossusMaterial.TUFF_BRICKS);
             }
             put(s, axis, plane + 1, lateral + d, y, ColossusMaterial.GRIP);
         }
-        put(s, axis, plane, lateral, y + 1, ColossusMaterial.QUARTZ);
     }
 
     /** One run of rungs up a piece, three blocks apart, all out to the same plane (so that each is a hop from the one below). */
@@ -97,7 +98,7 @@ public final class ColossusParkour {
         }
         int side = count;
         for (int y : heights) {
-            rung(s, axis, y, side % 2 == 0 ? -3 : 3, plane);
+            rung(s, axis, y, side % 2 == 0 ? -2 : 2, plane);
             side++;
         }
         return side;
@@ -105,8 +106,8 @@ public final class ColossusParkour {
 
     /**
      * Footholds up the thigh, from the frame position {@code from} (where the shin's rungs end) to {@code to} (the landing stage of
-     * the hotel): each a shelf of wood laid on a face of the thigh (its top, or a side where it is steep), three cells across, a
-     * hop or a hang-and-push from the last, with copper grips on its outer edge. They are found as the leg stands half-way
+     * the hotel): each a shelf of stone laid on a face of the thigh (its top, or a side where it is steep), three cells across, a
+     * hop or a hang-and-push from the last, with mossy grips on its outer edge. They are found as the leg stands half-way
      * through its stance; the thigh carries them from there.
      */
     private static int pads(ColossusShape s, Matrix4d m, Vector3d from, Vector3d to) {
@@ -179,24 +180,24 @@ public final class ColossusParkour {
         if (dx == 0 && dz == 0) {
             for (int a = -1; a <= 1; a++) {
                 for (int b = -1; b <= 1; b++) {
-                    s.set(x + a, y, z + b, ColossusMaterial.PLANKS);
-                    s.set(x + a, y + 1, z + b, a != 0 && b != 0 ? ColossusMaterial.GRIP : ColossusMaterial.PLANKS);
+                    s.set(x + a, y, z + b, ColossusMaterial.TUFF_BRICKS);
+                    if (a != 0 && b != 0) {
+                        s.set(x + a, y + 1, z + b, ColossusMaterial.GRIP);
+                    }
                 }
             }
-            s.set(x, y + 2, z, ColossusMaterial.QUARTZ);
             return;
         }
         // out from the wall two cells, three wide along it
         int ax = dz != 0 ? 1 : 0;
         int az = dx != 0 ? 1 : 0;
         for (int w = -1; w <= 1; w++) {
-            s.set(x, y, z, ColossusMaterial.PLANKS);
+            s.set(x, y, z, ColossusMaterial.TUFF_BRICKS);
             for (int out = 0; out <= 2; out++) {
-                s.set(x + dx * out + ax * w, y, z + dz * out + az * w, ColossusMaterial.PLANKS);
+                s.set(x + dx * out + ax * w, y, z + dz * out + az * w, ColossusMaterial.TUFF_BRICKS);
             }
             s.set(x + dx * 2 + ax * w, y, z + dz * 2 + az * w, ColossusMaterial.GRIP);
         }
-        s.set(x + dx, y + 1, z + dz, ColossusMaterial.QUARTZ);
     }
 
     /** How far the last shelf was from the landing stage when it was laid (blocks; for the tests). */
@@ -232,7 +233,7 @@ public final class ColossusParkour {
         Vector3d high = extreme(shin, local[base + 1], true);
         Vector3d ground = local[base + 2].transformPosition(new Vector3d(0.0D, 0.5D, 36.0D));
         pads(foot, local[base + 2], ground, low);
-        Vector3d target = new Vector3d(ColossusHotel.BALCONY_U1 - 1.5D, ColossusHotel.FLOOR + 1.0D, ColossusHotel.DOOR_V + 0.5D);
+        Vector3d target = new Vector3d(ColossusHotel.PIER_U1 - 1.5D, ColossusHotel.PIER_Y + 1.0D, ColossusHotel.DOOR_V + 0.5D);
         padsPlaced = pads(thigh, local[base], high, target);
     }
 

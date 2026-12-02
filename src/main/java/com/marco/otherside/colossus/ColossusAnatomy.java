@@ -104,6 +104,24 @@ final class ColossusAnatomy {
         }
     }
 
+    /** An eyelid: a plate of stone shaped to the pit of an eye, hung from its top edge (the origin), two cells thick. */
+    static ColossusShape lid() {
+        ColossusShape s = new ColossusShape(-9, -14, -3, 8, 1, 1);
+        for (int x = -9; x <= 8; x++) {
+            for (int y = -14; y <= 0; y++) {
+                double dx = (x + 0.5D) / 7.6D;
+                double dy = (y + 0.5D + 6.6D) / 6.9D;
+                double d = dx * dx + dy * dy;
+                if (d <= 1.0D) {
+                    for (int z = -2; z <= -1; z++) {
+                        s.set(x, y, z, d > 0.62D ? ColossusMaterial.BASALT : ColossusMaterial.SKIN);
+                    }
+                }
+            }
+        }
+        return s;
+    }
+
     static ColossusShape tail() {
         ColossusShape s = new ColossusShape(-32, -56, -100, 32, 36, 14);
         ColossusMaterial skin = ColossusMaterial.SKIN;

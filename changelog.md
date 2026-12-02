@@ -6,6 +6,27 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.81.0] - 2026-12-02
+
+### O hotel do colosso, enorme
+- **O hotel ficou enorme e com quatro andares**, de carvalho escuro com detalhes brancos e dourados, como nas imagens de
+  referência: um **saguão** com fonte, recepção (a recepcionista fica atrás do balcão), sofás, pilares e lojinhas; um **restaurante**
+  com quatro balcões (cozinheiro, padeiro, barman e confeiteiro); no **primeiro andar** suítes de hóspedes dos dois lados de um
+  corredor de tapete vermelho sobre branco, com lustres; no **segundo** a sala de lazer (bilhar e fliperamas), a biblioteca, o
+  **cinema**, o café e uma área infantil; no **terceiro** a academia, a sauna, o spa e um **jardim com piscina**, árvores e flores.
+  Uma escada de cada lado leva do térreo ao último andar.
+- **A entrada mudou**: agora é uma grande porta **na parede da ilha**, nos dois flancos, com um terraço e uma galeria comprida de
+  tapete vermelho até o saguão (não há mais o túnel lá embaixo).
+- O **parkour ficou discreto**: os degraus e as garras da perna são da própria pedra do colosso (com um toque de musgo nas garras),
+  sem madeira nem cobre, e mais estreitos. Do pé até o pequeno píer no alto da perna, e dele por **degraus na parede** até o
+  terraço da porta: segure o botão direito no ar perto de uma garra para se agarrar, pule para se impulsionar.
+
+### O colosso
+- **Pisca devagar**: duas pálpebras de pedra caem sobre os olhos de tempos em tempos, e a luz dos olhos apaga enquanto fecham.
+- **Novo som de respiração** no lugar do ronco antigo.
+
+---
+
 ## [1.80.0] - 2026-12-01
 
 ### Dentro do colosso: um hotel

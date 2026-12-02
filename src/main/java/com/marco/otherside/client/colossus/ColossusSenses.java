@@ -32,7 +32,7 @@ public final class ColossusSenses {
     private static final double SHAKE_RANGE = 50.0D;
     private static final double JUMP_RANGE = 40.0D;
     /** Ticks from one rumble to the next. */
-    private static final int GROAN_EVERY = 900;
+    private static final int GROAN_EVERY = 700;
 
     private static final long[] LANDED = new long[ColossusWalk.Leg.values().length];
     private static boolean listening;
@@ -79,8 +79,8 @@ public final class ColossusSenses {
         long groan = time / GROAN_EVERY;
         if (time % GROAN_EVERY < 10L && groan != groaned) {
             groaned = groan;
-            play(ColossusParts.posed(time).get(ColossusParts.HEAD).toWorld(0.0D, 10.0D, 80.0D), "groan", 12.0F,
-                    0.8F + random.nextFloat() * 0.15F, random);
+            play(ColossusParts.posed(time).get(ColossusParts.HEAD).toWorld(0.0D, 10.0D, 80.0D), "breath", 12.0F,
+                    0.97F + random.nextFloat() * 0.06F, random);
         }
     }
 

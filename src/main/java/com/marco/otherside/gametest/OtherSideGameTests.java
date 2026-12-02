@@ -9986,6 +9986,35 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /** 1.81.0: the colossus blinks slowly: its eyelids fall over the eyes and rise again, and its eyes' light dims while they are shut. */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testColossusBlinks(GameTestHelper helper) {
+        double most = 0.0D;
+        double least = 1.0D;
+        for (double t = 0.0D; t < 520.0D; t += 1.0D) {
+            double shut = com.marco.otherside.colossus.ColossusParts.blink(t);
+            helper.assertTrue(shut >= 0.0D && shut <= 1.0D, "A fraction at " + t);
+            most = Math.max(most, shut);
+            least = Math.min(least, shut);
+        }
+        helper.assertTrue(most > 0.999D && least < 0.001D, "It shuts its eyes and opens them: " + most + " " + least);
+        helper.assertTrue(com.marco.otherside.colossus.ColossusParts.blink(100.0D) == 0.0D, "Mostly open");
+        helper.assertTrue(com.marco.otherside.colossus.ColossusParts.blink(260.0D + 22.0D) > 0.99D, "Periodic");
+        // the lids: open, they lie back inside the head; shut, they hang in front of the eyes
+        for (int k = 0; k < 2; k++) {
+            int piece = com.marco.otherside.colossus.ColossusParts.LIDS + k;
+            helper.assertTrue(com.marco.otherside.colossus.ColossusParts.shape(piece) != null, "A lid shape");
+            var open = com.marco.otherside.colossus.ColossusParts.posed(100.0D).get(piece);
+            var shut = com.marco.otherside.colossus.ColossusParts.posed(22.0D).get(piece);
+            var lidOpen = open.toWorld(0.0D, -6.0D, -1.0D);
+            var lidShut = shut.toWorld(0.0D, -6.0D, -1.0D);
+            var eyes = com.marco.otherside.colossus.ColossusParts.eyes(22.0D);
+            helper.assertTrue(lidShut.distanceTo(eyes[k]) < 14.0D, "A shut lid is at the eye: " + lidShut.distanceTo(eyes[k]));
+            helper.assertTrue(lidOpen.distanceTo(com.marco.otherside.colossus.ColossusParts.eyes(100.0D)[k]) > 7.0D, "An open lid is back");
+        }
+        helper.succeed();
+    }
+
     /** 1.80.0: the hotel in its belly: a floor, air, a way in from each flank to its people, and a stair to the gallery. */
     @GameTest(template = "flat17", timeoutTicks = 400)
     public static void testColossusHotelInside(GameTestHelper helper) {
@@ -9993,12 +10022,12 @@ public class OtherSideGameTests {
         int floor = com.marco.otherside.colossus.ColossusHotel.FLOOR;
         int door = com.marco.otherside.colossus.ColossusHotel.DOOR_V;
         helper.assertTrue(body.solid(0, floor, -30) && body.solid(20, floor, 0) && body.solid(-20, floor, -60), "A floor");
-        for (int y = floor + 1; y <= floor + 8; y++) {
+        for (int y = floor + 1; y <= floor + 7; y++) {
             helper.assertTrue(!body.solid(0, y, -30) && !body.solid(2, y, -52), "Air above the lobby at " + y);
         }
         // the ways in: a tunnel from each flank out to a balcony, with a floor under it
         for (int side = -1; side <= 1; side += 2) {
-            for (int u = side * 34; Math.abs(u) <= com.marco.otherside.colossus.ColossusHotel.BALCONY_U1 - 2; u += side) {
+            for (int u = side * 34; Math.abs(u) <= com.marco.otherside.colossus.ColossusHotel.TERRACE_U1 - 2; u += side) {
                 helper.assertTrue(body.solid(u, floor, door), "A floor under the way in at " + u);
                 for (int y = floor + 1; y <= floor + 4; y++) {
                     helper.assertTrue(!body.solid(u, y, door), "The way in is open at " + u + " " + y);
@@ -10016,10 +10045,12 @@ public class OtherSideGameTests {
         }
         helper.assertTrue(com.marco.otherside.colossus.ColossusHotel.KEEPERS.stream().anyMatch(k -> k.shop().equals("RECEPTION")), "A receptionist");
         // one may walk from the balcony to the receptionist, and up the stair to the gallery and a room
-        int[][] goals = {{0, floor + 1, -52}, {14, com.marco.otherside.colossus.ColossusHotel.MEZZ + 1, -30},
-                {24, com.marco.otherside.colossus.ColossusHotel.MEZZ + 1, -40}, {-24, floor + 1, 8}};
+        int[][] goals = {{0, floor + 1, -60}, {-20, floor + 1, -90}, {0, floor + 1, 20}, {-20, floor + 1, 12},
+                {0, com.marco.otherside.colossus.ColossusHotel.LEVEL1 + 1, -60}, {20, com.marco.otherside.colossus.ColossusHotel.LEVEL1 + 1, -83},
+                {0, com.marco.otherside.colossus.ColossusHotel.LEVEL2 + 1, -60}, {-18, com.marco.otherside.colossus.ColossusHotel.LEVEL2 + 1, 10},
+                {0, com.marco.otherside.colossus.ColossusHotel.LEVEL3 + 1, 20}, {-17, com.marco.otherside.colossus.ColossusHotel.LEVEL3 + 1, -93}};
         for (int side = -1; side <= 1; side += 2) {
-            var reached = walk(body, new int[]{side * (com.marco.otherside.colossus.ColossusHotel.BALCONY_U1 - 3), floor + 1, door});
+            var reached = walk(body, new int[]{side * (com.marco.otherside.colossus.ColossusHotel.TERRACE_U1 - 3), floor + 1, door});
             for (int[] goal : goals) {
                 helper.assertTrue(reached.contains(java.util.List.of(goal[0], goal[1], goal[2])),
                         "From the balcony on side " + side + " one can get to " + java.util.Arrays.toString(goal) + " (reached " + reached.size() + ")");
@@ -10069,7 +10100,7 @@ public class OtherSideGameTests {
                 helper.assertTrue(n >= 10, "Grips on piece " + piece + ": " + n);
                 total += n;
             } else if (piece == com.marco.otherside.colossus.ColossusParts.BODY) {
-                helper.assertTrue(n == 6, "The grips at the ends of the landing stages: " + n);
+                helper.assertTrue(n >= 18, "The grips on the pier, the ledges and the terraces: " + n);
             } else {
                 helper.assertTrue(n == 0, "No grips on piece " + piece + ": " + n);
             }
@@ -10086,8 +10117,12 @@ public class OtherSideGameTests {
             }
             int legGrips = grips.size();
             var trunk = com.marco.otherside.colossus.ColossusParts.posed(t).get(com.marco.otherside.colossus.ColossusParts.BODY);
-            for (int v = com.marco.otherside.colossus.ColossusHotel.DOOR_V - 1; v <= com.marco.otherside.colossus.ColossusHotel.DOOR_V + 1; v++) {
-                grips.add(trunk.toWorld(com.marco.otherside.colossus.ColossusHotel.BALCONY_U1 + 0.5D, com.marco.otherside.colossus.ColossusHotel.FLOOR + 0.5D, v + 0.5D));
+            var wall = new java.util.ArrayList<int[]>();
+            for (int[] c : com.marco.otherside.colossus.ColossusParkour.grips(trunk.shape(), com.marco.otherside.colossus.ColossusParts.BODY)) {
+                if (c[0] > 0 && c[1] >= com.marco.otherside.colossus.ColossusHotel.PIER_Y - 2 && c[1] <= com.marco.otherside.colossus.ColossusHotel.FLOOR + 1) {
+                    wall.add(c);
+                    grips.add(trunk.toWorld(c[0] + 0.5D, c[1] + 0.5D, c[2] + 0.5D));
+                }
             }
             int low = 0;
             for (int i = 1; i < legGrips; i++) {
@@ -10111,9 +10146,11 @@ public class OtherSideGameTests {
             }
             boolean arrives = false;
             for (int j = legGrips; j < grips.size(); j++) {
-                arrives |= seen.contains(j);
+                if (wall.get(j - legGrips)[1] == com.marco.otherside.colossus.ColossusHotel.FLOOR) {
+                    arrives |= seen.contains(j);
+                }
             }
-            helper.assertTrue(arrives, "From the ground up the leg to the hotel's landing stage at time " + t + " (reached " + seen.size() + " of " + grips.size() + ")");
+            helper.assertTrue(arrives, "From the ground up the leg and the wall to the hotel's terrace at time " + t + " (reached " + seen.size() + " of " + grips.size() + ")");
         }
         // and the nearest grip to the hands is found, going along with the leg
         var posed = com.marco.otherside.colossus.ColossusParts.posed(100.0D).get(mine);
@@ -10337,7 +10374,7 @@ public class OtherSideGameTests {
             helper.assertTrue(OtherSide.class.getResource("/data/otherside/" + file + ".json") != null, "Its world: " + file);
         }
         String sounds = readResource("/assets/otherside/sounds.json");
-        for (String sound : new String[]{"step1", "step2", "step3", "groan1", "groan2"}) {
+        for (String sound : new String[]{"step1", "step2", "step3", "breath"}) {
             helper.assertTrue(sounds.contains("otherside:colossus/" + sound), "Heard: " + sound);
             helper.assertTrue(OtherSide.class.getResource("/assets/otherside/sounds/colossus/" + sound + ".ogg") != null, "Its file: " + sound);
         }

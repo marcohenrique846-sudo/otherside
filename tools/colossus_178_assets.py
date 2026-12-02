@@ -146,16 +146,15 @@ def ogg(samples, path):
 def sounds():
     for i in range(3):
         ogg(step(i), ASSETS + 'sounds/colossus/step%d.ogg' % (i + 1))
-    for i in range(2):
-        ogg(groan(i), ASSETS + 'sounds/colossus/groan%d.ogg' % (i + 1))
+    # (1.81.0: the breath is a recording, sounds/colossus/breath.ogg, set by hand: it replaced the synthesized groans)
     path = ASSETS + 'sounds.json'
     with open(path, encoding='utf-8') as f:
         table = json.load(f)
     # (a sound is heard as far as its volume times this: the steps from some 250 blocks)
     table['colossus.step'] = {'subtitle': 'subtitles.otherside.colossus.step', 'sounds': [
         {'name': 'otherside:colossus/step%d' % i, 'attenuation_distance': 42} for i in (1, 2, 3)]}
-    table['colossus.groan'] = {'subtitle': 'subtitles.otherside.colossus.groan', 'sounds': [
-        {'name': 'otherside:colossus/groan%d' % i, 'attenuation_distance': 40} for i in (1, 2)]}
+    table['colossus.breath'] = {'subtitle': 'subtitles.otherside.colossus.breath', 'sounds': [
+        {'name': 'otherside:colossus/breath', 'attenuation_distance': 40}]}
     write_json(path, table)
 
 

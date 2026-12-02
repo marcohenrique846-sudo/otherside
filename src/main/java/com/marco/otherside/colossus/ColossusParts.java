@@ -27,7 +27,14 @@ public final class ColossusParts {
     /** The first floating rock, and how many there are. */
     public static final int ROCKS = LEGS + 12;
     public static final int ROCK_COUNT = 12;
-    public static final int COUNT = ROCKS + ROCK_COUNT;
+    /** (1.81.0) The two eyelids (the +x eye's, then the other's): plates that swing down over the eyes. */
+    public static final int LIDS = ROCKS + ROCK_COUNT;
+    public static final int COUNT = LIDS + 2;
+    /** Ticks from one blink to the next, and how long each part of it lasts: slow, as a great beast's. */
+    private static final double BLINK_EVERY = 260.0D;
+    private static final double BLINK_CLOSING = 18.0D;
+    private static final double BLINK_SHUT = 8.0D;
+    private static final double BLINK_OPENING = 22.0D;
 
     /** Where the neck and the tail are rooted, in the colossus's frame. */
     public static final Vec3 NECK = new Vec3(0.0D, 92.0D, 74.0D);
@@ -97,9 +104,29 @@ public final class ColossusParts {
             for (int i = 0; i < ROCK_COUNT; i++) {
                 made[ROCKS + i] = rocks[i % rocks.length];
             }
+            ColossusShape lid = ColossusAnatomy.lid();
+            made[LIDS] = lid;
+            made[LIDS + 1] = lid;
             shapes = made;
         }
         return shapes;
+    }
+
+    /** How shut the eyes are at {@code time}: 0 open, 1 shut (a slow blink every few seconds). */
+    public static double blink(double time) {
+        double t = Math.floorMod((long) Math.floor(time), (long) BLINK_EVERY) + (time - Math.floor(time));
+        double closed;
+        if (t < BLINK_CLOSING) {
+            closed = t / BLINK_CLOSING;
+        } else if (t < BLINK_CLOSING + BLINK_SHUT) {
+            closed = 1.0D;
+        } else if (t < BLINK_CLOSING + BLINK_SHUT + BLINK_OPENING) {
+            closed = 1.0D - (t - BLINK_CLOSING - BLINK_SHUT) / BLINK_OPENING;
+        } else {
+            closed = 0.0D;
+        }
+        // (eased at both ends, as a lid is)
+        return closed * closed * (3.0D - 2.0D * closed);
     }
 
     /** The eyes in the world at {@code time}. */
@@ -134,6 +161,12 @@ public final class ColossusParts {
             out[i + 2] = new Matrix4d().translation(foot.x, foot.y, foot.z)
                     .rotateY(frame.yaw() - ColossusWalk.footYaw(leg, time))
                     .rotateX(Math.toRadians(lifted * 14.0D));
+        }
+        // each lid hangs from the top of its eye's pit and falls forward over it; open, it lies back along the pit's roof
+        double swing = Math.toRadians(90.0D * (1.0D - blink(time)));
+        for (int k = 0; k < 2; k++) {
+            Vec3 eye = ColossusAnatomy.EYE;
+            out[LIDS + k] = new Matrix4d(out[HEAD]).translate((k == 0 ? 1 : -1) * eye.x, eye.y + 6.3D, eye.z + 8.0D).rotateX(swing);
         }
         for (int n = 0; n < ROCK_COUNT; n++) {
             double a = n * Math.PI * 2.0D / ROCK_COUNT + time * 0.0006D;
