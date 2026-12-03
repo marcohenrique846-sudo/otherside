@@ -638,7 +638,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
-    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02',
+    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03',
     '1.76.0': '2026-11-30',
     '1.75.0': '2026-11-30',
     '1.74.0': '2026-11-30',
@@ -726,6 +726,40 @@ DATA[(C, 'little_angel')][2].append(('1.78.0', 'Barra de chefe mais compacta, co
 for _id in ('longsword', 'greatsword', 'spear', 'daggers'):
     DATA[(I, _id)][2].append(('1.78.0', 'Golpes e guarda refeitos com quadros-chave suaves: preparo, golpe, continuação e volta, e um golpe emenda no outro.',
                               'Blows and guard remade with smooth keyframes: gathering, strike, follow-through and return, one blow flowing into the next.'))
+
+# 1.83.0: the Arcane Door and the retro-future city
+DATA[(I, 'arcane_door')] = (
+    'Uma porta que a Tranca Arcana tranca com magia.',
+    'A door the Arcane Lock seals with magic.',
+    [('1.83.0', 'Chegou com a cidade retro-futurista.', 'Came with the retro-future city.')])
+DATA[(I, 'scrap')] = (
+    'Restos de metal achados em baús, em monstros e cavando em qualquer mundo; o Sucateiro da cidade paga 5 Bytecoins por peça.',
+    "Bits of metal found in chests, on monsters and by digging in any world; the city's Scrapper pays 5 Bytecoins apiece.",
+    [('1.83.0', 'Chegou com a cidade retro-futurista.', 'Came with the retro-future city.')])
+DATA[(I, 'energy_cell')] = (
+    'A munição das armas da cidade retro-futurista.',
+    "The ammunition of the retro-future city's guns.",
+    [('1.83.0', 'Chegou com a cidade retro-futurista.', 'Came with the retro-future city.')])
+DATA[(I, 'pulse_pistol')] = (
+    'Pistola de luz, rápida. Vendida na cidade por 150 BC.',
+    'A quick gun of light. Sold in the city for 150 BC.',
+    [('1.83.0', 'Chegou com a cidade retro-futurista.', 'Came with the retro-future city.')])
+DATA[(I, 'scatter_blaster')] = (
+    'Seis feixes de uma vez, de perto. Vendida na cidade por 320 BC.',
+    'Six beams at once, up close. Sold in the city for 320 BC.',
+    [('1.83.0', 'Chegou com a cidade retro-futurista.', 'Came with the retro-future city.')])
+DATA[(I, 'plasma_rifle')] = (
+    'Um feixe forte e longo que atravessa quem estiver na linha. Vendido na cidade por 600 BC.',
+    'A strong long beam through everyone in line. Sold in the city for 600 BC.',
+    [('1.83.0', 'Chegou com a cidade retro-futurista.', 'Came with the retro-future city.')])
+DATA[(I, 'scanner_eye')] = (
+    'Olho cibernético: segurando R, marca as criaturas à vista, lê a escolhida e enxerga no escuro. Só se compra, por 800 BC.',
+    'A cyber eye: holding R it marks the creatures in sight, reads the one picked and sees in the dark. Only bought, for 800 BC.',
+    [('1.83.0', 'Chegou com a cidade retro-futurista.', 'Came with the retro-future city.')])
+DATA[(I, 'rebirth_core')] = (
+    'Implante de peito: ao morrer, vira um robozinho; se sobreviver 30 s, o corpo se refaz. Só se compra, por 3000 BC.',
+    'A chest implant: on death one becomes a little robot; if it lasts 30 s the body grows back. Only bought, for 3000 BC.',
+    [('1.83.0', 'Chegou com a cidade retro-futurista.', 'Came with the retro-future city.')])
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

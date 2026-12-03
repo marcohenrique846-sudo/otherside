@@ -95,6 +95,8 @@ public final class Magic {
         NeoForge.EVENT_BUS.addListener(Shaping::onServerTick);
         NeoForge.EVENT_BUS.addListener(Tentacles::onServerTick);
         NeoForge.EVENT_BUS.addListener(Lasso::onServerTick);
+        NeoForge.EVENT_BUS.addListener(Barrier::onDamage);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> Barrier.forget(e.getEntity().getUUID()));
         MagicPower.register();
         MobSpells.register();
         Grounding.register();
@@ -313,7 +315,8 @@ public final class Magic {
             return;
         }
         MagicData data = of(player);
-        boolean held = UtilitySpells.tickFlight(player);
+        boolean barrier = Barrier.tick(player);
+        boolean held = UtilitySpells.tickFlight(player) || barrier;
         if (!data.isUnlocked() || data.getMana() >= data.getMaxMana() || Morph.isMorphed(player) || held) {
             return; // a shape (Shapeshift) and the Flight spell (below level 3) hold the mana back
         }
@@ -425,7 +428,7 @@ public final class Magic {
     /** Casts the chosen spell. Returns true if it was cast. */
     public static boolean cast(ServerPlayer player) {
         MagicData data = of(player);
-        if (!data.isUnlocked() || player.isSpectator()) {
+        if (!data.isUnlocked() || player.isSpectator() || com.marco.otherside.cyber.Rebirth.robot(player)) {
             return false;
         }
         Spell spell = data.getSelected();
@@ -463,6 +466,12 @@ public final class Magic {
         if (spell == Spell.LASSO && Lasso.tied(player)) {
             // letting the tied creature go is free and always allowed
             Lasso.release(player);
+            castMotion(player, spell);
+            return true;
+        }
+        if (spell == Spell.BARRIER && Barrier.up(player)) {
+            // lowering it is free and always allowed
+            Barrier.lower(player);
             castMotion(player, spell);
             return true;
         }
@@ -542,12 +551,20 @@ public final class Magic {
                 moved = Lasso.cast(player, level) ? 1 : 0;
                 yield false;
             }
+            case BARRIER -> {
+                Barrier.raise(player, level);
+                yield false;
+            }
+            case LOCK -> {
+                moved = lock(player, level) ? 1 : 0;
+                yield false;
+            }
             case EXCAVATE, SWAP, FLATTEN -> false;
         };
         if (spell == Spell.MORPH && !Morph.isMorphed(player)) {
             return false; // nothing to become: nothing spent
         }
-        if ((spell == Spell.TRANSFER || spell == Spell.BUILD || spell == Spell.TENTACLE || spell == Spell.LASSO) && moved <= 0) {
+        if ((spell == Spell.TRANSFER || spell == Spell.BUILD || spell == Spell.TENTACLE || spell == Spell.LASSO || spell == Spell.LOCK) && moved <= 0) {
             return false; // nothing went (or was built): nothing spent
         }
         if (spell.held()) {
@@ -608,6 +625,32 @@ public final class Magic {
 
     private static void sound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
+    }
+
+    /** Arcane Lock: seals the Arcane Door looked at, or unseals it (a stronger seal than one's own stays). */
+    private static boolean lock(ServerPlayer player, int level) {
+        ServerLevel world = player.serverLevel();
+        Vec3 from = player.getEyePosition();
+        net.minecraft.world.phys.BlockHitResult hit = world.clip(new ClipContext(from, from.add(player.getLookAngle().scale(8.0D)),
+                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+        var state = world.getBlockState(hit.getBlockPos());
+        if (hit.getType() == HitResult.Type.MISS || !(state.getBlock() instanceof com.marco.otherside.block.ArcaneDoorBlock)) {
+            player.displayClientMessage(Component.translatable("message.otherside.no_arcane_door"), true);
+            return false;
+        }
+        int seal = state.getValue(com.marco.otherside.block.ArcaneDoorBlock.LOCK);
+        if (seal > level) {
+            player.displayClientMessage(Component.translatable("message.otherside.seal_too_strong"), true);
+            return false;
+        }
+        com.marco.otherside.block.ArcaneDoorBlock.seal(world, hit.getBlockPos(), seal > 0 ? 0 : level);
+        Vec3 at = Vec3.atCenterOf(hit.getBlockPos());
+        beam(world, new DustParticleOptions(new Vector3f(0.84F, 0.55F, 1.0F), 1.0F), castOrigin(player).add(0.0D, -0.2D, 0.0D), at, 0.3D);
+        world.sendParticles(ParticleTypes.ENCHANT, at.x, at.y, at.z, 40, 0.4D, 0.8D, 0.4D, 0.5D);
+        world.playSound(null, hit.getBlockPos(), seal > 0 ? SoundEvents.IRON_TRAPDOOR_OPEN : SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 1.4F);
+        world.playSound(null, hit.getBlockPos(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, seal > 0 ? 1.6F : 0.8F);
+        player.displayClientMessage(Component.translatable(seal > 0 ? "message.otherside.door_unsealed" : "message.otherside.door_sealed"), true);
+        return true;
     }
 
     /** Arcane Bolt: a beam of cyan light up to 24 blocks; the first creature on its path takes magic damage. */

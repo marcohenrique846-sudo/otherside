@@ -47,7 +47,7 @@ public final class PlazaPlan {
     /** The ground's height (the square's floor). */
     public static final int G = 100;
     /** 1.72.0: the island much bigger (inside a castle, {@link PlazaCastle}), with the great castles' islands round it. */
-    public static final int REACH = 262;
+    public static final int REACH = 370; // (1.83.0: the city to the south)
     public static final int MIN_Y = G - 100;
     public static final int MAX_Y = G + 76;
     /** The square's radius (its border ring). */
@@ -301,6 +301,10 @@ public final class PlazaPlan {
     }
 
     private static BlockState build(int x, int y, int z, List<Tree> trees) {
+        BlockState city = PlazaCity.at(x, y, z); // (1.83.0: the retro-future city and its bridge)
+        if (city != null) {
+            return city;
+        }
         int h = y - G;
         BlockState s;
         if ((s = PlazaWizard.at(x, y, z)) != null) {

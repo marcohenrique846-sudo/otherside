@@ -1,0 +1,117 @@
+package com.marco.otherside.cyber;
+
+import com.marco.otherside.race.Race;
+import com.marco.otherside.race.Races;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+
+/**
+ * 1.83.0: the Rebirth Core, an implant in the chest. Instead of dying, the cyber-human becomes a small round robot of
+ * metal (their own self, shrunk and fragile, unable to strike or use anything). If the robot lasts {@link #TICKS}, the
+ * body grows back round it and they live; if it is destroyed, they die for good.
+ */
+public final class Rebirth {
+
+    public static final int TICKS = 600;
+
+    private Rebirth() {
+    }
+
+    static void register() {
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, Rebirth::onDeath);
+        NeoForge.EVENT_BUS.addListener((AttackEntityEvent e) -> {
+            if (robot(e.getEntity())) {
+                e.setCanceled(true);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.LeftClickBlock e) -> {
+            if (robot(e.getEntity())) {
+                e.setCanceled(true);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> {
+            if (robot(e.getEntity())) {
+                e.setUseItem(TriState.FALSE);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickItem e) -> {
+            if (robot(e.getEntity())) {
+                e.setCanceled(true);
+            }
+        });
+    }
+
+    /** Whether {@code player} is the little robot now (both sides). */
+    public static boolean robot(Player player) {
+        return player.level().isClientSide ? (Cyber.clientImplants.applyAsInt(player) & Cyber.Sync.ROBOT) != 0 : Cyber.of(player).robot > 0;
+    }
+
+    private static void onDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        CyberData data = Cyber.of(player);
+        if (data.robot > 0) {
+            // the robot destroyed: death for good
+            data.robot = 0;
+            data.dirty = true;
+            Cyber.apply(player, data);
+            return;
+        }
+        if (!data.has(Implant.REBIRTH_CORE) || Races.of(player).race() != Race.CYBER || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return;
+        }
+        event.setCanceled(true);
+        data.robot = TICKS;
+        Cyber.apply(player, data);
+        player.setHealth(player.getMaxHealth());
+        player.clearFire();
+        player.removeAllEffects();
+        player.fallDistance = 0.0F;
+        player.invulnerableTime = 40;
+        player.stopUsingItem();
+        burst(player);
+        player.displayClientMessage(Component.translatable("message.otherside.rebirth_start"), false);
+        Cyber.syncNow(player);
+    }
+
+    /** Every tick of the robot: the count down, and the body grown back at its end. */
+    static void tick(ServerPlayer player, CyberData data) {
+        data.robot--;
+        if (data.robot > 0 && data.robot % 20 == 0) {
+            player.displayClientMessage(Component.translatable("message.otherside.rebirth_time", data.robot / 20), true);
+            player.level().playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.PLAYERS, 0.5F,
+                    data.robot <= 100 ? 2.0F : 1.2F);
+        }
+        if (data.robot % 5 == 0) {
+            player.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 0.3D, player.getZ(), 2, 0.2D, 0.2D, 0.2D, 0.02D);
+        }
+        if (data.robot == 0) {
+            data.dirty = true;
+            Cyber.apply(player, data);
+            player.setHealth(player.getMaxHealth());
+            burst(player);
+            player.displayClientMessage(Component.translatable("message.otherside.rebirth_done"), false);
+        }
+    }
+
+    private static void burst(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1.0D, player.getZ(), 80, 0.4D, 0.9D, 0.4D, 0.3D);
+        level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(), 40, 0.2D, 0.7D, 0.2D, 0.1D);
+        level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 1.8F);
+        level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.6F, 1.7F);
+    }
+}

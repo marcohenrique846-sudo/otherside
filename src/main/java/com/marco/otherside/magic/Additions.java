@@ -117,6 +117,14 @@ public final class Additions {
             Map.entry("spirit_weave_shoes", "1.41.0"),
             Map.entry("surgery_table", "1.42.0"),
             Map.entry("cyber_optics", "1.42.0"),
+            Map.entry("arcane_door", "1.83.0"),
+            Map.entry("scrap", "1.83.0"),
+            Map.entry("energy_cell", "1.83.0"),
+            Map.entry("pulse_pistol", "1.83.0"),
+            Map.entry("scatter_blaster", "1.83.0"),
+            Map.entry("plasma_rifle", "1.83.0"),
+            Map.entry("scanner_eye", "1.83.0"),
+            Map.entry("rebirth_core", "1.83.0"),
             Map.entry("neural_accelerator", "1.42.0"),
             Map.entry("hydraulic_arms", "1.42.0"),
             Map.entry("subdermal_plating", "1.42.0"),
@@ -237,7 +245,15 @@ public final class Additions {
             Map.entry("item:archmage_robe", List.of("1.77.0")),
             Map.entry("item:archmage_trousers", List.of("1.77.0")),
             Map.entry("item:archmage_boots", List.of("1.77.0")),
-            Map.entry("creature:island_colossus", List.of("1.78.0", "1.79.0", "1.80.0", "1.81.0", "1.82.0")));
+            Map.entry("creature:island_colossus", List.of("1.78.0", "1.79.0", "1.80.0", "1.81.0", "1.82.0")),
+            Map.entry("item:arcane_door", List.of("1.83.0")),
+            Map.entry("item:scrap", List.of("1.83.0")),
+            Map.entry("item:energy_cell", List.of("1.83.0")),
+            Map.entry("item:pulse_pistol", List.of("1.83.0")),
+            Map.entry("item:scatter_blaster", List.of("1.83.0")),
+            Map.entry("item:plasma_rifle", List.of("1.83.0")),
+            Map.entry("item:scanner_eye", List.of("1.83.0")),
+            Map.entry("item:rebirth_core", List.of("1.83.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
@@ -247,6 +263,7 @@ public final class Additions {
             Map.entry("1.80.0", "2026-12-01"),
             Map.entry("1.81.0", "2026-12-02"),
             Map.entry("1.82.0", "2026-12-02"),
+            Map.entry("1.83.0", "2026-12-03"),
             Map.entry("1.76.0", "2026-11-30"),
             Map.entry("1.75.0", "2026-11-30"),
             Map.entry("1.74.0", "2026-11-30"),

@@ -16,11 +16,15 @@ public enum Implant {
     /** Torso: plates under the skin, armor that is always worn. */
     SUBDERMAL_PLATING(Part.TORSO),
     /** Legs: higher jumps and softer falls. */
-    REINFORCED_TENDONS(Part.LEGS);
+    REINFORCED_TENDONS(Part.LEGS),
+    /** Eyes (1.83.0): hold R to scan the creatures in sight and see in the dark. Takes the optics' place. */
+    SCANNER_EYE(Part.EYES),
+    /** Chest (1.83.0): on death, a little robot to survive as until the body grows back (see {@link Rebirth}). */
+    REBIRTH_CORE(Part.CHEST);
 
     /** The parts of the body an implant goes in (the Surgery Table's slots). */
     public enum Part {
-        EYES, NERVES, ARMS, TORSO, LEGS;
+        EYES, NERVES, ARMS, TORSO, LEGS, CHEST;
 
         public String key() {
             return this.name().toLowerCase(Locale.ROOT);

@@ -228,7 +228,7 @@ public final class PlazaCastle {
                 if (d < -2.5D || d > 2.5D) {
                     return null;
                 }
-                return Math.abs(d) <= 0.5D ? BARS : AIR;
+                return Math.abs(d) <= 0.5D && h >= 6 ? BARS : AIR; // (1.83.0: raised, the way to the city)
             }
             if (h == arch + 1 && Math.abs(d) <= 2.5D) {
                 return CHISELED; // the arch's ring

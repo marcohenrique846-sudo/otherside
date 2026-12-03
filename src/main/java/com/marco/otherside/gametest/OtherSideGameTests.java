@@ -8319,6 +8319,9 @@ public class OtherSideGameTests {
         java.util.Set<net.minecraft.world.item.Item> all = new java.util.HashSet<>();
         for (var shop : com.marco.otherside.entity.PlazaMerchantEntity.Shop.values()) {
             var m = helper.spawnWithNoFreeWill(OtherSide.PLAZA_MERCHANT.get(), new BlockPos(1, 1, 2));
+            if (shop.bytecoins()) {
+                continue; // (1.83.0: they deal in Bytecoins, in a window of their own)
+            }
             m.setShop(shop);
             var offers = m.getOffers();
             helper.assertTrue(offers.size() >= 5, "The " + shop + " stall has wares");
@@ -8352,9 +8355,9 @@ public class OtherSideGameTests {
         }
         helper.assertTrue(all.contains(OtherSide.LONGSWORD.get()) && all.contains(OtherSide.STAR_ATLAS.get()) && all.contains(OtherSide.SOUL.get()),
                 "The mod's own wares are sold");
-        // (1.80.0: the four trades of the colossus's hotel have no stall in the plaza)
+        // (1.80.0: the four trades of the colossus's hotel have no stall in the plaza; 1.83.0: nor the three of the retro-future city, whose stalls are PlazaCity's)
         helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaPlan.STALLS.length == com.marco.otherside.entity.PlazaMerchantEntity.Shop.values().length
-                        - 4, "A stall for each trade of the plaza");
+                        - 4 - 3, "A stall for each trade of the plaza");
         helper.succeed();
     }
 
@@ -8434,7 +8437,7 @@ public class OtherSideGameTests {
     public static void testReturnRespawnVoiceAndGate(GameTestHelper helper) {
         int g = com.marco.otherside.worldgen.plaza.PlazaPlan.G;
         int gate = com.marco.otherside.worldgen.plaza.PlazaCastle.GATE_Z;
-        var bars = com.marco.otherside.worldgen.plaza.PlazaPlan.at(new BlockPos(0, g + 3, gate));
+        var bars = com.marco.otherside.worldgen.plaza.PlazaPlan.at(new BlockPos(0, g + 7, gate));
         helper.assertTrue(bars != null && com.marco.otherside.worldgen.Connections.needsUpdate(bars), "The portcullis is joined up: " + bars);
         helper.assertTrue(com.marco.otherside.worldgen.Connections.needsUpdate(Blocks.GLASS_PANE.defaultBlockState())
                 && !com.marco.otherside.worldgen.Connections.needsUpdate(Blocks.STONE.defaultBlockState()), "Panes too, not plain stone");
@@ -8553,7 +8556,7 @@ public class OtherSideGameTests {
         }
         helper.assertTrue(merlons > 2 && gaps > 2, "Merlons and gaps along the parapet: " + merlons + "/" + gaps);
         // the gate: a portcullis in an arch, the path running up to it
-        var gate = at.apply(new BlockPos(0, g + 3, wall));
+        var gate = at.apply(new BlockPos(0, g + 7, wall));
         helper.assertTrue(gate != null && gate.is(Blocks.IRON_BARS), "A portcullis in the gate: " + gate);
         helper.assertTrue(at.apply(new BlockPos(0, g, com.marco.otherside.worldgen.plaza.PlazaCastle.GATE_Z - 10)) != null, "The path runs to the gate");
         // the towers: round, taller than the wall, a roof of tiles and a gold point
@@ -10384,6 +10387,121 @@ public class OtherSideGameTests {
         for (String sound : new String[]{"step1", "step2", "step3", "breath"}) {
             helper.assertTrue(sounds.contains("otherside:colossus/" + sound), "Heard: " + sound);
             helper.assertTrue(OtherSide.class.getResource("/assets/otherside/sounds/colossus/" + sound + ".ogg") != null, "Its file: " + sound);
+        }
+        helper.succeed();
+    }
+
+    /** 1.83.0: the Arcane Barrier takes blows until it breaks, and is lowered by casting again. */
+    @GameTest(template = "flat17")
+    public static void testArcaneBarrierTakesBlows(GameTestHelper helper) {
+        var player = casterOf(helper, new BlockPos(4, 2, 8), Spell.BARRIER, 1);
+        helper.assertTrue(Magic.cast(player), "Raised");
+        helper.assertTrue(com.marco.otherside.magic.Barrier.strength(player) == 25.0F, "Strength of level 1");
+        var hit = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(player,
+                new net.neoforged.neoforge.common.damagesource.DamageContainer(helper.getLevel().damageSources().generic(), 10.0F));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(hit);
+        helper.assertTrue(hit.isCanceled() && com.marco.otherside.magic.Barrier.strength(player) == 15.0F, "It took the blow");
+        var hard = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(player,
+                new net.neoforged.neoforge.common.damagesource.DamageContainer(helper.getLevel().damageSources().generic(), 20.0F));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(hard);
+        helper.assertTrue(!hard.isCanceled() && hard.getAmount() == 5.0F && !com.marco.otherside.magic.Barrier.up(player), "It broke, the rest went through");
+        helper.succeed();
+    }
+
+    /** 1.83.0: the Arcane Lock seals the Arcane Door against hands, and unseals it. */
+    @GameTest(template = "flat17")
+    public static void testArcaneLockSealsTheDoor(GameTestHelper helper) {
+        var door = OtherSide.ARCANE_DOOR.get().defaultBlockState();
+        BlockPos at = new BlockPos(8, 2, 8);
+        helper.setBlock(at, door);
+        helper.setBlock(at.above(), door.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        var player = casterOf(helper, new BlockPos(8, 2, 5), Spell.LOCK, 2);
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(at.above())));
+        com.marco.otherside.block.ArcaneDoorBlock.seal(helper.getLevel(), helper.absolutePos(at), 3);
+        helper.assertFalse(Magic.cast(player), "A stronger seal stays");
+        com.marco.otherside.block.ArcaneDoorBlock.seal(helper.getLevel(), helper.absolutePos(at), 0);
+        Magic.of(player).setReadyAt(Spell.LOCK, 0L);
+        helper.assertTrue(Magic.cast(player), "Sealed");
+        var sealed = helper.getBlockState(at);
+        helper.assertTrue(sealed.getValue(com.marco.otherside.block.ArcaneDoorBlock.LOCK) == 2
+                && helper.getBlockState(at.above()).getValue(com.marco.otherside.block.ArcaneDoorBlock.LOCK) == 2, "Both halves");
+        ((net.minecraft.world.level.block.DoorBlock) sealed.getBlock()).setOpen(player, helper.getLevel(), sealed, helper.absolutePos(at), true);
+        helper.assertFalse(helper.getBlockState(at).getValue(net.minecraft.world.level.block.DoorBlock.OPEN), "It stays shut");
+        helper.succeed();
+    }
+
+    /** 1.83.0: scrap for Bytecoins, Bytecoins for wares. */
+    @GameTest(template = "flat17")
+    public static void testBytecoinsAndCityShops(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(4, 2, 8));
+        var scrapper = com.marco.otherside.entity.PlazaMerchantEntity.Shop.SCRAPPER;
+        var armory = com.marco.otherside.entity.PlazaMerchantEntity.Shop.ARMORY;
+        helper.assertFalse(com.marco.otherside.city.Bytecoins.deal(player, scrapper, 0), "No scrap, no coins");
+        player.getInventory().add(new net.minecraft.world.item.ItemStack(OtherSide.SCRAP.get(), 40));
+        helper.assertTrue(com.marco.otherside.city.Bytecoins.deal(player, scrapper, 0), "Sold");
+        helper.assertTrue(com.marco.otherside.city.Bytecoins.balance(player) == 40 * com.marco.otherside.city.Bytecoins.PER_SCRAP, "Paid");
+        helper.assertTrue(com.marco.otherside.city.Bytecoins.deal(player, armory, 1), "A pistol bought");
+        helper.assertTrue(com.marco.otherside.city.Bytecoins.balance(player) == 50
+                && player.getInventory().countItem(OtherSide.PULSE_PISTOL.get()) == 1, "For 150 BC");
+        helper.assertFalse(com.marco.otherside.city.Bytecoins.deal(player, armory, 3), "Too dear");
+        helper.succeed();
+    }
+
+    /** 1.83.0: a gun's shot of light strikes the creature looked at. */
+    @GameTest(template = "flat17")
+    public static void testTechGunShoots(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(2, 2, 8));
+        var pig = sturdyPig(helper, new BlockPos(7, 2, 8), false);
+        pig.setNoAi(true);
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, pig.getBoundingBox().getCenter());
+        OtherSide.PULSE_PISTOL.get().fire(helper.getLevel(), player);
+        helper.assertTrue(pig.getHealth() < 100.0F, "Hit");
+        helper.succeed();
+    }
+
+    /** 1.83.0: the Rebirth Core needs a cyber-human, turns death into the little robot, once; the robot dies for good. */
+    @GameTest(template = "flat17")
+    public static void testRebirthCoreAndScannerEye(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(4, 2, 8));
+        var inventory = player.getInventory();
+        inventory.setItem(0, new net.minecraft.world.item.ItemStack(OtherSide.REBIRTH_CORE.get()));
+        helper.assertFalse(com.marco.otherside.cyber.Cyber.install(player, 0), "A human cannot take it");
+        inventory.setItem(1, new net.minecraft.world.item.ItemStack(OtherSide.CYBER_OPTICS.get()));
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.install(player, 1), "Cyber-human now");
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.install(player, 0), "The core in");
+        inventory.setItem(2, new net.minecraft.world.item.ItemStack(OtherSide.SCANNER_EYE.get()));
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.install(player, 2), "The scanner in");
+        var data = com.marco.otherside.cyber.Cyber.of(player);
+        helper.assertTrue(data.has(com.marco.otherside.cyber.Implant.SCANNER_EYE) && !data.has(com.marco.otherside.cyber.Implant.CYBER_OPTICS)
+                && inventory.countItem(OtherSide.CYBER_OPTICS.get()) == 1, "One eye implant at a time, the other given back");
+        player.die(helper.getLevel().damageSources().generic());
+        helper.assertTrue(data.robot() == com.marco.otherside.cyber.Rebirth.TICKS && player.isAlive(), "The robot instead of death");
+        helper.assertTrue(player.getScale() < 0.5F, "Small");
+        player.die(helper.getLevel().damageSources().generic());
+        helper.assertTrue(data.robot() == 0 && player.getScale() == 1.0F, "The robot destroyed: dead for good");
+        var hen = helper.spawn(EntityType.CHICKEN, new BlockPos(8, 2, 8));
+        helper.assertTrue(com.marco.otherside.cyber.Scanner.read(hen).stream().anyMatch(c -> c.toString().contains("scan.otherside.egg")), "A hen's egg");
+        helper.succeed();
+    }
+
+    /** 1.83.0: the bridge runs from the gate to the city; its shops have room for their keepers. */
+    @GameTest(template = "empty3x3")
+    public static void testRetroCityStands(GameTestHelper helper) {
+        int g = com.marco.otherside.worldgen.plaza.PlazaPlan.G;
+        for (int z = com.marco.otherside.worldgen.plaza.PlazaCastle.GATE_Z - 4; z <= com.marco.otherside.worldgen.plaza.PlazaCity.CZ - 14; z++) {
+            for (int x = -2; x <= 2; x++) {
+                var floor = com.marco.otherside.worldgen.plaza.PlazaPlan.at(new BlockPos(x, g, z));
+                helper.assertTrue(floor != null && !floor.isAir(), "Floor at " + x + " " + z);
+                for (int y = g + 1; y <= g + 2; y++) {
+                    helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaPlan.at(new BlockPos(x, y, z)) == null, "Clear at " + x + " " + y + " " + z);
+                }
+            }
+        }
+        for (var stall : com.marco.otherside.worldgen.plaza.PlazaCity.STALLS) {
+            BlockPos keeper = stall.keeper();
+            helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaPlan.at(keeper.below()) != null, "Ground under " + stall.shop());
+            helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaPlan.at(keeper) == null
+                    && com.marco.otherside.worldgen.plaza.PlazaPlan.at(keeper.above()) == null, "Room for " + stall.shop());
         }
         helper.succeed();
     }

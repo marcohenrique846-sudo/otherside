@@ -31,7 +31,7 @@ import java.util.List;
  */
 public final class FountainPlaza {
 
-    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "fountain_arcana")); // (renamed when the island changes, so worlds that saw it get it whole: 1.69.0 fountain_island, 1.72.0 fountain_castle, 1.73.0 fountain_keep, 1.76.0 fountain_lake, 1.77.0 fountain_arcana)
+    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "fountain_neon")); // (renamed when the island changes, so worlds that saw it get it whole: 1.69.0 fountain_island, 1.72.0 fountain_castle, 1.73.0 fountain_keep, 1.76.0 fountain_lake, 1.77.0 fountain_arcana, 1.83.0 fountain_neon)
     public static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS = DeferredRegister.create(Registries.CHUNK_GENERATOR, OtherSide.MODID);
 
     static {
@@ -163,6 +163,7 @@ public final class FountainPlaza {
     /** Puts back whoever is missing (once their chunk's creatures are loaded, so as not to make a second one). */
     public static void tick(ServerLevel level) {
         populate(level);
+        populateCity(level);
     }
 
     /** Puts Mit and the shopkeepers where they belong if they are not there. Kept public for the tests and the demo. */
@@ -204,6 +205,35 @@ public final class FountainPlaza {
                     m.moveTo(at.x, at.y, at.z, yaw, 0.0F);
                     m.setYHeadRot(yaw);
                     m.setYBodyRot(yaw);
+                    m.setShop(stall.shop());
+                    m.setHome(at);
+                    level.addFreshEntity(m);
+                }
+            } else {
+                for (int i = 1; i < here.size(); i++) {
+                    here.get(i).discard();
+                }
+                here.get(0).setHome(at);
+            }
+        }
+    }
+
+    /** 1.83.0: the city's keepers, put back where they belong. */
+    public static void populateCity(ServerLevel level) {
+        for (var stall : com.marco.otherside.worldgen.plaza.PlazaCity.STALLS) {
+            BlockPos pos = stall.keeper();
+            if (!loaded(level, pos)) {
+                continue;
+            }
+            Vec3 at = Vec3.atBottomCenterOf(pos);
+            List<PlazaMerchantEntity> here = level.getEntitiesOfClass(PlazaMerchantEntity.class, new AABB(pos).inflate(12.0D),
+                    m -> m.shop() == stall.shop());
+            if (here.isEmpty()) {
+                PlazaMerchantEntity m = OtherSide.PLAZA_MERCHANT.get().create(level);
+                if (m != null) {
+                    m.moveTo(at.x, at.y, at.z, stall.yaw(), 0.0F);
+                    m.setYHeadRot(stall.yaw());
+                    m.setYBodyRot(stall.yaw());
                     m.setShop(stall.shop());
                     m.setHome(at);
                     level.addFreshEntity(m);

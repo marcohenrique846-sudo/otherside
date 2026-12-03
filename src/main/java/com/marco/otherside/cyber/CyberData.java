@@ -16,6 +16,14 @@ public final class CyberData implements INBTSerializable<CompoundTag> {
     /** Since 1.44.0: the accelerator's mark shown on the back (the spine of metal), set at the Surgery Table. */
     boolean spine;
     boolean dirty = true;
+    /** 1.83.0: ticks the little robot still has to last (0: in one's own body). */
+    int robot;
+    /** 1.83.0: the Scanner Eye's key held down. */
+    boolean scanning;
+
+    public int robot() {
+        return this.robot;
+    }
 
     public boolean has(Implant implant) {
         return (this.implants & implant.bit()) != 0;
@@ -61,6 +69,8 @@ public final class CyberData implements INBTSerializable<CompoundTag> {
         this.active = 0;
         this.cooldown = 0;
         this.spine = false;
+        this.robot = 0;
+        this.scanning = false;
         this.dirty = true;
     }
 
@@ -70,6 +80,7 @@ public final class CyberData implements INBTSerializable<CompoundTag> {
         tag.putInt("implants", this.implants);
         tag.putInt("cooldown", this.cooldown);
         tag.putBoolean("spine", this.spine);
+        tag.putInt("robot", this.robot);
         return tag;
     }
 
@@ -79,6 +90,7 @@ public final class CyberData implements INBTSerializable<CompoundTag> {
         this.cooldown = Math.max(0, tag.getInt("cooldown"));
         this.spine = tag.getBoolean("spine");
         this.active = 0;
+        this.robot = Math.max(0, tag.getInt("robot"));
         this.dirty = true;
     }
 }

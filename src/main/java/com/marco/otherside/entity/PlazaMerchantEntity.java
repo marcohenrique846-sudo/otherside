@@ -67,7 +67,16 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
         RECEPTION(VillagerProfession.LIBRARIAN, 0xF4EFE4),
         BAKERY(VillagerProfession.FARMER, 0xD9A066),
         BAR(VillagerProfession.SHEPHERD, 0x7A4B2A),
-        SWEETS(VillagerProfession.FLETCHER, 0xE8A0B8);
+        SWEETS(VillagerProfession.FLETCHER, 0xE8A0B8),
+        // 1.83.0: the retro-future city's, who deal in Bytecoins
+        SCRAPPER(VillagerProfession.MASON, 0xC07830),
+        ARMORY(VillagerProfession.ARMORER, 0x30B8C8),
+        CLINIC(VillagerProfession.CLERIC, 0xD848B0);
+
+        /** Whether they deal in Bytecoins, in a window of their own. */
+        public boolean bytecoins() {
+            return this == SCRAPPER || this == ARMORY || this == CLINIC;
+        }
 
         public final VillagerProfession profession;
         public final int color;
@@ -168,6 +177,7 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
                         sell(OtherSide.SPEED_CHIP::get, 1, 10),
                         sell(OtherSide.ELECTRIC_FURNACE_ITEM::get, 1, 8),
                         buy(Items.REDSTONE, 16, 1));
+                case SCRAPPER, ARMORY, CLINIC -> List.of();
             };
         }
 
@@ -308,6 +318,12 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (this.shop().bytecoins()) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer customer) {
+                com.marco.otherside.city.Bytecoins.open(customer, this.shop());
+            }
+            return InteractionResult.sidedSuccess(this.level().isClientSide);
+        }
         if (!this.isAlive() || this.isTrading() || player.isSecondaryUseActive()) {
             return super.mobInteract(player, hand);
         }

@@ -136,7 +136,7 @@ public final class MerchantPose {
         float lz = p.leftZ;
         float lean = p.lean;
         switch (shop) {
-            case WEAPONS -> {
+            case WEAPONS, ARMORY -> {
                 // a fist brought down on the counter, twice
                 float hit = Math.max(bump(t, 6.0F, 10.0F), bump(t, 18.0F, 10.0F));
                 rx = Mth.lerp(hit, -0.75F, -2.1F);
@@ -163,7 +163,7 @@ public final class MerchantPose {
                 p.turn = Mth.sin(t / GESTURE * Mth.TWO_PI) * 0.7F * w;
                 lean = 0.12F;
             }
-            case APOTHECARY -> {
+            case APOTHECARY, CLINIC -> {
                 // rubbing their hands together
                 float rub = Mth.sin(t * 1.1F) * 0.16F;
                 rx = -1.2F + rub;
@@ -221,7 +221,7 @@ public final class MerchantPose {
                 lean = -0.1F;
                 p.hop += 0.8F * w * Math.abs(Mth.sin(t * 0.4F));
             }
-            case TECH -> {
+            case TECH, SCRAPPER -> {
                 // tinkering: one hand and then the other, quickly
                 rx = -1.15F + Math.max(0.0F, Mth.sin(t * 1.4F)) * -0.4F;
                 lx = -1.15F + Math.max(0.0F, -Mth.sin(t * 1.4F)) * -0.4F;

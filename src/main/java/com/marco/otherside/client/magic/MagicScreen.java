@@ -2101,6 +2101,9 @@ public class MagicScreen extends Screen {
         boolean big = this.toolbar >= 64;
         int barEnd = this.renderAddressBar(g, big ? 8 : 6);
         g.drawString(this.font, this.title, MARGIN, big ? 30 : 25, 0xFFA8F4FF, true);
+        // 1.83.0: the Bytecoins, under the title
+        Component coins = Component.translatable("screen.otherside.bytecoins", com.marco.otherside.city.Bytecoins.clientBalance);
+        g.drawString(this.font, coins, MARGIN, big ? 41 : 36, 0xFF40E8FF, true);
         g.drawString(this.font, Component.translatable("screen.otherside.magic.xp", state.xp()), MARGIN + this.font.width(this.title) + 10, big ? 30 : 25,
                 MagicClient.XP_LIGHT, false);
 

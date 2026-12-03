@@ -199,6 +199,7 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobePanel::onRenderPost);
         // 1.42.0: the cyber-human (the Surgery Table, the implants, the Neural Accelerator) and the reincarnation
         com.marco.otherside.client.cyber.CyberClient.init();
+        com.marco.otherside.client.city.CityClient.init(modEventBus);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cyber.CyberClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cyber.CyberClient::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cyber.CyberClient::onFov);
@@ -487,6 +488,9 @@ public class OtherSideClient {
         }
         if (com.marco.otherside.client.cutscene.SeraphDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.SeraphDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.CityDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.CityDemo::onClientTick);
         }
         if (com.marco.otherside.client.cutscene.PlazaDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PlazaDemo::onClientTick);

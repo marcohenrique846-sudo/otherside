@@ -50,6 +50,7 @@ public final class OtsCommand {
     private static void registerCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("ots").requires(source -> source.hasPermission(2))
                 .then(Magic.command())
+                .then(com.marco.otherside.city.Bytecoins.command())
                 .then(combat())
                 .then(race())
                 .then(reincarnation()));

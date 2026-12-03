@@ -110,6 +110,9 @@ entre as contas do Claude.
   lustres, grades `rail`); decoração com `painting`, `lamp`, materiais `FENCE`/`GOLD_POST` (postes) e as lãs coloridas; o corredor de
   trás do 1º andar tem 19 de largura (`BACK_W`). Os apoios do pé do parkour evitam as garras (`ColossusParkour.nearClaw`) e a
   névoa de chuva não vale dentro do hotel (`ColossusSenses.indoors`).
+- Desde a 1.83.0: a cidade retro-futurista é `worldgen/plaza/PlazaCity` (lojas em `city/Bytecoins`, tela própria em
+  `client/city/`); olho escâner e renascimento em `cyber/Scanner` e `cyber/Rebirth`; escudo em `magic/Barrier`; porta trancável em
+  `block/ArcaneDoorBlock`. Assets: `tools/neon_183_assets.py`. Mudou a ilha? renomeie a dimensão (`FountainPlaza.LEVEL`).
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

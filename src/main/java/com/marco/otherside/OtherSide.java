@@ -1100,6 +1100,25 @@ public class OtherSide {
     public static final DeferredItem<com.marco.otherside.cyber.ImplantItem> SUBDERMAL_PLATING = implant("subdermal_plating", com.marco.otherside.cyber.Implant.SUBDERMAL_PLATING, Rarity.UNCOMMON);
     public static final DeferredItem<com.marco.otherside.cyber.ImplantItem> REINFORCED_TENDONS = implant("reinforced_tendons", com.marco.otherside.cyber.Implant.REINFORCED_TENDONS, Rarity.UNCOMMON);
 
+    // 1.83.0: the Arcane Door, scrap, the city's guns and implants
+    public static final DeferredBlock<com.marco.otherside.block.ArcaneDoorBlock> ARCANE_DOOR = BLOCKS.registerBlock(
+            "arcane_door", com.marco.otherside.block.ArcaneDoorBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0F, 6.0F).sound(SoundType.WOOD).noOcclusion()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+    public static final DeferredItem<BlockItem> ARCANE_DOOR_ITEM = ITEMS.register("arcane_door",
+            () -> new net.minecraft.world.item.DoubleHighBlockItem(ARCANE_DOOR.get(), new Item.Properties()));
+    public static final DeferredItem<Item> SCRAP = ITEMS.registerSimpleItem("scrap");
+    public static final DeferredItem<Item> ENERGY_CELL = ITEMS.registerSimpleItem("energy_cell");
+    public static final DeferredItem<com.marco.otherside.city.TechGunItem> PULSE_PISTOL = gun("pulse_pistol", com.marco.otherside.city.TechGunItem.Kind.PISTOL);
+    public static final DeferredItem<com.marco.otherside.city.TechGunItem> SCATTER_BLASTER = gun("scatter_blaster", com.marco.otherside.city.TechGunItem.Kind.SCATTER);
+    public static final DeferredItem<com.marco.otherside.city.TechGunItem> PLASMA_RIFLE = gun("plasma_rifle", com.marco.otherside.city.TechGunItem.Kind.RIFLE);
+    public static final DeferredItem<com.marco.otherside.cyber.ImplantItem> SCANNER_EYE = implant("scanner_eye", com.marco.otherside.cyber.Implant.SCANNER_EYE, Rarity.RARE);
+    public static final DeferredItem<com.marco.otherside.cyber.ImplantItem> REBIRTH_CORE = implant("rebirth_core", com.marco.otherside.cyber.Implant.REBIRTH_CORE, Rarity.EPIC);
+
+    private static DeferredItem<com.marco.otherside.city.TechGunItem> gun(String name, com.marco.otherside.city.TechGunItem.Kind kind) {
+        return ITEMS.register(name, () -> new com.marco.otherside.city.TechGunItem(kind, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+    }
+
     private static DeferredItem<com.marco.otherside.cyber.ImplantItem> implant(String name, com.marco.otherside.cyber.Implant implant, Rarity rarity) {
         return ITEMS.register(name, () -> new com.marco.otherside.cyber.ImplantItem(implant, new Item.Properties().stacksTo(1).rarity(rarity)));
     }
@@ -1270,6 +1289,14 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(DATA_SERVER_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(HOLO_PROJECTOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(SURGERY_TABLE_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(ARCANE_DOOR_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SCRAP.get()),
+                            () -> new net.minecraft.world.item.ItemStack(ENERGY_CELL.get()),
+                            () -> new net.minecraft.world.item.ItemStack(PULSE_PISTOL.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SCATTER_BLASTER.get()),
+                            () -> new net.minecraft.world.item.ItemStack(PLASMA_RIFLE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SCANNER_EYE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(REBIRTH_CORE.get()),
                             () -> new net.minecraft.world.item.ItemStack(ITEM_CABLE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(ELECTRIC_FURNACE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(FURNACE_COOLER_ITEM.get()),
@@ -1339,6 +1366,7 @@ public class OtherSide {
         com.marco.otherside.world.WindWeather.register(modEventBus);
         com.marco.otherside.world.RainWeather.register(modEventBus);
         com.marco.otherside.world.SoulLoot.register(modEventBus);
+        com.marco.otherside.city.Bytecoins.register(modEventBus);
 
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.addListener(SentinelShieldItem::onIncomingDamage);

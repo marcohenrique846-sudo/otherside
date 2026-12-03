@@ -6,6 +6,36 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.83.0] - 2026-12-03
+
+### Cidade retro-futurista
+- Uma **ilha nova ao lado da Ilha da Fonte**: sai um portão do castelo, atravessa a ponte e chega à cidade, com torres de
+  cúpula e anéis iluminados, avenidas neon e um grande mastro com o símbolo do átomo. O portão agora fica **levantado**.
+- Três lojas: o **Sucateiro** (troca sucata por Bytecoins), o **Arsenal** e a **Clínica Cyber**.
+- A Ilha da Fonte é gerada de novo para a cidade aparecer em mundos antigos.
+
+### Bytecoins (BC) e sucata
+- Moeda nova, mostrada no menu **F6**. Cada **Sucata** vale 5 BC no Sucateiro.
+- A sucata aparece em qualquer mundo: de monstros derrotados, de blocos naturais quebrados e em baús.
+- Comando: `/ots bc add <quantia> [jogadores]` e `/ots bc set <quantia> [jogadores]`.
+
+### Armas tecnológicas (vendidas no Arsenal)
+- **Pistola de Pulso** (150 BC), **Espalhadora** (320 BC, vários tiros de perto) e **Fuzil de Plasma** (600 BC, atravessa).
+- Gastam **Células de Energia** (16 por 20 BC).
+
+### Cybernética nova (só se compra, na Clínica)
+- **Olho Escâner** (800 BC): segure **R** para enxergar no escuro e escanear as criaturas à vista: vida, ataque, tempo do ovo da
+  galinha, pavio do creeper, preparo do arco do esqueleto, crescimento, lã. Não dá para usar junto com o olho antigo.
+- **Núcleo de Renascimento** (3000 BC, peito, só para Cyber-human): ao morrer, você vira um **robozinho redondo**. Sobreviva
+  **30 segundos** e o corpo se refaz em volta dele; se o robô for destruído, é morte de verdade.
+
+### Magias e porta nova
+- **Escudo Arcano**: uma redoma que recebe os golpes por você até quebrar; gasta muita mana enquanto está erguida.
+- **Porta Arcana** e a magia **Tranca Arcana**: tranque e destranque a porta. Trancada, não abre com mão nem redstone, quase
+  não quebra e resiste a explosões.
+
+---
+
 ## [1.82.0] - 2026-12-02
 
 ### O hotel do colosso, por dentro, muito mais detalhado

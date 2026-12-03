@@ -51,6 +51,7 @@ public class SurgeryScreen extends Screen {
             {Implant.Part.ARMS, -1, 1, -6.0F, 8.0F},
             {Implant.Part.TORSO, 1, 1, 2.2F, 5.5F},
             {Implant.Part.LEGS, -1, 2, -2.0F, 17.0F},
+            {Implant.Part.CHEST, 1, 2, 0.0F, 2.5F},
     };
 
     @Nullable
@@ -426,6 +427,7 @@ public class SurgeryScreen extends Screen {
             case ARMS -> new float[][]{{-8, 0, -4, 12}, {4, 0, 8, 12}};
             case TORSO -> new float[][]{{-4, 0, -1.2F, 12}, {1.2F, 0, 4, 12}};
             case LEGS -> new float[][]{{-4, 12, 0, 24}, {0, 12, 4, 24}};
+            case CHEST -> new float[][]{{-1.6F, 1.2F, 1.6F, 5.0F}};
         };
     }
 
@@ -433,7 +435,7 @@ public class SurgeryScreen extends Screen {
     private Implant.Part partAt(double mouseX, double mouseY) {
         float mx = (float) ((mouseX - this.cx) / this.u);
         float my = (float) (24.0F - (this.feet - mouseY) / this.u);
-        for (Implant.Part part : new Implant.Part[]{Implant.Part.EYES, Implant.Part.NERVES, Implant.Part.ARMS, Implant.Part.LEGS, Implant.Part.TORSO}) {
+        for (Implant.Part part : new Implant.Part[]{Implant.Part.EYES, Implant.Part.CHEST, Implant.Part.NERVES, Implant.Part.ARMS, Implant.Part.LEGS, Implant.Part.TORSO}) {
             for (float[] r : regions(part)) {
                 if (mx >= r[0] && mx < r[2] && my >= r[1] && my < r[3]) {
                     return part;
@@ -476,7 +478,7 @@ public class SurgeryScreen extends Screen {
             if (in <= 0.0F) {
                 continue;
             }
-            Implant implant = Implant.of(part);
+            Implant implant = this.shownIn(part, state);
             boolean has = state != null && state.has(implant);
             int y = 46 + row * (this.height - 92) / 2 - boxH / 2 + (row == 0 ? 10 : row == 2 ? -10 : 0);
             y = Mth.clamp(y, 30, this.height - boxH - 8);
@@ -524,6 +526,24 @@ public class SurgeryScreen extends Screen {
         }
     }
 
+    /** The implant a part shows: the one in place, else one carried for it, else its first. */
+    private Implant shownIn(Implant.Part part, @Nullable Cyber.Sync state) {
+        for (Implant implant : Implant.values()) {
+            if (implant.part == part && state != null && state.has(implant)) {
+                return implant;
+            }
+        }
+        Player player = Minecraft.getInstance().player;
+        if (player != null) {
+            for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+                if (player.getInventory().getItem(slot).getItem() instanceof ImplantItem item && item.implant.part == part) {
+                    return item.implant;
+                }
+            }
+        }
+        return Implant.of(part);
+    }
+
     private void pick(Implant.Part part) {
         this.selected = part;
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.6F, 0.4F));
@@ -551,7 +571,7 @@ public class SurgeryScreen extends Screen {
             }
             return;
         }
-        Implant implant = Implant.of(this.selected);
+        Implant implant = this.shownIn(this.selected, state);
         boolean has = state != null && state.has(implant);
         g.drawString(this.font, Component.translatable("cyber.otherside.part." + this.selected.key()).getString().toUpperCase(java.util.Locale.ROOT), x + 8, ty, YELLOW, false);
         ty += 14;
@@ -565,6 +585,18 @@ public class SurgeryScreen extends Screen {
         }
         ty += 8;
         boolean busy = this.operatingOn != null;
+        // another implant for this part carried while one is in: it can be put in over it
+        if (has) {
+            for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+                if (player.getInventory().getItem(slot).getItem() instanceof ImplantItem item && item.implant.part == this.selected && item.implant != implant) {
+                    int s = slot;
+                    g.renderItem(player.getInventory().getItem(slot), x + 8, y + h - 22);
+                    this.button(g, x + 28, y + h - 20, w - 36, Component.translatable("cyber.otherside.install").getString(), 0xFF40FF90, mouseX, mouseY,
+                            !busy, () -> this.send(Cyber.Action.INSTALL, s, this.selected));
+                    break;
+                }
+            }
+        }
         if (has) {
             g.drawString(this.font, Component.translatable("cyber.otherside.installed_here"), x + 8, ty, 0xFF40FF90, false);
             ty += 14;

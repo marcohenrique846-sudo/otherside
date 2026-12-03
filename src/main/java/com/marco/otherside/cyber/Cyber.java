@@ -123,6 +123,8 @@ public final class Cyber {
 
         /** Over the implants' bits in {@link #implants}: the accelerator's mark shows on the back. */
         public static final int SPINE = 1 << 16;
+        /** 1.83.0: the player is the Rebirth Core's little robot. */
+        public static final int ROBOT = 1 << 17;
 
         public boolean has(Implant implant) {
             return (this.implants & implant.bit()) != 0;
@@ -148,6 +150,8 @@ public final class Cyber {
         public static final int ACCELERATE = 2;
         /** Since 1.44.0: shows ({@code value} 1) or hides (0) the accelerator's mark on the back. */
         public static final int SPINE_MARK = 3;
+        /** 1.83.0: the Scanner Eye's key pressed ({@code value} 1) or let go (0). */
+        public static final int SCAN = 4;
         public static final Type<Action> TYPE = new Type<>(id("cyber_action"));
         public static final StreamCodec<FriendlyByteBuf, Action> CODEC = CustomPacketPayload.codec((p, buf) -> {
             buf.writeVarInt(p.action);
@@ -163,6 +167,8 @@ public final class Cyber {
 
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
+        Rebirth.register();
+        modBus.addListener(Scanner::register);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> {
             var registrar = event.registrar("1");
             registrar.playToClient(Sync.TYPE, Sync.CODEC, (p, c) -> clientSync.accept(p));
@@ -215,6 +221,7 @@ public final class Cyber {
                     showSpine(player, action.value != 0);
                 }
             }
+            case Action.SCAN -> scan(player, action.value != 0);
             default -> {
             }
         }
@@ -244,6 +251,10 @@ public final class Cyber {
         }
         Implant implant = item.implant;
         CyberData data = of(player);
+        if (implant == Implant.REBIRTH_CORE && Races.of(player).race() != Race.CYBER) {
+            player.displayClientMessage(Component.translatable("cyber.otherside.needs_cyber").withStyle(ChatFormatting.YELLOW), true);
+            return false;
+        }
         if (data.has(implant)) {
             player.displayClientMessage(Component.translatable("cyber.otherside.already").withStyle(ChatFormatting.YELLOW), true);
             return false;
@@ -252,6 +263,16 @@ public final class Cyber {
             stack.shrink(1);
         }
         boolean first = !data.any();
+        // one implant to a part: the other of that part comes back to the inventory
+        for (Implant other : Implant.values()) {
+            if (other != implant && other.part == implant.part && data.has(other)) {
+                data.set(other, false);
+                ItemStack old = new ItemStack(item(other));
+                if (!player.getInventory().add(old)) {
+                    player.drop(old, false);
+                }
+            }
+        }
         data.set(implant, true);
         if (Races.of(player).race() != Race.CYBER) {
             Races.setRace(player, Race.CYBER);
@@ -299,6 +320,8 @@ public final class Cyber {
             case HYDRAULIC_ARMS -> OtherSide.HYDRAULIC_ARMS.get();
             case SUBDERMAL_PLATING -> OtherSide.SUBDERMAL_PLATING.get();
             case REINFORCED_TENDONS -> OtherSide.REINFORCED_TENDONS.get();
+            case SCANNER_EYE -> OtherSide.SCANNER_EYE.get();
+            case REBIRTH_CORE -> OtherSide.REBIRTH_CORE.get();
         };
     }
 
@@ -386,8 +409,32 @@ public final class Cyber {
         return true;
     }
 
+    /** The Scanner Eye switched on or off (its night sight with it). */
+    public static void scan(ServerPlayer player, boolean on) {
+        CyberData data = of(player);
+        on &= data.has(Implant.SCANNER_EYE);
+        if (data.scanning == on) {
+            return;
+        }
+        data.scanning = on;
+        if (on) {
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, true));
+        } else {
+            MobEffectInstance sight = player.getEffect(MobEffects.NIGHT_VISION);
+            if (sight != null && sight.isAmbient()) {
+                player.removeEffect(MobEffects.NIGHT_VISION);
+            }
+        }
+    }
+
     static void tick(ServerPlayer player) {
         CyberData data = of(player);
+        if (data.robot > 0) {
+            Rebirth.tick(player, data);
+        }
+        if (data.scanning && player.tickCount % 10 == 0) {
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, true));
+        }
         if (data.cooldown > 0) {
             data.cooldown--;
             if (data.cooldown == 0 || data.cooldown % 20 == 0) {
@@ -490,6 +537,9 @@ public final class Cyber {
         set(player, Attributes.SAFE_FALL_DISTANCE, TENDONS_FALL_ID, tendons ? TENDONS_FALL : 0.0F, AttributeModifier.Operation.ADD_VALUE);
         set(player, Attributes.MOVEMENT_SPEED, ACCEL_SPEED_ID, accel ? ACCEL_SPEED : 0.0F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         set(player, Attributes.ATTACK_SPEED, ACCEL_ATTACK_ID, accel ? ACCEL_ATTACK : 0.0F, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        boolean robot = data.robot > 0;
+        set(player, Attributes.SCALE, id("cyber_robot_scale"), robot ? -0.68F : 0.0F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        set(player, Attributes.MAX_HEALTH, id("cyber_robot_health"), robot ? -0.5F : 0.0F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     private static void set(Player player, Holder<Attribute> which, ResourceLocation id, float amount, AttributeModifier.Operation op) {
@@ -509,7 +559,7 @@ public final class Cyber {
 
     static Sync sync(ServerPlayer player) {
         CyberData data = of(player);
-        return new Sync(player.getId(), data.implants | (data.spine ? Sync.SPINE : 0), data.active, data.cooldown);
+        return new Sync(player.getId(), data.implants | (data.spine ? Sync.SPINE : 0) | (data.robot > 0 ? Sync.ROBOT : 0), data.active, data.cooldown);
     }
 
     /** Sends the player's implants to them and to everyone who sees them. */

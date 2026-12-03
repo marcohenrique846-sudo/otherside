@@ -99,7 +99,11 @@ public enum Spell {
      * Magic Lasso (1.63.0): a loop of golden light thrown at a creature drags it to the caster and keeps it tied for a
      * while, following like on a lead (see {@link Lasso}). A utility spell (it grows from Item Transfer).
      */
-    LASSO("lasso", Items.LEAD, 12, 30, 10, 10, 0xFFD36A, 10, -1.8F, 2.2F, SpellGroup.UTILITY);
+    LASSO("lasso", Items.LEAD, 12, 30, 10, 10, 0xFFD36A, 10, -1.8F, 2.2F, SpellGroup.UTILITY),
+    /** Arcane Barrier (1.83.0): a dome that takes every blow until it breaks, drinking mana while up (see {@link Barrier}). */
+    BARRIER("barrier", Items.CONDUIT, 30, 300, 40, 25, 0x74A8FF, 1, 3.4F, -2.9F, SpellGroup.ADVANCED),
+    /** Arcane Lock (1.83.0): seals or unseals the Arcane Door looked at. A utility spell (it grows from Item Transfer). */
+    LOCK("lock", Items.TRIPWIRE_HOOK, 10, 20, 15, 10, 0xD58CFF, 10, -3.6F, 2.2F, SpellGroup.UTILITY);
 
     public static final int MAX_LEVEL = 3;
     /** Every this many Magic Practice levels shorten all the cooldowns a little ({@link #COOLDOWN_STEP} more of a cut). */
@@ -207,6 +211,8 @@ public enum Spell {
             case FLATTEN -> 1.0F + 2.0F * l;       // radius 3 / 5 / 7
             case TENTACLE -> 3.0F + 3.0F * l;      // slam damage 6 / 9 / 12 (the lash three quarters of it)
             case LASSO -> 6.0F + 6.0F * l;         // range 12 / 18 / 24
+            case BARRIER -> 10.0F + 15.0F * l;     // damage it takes 25 / 40 / 55
+            case LOCK -> l;                        // the seal's level
         };
     }
 
@@ -225,7 +231,7 @@ public enum Spell {
 
     /** Whether a grimoire makes it stronger (not Flight: its number is what it spends; not the building helpers: theirs are sizes). */
     public boolean boosted() {
-        return this != FLIGHT && this != LASSO && this != BUILD && this != EXCAVATE && this != SWAP && this != FLATTEN;
+        return this != FLIGHT && this != LASSO && this != LOCK && this != BUILD && this != EXCAVATE && this != SWAP && this != FLATTEN;
     }
 
     public static Spell byIndex(int index) {
