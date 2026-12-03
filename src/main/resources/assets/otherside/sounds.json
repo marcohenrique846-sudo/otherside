@@ -1440,5 +1440,22 @@
         "attenuation_distance": 40
       }
     ]
+  },
+  "rebirth.flesh": {
+    "sounds": [
+      "otherside:rebirth/flesh1",
+      "otherside:rebirth/flesh2",
+      "otherside:rebirth/flesh3"
+    ]
+  },
+  "rebirth.snap": {
+    "sounds": [
+      "otherside:rebirth/snap"
+    ]
+  },
+  "rebirth.heart": {
+    "sounds": [
+      "otherside:rebirth/heart"
+    ]
   }
 }

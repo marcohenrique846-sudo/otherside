@@ -68,21 +68,13 @@ public final class CityDemo {
                 StarAtlas.travel(player, StarAtlas.Place.FOUNTAIN_PLAZA);
             });
             case 40 -> mc.options.hideGui = true;
-            case 300 -> server.execute(() -> view(server, uuid, new Vec3(150.0D, g + 150, cz - 220), new Vec3(0.0D, g + 20, cz)));
-            case 480 -> shot(mc, "city_air");
-            case 485 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 14, cz - 235), new Vec3(0.5D, g + 30, cz)));
-            case 580 -> shot(mc, "city_bridge");
-            case 585 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 4, cz - 96), new Vec3(-6.0D, g + 20, cz - 40)));
-            case 660 -> shot(mc, "city_street");
-            case 665 -> server.execute(() -> view(server, uuid, new Vec3(-51.5D, g + 7, cz - 75), new Vec3(-125.0D, g + 6, cz - 75)));
-            case 730 -> {
-                shot(mc, "city_screens");
-                server.execute(() -> view(server, uuid, new Vec3(-98.5D, g + 5, cz - 74.5D), new Vec3(-125.0D, g + 6, cz - 74.5D)));
-            }
-            case 800 -> {
-                shot(mc, "city_scrapper");
-                server.execute(() -> view(server, uuid, new Vec3(25.5D, g + 4, cz + 119), new Vec3(25.5D, g + 2.5D, cz + 125)));
-            }
+            case 300 -> server.execute(() -> view(server, uuid, new Vec3(190.0D, g + 60, cz - 230), new Vec3(0.0D, g - 10, cz)));
+            case 520 -> shot(mc, "city_air");
+            case 525 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 5, cz - 112), new Vec3(0.5D, g + 18, cz - 60)));
+            case 640 -> shot(mc, "city_street");
+            case 645 -> server.execute(() -> view(server, uuid, new Vec3(-51.5D, g + 5, cz - 20), new Vec3(-49.0D, g + 12, cz - 90)));
+            case 730 -> shot(mc, "city_side");
+            case 735 -> server.execute(() -> view(server, uuid, new Vec3(25.5D, g + 4, cz + 119), new Vec3(25.5D, g + 2.5D, cz + 125)));
             case 870 -> server.execute(() -> {
                 FountainPlaza.populateCity(server.getLevel(FountainPlaza.LEVEL));
             });
@@ -95,7 +87,14 @@ public final class CityDemo {
                 player.serverLevel().getEntitiesOfClass(PlazaMerchantEntity.class, new AABB(new BlockPos(25, g + 1, cz + 125)).inflate(8.0D))
                         .stream().findFirst().ifPresent(k -> k.interact(player, InteractionHand.MAIN_HAND));
             });
-            case 940 -> shot(mc, "city_shop");
+            case 897 -> shot(mc, "city_shop_opening");
+            case 935 -> shot(mc, "city_shop");
+            case 936 -> {
+                if (mc.screen instanceof com.marco.otherside.client.city.CityShopScreen shop) {
+                    shop.press(1, mc.screen.width / 2.0F + 80.0F, mc.screen.height / 2.0F);
+                }
+            }
+            case 942 -> shot(mc, "city_shop_refused");
             case 945 -> {
                 mc.setScreen(null);
                 server.execute(() -> {
@@ -164,14 +163,14 @@ public final class CityDemo {
             case 1240 -> shot(mc, "city_robot");
             case 1245 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             case 1270 -> shot(mc, "city_robot_front");
-            case 1760 -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            case 1798 -> shot(mc, "city_reforming_a");
-            case 1806 -> shot(mc, "city_reforming_b");
-            case 1814 -> shot(mc, "city_reforming_c");
-            case 1822 -> shot(mc, "city_reforming_d");
-            case 1830 -> shot(mc, "city_reforming_e");
-            case 1920 -> shot(mc, "city_reborn");
-            case 1930 -> {
+            case 1760 -> mc.options.setCameraType(CameraType.FIRST_PERSON);
+            case 1808 -> shot(mc, "city_reforming_a");
+            case 1825 -> shot(mc, "city_reforming_b");
+            case 1845 -> shot(mc, "city_reforming_c");
+            case 1862 -> shot(mc, "city_reforming_d");
+            case 1883 -> shot(mc, "city_reforming_e");
+            case 1925 -> shot(mc, "city_reborn");
+            case 1940 -> {
                 OtherSide.LOGGER.info("[city demo] done");
                 mc.stop();
             }

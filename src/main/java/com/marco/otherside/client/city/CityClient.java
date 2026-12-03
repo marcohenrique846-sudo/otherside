@@ -11,6 +11,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -20,6 +21,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -55,7 +57,6 @@ import java.util.Set;
  */
 public final class CityClient {
 
-    private static final ResourceLocation ROBOT = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/entity/rebirth_robot.png");
     public static final KeyMapping SCAN_KEY = new KeyMapping("key.otherside.scan", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R,
             "key.categories.otherside");
 
@@ -102,6 +103,7 @@ public final class CityClient {
             SEEN.clear();
             WERE_ROBOTS.clear();
             REFORMING.clear();
+            viewBefore = null;
             return;
         }
         trackReforming(mc);
@@ -254,13 +256,13 @@ public final class CityClient {
         }
     }
 
-    // --- the little robot --------------------------------------------------------------------------------------------
+    // --- the little robot: a mechanical heart (1.85.0) ---------------------------------------------------------------
 
     private static void onRenderPlayer(RenderPlayerEvent.Pre event) {
         Player player = event.getEntity();
         Integer left = REFORMING.get(player.getId());
-        if (left != null && left > REFORM_TICKS / 2) {
-            event.setCanceled(true); // (the pieces have not come together yet)
+        if (left != null && left > REFORM_TICKS * (1.0F - SHOWN_AT)) {
+            event.setCanceled(true); // (the body is not whole yet)
             return;
         }
         if (!Rebirth.robot(player)) {
@@ -271,43 +273,22 @@ public final class CityClient {
         PoseStack pose = event.getPoseStack();
         float walk = player.walkAnimation.position(partial);
         float speed = Math.min(1.0F, player.walkAnimation.speed(partial));
-        float bob = Mth.sin((player.tickCount + partial) * 0.2F) * 0.006F + Math.abs(Mth.sin(walk * 1.8F)) * 0.025F * speed;
-        int light = event.getPackedLight();
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180.0F - Mth.rotLerp(partial, player.yHeadRotO, player.yHeadRot)));
-        VertexConsumer buffer = event.getMultiBufferSource().getBuffer(RenderType.entityCutoutNoCull(ROBOT));
-        // the square body, a lid on it and an antenna (front: -z)
-        box(pose.last(), buffer, -0.13F, 0.17F + bob, -0.13F, 0.13F, 0.39F + bob, 0.13F, 0, 1, light);
-        box(pose.last(), buffer, -0.09F, 0.39F + bob, -0.09F, 0.09F, 0.42F + bob, 0.09F, 1, 1, light);
-        box(pose.last(), buffer, 0.05F, 0.42F + bob, 0.03F, 0.062F, 0.52F + bob, 0.042F, 2, 2, light);
-        box(pose.last(), buffer, 0.04F, 0.52F + bob, 0.02F, 0.072F, 0.55F + bob, 0.052F, 3, 3, light);
-        // four thin legs, jointed outward, stepping in diagonal pairs
-        for (int i = 0; i < 4; i++) {
-            float sx = (i & 1) == 0 ? -1.0F : 1.0F;
-            float sz = (i & 2) == 0 ? -1.0F : 1.0F;
-            float phase = walk * 1.8F + (sx * sz > 0 ? 0.0F : Mth.PI);
-            pose.pushPose();
-            pose.translate(sx * 0.12F, 0.22F + bob, sz * 0.09F);
-            pose.mulPose(Axis.XP.rotation(Mth.sin(phase) * 0.55F * speed));
-            float lift = Math.max(0.0F, Mth.cos(phase)) * 0.05F * speed;
-            float knee = sx * 0.12F;
-            box(pose.last(), buffer, Math.min(0.0F, knee), -0.012F, -0.014F, Math.max(0.0F, knee), 0.014F, 0.014F, 2, 2, light);
-            box(pose.last(), buffer, knee - 0.014F, -0.22F - bob + lift, -0.014F, knee + 0.014F, 0.0F, 0.014F, 2, 2, light);
-            box(pose.last(), buffer, knee - 0.022F, -0.22F - bob + lift, -0.026F, knee + 0.022F, -0.2F - bob + lift, 0.022F, 1, 1, light);
-            pose.popPose();
-        }
+        HeartModel.render(pose, event.getMultiBufferSource().getBuffer(HeartModel.type()), event.getPackedLight(), walk, speed,
+                player.tickCount + partial);
         pose.popPose();
     }
 
-    /** A box wearing one 16x16 tile of the 64x16 sheet on its front (-z) and another on its other faces. */
+    /** A box wearing one 16x16 tile of the 64x16 flesh sheet. */
     private static void box(PoseStack.Pose pose, VertexConsumer buffer, float x0, float y0, float z0, float x1, float y1, float z1,
-                            int front, int rest, int light) {
-        quad(pose, buffer, front, light, 0, 0, -1, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0);
-        quad(pose, buffer, rest, light, 0, 0, 1, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1);
-        quad(pose, buffer, rest, light, -1, 0, 0, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1);
-        quad(pose, buffer, rest, light, 1, 0, 0, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0);
-        quad(pose, buffer, rest, light, 0, 1, 0, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0);
-        quad(pose, buffer, rest, light, 0, -1, 0, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1);
+                            int tile, int light) {
+        quad(pose, buffer, tile, light, 0, 0, -1, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0);
+        quad(pose, buffer, tile, light, 0, 0, 1, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1);
+        quad(pose, buffer, tile, light, -1, 0, 0, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1);
+        quad(pose, buffer, tile, light, 1, 0, 0, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0);
+        quad(pose, buffer, tile, light, 0, 1, 0, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0);
+        quad(pose, buffer, tile, light, 0, -1, 0, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1);
     }
 
     private static void quad(PoseStack.Pose pose, VertexConsumer buffer, int tile, int light, float nx, float ny, float nz, float... v) {
@@ -319,13 +300,50 @@ public final class CityClient {
         }
     }
 
-    // --- 1.84.0: the body grown back, flesh and blood flying together ------------------------------------------------
+    // --- 1.85.0: the body grown back round the robot ------------------------------------------------------------------
 
-    public static final int REFORM_TICKS = 50;
+    public static final int REFORM_TICKS = Rebirth.REGROW_TICKS;
+    /** The part of it after which the player's own body is drawn, the loose flesh falling off. */
+    private static final float SHOWN_AT = 0.82F;
     private static final ResourceLocation FLESH = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/entity/rebirth_flesh.png");
     /** Players who are the robot now, and those whose bodies are coming back (ticks left). */
     private static final Set<Integer> WERE_ROBOTS = new HashSet<>();
     private static final Map<Integer, Integer> REFORMING = new HashMap<>();
+    /** One's own view, set aside while one watches oneself being rebuilt. */
+    private static CameraType viewBefore;
+
+    /** A lump of the body being built: where it ends (blocks from the feet, x rightward) and what it is made of. */
+    private record Lump(float x, float y, float z, float order) {
+    }
+
+    private static final List<Lump> BODY = body();
+
+    /** The player's shape in lumps of two pixels, each ordered by how far it is from the heart. */
+    private static List<Lump> body() {
+        List<Lump> out = new ArrayList<>();
+        float px = 1.8F / 32.0F;
+        // each limb: x0, y0, z0, x1, y1, z1 in pixels
+        int[][] limbs = {{-4, 12, -2, 4, 24, 2}, {-4, 24, -4, 4, 32, 4}, {-8, 12, -2, -4, 24, 2}, {4, 12, -2, 8, 24, 2},
+                {-4, 0, -2, 0, 12, 2}, {0, 0, -2, 4, 12, 2}};
+        float far = 0.0F;
+        for (int[] l : limbs) {
+            for (int x = l[0]; x < l[3]; x += 2) {
+                for (int y = l[1]; y < l[4]; y += 2) {
+                    for (int z = l[2]; z < l[5]; z += 2) {
+                        if (x > l[0] && x < l[3] - 2 && y > l[1] && y < l[4] - 2 && z > l[2] && z < l[5] - 2) {
+                            continue; // (hidden inside)
+                        }
+                        float d = (float) Math.sqrt((x + 1) * (x + 1) + (y + 1 - 19) * (y + 1 - 19));
+                        far = Math.max(far, d);
+                        out.add(new Lump((x + 1) * px, (y + 1) * px, (z + 1) * px, d));
+                    }
+                }
+            }
+        }
+        float most = far;
+        out.replaceAll(l -> new Lump(l.x(), l.y(), l.z(), l.order() / most));
+        return out;
+    }
 
     private static void trackReforming(Minecraft mc) {
         REFORMING.replaceAll((id, t) -> t - 1);
@@ -333,13 +351,35 @@ public final class CityClient {
         for (Player p : mc.level.players()) {
             if (Rebirth.robot(p)) {
                 WERE_ROBOTS.add(p.getId());
+                if (p.tickCount % 7 == 0) {
+                    // sparks at its seams and a little steam from its pipes
+                    mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, p.getX() + (p.getRandom().nextDouble() - 0.5D) * 0.4D,
+                            p.getY() + 0.3D, p.getZ() + (p.getRandom().nextDouble() - 0.5D) * 0.4D, 0.0D, 0.05D, 0.0D);
+                    mc.level.addParticle(ParticleTypes.SMOKE, p.getX(), p.getY() + 0.62D, p.getZ(), 0.0D, 0.02D, 0.0D);
+                }
             } else if (WERE_ROBOTS.remove(p.getId()) && p.isAlive()) {
                 REFORMING.put(p.getId(), REFORM_TICKS);
+                if (p == mc.player && mc.options.getCameraType().isFirstPerson()) {
+                    viewBefore = mc.options.getCameraType();
+                    mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                }
             }
+        }
+        if (viewBefore != null && !REFORMING.containsKey(mc.player.getId())) {
+            mc.options.setCameraType(viewBefore);
+            viewBefore = null;
         }
     }
 
-    /** The pieces: lumps of flesh and drops of blood spiralling in from all round, the feet first. */
+    private static float smooth(float t) {
+        t = Mth.clamp(t, 0.0F, 1.0F);
+        return t * t * (3.0F - 2.0F * t);
+    }
+
+    /**
+     * The robot trembles, rises to where the chest will be and shrinks into a heart; flesh and bone fly in and set round
+     * it, outward from the chest; when the body is whole the spare flesh drops away.
+     */
     private static void renderReforming(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (REFORMING.isEmpty() || mc.level == null) {
@@ -347,47 +387,75 @@ public final class CityClient {
         }
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(FLESH));
         PoseStack pose = event.getPoseStack();
         Vec3 view = event.getCamera().getPosition();
         for (var entry : REFORMING.entrySet()) {
             if (!(mc.level.getEntity(entry.getKey()) instanceof Player p)) {
                 continue;
             }
-            boolean own = p == mc.player && mc.options.getCameraType().isFirstPerson();
             float t = Mth.clamp((REFORM_TICKS - entry.getValue() + partial) / REFORM_TICKS, 0.0F, 1.0F);
+            float time = t * REFORM_TICKS;
             Vec3 at = p.getPosition(partial);
             int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.x, at.y + 1.0D, at.z));
+            pose.pushPose();
+            pose.translate(at.x - view.x, at.y - view.y, at.z - view.z);
+            pose.mulPose(Axis.YP.rotationDegrees(180.0F - Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot)));
+            if (t < SHOWN_AT) {
+                float rise = smooth((t - 0.1F) / 0.25F);
+                float shake = 0.015F * (1.0F - rise * 0.6F);
+                pose.pushPose();
+                pose.translate(Mth.sin(time * 3.7F) * shake, Mth.lerp(rise, 0.0F, 0.85F), Mth.cos(time * 4.3F) * shake);
+                float small = Mth.lerp(smooth((t - 0.35F) / 0.35F), 1.0F, 0.55F);
+                pose.scale(small, small, small);
+                HeartModel.render(pose, buffers.getBuffer(HeartModel.type()), light, 0.0F, 0.0F, time * (1.0F + t));
+                pose.popPose();
+                buffers.endBatch(HeartModel.type());
+            }
+            VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(FLESH));
             Random r = new Random(p.getId() * 31L);
-            for (int i = 0; i < 90; i++) {
-                float height = r.nextFloat() * 1.8F;
+            for (int i = 0; i < BODY.size(); i++) {
+                Lump lump = BODY.get(i);
                 float angle = r.nextFloat() * Mth.TWO_PI;
-                float far = 1.1F + r.nextFloat() * 1.6F;
-                float size = i % 3 == 0 ? 0.02F : 0.035F + r.nextFloat() * 0.05F;
-                // each starts when its height's turn comes, and stays on the body a moment before sinking into it
-                float k = Mth.clamp((t - height / 1.8F * 0.35F - r.nextFloat() * 0.08F) / 0.42F, 0.0F, 1.0F);
-                float ease = 1.0F - (1.0F - k) * (1.0F - k) * (1.0F - k);
-                if (t > 0.78F) {
-                    size *= Math.max(0.0F, (1.0F - t) / 0.22F);
-                }
-                float radius = Mth.lerp(ease, far, 0.2F);
-                float a = angle + (1.0F - ease) * 3.0F;
-                double x = at.x + Mth.cos(a) * radius;
-                double y = at.y + Mth.lerp(ease, 0.05F + r.nextFloat() * 0.3F, height);
-                double z = at.z + Mth.sin(a) * radius;
-                if (own && view.distanceToSqr(x, y, z) < 0.5D) {
+                float far = 1.0F + r.nextFloat() * 1.5F;
+                float jitter = r.nextFloat();
+                float start = 0.14F + lump.order() * 0.45F + jitter * 0.06F;
+                float k = Mth.clamp((t - start) / 0.17F, 0.0F, 1.0F);
+                // before its turn a lump lies on the floor round about; the loose ones circle low
+                if (t < start && i % 3 != 0) {
                     continue;
                 }
+                float ease = 1.0F - (1.0F - k) * (1.0F - k) * (1.0F - k);
+                float a = angle + (1.0F - ease) * (2.5F + time * 0.02F);
+                float x = Mth.lerp(ease, Mth.cos(a) * far, lump.x());
+                float y = Mth.lerp(ease, 0.04F + jitter * 0.12F, lump.y()) + Mth.sin(ease * Mth.PI) * 0.35F;
+                float z = Mth.lerp(ease, Mth.sin(a) * far, lump.z());
+                float size = 1.8F / 32.0F * (k >= 1.0F ? 1.04F + 0.12F * Mth.sin(time * 0.7F + i) * (1.0F - t) : 0.5F + jitter * 0.4F);
+                // bone first, then muscle over it
+                int tile = t < start + 0.24F && i % 4 == 0 ? 2 : i % 9 == 1 ? 3 : i & 1;
+                if (t >= SHOWN_AT) {
+                    // the spare flesh slides off the whole body
+                    float fall = (t - SHOWN_AT - jitter * 0.06F) / (1.0F - SHOWN_AT);
+                    if (i % 4 != 0 || fall >= 0.9F) {
+                        continue;
+                    }
+                    fall = Math.max(0.0F, fall);
+                    y = Math.max(0.03F, y - fall * fall * 2.2F);
+                    x *= 1.0F + fall * 0.8F;
+                    z *= 1.0F + fall * 0.8F;
+                    size *= 0.8F * (1.0F - fall);
+                }
                 pose.pushPose();
-                pose.translate(x - view.x, y - view.y, z - view.z);
-                pose.mulPose(Axis.YP.rotation(a * 2.0F));
-                pose.mulPose(Axis.XP.rotation(i + t * 9.0F * (1.0F - ease)));
-                int tile = i % 3 == 0 ? 3 : i % 7 == 1 ? 2 : i % 2; // blood, bone, flesh
-                box(pose.last(), buffer, -size, -size * 0.7F, -size, size, size * 0.7F, size, tile, tile, light);
+                pose.translate(x, y, z);
+                if (k < 1.0F) {
+                    pose.mulPose(Axis.YP.rotation(a * 2.0F));
+                    pose.mulPose(Axis.XP.rotation(i + time * 0.3F * (1.0F - ease)));
+                }
+                box(pose.last(), buffer, -size, -size, -size, size, size, size, tile, light);
                 pose.popPose();
             }
+            pose.popPose();
+            buffers.endBatch(RenderType.entityCutoutNoCull(FLESH));
         }
-        buffers.endBatch(RenderType.entityCutoutNoCull(FLESH));
     }
 
     /** A red veil over one's own view as the body comes back. */
@@ -398,6 +466,7 @@ public final class CityClient {
             return;
         }
         float k = left / (float) REFORM_TICKS;
+        k *= 0.6F + 0.4F * Math.abs(Mth.sin(left * 0.35F));
         int w = g.guiWidth();
         int h = g.guiHeight();
         int edge = (int) (180 * k) << 24 | 0x500004;

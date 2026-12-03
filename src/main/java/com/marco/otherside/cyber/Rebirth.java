@@ -1,5 +1,6 @@
 package com.marco.otherside.cyber;
 
+import com.marco.otherside.OtherSide;
 import com.marco.otherside.race.Race;
 import com.marco.otherside.race.Races;
 import net.minecraft.core.particles.ParticleTypes;
@@ -9,6 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
@@ -18,18 +21,27 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
- * 1.83.0: the Rebirth Core, an implant in the chest. Instead of dying, the cyber-human becomes a small square robot of
- * metal on four thin legs (1.84.0) (their own self, shrunk and fragile, unable to strike or use anything). If the robot lasts {@link #TICKS}, the
+ * 1.83.0: the Rebirth Core, an implant in the chest. Instead of dying, the cyber-human becomes a small robot, a
+ * mechanical heart on two legs (1.85.0) (their own self, shrunk and fragile, unable to strike or use anything). If the robot lasts {@link #TICKS}, the
  * body grows back round it and they live; if it is destroyed, they die for good.
  */
 public final class Rebirth {
 
     public static final int TICKS = 600;
+    /** 1.85.0: how long the body takes to grow back round the robot, unable to move and unharmed meanwhile. */
+    public static final int REGROW_TICKS = 100;
+    /** Server: the players whose bodies are growing back, and the ticks left. */
+    private static final java.util.Map<java.util.UUID, Integer> GROWING = new java.util.HashMap<>();
 
     private Rebirth() {
     }
 
     static void register() {
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) -> {
+            if (e.getEntity() instanceof ServerPlayer player) {
+                regrow(player);
+            }
+        });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, Rebirth::onDeath);
         NeoForge.EVENT_BUS.addListener((AttackEntityEvent e) -> {
             if (robot(e.getEntity())) {
@@ -102,8 +114,39 @@ public final class Rebirth {
             data.dirty = true;
             Cyber.apply(player, data);
             player.setHealth(player.getMaxHealth());
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, REGROW_TICKS, 9, false, false, false));
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, REGROW_TICKS, 4, false, false, false));
+            GROWING.put(player.getUUID(), REGROW_TICKS);
             gore(player);
             player.displayClientMessage(Component.translatable("message.otherside.rebirth_done"), false);
+        }
+    }
+
+    /** The sounds of it: flesh slapping, bones clicking into place, the heart quickening, a last wet blow. */
+    private static void regrow(ServerPlayer player) {
+        Integer left = GROWING.get(player.getUUID());
+        if (left == null) {
+            return;
+        }
+        if (left <= 1 || !player.isAlive()) {
+            GROWING.remove(player.getUUID());
+        } else {
+            GROWING.put(player.getUUID(), left - 1);
+        }
+        int t = REGROW_TICKS - left;
+        ServerLevel level = player.serverLevel();
+        var random = player.getRandom();
+        if (t % (t < 70 ? 14 - t / 10 : 12) == 0) {
+            level.playSound(null, player.blockPosition(), OtherSide.REBIRTH_HEART.get(), SoundSource.PLAYERS, 1.3F, 0.9F + t * 0.003F);
+        }
+        if (t > 14 && t < 82 && t % 5 == 0) {
+            level.playSound(null, player.blockPosition(), OtherSide.REBIRTH_FLESH.get(), SoundSource.PLAYERS, 1.0F, 0.75F + random.nextFloat() * 0.5F);
+        }
+        if (t > 14 && t < 60 && t % 11 == 3) {
+            level.playSound(null, player.blockPosition(), OtherSide.REBIRTH_SNAP.get(), SoundSource.PLAYERS, 0.8F, 0.8F + random.nextFloat() * 0.5F);
+        }
+        if (t == 80) {
+            gore(player);
         }
     }
 
@@ -115,8 +158,7 @@ public final class Rebirth {
         level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM,
                 new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BEEF)), player.getX(), player.getY() + 1.0D,
                 player.getZ(), 50, 0.4D, 0.7D, 0.4D, 0.12D);
-        level.playSound(null, player.blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.PLAYERS, 1.4F, 0.5F);
-        level.playSound(null, player.blockPosition(), SoundEvents.HONEY_BLOCK_BREAK, SoundSource.PLAYERS, 1.2F, 0.6F);
+        level.playSound(null, player.blockPosition(), OtherSide.REBIRTH_FLESH.get(), SoundSource.PLAYERS, 1.5F, 0.6F);
     }
 
     private static void burst(ServerPlayer player) {

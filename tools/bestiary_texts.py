@@ -638,7 +638,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
-    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03',
+    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03',
     '1.76.0': '2026-11-30',
     '1.75.0': '2026-11-30',
     '1.74.0': '2026-11-30',
@@ -770,9 +770,10 @@ DATA[(I, 'scanner_eye')] = (
     'A cyber eye: holding R it marks the creatures in sight, reads the one picked and sees in the dark. Only bought, for 800 BC.',
     [('1.83.0', 'Chegou com a cidade retro-futurista.', 'Came with the retro-future city.')])
 DATA[(I, 'rebirth_core')] = (
-    'Implante de peito: ao morrer, vira um robozinho; se sobreviver 30 s, o corpo se refaz. Só se compra, por 3000 BC.',
-    'A chest implant: on death one becomes a little robot; if it lasts 30 s the body grows back. Only bought, for 3000 BC.',
-    [('1.83.0', 'Chegou com a cidade retro-futurista.', 'Came with the retro-future city.')])
+    'Implante de peito: ao morrer, vira um coração mecânico de duas pernas; se sobreviver 30 s, o corpo se refaz. Só se compra, por 3000 BC.',
+    'A chest implant: on death one becomes a mechanical heart on two legs; if it lasts 30 s the body grows back. Only bought, for 3000 BC.',
+    [('1.83.0', 'Chegou com a cidade retro-futurista.', 'Came with the retro-future city.'),
+     ('1.85.0', 'O robô virou um coração mecânico e o corpo se refaz em volta dele.', 'The robot is now a mechanical heart and the body grows back round it.')])
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

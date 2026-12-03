@@ -6,6 +6,24 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.85.0] - 2026-12-03
+
+### Adicionado
+- O corpo agora **se reconstrói em volta do robô** (5 segundos): o coração sobe até o peito, carne e osso voam e se
+  montam em volta dele, com sons de carne, ossos estalando e batidas. Enquanto isso você fica parado e protegido.
+- Telas de venda da cidade refeitas e **animadas**: abrem como um terminal, cartões deslizando, item girando em
+  holograma, fala do vendedor, saldo que conta, moedas voando e tremida quando falta dinheiro.
+- Na cidade: pórticos com letreiros, barracas de ramen, máquinas de venda, bancos, fios com lanternas, letreiros
+  verticais nos prédios, sacadas, aparelhos de ar e hologramas de carpas sobre as avenidas.
+- **Base de rocha** embaixo da cidade, como nas outras ilhas.
+
+### Alterado
+- O robô do Núcleo de Renascimento agora é um **coração mecânico de duas pernas**, modelado no Blockbench.
+- A Ilha da Fonte é gerada de novo (o que estava na antiga não aparece na nova).
+
+### Removido
+- Os carros da cidade.
+
 ## [1.84.0] - 2026-12-03
 
 ### Adicionado

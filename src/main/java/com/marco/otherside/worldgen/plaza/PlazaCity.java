@@ -11,8 +11,10 @@ import java.util.List;
  * The neon city beside the Fountain Island, reached by a bridge from its south gate (1.83.0; rebuilt far larger in 1.84.0,
  * after Cyberpunk 2077's Night City). A square deck of {@link #HALF} to a side over a cone of dark metal, cut by streets
  * every {@link #LOT} blocks into six by six lots: dark skyscrapers with grids of lit windows and neon edges, towers
- * carrying giant screens, twin towers, low arcades; skybridges over the streets, wet black asphalt, lamps and parked cars,
- * the atom mast where the two avenues cross. The three shops ({@link #STALLS}) stand far apart.
+ * carrying giant screens, twin towers, low arcades; skybridges over the streets, wet black asphalt, lamps,
+ * the atom mast where the two avenues cross. Since 1.85.0 there are no cars: the streets have signed gantries, noodle
+ * stalls, vending machines, hung cables and holograms, the towers blade signs, balconies and cooling boxes, and the
+ * whole deck stands on a great mass of rock like the other islands. The three shops ({@link #STALLS}) stand far apart.
  */
 public final class PlazaCity {
 
@@ -25,7 +27,7 @@ public final class PlazaCity {
     public static final int BRIDGE_HALF = 4;
     public static final int BRIDGE_START = PlazaCastle.GATE_Z + 3;
     /** The lowest and highest the deck's footprint is built, from the plaza's ground. */
-    public static final int DEPTH = 44;
+    public static final int DEPTH = 96;
     public static final int HEIGHT = 140;
 
     /** A shop: where its keeper stands and which way they face (a yaw). */
@@ -136,6 +138,10 @@ public final class PlazaCity {
         if (s != null) {
             return s;
         }
+        s = hologram(x, h, dz);
+        if (s != null) {
+            return s;
+        }
         s = skybridge(x, h, dz);
         return s != null ? s : street(x, h, dz);
     }
@@ -161,17 +167,60 @@ public final class PlazaCity {
         return h <= 6 ? AIR : null;
     }
 
+    /** The rock the islands are made of, bottom to top. */
+    private static final BlockState[] ROCK = {Blocks.DEEPSLATE.defaultBlockState(), Blocks.TUFF.defaultBlockState(),
+            Blocks.ANDESITE.defaultBlockState(), Blocks.STONE.defaultBlockState(), Blocks.STONE.defaultBlockState(),
+            Blocks.COBBLESTONE.defaultBlockState()};
+
+    /** Value noise 0..1 over cells of {@code size}. */
+    private static double noise(int x, int z, int size, int salt) {
+        int cx = Math.floorDiv(x, size);
+        int cz = Math.floorDiv(z, size);
+        double fx = (x - cx * size) / (double) size;
+        double fz = (z - cz * size) / (double) size;
+        fx = fx * fx * (3.0D - 2.0D * fx);
+        fz = fz * fz * (3.0D - 2.0D * fz);
+        double a = hash(cx, salt, cz) % 1000 / 999.0D;
+        double b = hash(cx + 1, salt, cz) % 1000 / 999.0D;
+        double c = hash(cx, salt, cz + 1) % 1000 / 999.0D;
+        double d = hash(cx + 1, salt, cz + 1) % 1000 / 999.0D;
+        return (a + (b - a) * fx) * (1.0D - fz) + (c + (d - c) * fx) * fz;
+    }
+
+    /** How far below the ground (negative) the island's rock reaches under (x, dz). */
+    private static int rockBottom(int x, int dz) {
+        // distance in from the edge, as a part of the half width: the mass is thickest under the middle
+        double k = Math.max(0.0D, 1.0D - Math.sqrt((Math.pow(x, 4) + Math.pow(dz, 4))) / ((double) HALF * HALF));
+        double ragged = (noise(x, dz, 23, 41) - 0.5D) * 22.0D + (noise(x, dz, 8, 42) - 0.5D) * 9.0D + (noise(x, dz, 3, 43) - 0.5D) * 4.0D;
+        double depth = 4.0D + Math.pow(k, 0.55D) * 70.0D + ragged * Math.min(1.0D, k * 5.0D);
+        // hanging spikes here and there
+        int spike = hash(Math.floorDiv(x, 5), Math.floorDiv(dz, 5), 44) % 23;
+        if (spike == 0) {
+            int off = Math.abs(Math.floorMod(x, 5) - 2) + Math.abs(Math.floorMod(dz, 5) - 2);
+            depth += Math.max(0, 13 - off * 4);
+        }
+        return -(int) Math.round(Math.max(3.0D, Math.min(DEPTH, depth)));
+    }
+
     private static BlockState under(int x, int h, int dz) {
-        // an upside-down stepped cone of metal, with a glowing seam every few courses
-        int shrink = Math.max(0, (int) Math.round(-h * 3.4D) - 3);
-        if (!deck(x, dz, shrink)) {
+        if (!deck(x, dz, 0)) {
             return null;
         }
-        boolean skin = !deck(x, dz, shrink + 4);
-        if (skin && h % 9 == -4) {
-            return Math.floorMod(x + dz, 3) == 0 ? COOL : IRON;
+        int bottom = rockBottom(x, dz);
+        if (h < bottom) {
+            return null;
         }
-        return h == -1 ? GRAY : skin && h % 3 == 0 ? IRON : DEEP;
+        if (h == -1) {
+            return GRAY;
+        }
+        if (h >= -3) {
+            // the city's footing: metal showing here and there at the rim
+            return !deck(x, dz, 2) && Math.floorMod(x + dz, 7) == 0 ? (h == -2 ? COOL : IRON) : ROCK[3];
+        }
+        double t = (h - bottom) / (double) Math.max(1, -4 - bottom);
+        double patch = noise(x + h * 3, dz - h * 2, 5, 45) - 0.5D;
+        double f = Math.max(0.0D, Math.min(0.999D, t * 0.55D + (h + 80) / 80.0D * 0.45D + patch * 0.45D));
+        return ROCK[(int) (f * ROCK.length)];
     }
 
     // --- the ground --------------------------------------------------------------------------------------------------
@@ -339,7 +388,7 @@ public final class PlazaCity {
         if (Math.abs(x) > a || Math.abs(z) > b) {
             // a ledge of neon where it steps back
             boolean ledge = (h == height * 3 / 5 || h == height * 17 / 20) && Math.abs(x) <= a + 1 && Math.abs(z) <= b + 1;
-            return ledge ? neon : null;
+            return ledge ? neon : back == 0 ? clinging(seed, x, h, z, a, b, height) : null;
         }
         boolean faceX = Math.abs(x) == a;
         boolean faceZ = Math.abs(z) == b;
@@ -446,6 +495,8 @@ public final class PlazaCity {
         String glyph = switch (word.charAt(col / 4)) {
             case 'A' -> "010101111101101";
             case 'B' -> "110101110101110";
+            case 'D' -> "110101101101110";
+            case 'H' -> "101101111101101";
             case 'C' -> "011100100100011";
             case 'E' -> "111100110100111";
             case 'G' -> "011100101101011";
@@ -539,9 +590,14 @@ public final class PlazaCity {
 
     // --- the streets -------------------------------------------------------------------------------------------------
 
-    /** Lamps at the kerbs, cars parked, planters. */
+    private static final String[] GANTRY = {"NEON", "BYTE", "SYNC", "NOVA", "RAMEN", "BAR", "NIGHT"};
+
+    /**
+     * Lamps and planters at the kerbs, noodle stalls, vending machines and benches, and over the road signed gantries and
+     * sagging cables.
+     */
     private static BlockState street(int x, int h, int dz) {
-        if (h > 7) {
+        if (h > 16) {
             return null;
         }
         int ox = off(x);
@@ -555,24 +611,155 @@ public final class PlazaCity {
         int half = halfStreet(roadX ? x : dz);
         int along = Math.floorMod(roadX ? dz : x, LOT);
         int signed = roadX ? Math.floorMod(x + HALF + LOT / 2, LOT) - LOT / 2 : Math.floorMod(dz + HALF + LOT / 2, LOT) - LOT / 2;
+        int block = Math.floorDiv(roadX ? dz : x, LOT);
+        int line = Math.floorDiv((roadX ? x : dz) + HALF + LOT / 2, LOT);
+        int seed = hash(block, line, roadX ? 50 : 51);
+        if (along == 37 && seed % 2 == 0) {
+            BlockState neon = NEONS[seed / 3 % NEONS.length];
+            if (side == half) {
+                return h <= 9 ? (h % 3 == 0 ? neon : IRON) : null;
+            }
+            if (h == 9) {
+                return TILES;
+            }
+            String word = GANTRY[seed / 7 % GANTRY.length];
+            int wide = word.length() * 4 - 1;
+            // (along the roads that run north to south it reads for one walking south, from the gate)
+            int col = wide / 2 + (roadX ? -signed : signed);
+            if (h >= 10 && h <= 16 && col >= -1 && col <= wide) {
+                return h >= 11 && h <= 15 && letter(word, col, 15 - h) ? neon : BLACK;
+            }
+            return null;
+        }
+        // cables hung across, sagging in the middle, a paper lamp on some
+        if (along % 13 == 3 && seed % 3 != 0 && side < half) {
+            int y = 8 + (signed * signed) / 12;
+            if (h == y) {
+                return Blocks.CHAIN.defaultBlockState().setValue(net.minecraft.world.level.block.ChainBlock.AXIS,
+                        roadX ? net.minecraft.core.Direction.Axis.X : net.minecraft.core.Direction.Axis.Z);
+            }
+            if (h == y - 1 && Math.floorMod(signed, 4) == 2) {
+                return Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true);
+            }
+        }
         if (side == half && along % 12 == 6) {
             return h <= 5 ? TILES : h == 6 ? WARM : null;
         }
         if (side == half && along % 24 == 0) {
             return h == 1 ? BUSH : null;
         }
-        // a parked car: two wide against the kerb, five long
-        int slot = Math.floorDiv(roadX ? dz : x, 16);
-        int p = Math.floorMod(roadX ? dz : x, 16) - 8;
-        int hx = hash(slot, (roadX ? x : dz) / 4, signed > 0 ? 1 : 2);
-        if (hx % 3 == 0 && Math.abs(p) <= 2 && (side == half - 1 || side == half - 2) && along > 9 && along < 41) {
-            BlockState paint = new BlockState[]{RED, YELLOW, BLACK, WHITE, TEAL, PURPLE}[hx % 6];
-            if (h == 1) {
-                return Math.abs(p) == 2 ? (side == half - 2 ? (p < 0 ? RED : COOL) : BLACK) : paint;
+        // against the kerb, in some blocks: a noodle stall, vending machines or a bench
+        if (along >= 14 && along <= 22 && side >= half - 2 && side <= half - 1) {
+            int kind = hash(block, line * 2 + (signed > 0 ? 1 : 0), roadX ? 52 : 53) % 5;
+            BlockState neon = NEONS[kind % NEONS.length];
+            boolean back = side == half - 1;
+            if (kind == 0 || kind == 1) {
+                if (h == 4) {
+                    return Math.floorMod(along, 2) == 0 ? (kind == 0 ? RED : MAGENTA) : QUARTZ;
+                }
+                if ((along == 14 || along == 22) && h <= 3) {
+                    return Blocks.DARK_OAK_FENCE.defaultBlockState();
+                }
+                if (!back && h == 1) {
+                    return Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING,
+                            net.minecraft.core.Direction.UP);
+                }
+                if (back && h == 1) {
+                    return along % 3 == 0 ? Blocks.SMOKER.defaultBlockState() : Blocks.SPRUCE_PLANKS.defaultBlockState();
+                }
+                return back && h == 3 && along % 4 == 0 ? WARM : null;
             }
-            if (h == 2 && Math.abs(p) <= 1) {
-                return p == 0 ? paint : WINDOW;
+            if (kind == 2 && back && along >= 16 && along <= 20 && h <= 3) {
+                if (along % 2 != 0) {
+                    return h == 3 ? neon : GRAY;
+                }
+                return h == 3 ? COOL : h == 2 ? CYAN_GLASS : WHITE;
             }
+            if (kind == 3 && back && h == 1) {
+                return along == 14 || along == 22 ? BUSH : Blocks.DARK_OAK_STAIRS.defaultBlockState();
+            }
+        }
+        return null;
+    }
+
+    /** Holograms of coloured light hung over the avenues: great carp swimming in the air, and rings round them. */
+    private static BlockState hologram(int x, int h, int dz) {
+        for (int[] c : new int[][]{{0, -75}, {-75, 0}, {75, 0}, {0, 75}}) {
+            int a = x - c[0];
+            int b = dz - c[1];
+            if (Math.abs(a) > 13 || Math.abs(b) > 13 || h < 17 || h > 33) {
+                continue;
+            }
+            int up = h - 25;
+            double r = Math.sqrt(a * a + b * b);
+            if (up == -7 && Math.abs(r - 12.0D) < 0.5D) {
+                return Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
+            }
+            // the fish: a long body that bends, a forked tail, an eye
+            double bend = Math.sin(a * 0.3D) * 2.0D;
+            double w = b - bend;
+            double body = a * a / 64.0D + up * up / 9.0D + w * w / 5.0D;
+            if (body <= 1.0D) {
+                if (a == 5 && up == 1) {
+                    return COOL;
+                }
+                return body > 0.55D ? (Math.floorMod(a + up, 4) == 0 ? Blocks.WHITE_STAINED_GLASS.defaultBlockState()
+                        : Blocks.MAGENTA_STAINED_GLASS.defaultBlockState()) : null;
+            }
+            if (a <= -8 && a >= -12 && Math.abs(w) < 1.0D && Math.abs(up) <= -a - 7 && Math.abs(up) >= -a - 10) {
+                return Blocks.PINK_STAINED_GLASS.defaultBlockState();
+            }
+            if (a >= -3 && a <= 1 && Math.abs(w) < 1.0D && up >= 3 && up <= 5 - Math.abs(a + 1) / 2) {
+                return Blocks.PINK_STAINED_GLASS.defaultBlockState();
+            }
+        }
+        return null;
+    }
+
+    // --- what clings to the towers -----------------------------------------------------------------------------------
+
+    private static final String[] BLADES = {"BAR", "NOVA", "SYNC", "BYTE", "VIP", "CLUB"};
+
+    /** Outside a tower's walls (half widths a, b): upright signs, balconies, cooling boxes and pipes. */
+    private static BlockState clinging(int seed, int x, int h, int z, int a, int b, int height) {
+        if (h < 6 || h >= height * 3 / 5) {
+            return null;
+        }
+        // an upright sign standing out from the face toward the gate, near one corner
+        int out = -z - b;
+        int at = (hash(seed, 3, 60) % 2 == 0 ? 1 : -1) * (a - 3);
+        if (x == at && out >= 1 && out <= 5 && hash(seed, 5, 60) % 3 != 0) {
+            String word = BLADES[hash(seed, 4, 60) % BLADES.length];
+            int top = 10 + word.length() * 6;
+            if (h <= top + 1 && h >= 10 && top + 1 < height * 3 / 5) {
+                BlockState neon = NEONS[hash(seed, 6, 60) % NEONS.length];
+                int row = top - h;
+                if (row < 0 || out == 1 || out == 5) {
+                    return neon == EMBER ? PINK : neon;
+                }
+                int index = row / 6;
+                boolean lit = index < word.length() && row % 6 < 5 && letter(word.substring(index, index + 1), out - 2, row % 6);
+                return lit ? WARM : BLACK;
+            }
+        }
+        boolean onX = Math.abs(x) == a + 1 && Math.abs(z) < b;
+        boolean onZ = Math.abs(z) == b + 1 && Math.abs(x) < a;
+        if (!onX && !onZ) {
+            return null;
+        }
+        int along = onX ? z : x;
+        int face = onX ? (x > 0 ? 1 : 2) : (z > 0 ? 3 : 4);
+        if (along == (face % 2 == 0 ? 4 : -4) && hash(seed, face, 61) % 2 == 0) {
+            return h % 9 == 0 ? IRON : Blocks.LIGHTNING_ROD.defaultBlockState();
+        }
+        if (h % 12 == 9 && Math.abs(along) <= 3 && hash(seed, face, h) % 3 == 0) {
+            return Blocks.SMOOTH_STONE_SLAB.defaultBlockState(); // a balcony
+        }
+        if (h % 12 == 10 && Math.abs(along) <= 3 && hash(seed, face, h - 1) % 3 == 0) {
+            return BARS;
+        }
+        if (h % 4 == 2 && hash(seed * 13 + face, along, h) % 19 == 0) {
+            return LIGHT_GRAY; // a cooling box under a window
         }
         return null;
     }

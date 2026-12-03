@@ -1328,7 +1328,7 @@
   "item.otherside.scanner_eye": "Olho Escâner",
   "item.otherside.rebirth_core": "Núcleo de Renascimento",
   "cyber.otherside.implant.scanner_eye.desc": "Segure R: marca as criaturas à vista, lê a que você mira e enxerga no escuro. Ocupa o lugar da Óptica Cibernética.",
-  "cyber.otherside.implant.rebirth_core.desc": "Ao morrer, você vira um robozinho de metal. Sobreviva 30 segundos e seu corpo se refaz. Só para Cyber-human.",
+  "cyber.otherside.implant.rebirth_core.desc": "Ao morrer, você vira um coração mecânico de duas pernas. Sobreviva 30 segundos e seu corpo se refaz em volta dele. Só para Cyber-human.",
   "cyber.otherside.part.chest": "Peito",
   "cyber.otherside.needs_cyber": "É preciso já ser Cyber-human para este implante.",
   "message.otherside.barrier": "Escudo Arcano: %s / %s",
@@ -1370,6 +1370,11 @@
   "block.otherside.infernal_arcane_door": "Porta Arcana Infernal",
   "block.otherside.druid_arcane_door": "Porta Arcana Druídica",
   "screen.otherside.magic.hint3d": "Arraste para girar, botão direito para mover, rolagem para aproximar",
+  "screen.otherside.city.greet.scrapper": "Traz a sucata, choom. Metal velho vira Bytecoin na hora.",
+  "screen.otherside.city.greet.armory": "Escolhe com calma. Aqui toda arma já vem calibrada.",
+  "screen.otherside.city.greet.clinic": "Bem-vindo à clínica. O que vamos instalar em você hoje?",
+  "screen.otherside.city.thanks": "Negócio fechado. Volte sempre.",
+  "screen.otherside.city.refused": "Não dá: falta saldo ou sucata.",
   "about.otherside.creature.dune_guardian": "O primeiro chefe do mod: um colosso de arenito que dorme no Santuário das Dunas, no deserto. Desperta quando um Núcleo das Dunas é posto no altar e luta com rochas, tempestades de areia e Servos das Areias.",
   "history.otherside.creature.dune_guardian.1.1.0": "Chegou como chefe de um pequeno templo de arenito, invocado no Altar das Dunas.",
   "history.otherside.creature.dune_guardian.1.2.0": "Refeito por inteiro: Santuário das Dunas com cofre selado, modelo novo, rochas, Chamado das Areias e revanche com um Núcleo das Dunas.",
@@ -1782,6 +1787,7 @@
   "history.otherside.item.plasma_rifle.1.83.0": "Chegou com a cidade retro-futurista.",
   "about.otherside.item.scanner_eye": "Olho cibernético: segurando R, marca as criaturas à vista, lê a escolhida e enxerga no escuro. Só se compra, por 800 BC.",
   "history.otherside.item.scanner_eye.1.83.0": "Chegou com a cidade retro-futurista.",
-  "about.otherside.item.rebirth_core": "Implante de peito: ao morrer, vira um robozinho; se sobreviver 30 s, o corpo se refaz. Só se compra, por 3000 BC.",
-  "history.otherside.item.rebirth_core.1.83.0": "Chegou com a cidade retro-futurista."
+  "about.otherside.item.rebirth_core": "Implante de peito: ao morrer, vira um coração mecânico de duas pernas; se sobreviver 30 s, o corpo se refaz. Só se compra, por 3000 BC.",
+  "history.otherside.item.rebirth_core.1.83.0": "Chegou com a cidade retro-futurista.",
+  "history.otherside.item.rebirth_core.1.85.0": "O robô virou um coração mecânico e o corpo se refaz em volta dele."
 }

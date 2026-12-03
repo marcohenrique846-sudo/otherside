@@ -10543,6 +10543,34 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /** 1.85.0: the rebirth ends with the body growing back, still and unharmed; the city has no cars and stands on rock. */
+    @GameTest(template = "empty3x3")
+    public static void testHeartRebirthAndRockUnderTheCity(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var inventory = player.getInventory();
+        inventory.setItem(0, new net.minecraft.world.item.ItemStack(OtherSide.CYBER_OPTICS.get()));
+        com.marco.otherside.cyber.Cyber.install(player, 0);
+        inventory.setItem(1, new net.minecraft.world.item.ItemStack(OtherSide.REBIRTH_CORE.get()));
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.install(player, 1), "The core in");
+        player.die(helper.getLevel().damageSources().generic());
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.of(player).robot() > 0, "The heart robot");
+        int g = com.marco.otherside.worldgen.plaza.PlazaPlan.G;
+        int cz = com.marco.otherside.worldgen.plaza.PlazaCity.CZ;
+        int deep = 0;
+        for (int y = g - 2; y >= g - com.marco.otherside.worldgen.plaza.PlazaCity.DEPTH; y--) {
+            var s = com.marco.otherside.worldgen.plaza.PlazaPlan.at(new BlockPos(20, y, cz + 20));
+            if (s == null) {
+                break;
+            }
+            helper.assertTrue(s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || s.is(net.minecraft.world.level.block.Blocks.COBBLESTONE),
+                    "Rock under the city, found " + s);
+            deep++;
+        }
+        helper.assertTrue(deep > 35, "A thick mass: " + deep);
+        helper.succeed();
+    }
+
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */
     private static final class AssetGeneratorSpots {
         static final int[] HOUSE_CHEST = {3, 1, 8};

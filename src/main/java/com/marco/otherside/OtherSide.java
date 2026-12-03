@@ -463,6 +463,14 @@ public class OtherSide {
     public static final DeferredHolder<SoundEvent, SoundEvent> BLADE_SLASH = SOUND_EVENTS.register("ui.blade_slash",
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "ui.blade_slash")));
 
+    /** 1.85.0: the body growing back round the Rebirth robot (tools/rebirth_185_sounds.py). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> REBIRTH_FLESH = SOUND_EVENTS.register("rebirth.flesh",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "rebirth.flesh")));
+    public static final DeferredHolder<SoundEvent, SoundEvent> REBIRTH_SNAP = SOUND_EVENTS.register("rebirth.snap",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "rebirth.snap")));
+    public static final DeferredHolder<SoundEvent, SoundEvent> REBIRTH_HEART = SOUND_EVENTS.register("rebirth.heart",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "rebirth.heart")));
+
     private static DeferredHolder<SoundEvent, SoundEvent> computerSound(String name) {
         return SOUND_EVENTS.register("block.computer." + name,
                 () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "block.computer." + name)));

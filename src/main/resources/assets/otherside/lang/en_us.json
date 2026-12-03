@@ -1328,7 +1328,7 @@
   "item.otherside.scanner_eye": "Scanner Eye",
   "item.otherside.rebirth_core": "Rebirth Core",
   "cyber.otherside.implant.scanner_eye.desc": "Hold R: marks the creatures in sight, reads the one you aim at and sees in the dark. Takes the optics' place.",
-  "cyber.otherside.implant.rebirth_core.desc": "On death you become a little metal robot. Last 30 seconds and your body grows back. Cyber-humans only.",
+  "cyber.otherside.implant.rebirth_core.desc": "On death you become a mechanical heart on two legs. Last 30 seconds and your body grows back round it. Cyber-humans only.",
   "cyber.otherside.part.chest": "Chest",
   "cyber.otherside.needs_cyber": "You must already be a cyber-human for this implant.",
   "message.otherside.barrier": "Arcane Barrier: %s / %s",
@@ -1370,6 +1370,11 @@
   "block.otherside.infernal_arcane_door": "Infernal Arcane Door",
   "block.otherside.druid_arcane_door": "Druidic Arcane Door",
   "screen.otherside.magic.hint3d": "Drag to turn, right drag to move, scroll to zoom",
+  "screen.otherside.city.greet.scrapper": "Bring the scrap, choom. Old metal turns to Bytecoins on the spot.",
+  "screen.otherside.city.greet.armory": "Take your time. Every gun here comes calibrated.",
+  "screen.otherside.city.greet.clinic": "Welcome to the clinic. What are we installing in you today?",
+  "screen.otherside.city.thanks": "Deal done. Come back any time.",
+  "screen.otherside.city.refused": "No can do: not enough coins or scrap.",
   "about.otherside.creature.dune_guardian": "The mod's first boss: a sandstone colossus asleep in the Dune Sanctuary, in the desert. It wakes when a Dune Core is placed on the altar and fights with boulders, sandstorms and Sand Servants.",
   "history.otherside.creature.dune_guardian.1.1.0": "Came as the boss of a small sandstone temple, summoned at the Dune Altar.",
   "history.otherside.creature.dune_guardian.1.2.0": "Remade from scratch: the Dune Sanctuary with a sealed vault, a new model, boulders, Call of the Sands and a rematch with a Dune Core.",
@@ -1782,6 +1787,7 @@
   "history.otherside.item.plasma_rifle.1.83.0": "Came with the retro-future city.",
   "about.otherside.item.scanner_eye": "A cyber eye: holding R it marks the creatures in sight, reads the one picked and sees in the dark. Only bought, for 800 BC.",
   "history.otherside.item.scanner_eye.1.83.0": "Came with the retro-future city.",
-  "about.otherside.item.rebirth_core": "A chest implant: on death one becomes a little robot; if it lasts 30 s the body grows back. Only bought, for 3000 BC.",
-  "history.otherside.item.rebirth_core.1.83.0": "Came with the retro-future city."
+  "about.otherside.item.rebirth_core": "A chest implant: on death one becomes a mechanical heart on two legs; if it lasts 30 s the body grows back. Only bought, for 3000 BC.",
+  "history.otherside.item.rebirth_core.1.83.0": "Came with the retro-future city.",
+  "history.otherside.item.rebirth_core.1.85.0": "The robot is now a mechanical heart and the body grows back round it."
 }

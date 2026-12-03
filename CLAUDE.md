@@ -115,6 +115,8 @@ entre as contas do Claude.
   `block/ArcaneDoorBlock`. Assets: `tools/neon_183_assets.py`. Mudou a ilha? renomeie a dimensão (`FountainPlaza.LEVEL`).
 - Desde a 1.84.0: a cidade é por quarteirões (`PlazaCity.covers` toma a coluna inteira em `PlazaPlan.column`); a dimensão da ilha é
   `fountain_metro`; árvore de magias em 3D (`MagicScreen.project`); portas e robô em `tools/neon_184_assets.py`.
+- Desde a 1.85.0: o robô do renascimento é `client/city/HeartModel` (Blockbench: `tools/heart_185_model.js`/`_export.js`);
+  a dimensão da ilha é `fountain_cyber`; sons em `tools/rebirth_185_sounds.py`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.
