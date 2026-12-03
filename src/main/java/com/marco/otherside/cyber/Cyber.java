@@ -538,7 +538,7 @@ public final class Cyber {
         set(player, Attributes.MOVEMENT_SPEED, ACCEL_SPEED_ID, accel ? ACCEL_SPEED : 0.0F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         set(player, Attributes.ATTACK_SPEED, ACCEL_ATTACK_ID, accel ? ACCEL_ATTACK : 0.0F, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         boolean robot = data.robot > 0;
-        set(player, Attributes.SCALE, id("cyber_robot_scale"), robot ? -0.68F : 0.0F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        set(player, Attributes.SCALE, id("cyber_robot_scale"), robot ? -0.75F : 0.0F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         set(player, Attributes.MAX_HEALTH, id("cyber_robot_health"), robot ? -0.5F : 0.0F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 

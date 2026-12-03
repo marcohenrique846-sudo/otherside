@@ -6834,7 +6834,7 @@ public class OtherSideGameTests {
         player.invulnerableTime = 0;
         float before = player.getHealth();
         boolean hit = player.hurt(player.damageSources().mobAttack(back), 6.0F);
-        helper.assertTrue(player.getMaxHealth() - player.getHealth() >= 5.0F, "No guard from behind, took " + (player.getMaxHealth() - player.getHealth()) + " before " + before + " max " + player.getMaxHealth() + " hit " + hit + " absorb " + player.getAbsorptionAmount() + " yhead " + player.getYHeadRot() + " armor " + player.getArmorValue() + " effects " + player.getActiveEffects() + " difficulty " + helper.getLevel().getDifficulty() + " at " + player.position() + " back " + back.position());
+        helper.assertTrue(before - player.getHealth() >= 5.0F, "No guard from behind, took " + (player.getMaxHealth() - player.getHealth()) + " before " + before + " max " + player.getMaxHealth() + " hit " + hit + " absorb " + player.getAbsorptionAmount() + " yhead " + player.getYHeadRot() + " armor " + player.getArmorValue() + " effects " + player.getActiveEffects() + " difficulty " + helper.getLevel().getDifficulty() + " at " + player.position() + " back " + back.position());
         helper.succeed();
     }
 
@@ -10502,6 +10502,43 @@ public class OtherSideGameTests {
             helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaPlan.at(keeper.below()) != null, "Ground under " + stall.shop());
             helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaPlan.at(keeper) == null
                     && com.marco.otherside.worldgen.plaza.PlazaPlan.at(keeper.above()) == null, "Room for " + stall.shop());
+        }
+        helper.succeed();
+    }
+
+    /** 1.84.0: the city is far larger, its shops a long walk apart, with towers over it; the Arcane Door's variations seal. */
+    @GameTest(template = "empty3x3")
+    public static void testNeonMetropolisAndDoors(GameTestHelper helper) {
+        var stalls = com.marco.otherside.worldgen.plaza.PlazaCity.STALLS;
+        for (int a = 0; a < stalls.size(); a++) {
+            for (int b = a + 1; b < stalls.size(); b++) {
+                helper.assertTrue(stalls.get(a).keeper().distSqr(stalls.get(b).keeper()) > 150 * 150, "Shops far apart");
+            }
+        }
+        int g = com.marco.otherside.worldgen.plaza.PlazaPlan.G;
+        int cz = com.marco.otherside.worldgen.plaza.PlazaCity.CZ;
+        helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaCity.HALF >= 150
+                && cz + com.marco.otherside.worldgen.plaza.PlazaCity.HALF <= com.marco.otherside.worldgen.plaza.PlazaPlan.REACH, "Inside the reach");
+        int high = 0;
+        for (int x = -140; x <= 140; x += 5) {
+            for (int y = g + 60; y < g + 130; y += 4) {
+                var s = com.marco.otherside.worldgen.plaza.PlazaPlan.at(new BlockPos(x, y, cz + 25));
+                if (s != null) {
+                    high = Math.max(high, y - g);
+                }
+            }
+        }
+        helper.assertTrue(high >= 60, "Skyscrapers: " + high);
+        BlockPos at = new BlockPos(1, 2, 1);
+        for (var block : java.util.List.of(OtherSide.CELESTIAL_ARCANE_DOOR, OtherSide.INFERNAL_ARCANE_DOOR, OtherSide.DRUID_ARCANE_DOOR)) {
+            var door = block.get().defaultBlockState();
+            helper.getLevel().setBlock(helper.absolutePos(at), door, 2);
+            helper.getLevel().setBlock(helper.absolutePos(at.above()), door.setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                    net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2);
+            com.marco.otherside.block.ArcaneDoorBlock.seal(helper.getLevel(), helper.absolutePos(at), 1);
+            var sealed = helper.getBlockState(at);
+            helper.assertTrue(sealed.getValue(com.marco.otherside.block.ArcaneDoorBlock.LOCK) == 1 && sealed.getLightEmission() == 7,
+                    "Sealed and glowing: " + block.getId());
         }
         helper.succeed();
     }

@@ -18,8 +18,8 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
- * 1.83.0: the Rebirth Core, an implant in the chest. Instead of dying, the cyber-human becomes a small round robot of
- * metal (their own self, shrunk and fragile, unable to strike or use anything). If the robot lasts {@link #TICKS}, the
+ * 1.83.0: the Rebirth Core, an implant in the chest. Instead of dying, the cyber-human becomes a small square robot of
+ * metal on four thin legs (1.84.0) (their own self, shrunk and fragile, unable to strike or use anything). If the robot lasts {@link #TICKS}, the
  * body grows back round it and they live; if it is destroyed, they die for good.
  */
 public final class Rebirth {
@@ -102,9 +102,21 @@ public final class Rebirth {
             data.dirty = true;
             Cyber.apply(player, data);
             player.setHealth(player.getMaxHealth());
-            burst(player);
+            gore(player);
             player.displayClientMessage(Component.translatable("message.otherside.rebirth_done"), false);
         }
+    }
+
+    /** 1.84.0: blood sprayed and flesh slapping together as the body comes back (the pieces themselves: client side). */
+    private static void gore(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        var blood = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.5F, 0.02F, 0.03F), 1.6F);
+        level.sendParticles(blood, player.getX(), player.getY() + 0.9D, player.getZ(), 90, 0.5D, 0.8D, 0.5D, 0.0D);
+        level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BEEF)), player.getX(), player.getY() + 1.0D,
+                player.getZ(), 50, 0.4D, 0.7D, 0.4D, 0.12D);
+        level.playSound(null, player.blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.PLAYERS, 1.4F, 0.5F);
+        level.playSound(null, player.blockPosition(), SoundEvents.HONEY_BLOCK_BREAK, SoundSource.PLAYERS, 1.2F, 0.6F);
     }
 
     private static void burst(ServerPlayer player) {

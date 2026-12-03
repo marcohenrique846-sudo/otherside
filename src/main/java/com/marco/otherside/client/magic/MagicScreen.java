@@ -62,7 +62,7 @@ public class MagicScreen extends Screen {
     private static final float STEP = 40.0F;
     private static final float NODE = 13.0F;
     private static final float ROOT = 19.0F;
-    private static final float MIN_ZOOM = 0.5F;
+    private static final float MIN_ZOOM = 0.35F;
     private static final float MAX_ZOOM = 2.5F;
 
     /** The tab strip's height, and the sub-tab row's. */
@@ -148,6 +148,12 @@ public class MagicScreen extends Screen {
     private float rootX;
     private float rootY;
     private boolean dragging;
+    /** 1.84.0: the tree is seen in 3D: how it is turned (radians), kept while the game runs, and whether a drag turns it. */
+    private static float treeYaw = -0.55F;
+    private static float treePitch = 0.22F;
+    private boolean turning;
+    /** The eye's distance, in the tree's own units. */
+    private static final float EYE = 520.0F;
     /** When the page last appeared (its letters fade in from then). */
     private long shownAt;
     /** When the screen opened (it grows in from the middle, fading in, the tabs dropping into place). */
@@ -235,7 +241,7 @@ public class MagicScreen extends Screen {
         }
         float w = this.treeRight - 24;
         float h = this.height - this.treeTop - 34;
-        this.zoom = Mth.clamp(Math.min(w / ((maxX - minX) * STEP), h / ((maxY - minY) * STEP)), MIN_ZOOM, 2.0F);
+        this.zoom = Mth.clamp(Math.min(w / ((maxX - minX) * STEP), h / ((maxY - minY) * STEP)) * 0.82F, MIN_ZOOM, 2.0F);
         this.rootX = this.treeRight / 2.0F - (minX + maxX) / 2.0F * STEP * this.zoom;
         this.rootY = this.treeTop + (this.height - this.treeTop - 10) / 2.0F - (minY + maxY) / 2.0F * STEP * this.zoom;
     }
@@ -324,12 +330,49 @@ public class MagicScreen extends Screen {
     // The tree: positions, mouse
     // ---------------------------------------------------------------------
 
-    private float nodeX(Spell spell) {
-        return this.rootX + spell.treeX * STEP * this.zoom;
+    /** How deep a spell sits: each school on its own plane, the further spells of a branch a little further out. */
+    private static float treeZ(Spell spell) {
+        float plane = switch (spell.group) {
+            case BASIC -> 0.5F;
+            case ADVANCED -> 1.7F;
+            case GRIMOIRE_BASIC -> -0.7F;
+            case GRIMOIRE_ADVANCED -> -2.0F;
+            case UTILITY -> -0.4F;
+            case UTILITY_ADVANCED -> 1.2F;
+        };
+        return (plane + (spell.ordinal() % 3 - 1) * 0.35F) * STEP * 1.5F;
     }
 
-    private float nodeY(Spell spell) {
-        return this.rootY + spell.treeY * STEP * this.zoom;
+    /** The sway of the tree left alone. */
+    private float yawNow() {
+        return treeYaw + (this.turning ? 0.0F : Mth.sin((Util.getMillis() % 62_832L) / 2000.0F) * 0.07F);
+    }
+
+    /** A point of the tree on the screen: x, y and how large things there look (1: at the book's depth). */
+    private float[] project(float x, float y, float z) {
+        float yaw = this.yawNow();
+        float xr = x * Mth.cos(yaw) + z * Mth.sin(yaw);
+        float zr = z * Mth.cos(yaw) - x * Mth.sin(yaw);
+        float yr = y * Mth.cos(treePitch) - zr * Mth.sin(treePitch);
+        float zz = zr * Mth.cos(treePitch) + y * Mth.sin(treePitch);
+        float f = EYE / Math.max(160.0F, EYE - zz); // (+z comes toward the eye)
+        return new float[]{this.rootX + xr * f * this.zoom, this.rootY + yr * f * this.zoom, f};
+    }
+
+    private float[] project(Spell spell) {
+        return this.project(spell.treeX * STEP, spell.treeY * STEP, treeZ(spell));
+    }
+
+    /** The spells shown, the furthest first. */
+    private List<Spell> byDepth() {
+        List<Spell> out = new ArrayList<>();
+        for (Spell spell : Spell.values()) {
+            if (!spell.merged()) {
+                out.add(spell); // (the merged ones are modes of Building now)
+            }
+        }
+        out.sort((p, q) -> Float.compare(this.project(p)[2], this.project(q)[2]));
+        return out;
     }
 
     private boolean inTree(double mouseX, double mouseY) {
@@ -338,15 +381,14 @@ public class MagicScreen extends Screen {
 
     @Nullable
     private Spell nodeAt(double mouseX, double mouseY) {
-        float r = NODE * this.zoom + 1.0F;
-        for (Spell spell : Spell.values()) {
-            if (spell.merged()) {
-                continue; // (a mode of Building now)
-            }
-            double dx = mouseX - this.nodeX(spell);
-            double dy = mouseY - this.nodeY(spell);
+        List<Spell> spells = this.byDepth();
+        for (int i = spells.size() - 1; i >= 0; i--) {
+            float[] at = this.project(spells.get(i));
+            float r = NODE * this.zoom * at[2] + 1.0F;
+            double dx = mouseX - at[0];
+            double dy = mouseY - at[1];
             if (dx * dx + dy * dy <= r * r) {
-                return spell;
+                return spells.get(i);
             }
         }
         return null;
@@ -473,6 +515,10 @@ public class MagicScreen extends Screen {
                 return true;
             }
         }
+        if (button == 1 && this.inTree(mouseX, mouseY)) {
+            this.dragging = true; // (the right button moves the tree)
+            return true;
+        }
         if (button == 0 && this.inTree(mouseX, mouseY)) {
             Spell hit = this.nodeAt(mouseX, mouseY);
             if (hit != null) {
@@ -481,7 +527,7 @@ public class MagicScreen extends Screen {
                 this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F));
                 return true;
             }
-            this.dragging = true;
+            this.turning = true;
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
@@ -489,6 +535,11 @@ public class MagicScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (this.turning) {
+            treeYaw = Mth.clamp(treeYaw + (float) dragX * 0.012F, -1.35F, 1.35F);
+            treePitch = Mth.clamp(treePitch - (float) dragY * 0.009F, -0.9F, 0.9F);
+            return true;
+        }
         if (this.dragging) {
             this.rootX += (float) dragX;
             this.rootY += (float) dragY;
@@ -500,6 +551,7 @@ public class MagicScreen extends Screen {
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         this.dragging = false;
+        this.turning = false;
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
@@ -852,9 +904,9 @@ public class MagicScreen extends Screen {
         g.enableScissor(0, this.treeTop, this.treeRight, this.height);
         this.renderTree(g, state, mouseX, mouseY);
         g.disableScissor();
-        this.small(g, Component.translatable("screen.otherside.magic.hint").getString(), 6, this.height - 10, this.treeRight - 12, 0xFF6A5A88);
+        this.small(g, Component.translatable("screen.otherside.magic.hint3d").getString(), 6, this.height - 10, this.treeRight - 12, 0xFF6A5A88);
         this.renderPanel(g, state);
-        if (this.inTree(mouseX, mouseY) && !this.dragging) {
+        if (this.inTree(mouseX, mouseY) && !this.dragging && !this.turning) {
             this.renderNodeTooltip(g, state, mouseX, mouseY);
         }
     }
@@ -2176,31 +2228,62 @@ public class MagicScreen extends Screen {
 
     private void renderTree(GuiGraphics g, MagicPayloads.Sync state, int mouseX, int mouseY) {
         float time = (Util.getMillis() % 3_600_000L) / 50.0F;
+        this.renderOrbits(g, time);
+        List<Spell> spells = this.byDepth();
         // the links first, under the nodes: lit links carry a light running out from the book
-        for (Spell spell : Spell.values()) {
-            if (spell.merged()) {
-                continue; // (a mode of Building now)
-            }
+        for (Spell spell : spells) {
             Spell parent = spell.parent();
-            float x0 = parent == null ? this.rootX : this.nodeX(parent);
-            float y0 = parent == null ? this.rootY : this.nodeY(parent);
+            float[] from = parent == null ? this.project(0, 0, 0) : this.project(parent);
+            float[] to = this.project(spell);
             boolean known = state.levels()[spell.ordinal()] > 0;
             int color = known ? 0xFF000000 | spell.color : open(state, spell) ? 0xFF8A7AB8 : 0xFF3A3050;
-            this.link(g, x0, y0, this.nodeX(spell), this.nodeY(spell), color, known, time);
+            this.link(g, from[0], from[1], to[0], to[1], color, known, time);
         }
-        this.renderRoot(g, time);
-        // the nodes pop in one after another, out from the book
-        for (Spell spell : Spell.values()) {
-            if (spell.merged()) {
-                continue; // (a mode of Building now)
+        // the nodes and the book from the furthest to the nearest, each wholly over what is behind it
+        boolean rootDrawn = false;
+        for (int i = 0; i <= spells.size(); i++) {
+            Spell spell = i < spells.size() ? spells.get(i) : null;
+            if (!rootDrawn && (spell == null || this.project(spell)[2] >= 1.0F)) {
+                this.layer(g);
+                this.renderRoot(g, time);
+                rootDrawn = true;
             }
+            if (spell == null) {
+                break;
+            }
+            // they pop in one after another, out from the book
             float k = this.appear(spell.ordinal() + 1);
             if (k <= 0.0F) {
                 continue;
             }
-            popIn(g, k, this.nodeX(spell), this.nodeY(spell));
+            float[] at = this.project(spell);
+            this.layer(g);
+            popIn(g, k, at[0], at[1]);
             this.renderNode(g, state, spell, mouseX, mouseY, time);
             g.pose().popPose();
+        }
+        this.layer(g);
+    }
+
+    /** What is drawn from now on covers what was drawn before (the icons and their texts have depth of their own). */
+    private void layer(GuiGraphics g) {
+        g.flush();
+        com.mojang.blaze3d.systems.RenderSystem.clear(256, net.minecraft.client.Minecraft.ON_OSX);
+    }
+
+    /** Rings of faint motes round the book, lying flat: they show the tree's depth as it turns. */
+    private void renderOrbits(GuiGraphics g, float time) {
+        for (int ring = 1; ring <= 4; ring++) {
+            float radius = ring * 1.7F * STEP;
+            int motes = 40 + ring * 20;
+            for (int i = 0; i < motes; i++) {
+                float a = i * Mth.TWO_PI / motes + time * 0.002F * (ring % 2 == 0 ? 1 : -1);
+                float[] p = this.project(Mth.cos(a) * radius, 1.2F * STEP, Mth.sin(a) * radius);
+                int alpha = (int) Mth.clamp(70.0F * p[2] * p[2], 20.0F, 150.0F);
+                int x = Math.round(p[0]);
+                int y = Math.round(p[1]);
+                g.fill(x, y, x + (p[2] > 1.1F ? 2 : 1), y + 1, alpha << 24 | 0x7FA8FF);
+            }
         }
     }
 
@@ -2252,14 +2335,16 @@ public class MagicScreen extends Screen {
     }
 
     private void renderNode(GuiGraphics g, MagicPayloads.Sync state, Spell spell, int mouseX, int mouseY, float time) {
-        int cx = Math.round(this.nodeX(spell));
-        int cy = Math.round(this.nodeY(spell));
-        int r = Math.round(NODE * this.zoom);
+        float[] spot = this.project(spell);
+        int cx = Math.round(spot[0]);
+        int cy = Math.round(spot[1]);
+        float zoom = this.zoom * spot[2]; // (near ones larger)
+        int r = Math.round(NODE * zoom);
         int level = state.levels()[spell.ordinal()];
         boolean known = level > 0;
         boolean open = open(state, spell);
         boolean hover = this.inTree(mouseX, mouseY) && this.nodeAt(mouseX, mouseY) == spell;
-        int edge = Math.max(2, Math.round(2.0F * this.zoom));
+        int edge = Math.max(2, Math.round(2.0F * zoom));
         if (spell == this.shown) {
             disc(g, cx, cy, r + edge + 1, 0xE0FFFFFF);
         }
@@ -2275,7 +2360,7 @@ public class MagicScreen extends Screen {
         }
         disc(g, cx, cy, r, ring);
         disc(g, cx, cy, r - edge, hover ? 0xFF3A2A5C : known ? 0xFF2A1848 : 0xFF150E22);
-        float scale = Math.max(0.75F, this.zoom);
+        float scale = Math.max(0.75F, zoom);
         g.pose().pushPose();
         g.pose().translate(cx - 8.0F * scale, cy - 8.0F * scale, 0.0F);
         g.pose().scale(scale, scale, 1.0F);
@@ -2288,8 +2373,8 @@ public class MagicScreen extends Screen {
             disc(g, cx, cy, r - edge, open ? 0x70150E22 : 0xC0150E22);
         }
         if (known || open) {
-            int pw = Math.max(4, Math.round(5 * this.zoom));
-            int ph = Math.max(2, Math.round(3 * this.zoom));
+            int pw = Math.max(4, Math.round(5 * zoom));
+            int ph = Math.max(2, Math.round(3 * zoom));
             int total = Spell.MAX_LEVEL * pw + (Spell.MAX_LEVEL - 1) * 2;
             int px = cx - total / 2;
             int py = cy + r + 3;
@@ -2317,11 +2402,17 @@ public class MagicScreen extends Screen {
         g.pose().popPose();
         if (spell.grimoire) {
             // the grimoire's mark: only cast with one equipped
-            float s = 0.55F * Math.max(0.75F, this.zoom);
+            float s = 0.55F * Math.max(0.75F, zoom);
             g.pose().pushPose();
             g.pose().translate(cx - r - 3.0F, cy - r - 3.0F, 300.0F);
             g.pose().scale(s, s, 1.0F);
             g.renderItem(new ItemStack(OtherSide.GRIMOIRE.get()), 0, 0);
+            g.pose().popPose();
+        }
+        if (spot[2] < 0.97F && spell != this.shown) {
+            g.pose().pushPose();
+            g.pose().translate(0.0F, 0.0F, 350.0F);
+            disc(g, cx, cy, r + 1, (int) Mth.clamp((0.97F - spot[2]) * 420.0F, 0.0F, 130.0F) << 24 | 0x08070C);
             g.pose().popPose();
         }
     }

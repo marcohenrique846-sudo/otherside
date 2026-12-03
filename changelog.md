@@ -6,6 +6,20 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.84.0] - 2026-12-03
+
+### Adicionado
+- **Árvore de magias em 3D** (F6, "XP Shop"): arraste para girar, botão direito para mover, rolagem para aproximar.
+- Três **variações da Porta Arcana**: Celestial, Infernal e Druídica (todas trancam com a Tranca Arcana).
+- Ao voltar do Núcleo de Renascimento, **carne e sangue se remontam** no corpo.
+
+### Mudado
+- **Cidade Futurista muito maior** (301×301 blocos), no estilo de Night City: arranha-céus com janelas acesas e neon, telões, torres
+  gêmeas, passarelas, ruas molhadas, carros, e as três lojas bem longe umas das outras, com letreiros grandes.
+- **Robozinho refeito:** quadrado, menor, com quatro pernas finas que andam.
+- **Porta Arcana** redesenhada, com selo animado e brilho quando trancada.
+- A Ilha da Fonte é gerada de novo (para a cidade nova aparecer).
+
 ## [1.83.0] - 2026-12-03
 
 ### Cidade retro-futurista

@@ -47,7 +47,7 @@ public final class PlazaPlan {
     /** The ground's height (the square's floor). */
     public static final int G = 100;
     /** 1.72.0: the island much bigger (inside a castle, {@link PlazaCastle}), with the great castles' islands round it. */
-    public static final int REACH = 370; // (1.83.0: the city to the south)
+    public static final int REACH = 560; // (1.83.0: the city to the south; 1.84.0: far larger)
     public static final int MIN_Y = G - 100;
     public static final int MAX_Y = G + 76;
     /** The square's radius (its border ring). */
@@ -962,6 +962,15 @@ public final class PlazaPlan {
     public static BlockState[] column(int x, int z, int minY, int maxY) {
         BlockState[] out = new BlockState[maxY - minY + 1];
         if (Math.abs(x) > REACH || Math.abs(z) > REACH) {
+            return out;
+        }
+        if (PlazaCity.covers(x, z)) {
+            // (1.84.0) the city's deck: nothing of the island there, and towers far taller than anything on it
+            int from = Math.max(minY, G - PlazaCity.DEPTH);
+            for (int y = from; y <= Math.min(maxY, G + PlazaCity.HEIGHT); y++) {
+                BlockState s = PlazaCity.at(x, y, z);
+                out[y - minY] = s == AIR ? null : s;
+            }
             return out;
         }
         int top = top(x, z);

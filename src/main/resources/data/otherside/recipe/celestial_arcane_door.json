@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PP",
+    "PA",
+    "PP"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:quartz_block"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    }
+  },
+  "result": {
+    "id": "otherside:celestial_arcane_door",
+    "count": 1
+  }
+}

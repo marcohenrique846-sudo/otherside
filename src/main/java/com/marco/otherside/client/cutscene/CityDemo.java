@@ -68,51 +68,69 @@ public final class CityDemo {
                 StarAtlas.travel(player, StarAtlas.Place.FOUNTAIN_PLAZA);
             });
             case 40 -> mc.options.hideGui = true;
-            case 300 -> server.execute(() -> view(server, uuid, new Vec3(120.0D, g + 80, cz + 90), new Vec3(0.5D, g, cz - 40)));
-            case 420 -> shot(mc, "city_air");
-            case 425 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 4, PlazaCastle.GATE_Z - 6), new Vec3(0.5D, g + 6, cz)));
-            case 500 -> shot(mc, "city_bridge");
-            case 505 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 5, cz - 40), new Vec3(0.5D, g + 8, cz)));
-            case 580 -> shot(mc, "city_street");
-            case 585 -> server.execute(() -> {
-                ServerLevel level = server.getLevel(FountainPlaza.LEVEL);
-                FountainPlaza.populateCity(level);
-                view(server, uuid, new Vec3(-10.5D, g + 4, cz + 0.5D), new Vec3(-19.0D, g + 2.5D, cz + 0.5D));
+            case 300 -> server.execute(() -> view(server, uuid, new Vec3(150.0D, g + 150, cz - 220), new Vec3(0.0D, g + 20, cz)));
+            case 480 -> shot(mc, "city_air");
+            case 485 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 14, cz - 235), new Vec3(0.5D, g + 30, cz)));
+            case 580 -> shot(mc, "city_bridge");
+            case 585 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 4, cz - 96), new Vec3(-6.0D, g + 20, cz - 40)));
+            case 660 -> shot(mc, "city_street");
+            case 665 -> server.execute(() -> view(server, uuid, new Vec3(-51.5D, g + 7, cz - 75), new Vec3(-125.0D, g + 6, cz - 75)));
+            case 730 -> {
+                shot(mc, "city_screens");
+                server.execute(() -> view(server, uuid, new Vec3(-98.5D, g + 5, cz - 74.5D), new Vec3(-125.0D, g + 6, cz - 74.5D)));
+            }
+            case 800 -> {
+                shot(mc, "city_scrapper");
+                server.execute(() -> view(server, uuid, new Vec3(25.5D, g + 4, cz + 119), new Vec3(25.5D, g + 2.5D, cz + 125)));
+            }
+            case 870 -> server.execute(() -> {
+                FountainPlaza.populateCity(server.getLevel(FountainPlaza.LEVEL));
             });
-            case 660 -> shot(mc, "city_scrapper");
-            case 665 -> server.execute(() -> view(server, uuid, new Vec3(0.5D, g + 4, cz + 10), new Vec3(0.5D, g + 2.5D, cz + 20)));
-            case 730 -> shot(mc, "city_clinic");
-            case 735 -> server.execute(() -> {
+            case 890 -> server.execute(() -> {
                 ServerPlayer player = server.getPlayerList().getPlayer(uuid);
                 mc.options.hideGui = false;
                 player.setGameMode(GameType.SURVIVAL);
                 player.setInvulnerable(true);
-                view(server, uuid, new Vec3(0.5D, g + 2.6D, cz + 16), new Vec3(0.5D, g + 2.5D, cz + 19));
-                player.serverLevel().getEntitiesOfClass(PlazaMerchantEntity.class, new AABB(new BlockPos(0, g + 1, cz + 19)).inflate(8.0D))
+                view(server, uuid, new Vec3(25.5D, g + 2.6D, cz + 122), new Vec3(25.5D, g + 2.5D, cz + 125));
+                player.serverLevel().getEntitiesOfClass(PlazaMerchantEntity.class, new AABB(new BlockPos(25, g + 1, cz + 125)).inflate(8.0D))
                         .stream().findFirst().ifPresent(k -> k.interact(player, InteractionHand.MAIN_HAND));
             });
-            case 790 -> shot(mc, "city_shop");
-            case 795 -> {
+            case 940 -> shot(mc, "city_shop");
+            case 945 -> {
+                mc.setScreen(null);
+                server.execute(() -> {
+                    ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                    var magic = com.marco.otherside.magic.Magic.of(player);
+                    magic.unlock();
+                    magic.setLevel(com.marco.otherside.magic.Spell.BLINK, 1);
+                    magic.setLevel(com.marco.otherside.magic.Spell.MANA_SHIELD, 2);
+                    magic.setLevel(com.marco.otherside.magic.Spell.FLAME, 1);
+                    com.marco.otherside.magic.Magic.sync(player);
+                });
+            }
+            case 970 -> {
+                MagicScreen.show(0, 0);
                 mc.setScreen(new MagicScreen());
             }
-            case 830 -> shot(mc, "city_f6");
-            case 835 -> {
+            case 1010 -> shot(mc, "city_tree");
+            case 1035 -> {
                 mc.setScreen(null);
                 server.execute(() -> {
                     ServerPlayer player = server.getPlayerList().getPlayer(uuid);
                     ServerLevel level = player.serverLevel();
-                    for (int i = 0; i < 3; i++) {
-                        BlockPos at = new BlockPos(-2 + i * 2, g + 1, cz - 20);
-                        var door = OtherSide.ARCANE_DOOR.get().defaultBlockState().setValue(DoorBlock.FACING, net.minecraft.core.Direction.SOUTH);
+                    for (int i = 0; i < 4; i++) {
+                        BlockPos at = new BlockPos(-3 + i * 2, g + 1, cz - 20);
+                        var door = java.util.List.of(OtherSide.ARCANE_DOOR, OtherSide.CELESTIAL_ARCANE_DOOR, OtherSide.INFERNAL_ARCANE_DOOR,
+                                OtherSide.DRUID_ARCANE_DOOR).get(i).get().defaultBlockState().setValue(DoorBlock.FACING, net.minecraft.core.Direction.SOUTH);
                         level.setBlock(at, door, 2);
                         level.setBlock(at.above(), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 2);
-                        ArcaneDoorBlock.seal(level, at, i);
+                        ArcaneDoorBlock.seal(level, at, i % 2 == 0 ? 0 : 2);
                     }
                     view(server, uuid, new Vec3(0.5D, g + 2.6D, cz - 15.5D), new Vec3(0.5D, g + 2.0D, cz - 20));
                 });
             }
-            case 890 -> shot(mc, "city_doors");
-            case 895 -> server.execute(() -> {
+            case 1090 -> shot(mc, "city_doors");
+            case 1095 -> server.execute(() -> {
                 ServerPlayer player = server.getPlayerList().getPlayer(uuid);
                 var inventory = player.getInventory();
                 inventory.clearContent();
@@ -129,9 +147,9 @@ public final class CityDemo {
                 spawn(level, EntityType.CREEPER, new BlockPos(0, g + 1, cz - 20));
                 view(server, uuid, new Vec3(0.5D, g + 2.6D, cz - 31), new Vec3(0.5D, g + 1.5D, cz - 23));
             });
-            case 940 -> CityClient.forceScan = true;
-            case 990 -> shot(mc, "city_scan");
-            case 995 -> {
+            case 1140 -> CityClient.forceScan = true;
+            case 1190 -> shot(mc, "city_scan");
+            case 1195 -> {
                 CityClient.forceScan = false;
                 server.execute(() -> {
                     ServerPlayer player = server.getPlayerList().getPlayer(uuid);
@@ -143,11 +161,17 @@ public final class CityDemo {
                 });
                 mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             }
-            case 1040 -> shot(mc, "city_robot");
-            case 1045 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            case 1070 -> shot(mc, "city_robot_front");
-            case 1720 -> shot(mc, "city_reborn");
-            case 1730 -> {
+            case 1240 -> shot(mc, "city_robot");
+            case 1245 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            case 1270 -> shot(mc, "city_robot_front");
+            case 1760 -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            case 1798 -> shot(mc, "city_reforming_a");
+            case 1806 -> shot(mc, "city_reforming_b");
+            case 1814 -> shot(mc, "city_reforming_c");
+            case 1822 -> shot(mc, "city_reforming_d");
+            case 1830 -> shot(mc, "city_reforming_e");
+            case 1920 -> shot(mc, "city_reborn");
+            case 1930 -> {
                 OtherSide.LOGGER.info("[city demo] done");
                 mc.stop();
             }

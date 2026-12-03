@@ -1101,12 +1101,27 @@ public class OtherSide {
     public static final DeferredItem<com.marco.otherside.cyber.ImplantItem> REINFORCED_TENDONS = implant("reinforced_tendons", com.marco.otherside.cyber.Implant.REINFORCED_TENDONS, Rarity.UNCOMMON);
 
     // 1.83.0: the Arcane Door, scrap, the city's guns and implants
-    public static final DeferredBlock<com.marco.otherside.block.ArcaneDoorBlock> ARCANE_DOOR = BLOCKS.registerBlock(
-            "arcane_door", com.marco.otherside.block.ArcaneDoorBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0F, 6.0F).sound(SoundType.WOOD).noOcclusion()
-                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
-    public static final DeferredItem<BlockItem> ARCANE_DOOR_ITEM = ITEMS.register("arcane_door",
-            () -> new net.minecraft.world.item.DoubleHighBlockItem(ARCANE_DOOR.get(), new Item.Properties()));
+    public static final DeferredBlock<com.marco.otherside.block.ArcaneDoorBlock> ARCANE_DOOR = arcaneDoor("arcane_door", MapColor.COLOR_PURPLE);
+    public static final DeferredItem<BlockItem> ARCANE_DOOR_ITEM = arcaneDoorItem(ARCANE_DOOR);
+    // 1.84.0: its variations (the same seal, other faces)
+    public static final DeferredBlock<com.marco.otherside.block.ArcaneDoorBlock> CELESTIAL_ARCANE_DOOR = arcaneDoor("celestial_arcane_door", MapColor.QUARTZ);
+    public static final DeferredItem<BlockItem> CELESTIAL_ARCANE_DOOR_ITEM = arcaneDoorItem(CELESTIAL_ARCANE_DOOR);
+    public static final DeferredBlock<com.marco.otherside.block.ArcaneDoorBlock> INFERNAL_ARCANE_DOOR = arcaneDoor("infernal_arcane_door", MapColor.COLOR_BLACK);
+    public static final DeferredItem<BlockItem> INFERNAL_ARCANE_DOOR_ITEM = arcaneDoorItem(INFERNAL_ARCANE_DOOR);
+    public static final DeferredBlock<com.marco.otherside.block.ArcaneDoorBlock> DRUID_ARCANE_DOOR = arcaneDoor("druid_arcane_door", MapColor.COLOR_GREEN);
+    public static final DeferredItem<BlockItem> DRUID_ARCANE_DOOR_ITEM = arcaneDoorItem(DRUID_ARCANE_DOOR);
+
+    private static DeferredBlock<com.marco.otherside.block.ArcaneDoorBlock> arcaneDoor(String name, MapColor color) {
+        return BLOCKS.registerBlock(name, com.marco.otherside.block.ArcaneDoorBlock::new,
+                BlockBehaviour.Properties.of().mapColor(color).strength(3.0F, 6.0F).sound(SoundType.WOOD).noOcclusion()
+                        .lightLevel(state -> state.getValue(com.marco.otherside.block.ArcaneDoorBlock.LOCK) > 0 ? 7 : 0)
+                        .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+    }
+
+    private static DeferredItem<BlockItem> arcaneDoorItem(DeferredBlock<com.marco.otherside.block.ArcaneDoorBlock> door) {
+        return ITEMS.register(door.getId().getPath(), () -> new net.minecraft.world.item.DoubleHighBlockItem(door.get(), new Item.Properties()));
+    }
+
     public static final DeferredItem<Item> SCRAP = ITEMS.registerSimpleItem("scrap");
     public static final DeferredItem<Item> ENERGY_CELL = ITEMS.registerSimpleItem("energy_cell");
     public static final DeferredItem<com.marco.otherside.city.TechGunItem> PULSE_PISTOL = gun("pulse_pistol", com.marco.otherside.city.TechGunItem.Kind.PISTOL);
@@ -1290,6 +1305,9 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(HOLO_PROJECTOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(SURGERY_TABLE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(ARCANE_DOOR_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(CELESTIAL_ARCANE_DOOR_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(INFERNAL_ARCANE_DOOR_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DRUID_ARCANE_DOOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(SCRAP.get()),
                             () -> new net.minecraft.world.item.ItemStack(ENERGY_CELL.get()),
                             () -> new net.minecraft.world.item.ItemStack(PULSE_PISTOL.get()),

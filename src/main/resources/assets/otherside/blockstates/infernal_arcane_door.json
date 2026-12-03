@@ -1,0 +1,484 @@
+{
+  "variants": {
+    "facing=east,half=lower,hinge=left,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left"
+    },
+    "facing=east,half=lower,hinge=left,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_sealed"
+    },
+    "facing=east,half=lower,hinge=left,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_sealed"
+    },
+    "facing=east,half=lower,hinge=left,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_sealed"
+    },
+    "facing=east,half=lower,hinge=left,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=left,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open_sealed",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=left,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open_sealed",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=left,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open_sealed",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=right,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right"
+    },
+    "facing=east,half=lower,hinge=right,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_sealed"
+    },
+    "facing=east,half=lower,hinge=right,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_sealed"
+    },
+    "facing=east,half=lower,hinge=right,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_sealed"
+    },
+    "facing=east,half=lower,hinge=right,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open",
+      "y": 270
+    },
+    "facing=east,half=lower,hinge=right,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open_sealed",
+      "y": 270
+    },
+    "facing=east,half=lower,hinge=right,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open_sealed",
+      "y": 270
+    },
+    "facing=east,half=lower,hinge=right,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open_sealed",
+      "y": 270
+    },
+    "facing=east,half=upper,hinge=left,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left"
+    },
+    "facing=east,half=upper,hinge=left,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left_sealed"
+    },
+    "facing=east,half=upper,hinge=left,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left_sealed"
+    },
+    "facing=east,half=upper,hinge=left,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left_sealed"
+    },
+    "facing=east,half=upper,hinge=left,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=left,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open_sealed",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=left,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open_sealed",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=left,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open_sealed",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=right,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right"
+    },
+    "facing=east,half=upper,hinge=right,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right_sealed"
+    },
+    "facing=east,half=upper,hinge=right,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right_sealed"
+    },
+    "facing=east,half=upper,hinge=right,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right_sealed"
+    },
+    "facing=east,half=upper,hinge=right,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open",
+      "y": 270
+    },
+    "facing=east,half=upper,hinge=right,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open_sealed",
+      "y": 270
+    },
+    "facing=east,half=upper,hinge=right,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open_sealed",
+      "y": 270
+    },
+    "facing=east,half=upper,hinge=right,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open_sealed",
+      "y": 270
+    },
+    "facing=south,half=lower,hinge=left,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_sealed",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_sealed",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_sealed",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=left,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open_sealed",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=left,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open_sealed",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=left,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open_sealed",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=right,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_sealed",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_sealed",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_sealed",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open"
+    },
+    "facing=south,half=lower,hinge=right,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open_sealed"
+    },
+    "facing=south,half=lower,hinge=right,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open_sealed"
+    },
+    "facing=south,half=lower,hinge=right,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open_sealed"
+    },
+    "facing=south,half=upper,hinge=left,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left_sealed",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left_sealed",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left_sealed",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=left,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open_sealed",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=left,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open_sealed",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=left,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open_sealed",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=right,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right_sealed",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right_sealed",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right_sealed",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open"
+    },
+    "facing=south,half=upper,hinge=right,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open_sealed"
+    },
+    "facing=south,half=upper,hinge=right,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open_sealed"
+    },
+    "facing=south,half=upper,hinge=right,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open_sealed"
+    },
+    "facing=west,half=lower,hinge=left,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_sealed",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_sealed",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_sealed",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=left,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open_sealed",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=left,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open_sealed",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=left,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open_sealed",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=right,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_sealed",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_sealed",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_sealed",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open",
+      "y": 90
+    },
+    "facing=west,half=lower,hinge=right,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open_sealed",
+      "y": 90
+    },
+    "facing=west,half=lower,hinge=right,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open_sealed",
+      "y": 90
+    },
+    "facing=west,half=lower,hinge=right,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open_sealed",
+      "y": 90
+    },
+    "facing=west,half=upper,hinge=left,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left_sealed",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left_sealed",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left_sealed",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=left,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open_sealed",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=left,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open_sealed",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=left,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open_sealed",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=right,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right_sealed",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right_sealed",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right_sealed",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open",
+      "y": 90
+    },
+    "facing=west,half=upper,hinge=right,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open_sealed",
+      "y": 90
+    },
+    "facing=west,half=upper,hinge=right,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open_sealed",
+      "y": 90
+    },
+    "facing=west,half=upper,hinge=right,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open_sealed",
+      "y": 90
+    },
+    "facing=north,half=lower,hinge=left,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_sealed",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_sealed",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_sealed",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open"
+    },
+    "facing=north,half=lower,hinge=left,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open_sealed"
+    },
+    "facing=north,half=lower,hinge=left,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open_sealed"
+    },
+    "facing=north,half=lower,hinge=left,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_left_open_sealed"
+    },
+    "facing=north,half=lower,hinge=right,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_sealed",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_sealed",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_sealed",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open",
+      "y": 180
+    },
+    "facing=north,half=lower,hinge=right,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open_sealed",
+      "y": 180
+    },
+    "facing=north,half=lower,hinge=right,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open_sealed",
+      "y": 180
+    },
+    "facing=north,half=lower,hinge=right,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_bottom_right_open_sealed",
+      "y": 180
+    },
+    "facing=north,half=upper,hinge=left,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left_sealed",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left_sealed",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_left_sealed",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open"
+    },
+    "facing=north,half=upper,hinge=left,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open_sealed"
+    },
+    "facing=north,half=upper,hinge=left,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open_sealed"
+    },
+    "facing=north,half=upper,hinge=left,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_left_open_sealed"
+    },
+    "facing=north,half=upper,hinge=right,lock=0,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,lock=1,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right_sealed",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,lock=2,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right_sealed",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,lock=3,open=false": {
+      "model": "otherside:block/infernal_arcane_door_top_right_sealed",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,lock=0,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open",
+      "y": 180
+    },
+    "facing=north,half=upper,hinge=right,lock=1,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open_sealed",
+      "y": 180
+    },
+    "facing=north,half=upper,hinge=right,lock=2,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open_sealed",
+      "y": 180
+    },
+    "facing=north,half=upper,hinge=right,lock=3,open=true": {
+      "model": "otherside:block/infernal_arcane_door_top_right_open_sealed",
+      "y": 180
+    }
+  }
+}
