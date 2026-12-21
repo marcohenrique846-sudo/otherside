@@ -638,7 +638,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
-    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03',
+    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21',
     '1.76.0': '2026-11-30',
     '1.75.0': '2026-11-30',
     '1.74.0': '2026-11-30',
@@ -774,6 +774,15 @@ DATA[(I, 'rebirth_core')] = (
     'A chest implant: on death one becomes a mechanical heart on two legs; if it lasts 30 s the body grows back. Only bought, for 3000 BC.',
     [('1.83.0', 'Chegou com a cidade retro-futurista.', 'Came with the retro-future city.'),
      ('1.85.0', 'O robô virou um coração mecânico e o corpo se refaz em volta dele.', 'The robot is now a mechanical heart and the body grows back round it.')])
+
+DATA[(I, 'violet_birch_leaves')] = (
+    'Folhas roxas das bétulas altas do Bosque de Bétulas Violeta, nas Terras do Lar.',
+    'Purple leaves of the tall birches of the Violet Birch Forest, in the Hearthlands.',
+    [('1.86.0', 'Chegou com as Terras do Lar.', 'Came with the Hearthlands.')])
+DATA[(I, 'violet_birch_sapling')] = (
+    'Cai das Folhas de Bétula Violeta; cresce numa bétula alta de copa roxa.',
+    'Drops from Violet Birch Leaves; grows into a tall birch with a purple crown.',
+    [('1.86.0', 'Chegou com as Terras do Lar.', 'Came with the Hearthlands.')])
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

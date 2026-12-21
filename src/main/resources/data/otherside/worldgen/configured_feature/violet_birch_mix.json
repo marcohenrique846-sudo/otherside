@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "features": [
+      {
+        "chance": 0.35,
+        "feature": "otherside:violet_birch_giant_checked"
+      },
+      {
+        "chance": 0.2,
+        "feature": "otherside:violet_birch_young_checked"
+      }
+    ],
+    "default": "otherside:violet_birch_checked"
+  }
+}

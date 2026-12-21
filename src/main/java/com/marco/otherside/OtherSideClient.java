@@ -492,6 +492,9 @@ public class OtherSideClient {
         if (com.marco.otherside.client.cutscene.CityDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.CityDemo::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.HearthDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.HearthDemo::onClientTick);
+        }
         if (com.marco.otherside.client.cutscene.PlazaDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PlazaDemo::onClientTick);
         }
@@ -570,6 +573,8 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.client.renderer.TrainingDummyRenderer::new);
         event.registerEntityRenderer(OtherSide.MIT.get(), com.marco.otherside.client.renderer.MitRenderer::new);
         event.registerEntityRenderer(OtherSide.PLAZA_MERCHANT.get(), com.marco.otherside.client.renderer.PlazaMerchantRenderer::new);
+        event.registerEntityRenderer(OtherSide.HEARTH_VILLAGER.get(), com.marco.otherside.client.renderer.HearthVillagerRenderer::new);
+        event.registerEntityRenderer(OtherSide.HEARTH_GUARD.get(), com.marco.otherside.client.renderer.HearthGuardRenderer::new);
     }
 
     private void registerShaders(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {

@@ -1130,6 +1130,33 @@ public class OtherSide {
         return ITEMS.register(door.getId().getPath(), () -> new net.minecraft.world.item.DoubleHighBlockItem(door.get(), new Item.Properties()));
     }
 
+    // 1.86.0: the Hearthlands: the violet birch, the villagers and their guards
+    public static final DeferredBlock<net.minecraft.world.level.block.LeavesBlock> VIOLET_BIRCH_LEAVES = BLOCKS.registerBlock("violet_birch_leaves",
+            net.minecraft.world.level.block.LeavesBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.BIRCH_LEAVES).mapColor(MapColor.COLOR_PURPLE));
+    public static final DeferredItem<BlockItem> VIOLET_BIRCH_LEAVES_ITEM = ITEMS.registerSimpleBlockItem(VIOLET_BIRCH_LEAVES);
+    public static final net.minecraft.world.level.block.grower.TreeGrower VIOLET_BIRCH_GROWER = new net.minecraft.world.level.block.grower.TreeGrower(
+            "otherside_violet_birch", java.util.Optional.empty(), java.util.Optional.of(com.marco.otherside.hearth.Hearthlands.VIOLET_BIRCH), java.util.Optional.empty());
+    public static final DeferredBlock<net.minecraft.world.level.block.SaplingBlock> VIOLET_BIRCH_SAPLING = BLOCKS.registerBlock("violet_birch_sapling",
+            p -> new net.minecraft.world.level.block.SaplingBlock(VIOLET_BIRCH_GROWER, p),
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.BIRCH_SAPLING).mapColor(MapColor.COLOR_PURPLE));
+    public static final DeferredItem<BlockItem> VIOLET_BIRCH_SAPLING_ITEM = ITEMS.registerSimpleBlockItem(VIOLET_BIRCH_SAPLING);
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.hearth.entity.HearthVillagerEntity>> HEARTH_VILLAGER = ENTITY_TYPES.register(
+            "hearth_villager",
+            () -> EntityType.Builder.<com.marco.otherside.hearth.entity.HearthVillagerEntity>of(com.marco.otherside.hearth.entity.HearthVillagerEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .eyeHeight(1.62F)
+                    .clientTrackingRange(10)
+                    .build("hearth_villager")
+    );
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.hearth.entity.HearthGuardEntity>> HEARTH_GUARD = ENTITY_TYPES.register(
+            "hearth_guard",
+            () -> EntityType.Builder.<com.marco.otherside.hearth.entity.HearthGuardEntity>of(com.marco.otherside.hearth.entity.HearthGuardEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .clientTrackingRange(10)
+                    .build("hearth_guard")
+    );
+
     public static final DeferredItem<Item> SCRAP = ITEMS.registerSimpleItem("scrap");
     public static final DeferredItem<Item> ENERGY_CELL = ITEMS.registerSimpleItem("energy_cell");
     public static final DeferredItem<com.marco.otherside.city.TechGunItem> PULSE_PISTOL = gun("pulse_pistol", com.marco.otherside.city.TechGunItem.Kind.PISTOL);
@@ -1316,6 +1343,8 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(CELESTIAL_ARCANE_DOOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(INFERNAL_ARCANE_DOOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(DRUID_ARCANE_DOOR_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(VIOLET_BIRCH_LEAVES_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(VIOLET_BIRCH_SAPLING_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(SCRAP.get()),
                             () -> new net.minecraft.world.item.ItemStack(ENERGY_CELL.get()),
                             () -> new net.minecraft.world.item.ItemStack(PULSE_PISTOL.get()),
@@ -1393,6 +1422,7 @@ public class OtherSide {
         com.marco.otherside.world.RainWeather.register(modEventBus);
         com.marco.otherside.world.SoulLoot.register(modEventBus);
         com.marco.otherside.city.Bytecoins.register(modEventBus);
+        com.marco.otherside.hearth.Hearthlands.register(modEventBus);
 
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.addListener(SentinelShieldItem::onIncomingDamage);
@@ -1429,6 +1459,8 @@ public class OtherSide {
         event.put(STONE_MIMIC.get(), com.marco.otherside.entity.StoneMimicEntity.createAttributes().build());
         event.put(SILHOUETTE.get(), com.marco.otherside.entity.SilhouetteEntity.createAttributes().build());
         event.put(VOID_KNIGHT.get(), com.marco.otherside.entity.VoidKnightEntity.createAttributes().build());
+        event.put(HEARTH_VILLAGER.get(), com.marco.otherside.hearth.entity.HearthVillagerEntity.createAttributes().build());
+        event.put(HEARTH_GUARD.get(), com.marco.otherside.hearth.entity.HearthGuardEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {

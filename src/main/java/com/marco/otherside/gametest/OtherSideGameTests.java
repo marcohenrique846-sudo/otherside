@@ -10571,6 +10571,148 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /**
+     * 1.86.0: the plan of a Hearthlands village: lots that never overlap each other nor the roads, all inside the wall;
+     * the levels by days; every lot built by the last level; buildings that grow with their tier, windows one by two,
+     * chimneys, and the chapel's bell tower the tallest thing.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testHearthVillagePlan(GameTestHelper helper) {
+        var lots = com.marco.otherside.hearth.village.VillagePlan.lots(1234L);
+        helper.assertTrue(lots.size() == 37, "37 lots: " + lots.size());
+        int wall = com.marco.otherside.hearth.village.VillagePlan.WALL;
+        for (var a : lots) {
+            helper.assertTrue(Math.abs(a.x0()) < wall - 4 && Math.abs(a.x0() + a.w() - 1) < wall - 4
+                    && Math.abs(a.z0()) < wall - 4 && Math.abs(a.z0() + a.d() - 1) < wall - 4, "Inside the wall: " + a);
+            for (var b : lots) {
+                if (a != b) {
+                    boolean apart = a.x0() + a.w() <= b.x0() || b.x0() + b.w() <= a.x0() || a.z0() + a.d() <= b.z0() || b.z0() + b.d() <= a.z0();
+                    helper.assertTrue(apart, "Lots apart: " + a + " / " + b);
+                }
+            }
+            if (a.kind() != com.marco.otherside.hearth.village.VillagePlan.Kind.PLAZA) {
+                for (int x = a.x0(); x < a.x0() + a.w(); x++) {
+                    for (int z = a.z0(); z < a.z0() + a.d(); z++) {
+                        helper.assertTrue(Math.abs(x) > 3 && Math.abs(z) > 3, "Off the roads: " + a);
+                    }
+                }
+            }
+            helper.assertTrue(a.tier(com.marco.otherside.hearth.village.VillagePlan.MAX_LEVEL) > 0, "Built at the last level: " + a);
+        }
+        helper.assertTrue(com.marco.otherside.hearth.village.VillagePlan.level(0.0D) == 0
+                && com.marco.otherside.hearth.village.VillagePlan.level(3.5D) == 2
+                && com.marco.otherside.hearth.village.VillagePlan.level(40.0D) == 5, "Levels by days");
+        var style = com.marco.otherside.hearth.village.Style.VIOLET;
+        var house = lots.stream().filter(l -> l.kind() == com.marco.otherside.hearth.village.VillagePlan.Kind.HOUSE).findFirst().orElseThrow();
+        int[] sizes = new int[4];
+        for (int tier = 1; tier <= 3; tier++) {
+            var c = com.marco.otherside.hearth.village.VillageBuilds.draw(house, tier, style, 99L);
+            sizes[tier] = c.size();
+            int panes = 0;
+            boolean door = false;
+            boolean lantern = false;
+            boolean chimney = false;
+            for (var e : c.blocks().entrySet()) {
+                var st = e.getValue();
+                long k = e.getKey();
+                int x = (int) (k >> 20 & 0x3FF);
+                int y = (int) (k >> 10 & 0x3FF) - 64;
+                int z = (int) (k & 0x3FF);
+                if (st.is(net.minecraft.world.level.block.Blocks.PURPLE_STAINED_GLASS_PANE)) { // the wall windows (the little gable ones are clear glass)
+                    var up = c.get(x, y + 1, z);
+                    var down = c.get(x, y - 1, z);
+                    boolean pair = up != null && up.getBlock() == st.getBlock() || down != null && down.getBlock() == st.getBlock();
+                    helper.assertTrue(pair, "Windows one by two (tier " + tier + ") at " + x + " " + y + " " + z);
+                    panes++;
+                }
+                door |= st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock;
+                lantern |= st.is(net.minecraft.world.level.block.Blocks.LANTERN);
+                chimney |= st.is(net.minecraft.world.level.block.Blocks.CAMPFIRE);
+            }
+            helper.assertTrue(panes >= 4 && door && lantern, "A house with windows, a door and a lantern (tier " + tier + ")");
+            helper.assertTrue(tier == 1 || chimney, "A chimney from tier 2");
+        }
+        helper.assertTrue(sizes[1] < sizes[2] && sizes[2] < sizes[3], "Bigger at each tier: " + java.util.Arrays.toString(sizes));
+        var chapelLot = lots.stream().filter(l -> l.kind() == com.marco.otherside.hearth.village.VillagePlan.Kind.CHAPEL).findFirst().orElseThrow();
+        helper.assertTrue(top(com.marco.otherside.hearth.village.VillageBuilds.draw(chapelLot, 2, style, 5L))
+                > top(com.marco.otherside.hearth.village.VillageBuilds.draw(house, 3, style, 5L)), "The bell tower the tallest");
+        helper.succeed();
+    }
+
+    private static int top(com.marco.otherside.hearth.village.Canvas c) {
+        int top = Integer.MIN_VALUE;
+        for (long k : c.blocks().keySet()) {
+            top = Math.max(top, (int) (k >> 10 & 0x3FF) - 64);
+        }
+        return top;
+    }
+
+    /** 1.86.0: the villagers' wares wait for the village to grow, and a cheerful one sells cheaper than a stressed one. */
+    @GameTest(template = "empty3x3")
+    public static void testHearthVillagerPricesAndGrowth(GameTestHelper helper) {
+        var v = helper.spawnWithNoFreeWill(OtherSide.HEARTH_VILLAGER.get(), new BlockPos(1, 1, 1));
+        var smith = com.marco.otherside.hearth.village.Trades.Job.SMITH;
+        v.setFor(smith, com.marco.otherside.hearth.village.Personality.CHEERFUL);
+        java.util.function.Function<net.minecraft.world.item.trading.MerchantOffers, Integer> diamond = offers -> {
+            for (var o : offers) {
+                if (o.getResult().is(net.minecraft.world.item.Items.DIAMOND_SWORD) && o.getResult().getEnchantments().isEmpty()) {
+                    return o.getBaseCostA().getCount();
+                }
+            }
+            return -1;
+        };
+        helper.assertTrue(diamond.apply(v.offersAt(0)) < 0, "No diamonds in a young village");
+        int cheap = diamond.apply(v.offersAt(3));
+        v.setFor(smith, com.marco.otherside.hearth.village.Personality.STRESSED);
+        int dear = diamond.apply(v.offersAt(3));
+        helper.assertTrue(cheap > 0 && dear > cheap, "Cheerful " + cheap + " < stressed " + dear);
+        boolean enchanted = false;
+        for (var o : v.offersAt(5)) {
+            enchanted |= !o.getResult().getEnchantments().isEmpty();
+        }
+        helper.assertTrue(enchanted, "Enchanted gear in a great town");
+        helper.assertTrue(v.offersAt(5).size() > v.offersAt(0).size(), "More to buy as the village grows");
+        helper.succeed();
+    }
+
+    /** 1.86.0: a village guard goes for a monster near what they keep, and kills it. */
+    @GameTest(template = "flat17", timeoutTicks = 400)
+    public static void testHearthGuardFightsMonsters(GameTestHelper helper) {
+        var guard = helper.spawn(OtherSide.HEARTH_GUARD.get(), new BlockPos(4, 1, 8));
+        guard.keep(helper.absolutePos(new BlockPos(8, 1, 8)), 8);
+        var husk = helper.spawn(EntityType.HUSK, new BlockPos(12, 1, 8));
+        helper.succeedWhen(() -> helper.assertTrue(!husk.isAlive(), "The husk is beaten"));
+    }
+
+    /**
+     * 1.86.0: a village's first work in the world: the plaza levelled and the well dug, with its water, posts and lantern;
+     * the dimension, the biome and the tall birch are registered.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 100)
+    public static void testHearthVillageBuildsItsPlaza(GameTestHelper helper) {
+        var level = helper.getLevel();
+        helper.assertTrue(level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .containsKey(com.marco.otherside.hearth.Hearthlands.VIOLET_BIRCH_FOREST), "The Violet Birch Forest");
+        helper.assertTrue(level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE)
+                .containsKey(com.marco.otherside.hearth.Hearthlands.VIOLET_BIRCH), "The violet birch tree");
+        // the GameTest server makes no extra dimensions (see the Spirit Dimension), so the biome source is checked on its own
+        var source = new com.marco.otherside.hearth.HearthBiomeSource(level.getChunkSource().getGenerator().getBiomeSource(),
+                level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(com.marco.otherside.hearth.Hearthlands.VIOLET_BIRCH_FOREST));
+        helper.assertTrue(source.possibleBiomes().stream().anyMatch(b -> b.is(com.marco.otherside.hearth.Hearthlands.VIOLET_BIRCH_FOREST)), "The Hearthlands' biomes");
+        helper.assertTrue(OtherSide.VIOLET_BIRCH_LEAVES.get().defaultBlockState().is(net.minecraft.tags.BlockTags.LEAVES), "Leaves are leaves");
+        BlockPos center = helper.absolutePos(new BlockPos(8, 1, 8));
+        var village = new com.marco.otherside.hearth.village.Village(1L, "Test", center, 77L, com.marco.otherside.hearth.village.Style.OAK, false);
+        village.cleared = true; // no felling round the test (other tests stand near)
+        for (int i = 0; i < 200 && village.built[0] == 0; i++) {
+            village.work(level, 400);
+        }
+        helper.assertTrue(village.built[0] == 1, "The plaza built");
+        helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.WATER, new BlockPos(8, 0, 8));
+        helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.LANTERN, new BlockPos(8, 2, 8));
+        helper.assertTrue(helper.getBlockState(new BlockPos(6, 2, 6)).getBlock() instanceof net.minecraft.world.level.block.FenceBlock, "The well's posts");
+        helper.succeed();
+    }
+
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */
     private static final class AssetGeneratorSpots {
         static final int[] HOUSE_CHEST = {3, 1, 8};

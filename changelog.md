@@ -6,6 +6,25 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.86.0] - 2026-12-21
+
+### Adicionado
+- **Terras do Lar**: uma dimensão nova, parecida com o Overworld (terreno de biomas grandes). Por enquanto só se entra por
+  comando: `/ots hearthlands go`, e `/ots hearthlands back` para voltar.
+- **Bosque de Bétulas Violeta**: bioma de bétulas altas (algumas gigantes) com grama e folhas roxas, alium, lilás e
+  tulipas rosa. Novos blocos: **Folhas de Bétula Violeta** e **Muda de Bétula Violeta** (a muda vira uma bétula alta).
+- **Vilas que crescem**: vilas bem maiores, com praça, quatro ruas, casas de enxaimel, ferraria, mercado, taverna,
+  biblioteca, capela com torre do sino, prefeitura, torres de vigia, fazendas e currais. Com o tempo (e com o comércio)
+  a vila sobe de nível, até o 5: os aldeões constroem prédios novos e reformam os antigos (casas de 1, 2 e 3 andares, com
+  torre), calçam as ruas e passam a vender itens melhores (até equipamentos de diamante encantados).
+- **Postes de luz** que melhoram com a vila: de um poste de cerca simples até postes de pedra com braços, correntes e
+  lanternas.
+- **Guardas** com espada e escudo, que atacam monstros dentro da vila (à noite andam por toda ela).
+- **Muralhas**: algumas vilas têm muralha com torres e portões que fecham à noite; monstros não nascem dentro dela.
+- **Personalidades**: cada aldeão é Alegre, Simpático, Tranquilo, Irritado ou Estressado. Os alegres vendem mais barato
+  e fazem promoção do dia; os irritados e estressados cobram mais caro. Cada um cumprimenta do seu jeito.
+- Comandos: `/ots village info`, `/ots village grow <dias> [instant]` (acelera o crescimento) e `/ots village found [walled]`.
+
 ## [1.85.0] - 2026-12-03
 
 ### Adicionado

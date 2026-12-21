@@ -117,6 +117,10 @@ entre as contas do Claude.
   `fountain_metro`; árvore de magias em 3D (`MagicScreen.project`); portas e robô em `tools/neon_184_assets.py`.
 - Desde a 1.85.0: o robô do renascimento é `client/city/HeartModel` (Blockbench: `tools/heart_185_model.js`/`_export.js`);
   a dimensão da ilha é `fountain_cyber`; sons em `tools/rebirth_185_sounds.py`.
+- Desde a 1.86.0: dimensão **Terras do Lar** (`otherside:hearthlands`, só por `/ots hearthlands go`), com fonte de biomas
+  `hearth/HearthBiomeSource` e o Bosque de Bétulas Violeta; vilas que crescem em `hearth/village/` (`VillagePlan` lotes,
+  `VillageBuilds` prédios por nível, `Village` obra bloco a bloco, `Villages` SavedData e comandos `/ots village`); aldeões e
+  guardas em `hearth/entity/`. Dados e texturas: `tools/hearth_186_assets.py`. Demo: `-PcutsceneDemo=hearth`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

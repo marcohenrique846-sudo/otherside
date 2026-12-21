@@ -51,6 +51,8 @@ public final class OtsCommand {
         event.getDispatcher().register(Commands.literal("ots").requires(source -> source.hasPermission(2))
                 .then(Magic.command())
                 .then(com.marco.otherside.city.Bytecoins.command())
+                .then(com.marco.otherside.hearth.Hearthlands.command())
+                .then(com.marco.otherside.hearth.village.Villages.command())
                 .then(combat())
                 .then(race())
                 .then(reincarnation()));
