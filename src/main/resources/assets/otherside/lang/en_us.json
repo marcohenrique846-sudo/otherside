@@ -1411,6 +1411,8 @@
   "villager.otherside.greet.stressed.0": "%s: Quick, quick, I have a thousand things to do!",
   "villager.otherside.greet.stressed.1": "%s: Oh, do not rush me... and do not haggle!",
   "villager.otherside.greet.stressed.2": "%s: With all this building, everything costs more.",
+  "entity.otherside.hearth_builder": "Village Builder",
+  "item.otherside.builder_hammer": "Builder's Hammer",
   "about.otherside.creature.dune_guardian": "The mod's first boss: a sandstone colossus asleep in the Dune Sanctuary, in the desert. It wakes when a Dune Core is placed on the altar and fights with boulders, sandstorms and Sand Servants.",
   "history.otherside.creature.dune_guardian.1.1.0": "Came as the boss of a small sandstone temple, summoned at the Dune Altar.",
   "history.otherside.creature.dune_guardian.1.2.0": "Remade from scratch: the Dune Sanctuary with a sealed vault, a new model, boulders, Call of the Sands and a rematch with a Dune Core.",
@@ -1828,6 +1830,9 @@
   "history.otherside.item.rebirth_core.1.85.0": "The robot is now a mechanical heart and the body grows back round it.",
   "about.otherside.item.violet_birch_leaves": "Purple leaves of the tall birches of the Violet Birch Forest, in the Hearthlands.",
   "history.otherside.item.violet_birch_leaves.1.86.0": "Came with the Hearthlands.",
+  "history.otherside.item.violet_birch_leaves.1.87.0": "A lighter lilac.",
   "about.otherside.item.violet_birch_sapling": "Drops from Violet Birch Leaves; grows into a tall birch with a purple crown.",
-  "history.otherside.item.violet_birch_sapling.1.86.0": "Came with the Hearthlands."
+  "history.otherside.item.violet_birch_sapling.1.86.0": "Came with the Hearthlands.",
+  "about.otherside.item.builder_hammer": "The hammer of the Village Builder in the Hearthlands: with it the buildings go up a tier.",
+  "history.otherside.item.builder_hammer.1.87.0": "Came with the Village Builder."
 }

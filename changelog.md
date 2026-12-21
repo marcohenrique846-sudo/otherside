@@ -6,6 +6,27 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.87.0] - 2026-12-21
+
+### Adicionado
+- **Construtor da Vila**: um aldeão de avental e boné com o **Martelo de Construtor**. Quando a vila evolui, ele vai até a
+  obra e martela; os prédios sobem de nível aos poucos enquanto ele trabalha, com lascas e sons de martelo. À noite descansa.
+- **Mais variações**: três tipos de casa (casa comprida com torre, casa de oitão para a rua com varanda coberta, chalé de
+  pedra com telheiro de lenha) e um nível novo, o **casarão** de três andares com torre mais alta e sacada. Taverna e
+  biblioteca também ganham um nível a mais.
+- **Partículas mágicas** flutuando no Bosque de Bétulas Violeta.
+
+### Alterado
+- As vilas agora vêm da **seed do mundo**: cada uma já nasce com uma idade própria (de vilarejo a cidade) e é construída
+  longe da sua vista, antes de você chegar. Nenhuma vila aparece do nada na sua frente.
+- **Terreno das vilas** mais natural: o chão desce em rampa até o terreno em volta, sem cortes e degraus quadrados; a
+  praça e as ruas de terra têm manchas irregulares; só as árvores onde a vila constrói são derrubadas.
+- Os **guardas** agora são aldeões de armadura (elmo, cota de malha, sobreveste azul e dourada) com espada e escudo.
+- O Bosque de Bétulas Violeta ficou com um **lilás mais claro**.
+
+### Removido
+- As vilas comuns do Minecraft não aparecem mais nas Terras do Lar (nos trechos ainda não explorados).
+
 ## [1.86.0] - 2026-12-21
 
 ### Adicionado

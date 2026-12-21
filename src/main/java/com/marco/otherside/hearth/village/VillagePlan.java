@@ -39,7 +39,7 @@ public final class VillagePlan {
     public static final Direction[] ARMS = {Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.NORTH};
 
     public enum Kind {
-        PLAZA(3), HOUSE(3), SMITH(3), MARKET(3), TAVERN(2), LIBRARY(2), CHAPEL(2), HALL(2), TOWER(2), FARM(3), PEN(2);
+        PLAZA(3), HOUSE(4), SMITH(3), MARKET(3), TAVERN(3), LIBRARY(3), CHAPEL(2), HALL(2), TOWER(2), FARM(3), PEN(2);
 
         public final int maxTier;
 
@@ -62,7 +62,10 @@ public final class VillagePlan {
             if (level < unlock) {
                 return 0;
             }
-            return Math.min(kind.maxTier, 1 + Math.max(0, level - unlock - lag));
+            int age = Math.max(0, level - unlock - lag);
+            // 1.87.0: the last tier (a manor, a great tavern or library) comes a level later than the rest
+            int tier = Math.min(3, 1 + age);
+            return Math.min(kind.maxTier, age >= 4 ? 4 : tier);
         }
 
         /** Its width and depth as the building sees them (width along the front). */

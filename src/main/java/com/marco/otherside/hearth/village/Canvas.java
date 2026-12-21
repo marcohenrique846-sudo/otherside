@@ -103,6 +103,26 @@ public final class Canvas {
         return (int) Math.floorMod(h, 100L);
     }
 
+    /**
+     * Smooth value noise in [0, 1) over cells of {@code cell} blocks: patches with soft, irregular edges (a hash per
+     * block reads as speckle, a hash per 2x2 as squares).
+     */
+    public double noise(int x, int z, int cell) {
+        double fx = (double) x / cell;
+        double fz = (double) z / cell;
+        int ix = (int) Math.floor(fx);
+        int iz = (int) Math.floor(fz);
+        double tx = fx - ix;
+        double tz = fz - iz;
+        tx = tx * tx * (3 - 2 * tx);
+        tz = tz * tz * (3 - 2 * tz);
+        double a = hash(ix, 91, iz) + (hash(ix + 1, 91, iz) - hash(ix, 91, iz)) * tx;
+        double b = hash(ix, 91, iz + 1) + (hash(ix + 1, 91, iz + 1) - hash(ix, 91, iz + 1)) * tx;
+        double v = (a + (b - a) * tz) / 100.0D;
+        // a little per-block grain so the patch edges are ragged, not smooth curves
+        return Math.min(0.999D, Math.max(0.0D, v + (hash(x, 92, z) - 50) / 600.0D));
+    }
+
     /** The stone of a base course: {@link Style#base}, with {@link Style#baseAlt} at most one block in each 3x3. */
     public BlockState stone(int x, int y, int z) {
         boolean alt = Math.floorMod(x + 2 * y + 3 * z, 3) == 0 && Math.floorMod(x - y, 3) == 1 && hash(x, y, z) < 70;

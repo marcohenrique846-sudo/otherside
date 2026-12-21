@@ -8,9 +8,9 @@
   },
   "downfall": 0.6,
   "effects": {
-    "fog_color": 14273791,
-    "foliage_color": 10118106,
-    "grass_color": 10845148,
+    "fog_color": 15130367,
+    "foliage_color": 12887790,
+    "grass_color": 13218028,
     "mood_sound": {
       "block_search_extent": 8,
       "offset": 2.0,
@@ -25,9 +25,9 @@
     },
     "particle": {
       "options": {
-        "type": "minecraft:spore_blossom_air"
+        "type": "otherside:violet_mote"
       },
-      "probability": 0.0015
+      "probability": 0.0025
     },
     "sky_color": 9085695,
     "water_color": 6972376,

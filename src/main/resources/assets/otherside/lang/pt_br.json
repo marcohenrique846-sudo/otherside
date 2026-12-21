@@ -1411,6 +1411,8 @@
   "villager.otherside.greet.stressed.0": "%s: Rápido, rápido, tenho mil coisas pra fazer!",
   "villager.otherside.greet.stressed.1": "%s: Ai, não me apressa... e não pechincha!",
   "villager.otherside.greet.stressed.2": "%s: Com essa obra toda, tudo subiu de preço.",
+  "entity.otherside.hearth_builder": "Construtor da Vila",
+  "item.otherside.builder_hammer": "Martelo de Construtor",
   "about.otherside.creature.dune_guardian": "O primeiro chefe do mod: um colosso de arenito que dorme no Santuário das Dunas, no deserto. Desperta quando um Núcleo das Dunas é posto no altar e luta com rochas, tempestades de areia e Servos das Areias.",
   "history.otherside.creature.dune_guardian.1.1.0": "Chegou como chefe de um pequeno templo de arenito, invocado no Altar das Dunas.",
   "history.otherside.creature.dune_guardian.1.2.0": "Refeito por inteiro: Santuário das Dunas com cofre selado, modelo novo, rochas, Chamado das Areias e revanche com um Núcleo das Dunas.",
@@ -1828,6 +1830,9 @@
   "history.otherside.item.rebirth_core.1.85.0": "O robô virou um coração mecânico e o corpo se refaz em volta dele.",
   "about.otherside.item.violet_birch_leaves": "Folhas roxas das bétulas altas do Bosque de Bétulas Violeta, nas Terras do Lar.",
   "history.otherside.item.violet_birch_leaves.1.86.0": "Chegou com as Terras do Lar.",
+  "history.otherside.item.violet_birch_leaves.1.87.0": "Um lilás mais claro.",
   "about.otherside.item.violet_birch_sapling": "Cai das Folhas de Bétula Violeta; cresce numa bétula alta de copa roxa.",
-  "history.otherside.item.violet_birch_sapling.1.86.0": "Chegou com as Terras do Lar."
+  "history.otherside.item.violet_birch_sapling.1.86.0": "Chegou com as Terras do Lar.",
+  "about.otherside.item.builder_hammer": "O martelo do Construtor da Vila nas Terras do Lar: com ele os prédios sobem de nível.",
+  "history.otherside.item.builder_hammer.1.87.0": "Chegou com o Construtor da Vila."
 }

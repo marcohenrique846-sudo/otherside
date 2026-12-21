@@ -43,8 +43,18 @@ public final class Hearthlands {
     public static final ResourceKey<ConfiguredFeature<?, ?>> VIOLET_BIRCH = ResourceKey.create(Registries.CONFIGURED_FEATURE, id("violet_birch"));
     public static final DeferredRegister<MapCodec<? extends BiomeSource>> BIOME_SOURCES = DeferredRegister.create(Registries.BIOME_SOURCE, OtherSide.MODID);
 
+    public static final DeferredRegister<MapCodec<? extends net.minecraft.world.level.chunk.ChunkGenerator>> GENERATORS =
+            DeferredRegister.create(Registries.CHUNK_GENERATOR, OtherSide.MODID);
+
+    public static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES =
+            DeferredRegister.create(Registries.PARTICLE_TYPE, OtherSide.MODID);
+    /** 1.87.0: the motes of magic drifting through the Violet Birch Forest (the biome's ambient particle). */
+    public static final java.util.function.Supplier<net.minecraft.core.particles.SimpleParticleType> VIOLET_MOTE =
+            PARTICLES.register("violet_mote", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+
     static {
         BIOME_SOURCES.register("hearthlands", () -> HearthBiomeSource.CODEC);
+        GENERATORS.register("hearthlands", () -> HearthGenerator.CODEC);
     }
 
     private static final String RETURN = "otherside_hearth_return";
@@ -58,6 +68,8 @@ public final class Hearthlands {
 
     public static void register(IEventBus modEventBus) {
         BIOME_SOURCES.register(modEventBus);
+        GENERATORS.register(modEventBus);
+        PARTICLES.register(modEventBus);
         Villages.register();
     }
 
@@ -118,6 +130,8 @@ public final class Hearthlands {
             player.getPersistentData().put(RETURN, back);
         }
         BlockPos site = Villages.site(target, 0, 0).orElse(BlockPos.ZERO);
+        // the first village stands, at its age, before the player sees it
+        Villages.prepareNear(target, site.getX(), site.getZ());
         BlockPos spot = new BlockPos(site.getX(), 0, site.getZ() + 74);
         target.getChunk(spot.getX() >> 4, spot.getZ() >> 4);
         BlockPos top = target.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spot);

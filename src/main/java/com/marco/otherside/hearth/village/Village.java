@@ -26,9 +26,12 @@ public final class Village {
     /** The levels of a lot job, below its floor to the top of its roof. */
     private static final int LOW = -10;
     private static final int HIGH = 26;
-    /** Blocks put per tick when someone can see it, and when the village is catching up. */
-    private static final int PACE = 6;
-    private static final int RUSH = 40;
+    /**
+     * Blocks put per tick while the builder hammers, and when the village is catching up (1.87.0: slow enough that a
+     * building is seen to rise under the hammer, a small house in some twenty seconds).
+     */
+    private static final int PACE = 1;
+    private static final int RUSH = 3;
 
     public final long id;
     public final String name;
@@ -51,6 +54,14 @@ public final class Village {
     public boolean wallBuilt;
     /** Whether the wild trees were felled over the village's ground (the first work of all). */
     public boolean cleared;
+    /** 1.87.0: whether the village stands at its starting age (it is built out of sight before anyone sees it). */
+    public boolean ready = true;
+    /** When the builder last struck with the hammer (the work goes briskly only while they do). */
+    public long hammered = Long.MIN_VALUE;
+    /** When the builder was last about (saved, so a builder in a chunk not loaded is not made twice). */
+    public long builderSeen = Long.MIN_VALUE / 2;
+    /** The last block put (where the builder's hammer sends its chips flying). */
+    public BlockPos lastPlaced;
     final java.util.List<Long> gates = new java.util.ArrayList<>();
 
     /** The job in hand: -1 none, 0 a lot, 1 the roads, 2 the wall. */
@@ -96,6 +107,28 @@ public final class Village {
     public BlockPos lotCenter(Lot lot) {
         int y = baseY[lot.id()] == Integer.MIN_VALUE ? center.getY() : baseY[lot.id()];
         return new BlockPos(center.getX() + lot.centerX(), y, center.getZ() + lot.centerZ());
+    }
+
+    /** Where the builder stands to work: before the lot's front, at the plaza for the roads, by the wall. */
+    public BlockPos builderSite(ServerLevel level) {
+        int x;
+        int z;
+        if (jobType == 0 && jobLot > 0) {
+            Lot lot = lots.get(jobLot);
+            x = lot.worldX(lot.localW() / 2, -2);
+            z = lot.worldZ(lot.localW() / 2, -2);
+        } else if (jobType == 2) {
+            x = VillagePlan.WALL - 4;
+            z = 0;
+        } else if (jobType < 0) {
+            return null;
+        } else {
+            x = 0;
+            z = VillagePlan.PLAZA + 1;
+        }
+        x += center.getX();
+        z += center.getZ();
+        return new BlockPos(x, groundY(level, x, z) + 1, z);
     }
 
     /** Where the work is going on now (null when nothing is being built). */
@@ -208,6 +241,16 @@ public final class Village {
 
     /** {@link #work} at the pace the place calls for: briskly in view, faster while catching up. */
     public void tickWork(ServerLevel level) {
+        if (!ready) {
+            return;
+        }
+        if (level.getGameTime() - hammered > 60) {
+            // nobody at work: a slow trickle, so a village whose builder is lost still grows
+            if (level.getGameTime() % 20 == 0) {
+                work(level, 1);
+            }
+            return;
+        }
         int pending = 0;
         int lvl = level();
         for (Lot lot : lots) {
@@ -241,6 +284,7 @@ public final class Village {
             if (baseY[lot.id()] == Integer.MIN_VALUE) {
                 baseY[lot.id()] = baseOf(level, lot);
             }
+            jobShape = shape(level, lot, jobCanvas, built[lot.id()] == 0 ? null : VillageBuilds.draw(lot, built[lot.id()], style, seed));
         }
         int i = jobIndex++;
         int layer = i / (w * d);
@@ -250,37 +294,184 @@ public final class Village {
         int y = LOW + layer;
         BlockPos pos = new BlockPos(center.getX() + lot.worldX(lx, lz), baseY[lot.id()] + y, center.getZ() + lot.worldZ(lx, lz));
         BlockState now = level.getBlockState(pos);
+        BlockState drawn = jobCanvas.get(lx, y, lz);
+        int top = jobShape[lx + lz * w];
         BlockState want;
-        if (y < -1) {
+        if (top == KEEP) {
+            // a column left as it was, but for what the building's old tier had there
+            if (drawn == null && !(y >= 0 && oldCanvas != null && oldCanvas.has(lx, y, lz))) {
+                return false;
+            }
+            want = drawn != null ? drawn : Blocks.AIR.defaultBlockState();
+        } else if (drawn != null) {
+            want = drawn;
+        } else if (y < top) {
             if (!loose(now)) {
                 return false;
             }
-            want = jobCanvas.has(lx, 0, lz) ? style.base.defaultBlockState() : Blocks.DIRT.defaultBlockState();
-        } else if (y == -1) {
-            BlockState drawn = jobCanvas.get(lx, -1, lz);
-            want = drawn != null ? drawn : ground();
-            if (drawn == null && (now.is(Blocks.GRASS_BLOCK) || now.is(Blocks.SAND) || now.is(Blocks.PODZOL))) {
+            want = top == -1 && jobCanvas.has(lx, 0, lz) ? style.base.defaultBlockState() : Blocks.DIRT.defaultBlockState();
+        } else if (y == top) {
+            if (natural(now) && !now.is(Blocks.DIRT)) {
                 return false;
             }
+            want = ground();
         } else {
-            BlockState drawn = jobCanvas.get(lx, y, lz);
-            want = drawn != null ? drawn : Blocks.AIR.defaultBlockState();
+            if (now.isAir()) {
+                return false;
+            }
+            want = Blocks.AIR.defaultBlockState();
         }
         want = want.rotate(lot.rotation());
         if (now == want) {
             return false;
         }
         place(level, pos, want);
+        if (!want.isAir()) {
+            lastPlaced = pos;
+        }
         return !want.isAir();
+    }
+
+    /** {@link #shape}: a column to leave alone. */
+    private static final int KEEP = Integer.MIN_VALUE;
+    private int[] jobShape;
+    private Canvas oldCanvas;
+
+    /**
+     * The ground each column of a lot is shaped to, relative to its floor: flat (-1) under the building and two blocks
+     * round it; further out, on a first build, easing back to the land's own height (so a lot is no square cut in a
+     * hill nor a square pad on it); on a rebuild, left as it is.
+     */
+    private int[] shape(ServerLevel level, Lot lot, Canvas canvas, Canvas old) {
+        int w = lot.localW();
+        int d = lot.localD();
+        oldCanvas = old;
+        boolean[] foot = new boolean[w * d];
+        for (long k : canvas.blocks().keySet()) {
+            int x = (int) (k >> 20 & 0x3FF);
+            int yy = (int) (k >> 10 & 0x3FF) - 64;
+            int z = (int) (k & 0x3FF);
+            if (yy >= -1 && x < w && z < d) {
+                foot[x + z * w] = true;
+            }
+        }
+        int[] out = new int[w * d];
+        int base = baseY[lot.id()];
+        for (int x = 0; x < w; x++) {
+            for (int z = 0; z < d; z++) {
+                int near = 99;
+                for (int i = 0; i < w; i++) {
+                    for (int j = 0; j < d; j++) {
+                        if (foot[i + j * w]) {
+                            near = Math.min(near, Math.max(Math.abs(i - x), Math.abs(j - z)));
+                        }
+                    }
+                }
+                if (near <= 2) {
+                    out[x + z * w] = -1;
+                } else if (old != null) {
+                    out[x + z * w] = KEEP;
+                } else {
+                    int nat = groundY(level, center.getX() + lot.worldX(x, z), center.getZ() + lot.worldZ(x, z)) - base;
+                    double f = Math.min(1.0D, (near - 2) / 6.0D);
+                    f = f * f * (3.0D - 2.0D * f);
+                    out[x + z * w] = (int) Math.round(-1 + (nat + 1) * f);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Soil, stone and the like: ground that shaping the land may cut or keep. */
+    static boolean natural(BlockState s) {
+        return s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL)
+                || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.CLAY) || s.is(BlockTags.TERRACOTTA) || s.is(Blocks.DIRT_PATH)
+                || s.is(Blocks.COARSE_DIRT) || s.is(Blocks.SANDSTONE) || s.is(Blocks.RED_SANDSTONE) || s.is(Blocks.PACKED_ICE);
     }
 
     private BlockState ground() {
         return (style == Style.DESERT ? Blocks.SAND : Blocks.GRASS_BLOCK).defaultBlockState();
     }
 
+    /** How far past a lot's edge the land is eased into it. */
+    static final int BLEND = 5;
+
+    /**
+     * Eases the free land round a newly built lot (not other lots, the roads or the plaza) from the height at the lot's
+     * edge back to its own, cutting or heaping soil, so no step is left at the lot's border.
+     */
+    private void blendAround(ServerLevel level, Lot lot) {
+        int x0 = lot.x0();
+        int z0 = lot.z0();
+        int x1 = x0 + lot.w() - 1;
+        int z1 = z0 + lot.d() - 1;
+        for (int x = x0 - BLEND; x <= x1 + BLEND; x++) {
+            for (int z = z0 - BLEND; z <= z1 + BLEND; z++) {
+                int dist = Math.max(Math.max(x0 - x, x - x1), Math.max(z0 - z, z - z1));
+                if (dist <= 0 || Math.abs(x) <= 4 || Math.abs(z) <= 4 || x * x + z * z <= (VillagePlan.PLAZA + 2) * (VillagePlan.PLAZA + 2)
+                        || inAnyLot(x, z)) {
+                    continue;
+                }
+                int ex = Math.max(x0, Math.min(x1, x));
+                int ez = Math.max(z0, Math.min(z1, z));
+                int wx = center.getX() + x;
+                int wz = center.getZ() + z;
+                int edge = groundY(level, center.getX() + ex, center.getZ() + ez);
+                int nat = groundY(level, wx, wz);
+                if (!level.getFluidState(new BlockPos(wx, nat, wz)).isEmpty()) {
+                    continue;
+                }
+                double f = dist / (double) (BLEND + 1);
+                f = f * f * (3.0D - 2.0D * f);
+                int target = (int) Math.round(edge + (nat - edge) * f);
+                if (target < nat) {
+                    for (int y = nat; y > target; y--) {
+                        BlockPos p = new BlockPos(wx, y, wz);
+                        if (natural(level.getBlockState(p))) {
+                            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                        }
+                    }
+                    BlockPos top = new BlockPos(wx, target, wz);
+                    if (natural(level.getBlockState(top))) {
+                        level.setBlock(top, ground(), 2 | 16);
+                    }
+                    clearPlants(level, top.above());
+                } else if (target > nat) {
+                    for (int y = nat; y <= target; y++) {
+                        BlockPos p = new BlockPos(wx, y, wz);
+                        BlockState st = level.getBlockState(p);
+                        if (y == nat ? natural(st) : loose(st)) {
+                            level.setBlock(p, y == target ? ground() : Blocks.DIRT.defaultBlockState(), 2 | 16);
+                        }
+                    }
+                    clearPlants(level, new BlockPos(wx, target + 1, wz));
+                }
+            }
+        }
+    }
+
+    private static void clearPlants(ServerLevel level, BlockPos p) {
+        BlockState st = level.getBlockState(p);
+        if (!st.isAir() && st.canBeReplaced() && st.getFluidState().isEmpty()) {
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+        }
+    }
+
+    private boolean inAnyLot(int x, int z) {
+        for (Lot l : lots) {
+            if (x >= l.x0() && x < l.x0() + l.w() && z >= l.z0() && z < l.z0() + l.d()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void finishLot(ServerLevel level, Lot lot) {
         int before = built[lot.id()];
         built[lot.id()] = jobTier;
+        if (before == 0) {
+            blendAround(level, lot);
+        }
         if (lot.kind() == Kind.PEN && before == 0) {
             // the pen is stocked when it is first fenced
             BlockPos at = lotCenter(lot);
@@ -331,8 +522,14 @@ public final class Village {
             return false;
         }
         int i = jobIndex++;
-        int x = center.getX() - CLEAR + i % side;
-        int z = center.getZ() - CLEAR + i / side;
+        int lx = -CLEAR + i % side;
+        int lz = -CLEAR + i / side;
+        if (!builtOn(lx, lz)) {
+            // 1.87.0: only what the village stands on is felled (a whole square read as a square scar in the woods)
+            return false;
+        }
+        int x = center.getX() + lx;
+        int z = center.getZ() + lz;
         int ground = groundY(level, x, z);
         boolean felled = false;
         for (int y = ground + 1; y <= ground + 32; y++) {
@@ -345,6 +542,24 @@ public final class Village {
             }
         }
         return felled;
+    }
+
+    /** Whether the village will put anything at {@code (x, z)} (relative): its plaza, roads, lots or wall, and a margin. */
+    private boolean builtOn(int x, int z) {
+        int ax = Math.abs(x);
+        int az = Math.abs(z);
+        if (x * x + z * z <= (VillagePlan.PLAZA + 3) * (VillagePlan.PLAZA + 3) || ax <= 5 || az <= 5) {
+            return true;
+        }
+        if (walled && Math.abs(Math.max(ax, az) - VillagePlan.WALL) <= 3) {
+            return true;
+        }
+        for (Lot l : lots) {
+            if (x >= l.x0() - 3 && x < l.x0() + l.w() + 3 && z >= l.z0() - 3 && z < l.z0() + l.d() + 3) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ the roads and their lamps
@@ -610,6 +825,8 @@ public final class Village {
         tag.putInt("roadLength", roadLength);
         tag.putBoolean("wallBuilt", wallBuilt);
         tag.putBoolean("cleared", cleared);
+        tag.putBoolean("ready", ready);
+        tag.putLong("builderSeen", builderSeen);
         tag.putBoolean("open", gatesOpen);
         tag.putLongArray("gates", gates.stream().mapToLong(Long::longValue).toArray());
         tag.putInt("jobType", jobType);
@@ -643,6 +860,8 @@ public final class Village {
         // villages from before the felling had begun to build: their own posts are logs, so they are left as they are
         v.cleared = tag.contains("cleared") ? tag.getBoolean("cleared") : v.built[0] > 0;
         v.gatesOpen = !tag.contains("open") || tag.getBoolean("open");
+        v.ready = !tag.contains("ready") || tag.getBoolean("ready");
+        v.builderSeen = tag.contains("builderSeen") ? tag.getLong("builderSeen") : Long.MIN_VALUE / 2;
         for (long l : tag.getLongArray("gates")) {
             v.gates.add(l);
         }

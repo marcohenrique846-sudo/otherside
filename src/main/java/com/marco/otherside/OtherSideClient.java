@@ -117,6 +117,7 @@ public class OtherSideClient {
         modEventBus.addListener(com.marco.otherside.client.VoidWindParticle::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.MitStarParticle::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.AngelParticle::registerParticles);
+        modEventBus.addListener(com.marco.otherside.client.VioletMote::registerParticles);
         // The plants' swaying in the wind replaces the terrain's cutout shader: only without Sodium / Iris / Embeddium
         // (they draw the terrain with shaders of their own and report a replaced one as an error)
         modEventBus.addListener((net.neoforged.neoforge.event.AddPackFindersEvent event) -> {
@@ -574,7 +575,8 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.MIT.get(), com.marco.otherside.client.renderer.MitRenderer::new);
         event.registerEntityRenderer(OtherSide.PLAZA_MERCHANT.get(), com.marco.otherside.client.renderer.PlazaMerchantRenderer::new);
         event.registerEntityRenderer(OtherSide.HEARTH_VILLAGER.get(), com.marco.otherside.client.renderer.HearthVillagerRenderer::new);
-        event.registerEntityRenderer(OtherSide.HEARTH_GUARD.get(), com.marco.otherside.client.renderer.HearthGuardRenderer::new);
+        event.registerEntityRenderer(OtherSide.HEARTH_GUARD.get(), c -> new com.marco.otherside.client.renderer.HearthFolkRenderer<>(c, "hearth_guard"));
+        event.registerEntityRenderer(OtherSide.HEARTH_BUILDER.get(), c -> new com.marco.otherside.client.renderer.HearthFolkRenderer<>(c, "hearth_builder"));
     }
 
     private void registerShaders(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {

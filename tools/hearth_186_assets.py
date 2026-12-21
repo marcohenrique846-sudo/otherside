@@ -57,7 +57,7 @@ def matrix(rows, pal):
 write(D + '/dimension/hearthlands.json', {
     'type': 'minecraft:overworld',
     'generator': {
-        'type': 'minecraft:noise',
+        'type': 'otherside:hearthlands',   # 1.87.0: the noise generator without the vanilla villages
         'settings': 'minecraft:large_biomes',
         'biome_source': {
             'type': 'otherside:hearthlands',
@@ -164,12 +164,13 @@ write(D + '/worldgen/biome/violet_birch_forest.json', {
     'carvers': {'air': ['minecraft:cave', 'minecraft:cave_extra_underground', 'minecraft:canyon']},
     'downfall': 0.6,
     'effects': {
-        'fog_color': 0xD9CCFF,
-        'foliage_color': 0x9A63DA,
-        'grass_color': 0xA57BDC,
+        # 1.87.0: a lighter, whiter lavender
+        'fog_color': 0xE6DEFF,
+        'foliage_color': 0xC4A6EE,
+        'grass_color': 0xC9B0EC,
         'mood_sound': {'block_search_extent': 8, 'offset': 2.0, 'sound': 'minecraft:ambient.cave', 'tick_delay': 6000},
         'music': {'max_delay': 24000, 'min_delay': 12000, 'replace_current_music': False, 'sound': 'minecraft:music.overworld.forest'},
-        'particle': {'options': {'type': 'minecraft:spore_blossom_air'}, 'probability': 0.0015},
+        'particle': {'options': {'type': 'otherside:violet_mote'}, 'probability': 0.0025},
         'sky_color': 0x8AA2FF,
         'water_color': 0x6A63D8,
         'water_fog_color': 0x1E1850,
@@ -266,7 +267,7 @@ add_tag('block/mineable/hoe', ['otherside:violet_birch_leaves'])
 
 # ---------------------------------------------------------------- textures
 
-LEAF = ramp('#8a5ad0')          # deep shadow, shadow, base, light, glint
+LEAF = ramp('#b394e8')          # deep shadow, shadow, base, light, glint
 pal = {'.': None, 'a': LEAF[0], 'b': LEAF[1], 'c': LEAF[2], 'd': LEAF[3], 'e': LEAF[4]}
 
 
@@ -324,103 +325,8 @@ SAPLING = [
 ]
 matrix(SAPLING, spal).save(A + '/textures/block/violet_birch_sapling.png')
 
-# ---------------------------------------------------------------- the guard (64x64 humanoid, zombie layout)
+# the guard's skin: since 1.87.0 in tools/hearth_187_assets.py (a villager in armour)
 
-SKIN = ramp('#c68a62', 4, 8.0, 0.10)
-HAIR = ramp('#5a3a24', 3, 10.0, 0.10)
-TABARD = ramp('#2f56b8', 4, 10.0, 0.12)
-GOLD = ramp('#d8a636', 3, 10.0, 0.14)
-MAIL = ramp('#8b8f99', 4, 8.0, 0.12)
-LEATHER = ramp('#6b4429', 3, 8.0, 0.10)
-CLOTH = ramp('#4a3a32', 3, 8.0, 0.10)
-
-img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
-px = img.load()
-
-
-def rect(x, y, w, h, color):
-    for i in range(x, x + w):
-        for j in range(y, y + h):
-            px[i, j] = tuple(color) + (255,)
-
-
-def face(x, y, w, h, shades, top=1, band=None):
-    """A box face lit from above: the base, its top row lighter, its bottom rows darker (never all edges at once)."""
-    rect(x, y, w, h, shades[1])
-    rect(x, y, w, top, shades[2])
-    rect(x, y + h - 2, w, 2, shades[0])
-    if band:
-        band(x, y, w, h)
-
-
-def box(u, v, w, h, d, side, front=None, back=None, topc=None, bottom=None):
-    """The six faces of a box at texture offset (u, v), cube w x h x d."""
-    face(u + d, v, w, d, topc or side)                     # top
-    rect(u + d + w, v, w, d, (bottom or side)[0])          # bottom: the darkest
-    face(u, v + d, d, h, side)                             # right side
-    face(u + d, v + d, w, h, front or side)                # front
-    face(u + d + w, v + d, d, h, side)                     # left side
-    face(u + 2 * d + w, v + d, w, h, back or side)         # back
-
-
-# head
-box(0, 0, 8, 8, 8, SKIN, topc=HAIR, bottom=SKIN)
-rect(8, 8, 8, 2, HAIR[1])          # hair over the brow
-rect(8, 8, 8, 1, HAIR[2])
-rect(24, 8, 8, 6, HAIR[1])         # the back of the head
-rect(24, 8, 8, 1, HAIR[2])
-rect(0, 8, 8, 3, HAIR[1])          # the sides
-rect(16, 8, 8, 3, HAIR[1])
-for ex in (9, 13):                 # eyes: white and a blue iris, two by one
-    px[ex, 12] = (236, 232, 226, 255)
-    px[ex + 1, 12] = (52, 74, 150, 255)
-rect(11, 13, 2, 2, SKIN[0])        # the nose's shadow, below and right
-px[11, 13] = tuple(SKIN[2]) + (255,)
-rect(9, 15, 6, 1, HAIR[0])         # a short beard along the jaw
-rect(10, 14, 4, 1, HAIR[1])
-px[11, 14] = tuple(SKIN[0]) + (255,)
-px[12, 14] = tuple(SKIN[0]) + (255,)
-
-# body: mail at the sides, the tabard front and back with a gold trim and a gold sun on the chest, a belt
-
-
-def tabard(x, y, w, h):
-    rect(x + 1, y, w - 2, h - 1, TABARD[1])
-    rect(x + 1, y, w - 2, 1, TABARD[2])
-    rect(x + 1, y + h - 3, w - 2, 2, TABARD[0])
-    for j in range(y, y + h - 1):
-        px[x + 1, j] = tuple(GOLD[0]) + (255,)
-        px[x + w - 2, j] = tuple(GOLD[1]) + (255,)
-    rect(x + 1, y + h - 1, w - 2, 1, GOLD[0])
-
-
-box(16, 16, 8, 12, 4, MAIL, topc=MAIL)
-face(20, 20, 8, 12, MAIL, band=tabard)
-face(32, 20, 8, 12, MAIL, band=tabard)
-for (sx, sy, c) in ((23, 22, GOLD[2]), (24, 22, GOLD[1]), (22, 23, GOLD[1]), (23, 23, GOLD[1]), (24, 23, GOLD[1]),
-                    (25, 23, GOLD[0]), (23, 24, GOLD[1]), (24, 24, GOLD[0])):
-    px[sx, sy] = tuple(c) + (255,)
-for x0 in (16, 20, 28, 32):        # the belt, all the way round
-    width = 4 if x0 in (16, 28) else 8
-    rect(x0, 28, width, 1, LEATHER[1])
-px[23, 28] = tuple(GOLD[2]) + (255,)
-px[24, 28] = tuple(GOLD[1]) + (255,)
-
-# arms: mail sleeves, leather gloves
-box(40, 16, 4, 12, 4, MAIL)
-for x0 in (40, 44, 48, 52):
-    rect(x0, 29, 4, 3, LEATHER[1])
-    rect(x0, 29, 4, 1, LEATHER[2])
-rect(48, 16, 4, 4, LEATHER[0])     # the hand's underside
-
-# legs: dark breeches, leather boots
-box(0, 16, 4, 12, 4, CLOTH)
-for x0 in (0, 4, 8, 12):
-    rect(x0, 28, 4, 4, LEATHER[1])
-    rect(x0, 28, 4, 1, LEATHER[2])
-    rect(x0, 31, 4, 1, LEATHER[0])
-
-img.save(A + '/textures/entity/hearth_guard.png')
 
 # ---------------------------------------------------------------- texts
 

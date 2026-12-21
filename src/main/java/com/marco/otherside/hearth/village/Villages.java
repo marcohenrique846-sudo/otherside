@@ -45,8 +45,23 @@ public final class Villages extends SavedData {
 
     public static final String NAME = "otherside_hearth_villages";
     public static final int REGION = 768;
-    /** How near a player must come to found a village. */
-    private static final int FOUND = 144;
+    /**
+     * How near a player must come for a village to be founded: well beyond sight, as it is built at once to its age
+     * (1.87.0; it used to be founded close by and put up block by block before the player's eyes).
+     */
+    private static final int FOUND = 420;
+    /** The chunks round a village's centre kept loaded while it is first built. */
+    private static final int AREA = (VillagePlan.WALL + Village.BLEND + 8 >> 4) + 1;
+    /** Blocks put per tick while a village is first built, out of sight. */
+    private static final int PREPARE = 6000;
+    private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> TICKET =
+            net.minecraft.server.level.TicketType.create("otherside_village", java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong));
+
+    /** Sites waiting for their chunks before being founded: region id -> (site, walled). */
+    private final Map<Long, Pending> pending = new HashMap<>();
+
+    private record Pending(BlockPos site, boolean walled) {
+    }
 
     private final Map<Long, Village> villages = new HashMap<>();
     private static final Map<Long, Optional<BlockPos>> SITES = new HashMap<>();
@@ -132,7 +147,14 @@ public final class Villages extends SavedData {
             }
         }
         boolean night = level.isNight();
+        if (now % 10 == 0) {
+            data.foundPending(level);
+        }
         for (Village v : data.villages.values()) {
+            if (!v.ready) {
+                data.prepare(level, v, PREPARE);
+                continue;
+            }
             if (!level.isLoaded(v.center)) {
                 continue;
             }
@@ -159,12 +181,107 @@ public final class Villages extends SavedData {
                     continue;
                 }
                 Optional<BlockPos> site = site(level, rx + i, rz + j);
-                if (site.isPresent() && site.get().distToCenterSqr(player.getX(), site.get().getY(), player.getZ()) < (double) FOUND * FOUND
+                if (site.isPresent() && !data.pending.containsKey(id)
+                        && site.get().distToCenterSqr(player.getX(), site.get().getY(), player.getZ()) < (double) FOUND * FOUND
                         && data.at(site.get().getX(), site.get().getZ(), VillagePlan.WALL + 8) == null) {
-                    data.found(level, id, site.get(), rx + i == 0 && rz + j == 0 || Math.floorMod(id * 31L + level.getSeed(), 100L) < 45);
+                    // its chunks are loaded (and made, if need be) in the background first
+                    data.pending.put(id, new Pending(site.get(), rx + i == 0 && rz + j == 0 || Math.floorMod(id * 31L + level.getSeed(), 100L) < 45));
+                    level.getChunkSource().addRegionTicket(TICKET, new net.minecraft.world.level.ChunkPos(site.get()), AREA,
+                            new net.minecraft.world.level.ChunkPos(site.get()));
                 }
             }
         }
+    }
+
+    /** Founds the waiting sites whose chunks are all in. */
+    private void foundPending(ServerLevel level) {
+        var it = pending.entrySet().iterator();
+        while (it.hasNext()) {
+            var e = it.next();
+            BlockPos site = e.getValue().site();
+            if (!loaded(level, site)) {
+                continue;
+            }
+            it.remove();
+            Village v = found(level, e.getKey(), site, e.getValue().walled());
+            v.ready = false;
+        }
+    }
+
+    private static boolean loaded(ServerLevel level, BlockPos site) {
+        int cx = site.getX() >> 4;
+        int cz = site.getZ() >> 4;
+        for (int i = -AREA + 1; i < AREA; i++) {
+            for (int j = -AREA + 1; j < AREA; j++) {
+                if (!level.hasChunk(cx + i, cz + j)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Builds a new village towards its starting age, {@code budget} blocks at a time; then it lives as any other. */
+    private void prepare(ServerLevel level, Village v, int budget) {
+        if (!loaded(level, v.center)) {
+            level.getChunkSource().addRegionTicket(TICKET, new net.minecraft.world.level.ChunkPos(v.center), AREA, new net.minecraft.world.level.ChunkPos(v.center));
+            return;
+        }
+        if (!v.work(level, budget)) {
+            v.ready = true;
+            v.lastTick = level.getGameTime();
+            level.getChunkSource().removeRegionTicket(TICKET, new net.minecraft.world.level.ChunkPos(v.center), AREA, new net.minecraft.world.level.ChunkPos(v.center));
+            setDirty();
+            OtherSide.LOGGER.info("Hearthlands: {} stands at level {} ({} buildings)", v.name, v.level(), v.buildings());
+        }
+    }
+
+    /**
+     * Founds and builds at once the villages near {@code (x, z)} (the arrival point: they must stand before the player
+     * comes).
+     */
+    public static void prepareNear(ServerLevel level, int x, int z) {
+        Villages data = get(level);
+        int rx = Math.floorDiv(x + REGION / 2, REGION);
+        int rz = Math.floorDiv(z + REGION / 2, REGION);
+        Optional<BlockPos> site = site(level, rx, rz);
+        long id = regionId(rx, rz);
+        if (site.isEmpty() || data.villages.containsKey(id) || data.at(site.get().getX(), site.get().getZ(), VillagePlan.WALL + 8) != null) {
+            Village v = data.villages.get(id);
+            if (v != null && !v.ready) {
+                v.finishAll(level);
+                v.ready = true;
+            }
+            return;
+        }
+        data.pending.remove(id);
+        Village v = data.found(level, id, site.get(), rx == 0 && rz == 0 || Math.floorMod(id * 31L + level.getSeed(), 100L) < 45);
+        v.finishAll(level);
+        v.ready = true;
+        v.lastTick = level.getGameTime();
+    }
+
+    /**
+     * How old a village is when found, from its seed: most stand at level 2 to 4, a few are hamlets or towns. The first
+     * village (by the arrival point) is young, so its growth is seen.
+     */
+    /** Test helper: {@link #startAge}. */
+    public static double startAgeOf(long seed, boolean first) {
+        return startAge(seed, first);
+    }
+
+    static double startAge(long seed, boolean first) {
+        RandomSource r = RandomSource.create(seed ^ 0xA6E5EEDL);
+        int level;
+        if (first) {
+            level = 1 + r.nextInt(2);
+        } else {
+            int roll = r.nextInt(100);
+            level = roll < 12 ? 1 : roll < 35 ? 2 : roll < 62 ? 3 : roll < 85 ? 4 : 5;
+        }
+        double[] days = VillagePlan.LEVEL_DAYS;
+        double span = level < VillagePlan.MAX_LEVEL ? days[level + 1] - days[level] : 4.0D;
+        return days[level] + span * r.nextDouble() * 0.8D;
     }
 
     private static void announce(Villages data, ServerPlayer player) {
@@ -235,6 +352,7 @@ public final class Villages extends SavedData {
         long seed = level.getSeed() ^ id * 0x2545F4914F6CDD1DL;
         Village v = new Village(id, name(seed), center, seed, Style.of(level.getBiome(center)), walled);
         v.lastTick = level.getGameTime();
+        v.growth = startAge(seed, id == regionId(0, 0));
         villages.put(id, v);
         setDirty();
         OtherSide.LOGGER.info("Hearthlands: founded the village {} at {} ({}, {})", v.name, center, v.style, walled ? "walled" : "open");
@@ -256,8 +374,20 @@ public final class Villages extends SavedData {
         AABB box = new AABB(v.center).inflate(VillagePlan.WALL + 12, 48, VillagePlan.WALL + 12);
         int villagers = level.getEntitiesOfClass(HearthVillagerEntity.class, box, e -> e.villageId() == v.id).size();
         int guards = level.getEntitiesOfClass(HearthGuardEntity.class, box, e -> e.villageId() == v.id).size();
+        int builders = level.getEntitiesOfClass(com.marco.otherside.hearth.entity.HearthBuilderEntity.class, box, e -> e.villageId() == v.id).size();
+        if (v.built[0] == 0 && v.cleared) {
+            // a village founded by hand: its builder comes before anything stands
+            if (builders == 0 && now - v.builderSeen > 200) {
+                spawnBuilder(level, v);
+            }
+            return;
+        }
         if (v.built[0] == 0) {
             return;
+        }
+        // a builder not seen for two minutes is lost (one in a chunk not loaded is still seen, by the ticks it lived)
+        if (builders == 0 && now - v.builderSeen > 2400) {
+            spawnBuilder(level, v);
         }
         BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 v.center.offset(0, 0, VillagePlan.PLAZA - 2));
@@ -282,6 +412,19 @@ public final class Villages extends SavedData {
             }
             v.nextGuard = now + (guards < 1 ? 40 : 1800);
         }
+    }
+
+    private static void spawnBuilder(ServerLevel level, Village v) {
+        var b = OtherSide.HEARTH_BUILDER.get().create(level);
+        if (b == null) {
+            return;
+        }
+        b.settle(v);
+        BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                v.center.offset(2, 0, VillagePlan.PLAZA - 1));
+        b.moveTo(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
+        level.addFreshEntity(b);
+        v.builderSeen = level.getGameTime();
     }
 
     /** The door of the {@code n}-th home (a house, else the plaza). */
@@ -406,6 +549,7 @@ public final class Villages extends SavedData {
             return 0;
         }
         Village v = data.found(level, at.asLong() | 1L << 62, at, walled);
+        v.growth = 0.0D; // founded by hand: it starts from nothing, and is seen to grow
         c.getSource().sendSuccess(() -> Component.translatable("commands.otherside.village.founded", v.name), true);
         return 1;
     }

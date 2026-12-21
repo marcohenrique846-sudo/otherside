@@ -1149,6 +1149,15 @@ public class OtherSide {
                     .clientTrackingRange(10)
                     .build("hearth_villager")
     );
+    // 1.87.0: the village builder and their hammer
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.hearth.entity.HearthBuilderEntity>> HEARTH_BUILDER = ENTITY_TYPES.register(
+            "hearth_builder",
+            () -> EntityType.Builder.<com.marco.otherside.hearth.entity.HearthBuilderEntity>of(com.marco.otherside.hearth.entity.HearthBuilderEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .clientTrackingRange(10)
+                    .build("hearth_builder")
+    );
+    public static final DeferredItem<Item> BUILDER_HAMMER = ITEMS.registerSimpleItem("builder_hammer", new Item.Properties().stacksTo(1));
     public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.hearth.entity.HearthGuardEntity>> HEARTH_GUARD = ENTITY_TYPES.register(
             "hearth_guard",
             () -> EntityType.Builder.<com.marco.otherside.hearth.entity.HearthGuardEntity>of(com.marco.otherside.hearth.entity.HearthGuardEntity::new, MobCategory.MISC)
@@ -1345,6 +1354,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(DRUID_ARCANE_DOOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(VIOLET_BIRCH_LEAVES_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(VIOLET_BIRCH_SAPLING_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(BUILDER_HAMMER.get()),
                             () -> new net.minecraft.world.item.ItemStack(SCRAP.get()),
                             () -> new net.minecraft.world.item.ItemStack(ENERGY_CELL.get()),
                             () -> new net.minecraft.world.item.ItemStack(PULSE_PISTOL.get()),
@@ -1461,6 +1471,7 @@ public class OtherSide {
         event.put(VOID_KNIGHT.get(), com.marco.otherside.entity.VoidKnightEntity.createAttributes().build());
         event.put(HEARTH_VILLAGER.get(), com.marco.otherside.hearth.entity.HearthVillagerEntity.createAttributes().build());
         event.put(HEARTH_GUARD.get(), com.marco.otherside.hearth.entity.HearthGuardEntity.createAttributes().build());
+        event.put(HEARTH_BUILDER.get(), com.marco.otherside.hearth.entity.HearthBuilderEntity.createAttributes().build());
     }
 
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {

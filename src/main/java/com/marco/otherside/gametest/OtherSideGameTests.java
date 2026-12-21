@@ -10604,8 +10604,8 @@ public class OtherSideGameTests {
                 && com.marco.otherside.hearth.village.VillagePlan.level(40.0D) == 5, "Levels by days");
         var style = com.marco.otherside.hearth.village.Style.VIOLET;
         var house = lots.stream().filter(l -> l.kind() == com.marco.otherside.hearth.village.VillagePlan.Kind.HOUSE).findFirst().orElseThrow();
-        int[] sizes = new int[4];
-        for (int tier = 1; tier <= 3; tier++) {
+        int[] sizes = new int[5];
+        for (int tier = 1; tier <= 4; tier++) {
             var c = com.marco.otherside.hearth.village.VillageBuilds.draw(house, tier, style, 99L);
             sizes[tier] = c.size();
             int panes = 0;
@@ -10632,7 +10632,16 @@ public class OtherSideGameTests {
             helper.assertTrue(panes >= 4 && door && lantern, "A house with windows, a door and a lantern (tier " + tier + ")");
             helper.assertTrue(tier == 1 || chimney, "A chimney from tier 2");
         }
-        helper.assertTrue(sizes[1] < sizes[2] && sizes[2] < sizes[3], "Bigger at each tier: " + java.util.Arrays.toString(sizes));
+        helper.assertTrue(sizes[1] < sizes[2] && sizes[2] < sizes[3] && sizes[3] < sizes[4], "Bigger at each tier: " + java.util.Arrays.toString(sizes));
+        // 1.87.0: houses of three kinds: over many seeds the same tier is drawn in more than one way
+        java.util.Set<Integer> shapes = new java.util.HashSet<>();
+        for (long seed = 0; seed < 24; seed++) {
+            shapes.add(com.marco.otherside.hearth.village.VillageBuilds.draw(house, 2, style, seed).blocks().keySet().hashCode());
+        }
+        helper.assertTrue(shapes.size() >= 3, "House variants: " + shapes.size());
+        // the manor comes a level after the other tiers
+        helper.assertTrue(house.tier(com.marco.otherside.hearth.village.VillagePlan.MAX_LEVEL) == 4 && house.tier(2 + house.unlock() + house.lag()) == 3,
+                "Tiers by age: " + house);
         var chapelLot = lots.stream().filter(l -> l.kind() == com.marco.otherside.hearth.village.VillagePlan.Kind.CHAPEL).findFirst().orElseThrow();
         helper.assertTrue(top(com.marco.otherside.hearth.village.VillageBuilds.draw(chapelLot, 2, style, 5L))
                 > top(com.marco.otherside.hearth.village.VillageBuilds.draw(house, 3, style, 5L)), "The bell tower the tallest");
@@ -10711,6 +10720,45 @@ public class OtherSideGameTests {
         helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.LANTERN, new BlockPos(8, 2, 8));
         helper.assertTrue(helper.getBlockState(new BlockPos(6, 2, 6)).getBlock() instanceof net.minecraft.world.level.block.FenceBlock, "The well's posts");
         helper.succeed();
+    }
+
+    /**
+     * 1.87.0: the Hearthlands' generator leaves the vanilla villages out (and only them); a village found by the world
+     * seed starts at an age of its own, the first one young.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testHearthlandsSeedVillagesNotVanilla(GameTestHelper helper) {
+        var sets = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+        var villages = sets.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("villages"));
+        var outposts = sets.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("pillager_outposts"));
+        helper.assertTrue(villages != null && com.marco.otherside.hearth.HearthGenerator.isVillages(villages), "Vanilla villages left out");
+        helper.assertTrue(outposts != null && !com.marco.otherside.hearth.HearthGenerator.isVillages(outposts), "Other structures kept");
+        java.util.Set<Integer> levels = new java.util.HashSet<>();
+        for (long seed = 0; seed < 200; seed++) {
+            int first = com.marco.otherside.hearth.village.VillagePlan.level(com.marco.otherside.hearth.village.Villages.startAgeOf(seed, true));
+            helper.assertTrue(first >= 1 && first <= 2, "The first village is young: " + first);
+            levels.add(com.marco.otherside.hearth.village.VillagePlan.level(com.marco.otherside.hearth.village.Villages.startAgeOf(seed, false)));
+        }
+        helper.assertTrue(levels.containsAll(java.util.List.of(1, 2, 3, 4, 5)), "Villages of every age: " + levels);
+        helper.succeed();
+    }
+
+    /** 1.87.0: the builder goes to the village's work and hammers at it, and the work counts it. */
+    @GameTest(template = "flat17", timeoutTicks = 400)
+    public static void testHearthBuilderHammers(GameTestHelper helper) {
+        var level = helper.getLevel();
+        level.setDayTime(1000L);
+        var data = com.marco.otherside.hearth.village.Villages.get(level);
+        BlockPos center = helper.absolutePos(new BlockPos(8, 1, 8));
+        var v = data.found(level, center.asLong() ^ 0x7E57L, center, false);
+        v.growth = 0.0D;
+        v.cleared = true;
+        v.work(level, 0);
+        helper.assertTrue(v.busy(), "Work to do");
+        var builder = helper.spawn(OtherSide.HEARTH_BUILDER.get(), new BlockPos(4, 1, 4));
+        builder.settle(v);
+        helper.assertTrue(builder.getMainHandItem().is(OtherSide.BUILDER_HAMMER.get()), "Hammer in hand");
+        helper.succeedWhen(() -> helper.assertTrue(builder.hammering() && v.hammered > 0, "Hammering"));
     }
 
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */

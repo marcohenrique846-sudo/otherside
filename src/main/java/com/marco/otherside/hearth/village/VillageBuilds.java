@@ -358,6 +358,9 @@ public final class VillageBuilds {
 
     static void house(Canvas c, int tier, Kind kind) {
         Style s = c.style;
+        // 1.87.0: three kinds of house, fixed for each lot: the long house (ridge along the street, a corner tower when
+        // it grows), the street gable (its gable to the street, a porch) and the stone cottage (stone below, a woodshed)
+        int variant = c.hash(0, 77, 0) % 3;
         int x0;
         int z0;
         int x1;
@@ -365,7 +368,7 @@ public final class VillageBuilds {
         int floors;
         int door;
         boolean jetty;
-        switch (Math.min(tier, 3)) {
+        switch (Math.min(tier, 4)) {
             case 1 -> {
                 x0 = 3;
                 z0 = 4;
@@ -384,7 +387,7 @@ public final class VillageBuilds {
                 door = 5;
                 jetty = true;
             }
-            default -> {
+            case 3 -> {
                 x0 = 1;
                 z0 = 4;
                 x1 = 11;
@@ -393,34 +396,71 @@ public final class VillageBuilds {
                 door = 4;
                 jetty = true;
             }
+            default -> {
+                // the manor: three floors, the corner tower a floor higher still
+                x0 = 1;
+                z0 = 4;
+                x1 = 11;
+                z1 = 10;
+                floors = 3;
+                door = 4;
+                jetty = true;
+            }
         }
         int h = 5;
-        storeys(c, x0, z0, x1, z1, floors, h, jetty, door, s.lower, s.upper);
+        Block lower = variant == 2 ? s.base : s.lower;
+        storeys(c, x0, z0, x1, z1, floors, h, jetty, door, lower, s.upper);
         int rz0 = jetty ? z0 - 1 : z0;
         int rz1 = jetty ? z1 + 1 : z1;
-        int ridge = roof(c, x0, rz0, x1, rz1, floors * h - 1, true);
+        boolean alongX = variant != 1 || tier >= 3;
+        int ridge = roof(c, x0, rz0, x1, rz1, floors * h - 1, alongX);
         if (tier >= 2) {
             chimney(c, x1 - 2, rz1 + 1, ridge - 1);
         }
+        if (variant == 1 && tier <= 2) {
+            porch(c, door, z0);
+        }
+        if (variant == 2 && tier <= 2) {
+            woodshed(c, x1 + 1, z0 + 1);
+        }
         if (tier >= 3) {
-            // a tower at the front corner: three floors, the tallest part, with its own spire
+            // a tower at the front corner, the tallest part, with its own spire (one floor more on a manor)
             int tx0 = 8;
             int tz0 = 1;
             int tx1 = 12;
             int tz1 = 5;
-            storeys(c, tx0, tz0, tx1, tz1, 3, h, false, Integer.MIN_VALUE, s.lower, s.upper);
+            int tf = tier >= 4 ? 4 : 3;
+            storeys(c, tx0, tz0, tx1, tz1, tf, h, false, Integer.MIN_VALUE, lower, s.upper);
             c.door(10, 1, tz0, s.door, Direction.SOUTH);
             c.set(10, 0, tz0 - 1, Canvas.stairs(stairsOf(s.base), Direction.SOUTH, false));
-            // a way through from the tower into the house, on both floors
-            for (int y = 1; y <= 2; y++) {
-                c.set(10, y, tz1, Blocks.AIR.defaultBlockState());
-                c.set(10, h + y, tz1, Blocks.AIR.defaultBlockState());
+            // a way through from the tower into the house, on every floor
+            for (int f = 0; f < Math.min(floors, tf); f++) {
+                for (int y = 1; y <= 2; y++) {
+                    c.set(10, f * h + y, tz1, Blocks.AIR.defaultBlockState());
+                }
             }
-            spire(c, tx0, tz0, tx1, tz1, 3 * h - 1);
+            spire(c, tx0, tz0, tx1, tz1, tf * h - 1);
+        }
+        if (tier >= 4) {
+            // a balcony two blocks deep along the front of the second floor, railed, with flowers
+            Block slab = s.roofSlab == Blocks.PURPUR_SLAB ? Blocks.DARK_OAK_SLAB : s.roofSlab;
+            for (int x = x0 + 1; x <= 7; x++) {
+                c.set(x, h, rz0 - 1, Canvas.slab(slab, true));
+                c.set(x, h, rz0 - 2, Canvas.slab(slab, true));
+                c.set(x, h + 1, rz0 - 2, s.fence.defaultBlockState());
+                c.set(x, h + 1, rz0 - 1, Blocks.AIR.defaultBlockState());
+            }
+            c.set(x0, h + 1, rz0 - 1, s.fence.defaultBlockState());
+            c.set(x0, h + 1, rz0 - 2, s.fence.defaultBlockState());
+            c.set(2, h + 2, rz0 - 2, Blocks.POTTED_RED_TULIP.defaultBlockState());
+            c.set(6, h + 2, rz0 - 2, Blocks.POTTED_ALLIUM.defaultBlockState());
+            c.set(4, h + 1, rz0, Blocks.AIR.defaultBlockState());
+            c.set(4, h + 2, rz0, Blocks.AIR.defaultBlockState());
+            c.door(4, h + 1, rz0, s.door, Direction.SOUTH);
         }
         furnish(c, kind, tier, x0, z0, x1, z1, floors, h, door);
         yard(c, door, Math.max(0, z0 - 1), tier >= 2);
-        if (tier >= 3) {
+        if (tier == 3) {
             tree(c, 1, 1, 3);
         }
     }
@@ -495,6 +535,50 @@ public final class VillageBuilds {
                 c.set(x1 - 1, u, z1 - 1, Blocks.POTTED_FERN.defaultBlockState());
             }
         }
+        if (floors > 2) {
+            int u = 2 * h + 1;
+            c.bed(x0 + 2, u, z1 - 2, bed(s), Direction.NORTH);
+            c.set(cx, u, z0 + 1, Canvas.facing(Blocks.CHEST, Direction.SOUTH));
+            c.set(x1 - 1, u, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
+            c.set(x1 - 2, u, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
+            c.set(x1 - 1, u, z0 + 1, Blocks.POTTED_FLOWERING_AZALEA.defaultBlockState());
+            for (int x = cx - 1; x <= cx + 1; x++) {
+                c.add(x, u, (z0 + z1) / 2, s.carpet.defaultBlockState());
+            }
+        }
+    }
+
+    /** A porch before the door: two posts, a slab roof and a lantern hanging under it. */
+    static void porch(Canvas c, int door, int z0) {
+        Style s = c.style;
+        int z = z0 - 2;
+        for (int x : new int[]{door - 1, door + 1}) {
+            c.fill(x, 0, z, x, 2, z, s.fence.defaultBlockState());
+        }
+        for (int x = door - 1; x <= door + 1; x++) {
+            for (int zz = z; zz < z0; zz++) {
+                c.set(x, 3, zz, Canvas.slab(s.roofSlab, false));
+            }
+        }
+        c.set(door, 2, z, Canvas.lantern(true));
+        c.set(door - 1, 0, z0 - 1, Blocks.POTTED_CORNFLOWER.defaultBlockState());
+    }
+
+    /** A lean-to woodshed at the side: logs stacked under a slab roof on two posts. */
+    static void woodshed(Canvas c, int x, int z) {
+        Style s = c.style;
+        for (int xx = x; xx <= x + 1; xx++) {
+            for (int zz = z; zz <= z + 2; zz++) {
+                for (int y = 0; y <= 1; y++) {
+                    c.set(xx, y, zz, Canvas.axis(s.post, Direction.Axis.Z));
+                }
+                c.set(xx, 2, zz, Canvas.slab(s.roofSlab, false));
+            }
+        }
+        c.set(x + 1, 0, z + 3, s.fence.defaultBlockState());
+        c.set(x + 1, 1, z + 3, s.fence.defaultBlockState());
+        c.set(x + 1, 2, z + 3, Canvas.slab(s.roofSlab, false));
+        c.set(x, 0, z + 3, Canvas.axis(s.post, Direction.Axis.Y)); // a stump to split logs on
     }
 
     private static Block bed(Style s) {
@@ -602,7 +686,7 @@ public final class VillageBuilds {
         } else {
             for (int x = 0; x < c.w; x++) {
                 for (int z = 0; z < c.d; z++) {
-                    c.set(x, -1, z, (c.hash(x / 2, 3, z / 2) < 40 ? Blocks.COARSE_DIRT : Blocks.DIRT_PATH).defaultBlockState());
+                    c.set(x, -1, z, (c.noise(x, z, 3) < 0.38D ? Blocks.COARSE_DIRT : Blocks.DIRT_PATH).defaultBlockState());
                 }
             }
         }
@@ -927,10 +1011,16 @@ public final class VillageBuilds {
                     continue;
                 }
                 BlockState floor;
+                // the rim frays into the grass: fewer paving blocks the further out, in patches
+                double edge = (r - (m - 2.5D)) / 3.0D;
+                double n = c.noise(x, z, 3);
+                if (edge > 0 && n < edge * 0.8D) {
+                    continue;
+                }
                 if (tier == 1) {
-                    floor = (c.hash(x / 2, 0, z / 2) < 35 ? Blocks.COARSE_DIRT : Blocks.DIRT_PATH).defaultBlockState();
+                    floor = (n < 0.3D ? Blocks.COARSE_DIRT : n > 0.82D ? Blocks.GRASS_BLOCK : Blocks.DIRT_PATH).defaultBlockState();
                 } else if (tier == 2) {
-                    floor = (c.hash(x, 0, z) < 20 ? Blocks.MOSSY_COBBLESTONE : (int) r % 3 == 0 ? Blocks.STONE_BRICKS : Blocks.COBBLESTONE).defaultBlockState();
+                    floor = (n < 0.25D ? Blocks.MOSSY_COBBLESTONE : n > 0.8D ? Blocks.DIRT_PATH : (int) r % 3 == 0 ? Blocks.STONE_BRICKS : Blocks.COBBLESTONE).defaultBlockState();
                 } else {
                     floor = ((int) Math.round(r) % 2 == 0 ? Blocks.POLISHED_ANDESITE : Blocks.STONE_BRICKS).defaultBlockState();
                 }

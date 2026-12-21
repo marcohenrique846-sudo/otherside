@@ -121,6 +121,9 @@ entre as contas do Claude.
   `hearth/HearthBiomeSource` e o Bosque de Bétulas Violeta; vilas que crescem em `hearth/village/` (`VillagePlan` lotes,
   `VillageBuilds` prédios por nível, `Village` obra bloco a bloco, `Villages` SavedData e comandos `/ots village`); aldeões e
   guardas em `hearth/entity/`. Dados e texturas: `tools/hearth_186_assets.py`. Demo: `-PcutsceneDemo=hearth`.
+- Desde a 1.87.0: gerador `hearth/HearthGenerator` (sem vilas vanilla); vilas fundadas longe e construídas até a idade da
+  seed antes de serem vistas (`Villages.pending`/`prepare`); construtor `HearthBuilderEntity` (a obra só anda rápido com ele
+  martelando); guardas e construtor no `client/model/HearthFolkModel`. Peles, martelo e partícula: `tools/hearth_187_assets.py`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

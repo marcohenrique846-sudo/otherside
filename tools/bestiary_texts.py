@@ -638,7 +638,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
-    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21',
+    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21',
     '1.76.0': '2026-11-30',
     '1.75.0': '2026-11-30',
     '1.74.0': '2026-11-30',
@@ -778,11 +778,17 @@ DATA[(I, 'rebirth_core')] = (
 DATA[(I, 'violet_birch_leaves')] = (
     'Folhas roxas das bétulas altas do Bosque de Bétulas Violeta, nas Terras do Lar.',
     'Purple leaves of the tall birches of the Violet Birch Forest, in the Hearthlands.',
-    [('1.86.0', 'Chegou com as Terras do Lar.', 'Came with the Hearthlands.')])
+    [('1.86.0', 'Chegou com as Terras do Lar.', 'Came with the Hearthlands.'),
+     ('1.87.0', 'Um lilás mais claro.', 'A lighter lilac.')])
 DATA[(I, 'violet_birch_sapling')] = (
     'Cai das Folhas de Bétula Violeta; cresce numa bétula alta de copa roxa.',
     'Drops from Violet Birch Leaves; grows into a tall birch with a purple crown.',
     [('1.86.0', 'Chegou com as Terras do Lar.', 'Came with the Hearthlands.')])
+
+DATA[(I, 'builder_hammer')] = (
+    'O martelo do Construtor da Vila nas Terras do Lar: com ele os prédios sobem de nível.',
+    "The hammer of the Village Builder in the Hearthlands: with it the buildings go up a tier.",
+    [('1.87.0', 'Chegou com o Construtor da Vila.', 'Came with the Village Builder.')])
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:
