@@ -1899,5 +1899,14 @@
   "about.otherside.item.star_lily": "Lírio branco de miolo ciano que brilha à noite, só do Bosque de Bétulas Violeta.",
   "history.otherside.item.star_lily.1.88.0": "Chegou com o Bosque de Bétulas Violeta mais rico.",
   "about.otherside.item.aura_bloom": "Flor ciano de pontas luminosas, só do Bosque de Bétulas Violeta.",
-  "history.otherside.item.aura_bloom.1.88.0": "Chegou com o Bosque de Bétulas Violeta mais rico."
+  "history.otherside.item.aura_bloom.1.88.0": "Chegou com o Bosque de Bétulas Violeta mais rico.",
+  "screen.otherside.worlds.title": "Escolha o seu mundo",
+  "screen.otherside.worlds.hint": "Clique numa carta · Esc para ficar onde está",
+  "screen.otherside.worlds.overworld": "Overworld",
+  "screen.otherside.worlds.hearthlands": "Terras do Lar",
+  "screen.otherside.worlds.type": "Mundo",
+  "screen.otherside.worlds.overworld.text": "O mundo de sempre: as suas casas, os seus baús e a Dimensão Espiritual por trás de tudo.",
+  "screen.otherside.worlds.hearthlands.text": "Um mundo novo de vilas que crescem, bosques violeta e cristais. Lá se renasce da luz.",
+  "screen.otherside.worlds.here": "Você está aqui",
+  "screen.otherside.worlds.enter": "Entrar"
 }

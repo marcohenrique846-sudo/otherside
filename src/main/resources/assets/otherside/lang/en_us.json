@@ -1899,5 +1899,14 @@
   "about.otherside.item.star_lily": "A white lily with a cyan heart that glows at night, found only in the Violet Birch Forest.",
   "history.otherside.item.star_lily.1.88.0": "Came with the richer Violet Birch Forest.",
   "about.otherside.item.aura_bloom": "A cyan flower with glowing tips, found only in the Violet Birch Forest.",
-  "history.otherside.item.aura_bloom.1.88.0": "Came with the richer Violet Birch Forest."
+  "history.otherside.item.aura_bloom.1.88.0": "Came with the richer Violet Birch Forest.",
+  "screen.otherside.worlds.title": "Choose your world",
+  "screen.otherside.worlds.hint": "Click a card · Esc to stay where you are",
+  "screen.otherside.worlds.overworld": "Overworld",
+  "screen.otherside.worlds.hearthlands": "The Hearthlands",
+  "screen.otherside.worlds.type": "World",
+  "screen.otherside.worlds.overworld.text": "The world you know: your homes, your chests, and the Spirit Dimension behind it all.",
+  "screen.otherside.worlds.hearthlands.text": "A new world of growing villages, violet woods and crystals. There one is reborn from light.",
+  "screen.otherside.worlds.here": "You are here",
+  "screen.otherside.worlds.enter": "Enter"
 }

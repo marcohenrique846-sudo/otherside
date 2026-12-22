@@ -74,6 +74,24 @@ public final class Hearthlands {
         GENERATORS.register(modEventBus);
         PARTICLES.register(modEventBus);
         Villages.register();
+        HearthGate.register(modEventBus);
+    }
+
+    /**
+     * 1.89.0: the Hearthlands' green a warmer, yellower green (late summer): a green turned towards gold, its blue
+     * lessened. Colours that are not green (the violet forest's grass and leaves, the dry savanna) are left as they are.
+     */
+    public static int warm(int color) {
+        int r = color >> 16 & 255;
+        int g = color >> 8 & 255;
+        int b = color & 255;
+        if (g <= r || g <= b) {
+            return color;
+        }
+        float nr = r + (g - r) * 0.5F + 6.0F;
+        float ng = g * 0.98F + 4.0F;
+        float nb = b * 0.7F;
+        return color & 0xFF000000 | Math.clamp(Math.round(nr), 0, 255) << 16 | Math.clamp(Math.round(ng), 0, 255) << 8 | Math.clamp(Math.round(nb), 0, 255);
     }
 
     public static boolean in(Level level) {

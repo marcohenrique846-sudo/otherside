@@ -145,10 +145,20 @@ public class HearthBuilderEntity extends PathfinderMob {
     }
 
     /** Off to their work and at it: walks there, then strikes (going round the building as it rises) until it is done. */
+    /** For the tests: works at night too (the test world's time is any test's). */
+    public boolean tireless;
+
+    private boolean resting() {
+        return !tireless && level().isNight();
+    }
+
     private final class HammerGoal extends Goal {
         private Village.Job job;
         private BlockPos site;
         private int stuck;
+        /** 1.89.0: the nearest one has come to the site, and how long since that was bettered (a path that leads nowhere). */
+        private double best = Double.MAX_VALUE;
+        private int idle;
 
         HammerGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -157,7 +167,7 @@ public class HearthBuilderEntity extends PathfinderMob {
         @Override
         public boolean canUse() {
             Village v = myVillage();
-            if (v == null || !v.ready || level().isNight() || tickCount % 10 != 0) { // the builder rests at night
+            if (v == null || !v.ready || resting() || tickCount % 10 != 0) { // the builder rests at night
                 return false;
             }
             job = v.claim(getUUID(), level().getGameTime());
@@ -171,12 +181,14 @@ public class HearthBuilderEntity extends PathfinderMob {
         @Override
         public boolean canContinueToUse() {
             Village v = myVillage();
-            return v != null && job != null && v.jobs().contains(job) && site != null && !level().isNight();
+            return v != null && job != null && v.jobs().contains(job) && site != null && !resting();
         }
 
         @Override
         public void start() {
             stuck = 0;
+            idle = 0;
+            best = Double.MAX_VALUE;
             getNavigation().moveTo(site.getX() + 0.5D, site.getY(), site.getZ() + 0.5D, 0.6D);
         }
 
@@ -212,6 +224,15 @@ public class HearthBuilderEntity extends PathfinderMob {
                 }
             }
             double d = distanceToSqr(Vec3.atBottomCenterOf(site));
+            if (d < best - 0.25D) {
+                best = d;
+                idle = 0;
+            } else if (d > 9.0D && ++idle > 80) {
+                // walking and getting no nearer (a step too high, a ledge): the short way over
+                teleportTo(site.getX() + 0.5D, site.getY(), site.getZ() + 0.5D);
+                idle = 0;
+                best = Double.MAX_VALUE;
+            }
             if (d > 9.0D) {
                 setHammering(false);
                 if (getNavigation().isDone()) {

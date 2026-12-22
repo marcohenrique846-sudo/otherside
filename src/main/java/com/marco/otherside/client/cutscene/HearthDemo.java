@@ -152,7 +152,49 @@ public final class HearthDemo {
                 view(server, uuid, e.position().add(look.scale(2.6D)).add(0.0D, 1.62D, 0.0D), e.position().add(0.0D, 1.4D, 0.0D));
             });
             case 2850 -> shot(mc, "hearth_talk");
-            case 2855 -> {
+            case 2852 -> {
+                // 1.89.0: the trading window with the merchant's panel (they speak only here)
+                if (talker != null && mc.player != null) {
+                    var client = mc.level.getEntity(talker.getId());
+                    if (client instanceof com.marco.otherside.hearth.entity.HearthVillagerEntity cv) {
+                        mc.setScreen(new com.marco.otherside.client.hearth.HearthTalk.TradeScreen(
+                                new net.minecraft.world.inventory.MerchantMenu(0, mc.player.getInventory()), mc.player.getInventory(),
+                                net.minecraft.network.chat.Component.literal(cv.villagerName()), cv));
+                    }
+                }
+            }
+            case 2880 -> shot(mc, "hearth_trade_open");
+            case 2930 -> shot(mc, "hearth_trade");
+            case 2935 -> mc.setScreen(new com.marco.otherside.client.hearth.WorldCardsScreen(0));
+            case 2990 -> shot(mc, "hearth_cards");
+            case 2995 -> {
+                mc.setScreen(null);
+                server.execute(() -> {
+                    // 1.89.0: rising out of the light, on the plaza
+                    Village v = village(server);
+                    ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                    ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+                    if (v != null && player != null) {
+                        int gx = v.center.getX() + 6;
+                        int gz = v.center.getZ() - 6;
+                        int gy = Village.groundY(level, gx, gz) + 1;
+                        player.getAbilities().flying = false;
+                        player.onUpdateAbilities();
+                        player.teleportTo(level, gx + 0.5D, gy, gz + 0.5D, 135.0F, 10.0F);
+                    }
+                });
+            }
+            case 3005 -> server.execute(() -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+                if (player != null) {
+                    com.marco.otherside.hearth.HearthGate.rise(player);
+                }
+            });
+            case 3030 -> shot(mc, "hearth_rise_1");
+            case 3065 -> shot(mc, "hearth_rise_2");
+            case 3090 -> shot(mc, "hearth_rise_3");
+            case 3100 -> shot(mc, "hearth_rise_4");
+            case 3130 -> {
                 mc.options.hideGui = true;
                 server.execute(() -> {
                     if (talker != null) {
@@ -168,16 +210,16 @@ public final class HearthDemo {
             }
             default -> {
                 // 1.88.0: the gallery, a row a shot
-                int row = (ticks - 3000) / 60;
-                if (ticks >= 3000 && gallery != null && row < Village.GALLERY.size()) {
-                    if ((ticks - 3000) % 60 == 0) {
+                int row = (ticks - 3200) / 60;
+                if (ticks >= 3200 && gallery != null && row < Village.GALLERY.size()) {
+                    if ((ticks - 3200) % 60 == 0) {
                         int r = row;
                         server.execute(() -> view(server, uuid, new Vec3(gallery.getX() + 39.5D, gallery.getY() + 14, gallery.getZ() + r * 40 - 28.0D),
                                 new Vec3(gallery.getX() + 39.5D, gallery.getY() + 5, gallery.getZ() + r * 40 + 6.0D)));
-                    } else if ((ticks - 3000) % 60 == 55) {
+                    } else if ((ticks - 3200) % 60 == 55) {
                         shot(mc, "hearth_gallery_" + row + "_" + Village.GALLERY.get(row).getKey().name().toLowerCase());
                     }
-                } else if (ticks >= 3000 && (gallery == null || row >= Village.GALLERY.size())) {
+                } else if (ticks >= 3200 && (gallery == null || row >= Village.GALLERY.size())) {
                     mc.stop();
                 }
             }

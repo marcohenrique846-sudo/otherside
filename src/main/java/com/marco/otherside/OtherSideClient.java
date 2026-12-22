@@ -122,6 +122,15 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.VioletAura::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.HearthTalk::onInteract);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.HearthTalk::onScreenOpen);
+        com.marco.otherside.hearth.HearthGate.clientChoose = com.marco.otherside.client.hearth.WorldCardsScreen::deal;
+        com.marco.otherside.hearth.HearthGate.clientRise = com.marco.otherside.client.hearth.LightRebirth::start;
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.WorldCardsScreen::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.LightRebirth::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.LightRebirth::onCameraDistance);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.LightRebirth::onAngles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.LightRebirth::onRenderPlayer);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.LightRebirth::onRenderLevel);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.LightRebirth::onRenderGuiLayer);
         // The plants' swaying in the wind replaces the terrain's cutout shader: only without Sodium / Iris / Embeddium
         // (they draw the terrain with shaders of their own and report a replaced one as an error)
         modEventBus.addListener((net.neoforged.neoforge.event.AddPackFindersEvent event) -> {
@@ -592,6 +601,7 @@ public class OtherSideClient {
     }
 
     private void registerGuiLayers(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(com.marco.otherside.client.hearth.LightRebirth.FLASH_LAYER, com.marco.otherside.client.hearth.LightRebirth::renderFlash);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.hearth.HearthTalk.LAYER,
                 com.marco.otherside.client.hearth.HearthTalk::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, com.marco.otherside.client.combat.CombatClient.LAYER,

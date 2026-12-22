@@ -17,7 +17,7 @@ import javax.annotation.Nullable;
 /**
  * In the Spirit Dimension every biome is grey: the grass, the plants and the leaves lose their colour. The vanilla
  * tints of those blocks are registered again here, the same as vanilla's outside the Spirit Dimension and turned to a
- * cool grey inside it. Block tints are baked into the chunk meshes, which are all built anew on changing dimension.
+ * cool grey inside it. 1.89.0: in the Hearthlands the greens turn a yellower, warmer green ({@code Hearthlands.warm}). Block tints are baked into the chunk meshes, which are all built anew on changing dimension.
  */
 public final class SpiritColors {
 
@@ -47,8 +47,19 @@ public final class SpiritColors {
     private static BlockColor spirit(BlockColor vanilla) {
         return (BlockState state, @Nullable BlockAndTintGetter level, @Nullable BlockPos pos, int tint) -> {
             int color = vanilla.getColor(state, level, pos, tint);
-            return color == -1 || level == null || !SpiritClient.inSpirit() ? color : grey(color);
+            if (color == -1 || level == null) {
+                return color;
+            }
+            if (SpiritClient.inSpirit()) {
+                return grey(color);
+            }
+            return inHearthlands() ? com.marco.otherside.hearth.Hearthlands.warm(color) : color;
         };
+    }
+
+    private static boolean inHearthlands() {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        return level != null && level.dimension() == com.marco.otherside.hearth.Hearthlands.LEVEL;
     }
 
     /** The colour's brightness as a cool grey. */

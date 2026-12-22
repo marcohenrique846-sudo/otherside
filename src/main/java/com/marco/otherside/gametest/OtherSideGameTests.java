@@ -10766,7 +10766,8 @@ public class OtherSideGameTests {
         helper.assertTrue(v.busy(), "Work to do");
         var builder = helper.spawn(OtherSide.HEARTH_BUILDER.get(), new BlockPos(4, 1, 4));
         builder.settle(v);
-        builder.setInvulnerable(true); // the hammering is tested, not the builder's luck with the monsters of the tests nearby
+        builder.setInvulnerable(true);
+        builder.tireless = true; // another test may have made it night // the hammering is tested, not the builder's luck with the monsters of the tests nearby
         helper.assertTrue(builder.getMainHandItem().is(OtherSide.BUILDER_HAMMER.get()), "Hammer in hand");
         helper.succeedWhen(() -> helper.assertTrue(builder.hammering() && v.hammered > 0, "Hammering: " + v.jobs().size() + " jobs, at "
                 + builder.blockPosition() + ", site " + (v.jobs().isEmpty() ? null : v.builderSite(level, v.jobs().get(0))) + ", alive " + builder.isAlive()
@@ -10876,6 +10877,74 @@ public class OtherSideGameTests {
                 .anyMatch(h -> h.is(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "violet_crystals")));
         helper.assertTrue(crystals, "The crystals grow in the forest");
         helper.succeed();
+    }
+
+    /**
+     * 1.89.0: a village's chests and barrels hold the loot of their trade (the vanilla village chests, all of them
+     * real tables); the plants on cut ground are known to be cleared; the Hearthlands' greens are warmer.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testHearthChestsPlantsAndColours(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        var chest = net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState();
+        level.setBlock(at, chest, 3);
+        com.marco.otherside.hearth.village.Village.stock(level, at, com.marco.otherside.hearth.village.VillagePlan.Kind.SMITH, chest);
+        var box = (net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) level.getBlockEntity(at);
+        helper.assertTrue(box.getLootTable() != null && box.getLootTable().location().getPath().equals("chests/village/village_weaponsmith"),
+                "The smith's chest: " + box.getLootTable());
+        for (var kind : com.marco.otherside.hearth.village.VillagePlan.Kind.values()) {
+            for (var st : java.util.List.of(chest, net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState())) {
+                for (int k = 0; k < 4; k++) {
+                    String name = com.marco.otherside.hearth.village.Village.lootOf(kind, st, at.offset(k * 7, 0, k * 3));
+                    var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                            net.minecraft.resources.ResourceLocation.withDefaultNamespace("chests/village/" + name));
+                    helper.assertTrue(level.getServer().reloadableRegistries().getLootTable(key) != net.minecraft.world.level.storage.loot.LootTable.EMPTY,
+                            "A real loot table: " + name);
+                }
+            }
+        }
+        // a filled chest is not stocked again
+        box.setLootTable(null);
+        box.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+        com.marco.otherside.hearth.village.Village.stock(level, at, com.marco.otherside.hearth.village.VillagePlan.Kind.HOUSE, chest);
+        helper.assertTrue(box.getLootTable() == null, "Something in it: left alone");
+        helper.assertTrue(com.marco.otherside.hearth.village.Village.plant(net.minecraft.world.level.block.Blocks.SHORT_GRASS.defaultBlockState())
+                && com.marco.otherside.hearth.village.Village.plant(net.minecraft.world.level.block.Blocks.POPPY.defaultBlockState())
+                && com.marco.otherside.hearth.village.Village.plant(OtherSide.STAR_LILY.get().defaultBlockState())
+                && !com.marco.otherside.hearth.village.Village.plant(net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState())
+                && !com.marco.otherside.hearth.village.Village.plant(net.minecraft.world.level.block.Blocks.WATER.defaultBlockState()), "Plants");
+        int green = 0xFF79C05A; // the plains' grass
+        int warm = com.marco.otherside.hearth.Hearthlands.warm(green);
+        helper.assertTrue((warm >> 16 & 255) > (green >> 16 & 255) + 20 && (warm & 255) < (green & 255), "A yellower green: " + Integer.toHexString(warm));
+        int violet = 0xFFB59AE6;
+        helper.assertTrue(com.marco.otherside.hearth.Hearthlands.warm(violet) == violet, "The violet left violet");
+        helper.succeed();
+    }
+
+    /**
+     * 1.89.0: rising out of the light: held where one is, unharmed, for the length of it, and free after; dying in the
+     * Hearthlands is remembered for the respawn.
+     */
+    @GameTest(template = "flat17", timeoutTicks = com.marco.otherside.hearth.HearthGate.RISE_TICKS + 60)
+    public static void testHearthRiseFromLight(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(8, 1, 8));
+        player.teleportTo(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        com.marco.otherside.hearth.HearthGate.rise(player);
+        helper.assertTrue(com.marco.otherside.hearth.HearthGate.rising(player), "Rising");
+        helper.runAfterDelay(10, () -> {
+            float hp = player.getHealth();
+            player.hurt(player.damageSources().generic(), 6.0F);
+            helper.assertTrue(player.getHealth() == hp, "Unharmed while rising");
+            player.teleportTo(at.getX() + 4.5D, at.getY(), at.getZ() + 0.5D);
+        });
+        helper.runAfterDelay(12, () -> helper.assertTrue(player.position().distanceTo(Vec3.atBottomCenterOf(at)) < 0.2D, "Held in place: " + player.position()));
+        helper.runAfterDelay(com.marco.otherside.hearth.HearthGate.RISE_TICKS + 10, () -> {
+            helper.assertFalse(com.marco.otherside.hearth.HearthGate.rising(player), "Out of the light");
+            helper.succeed();
+        });
     }
 
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */

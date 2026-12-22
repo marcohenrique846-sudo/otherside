@@ -6,6 +6,42 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.89.0] - 2026-12-21
+
+### Adicionado
+- **Escolha do mundo em cartas**: ao entrar num mundo, duas cartas são distribuídas na tela, como as cartas de magia:
+  **Overworld** e **Terras do Lar**.
+  - Cada carta tem uma pintura que se mexe: nuvens e sol sobre os morros verdes, e copas violeta, cristais e luzes
+    subindo sobre os morros lilás.
+  - A carta sob o mouse sobe, se inclina para ele e brilha. Clique para escolher (ou use as setas).
+  - A carta escolhida vem para o centro, a outra cai, há um clarão e você vai para o mundo escolhido.
+  - Esc fica onde está.
+- **Renascer da luz**: toda vez que você renasce nas Terras do Lar (ou chega por uma carta), o chão se acende:
+  - um círculo de runas gira no chão e um pilar de luz sobe;
+  - o seu corpo sai do chão através da luz, envolto em faíscas e ciscos;
+  - quando você fica de pé há um clarão e uma explosão de brilho.
+
+  Durante a cena você fica parado e não leva dano, e a câmera mostra você de frente.
+- Quem morre nas Terras do Lar agora renasce nas Terras do Lar.
+
+### Alterado
+- **Painel dos aldeões** redesenhado, com animações:
+  - **olhando para um aldeão**: só uma plaquinha com nome, profissão e emoção, que surge com um pulinho e tem um brilho
+    correndo pela borda;
+  - **na tela de troca**: o painel completo. Ele cai no lugar, o retrato respira num anel da cor da emoção e o ícone da
+    emoção se mexe conforme ela (pula feliz, treme assustado, flutua com sono, cintila empolgado). Ciscos sobem ao fundo.
+- **Os aldeões só falam na tela de troca**: a fala aparece num balão, letra por letra, com um cursor piscando.
+- Nas Terras do Lar os biomas verdes ficaram com um verde **mais amarelado**, de fim de verão. O bosque violeta não muda.
+
+### Corrigido
+- **Baús e barris das vilas** agora têm itens, de acordo com o prédio:
+  - casas, ferraria, mercado, taverna, biblioteca, capela, prefeitura, torres, fazendas e currais;
+  - os mesmos saques das vilas comuns do Minecraft.
+
+  Vilas já construídas recebem os itens uma vez, quando você chega perto.
+- **Grama e mato voando** nas vilas: as plantas são tiradas antes de o chão ser rebaixado, e as flores contam como
+  planta.
+
 ## [1.88.0] - 2026-12-21
 
 ### Adicionado

@@ -56,6 +56,8 @@ public final class Village {
     public int roadTier;
     public int roadLength;
     public boolean wallBuilt;
+    /** 1.89.0: whether its chests were stocked (the villages built before 1.89.0 had them empty: filled once, when near). */
+    public boolean stocked = true;
     /** Whether the wild trees were felled over the village's ground (the first work of all). */
     public boolean cleared;
     /** 1.87.0: whether the village stands at its starting age (it is built out of sight before anyone sees it). */
@@ -464,10 +466,70 @@ public final class Village {
             return false;
         }
         place(level, pos, want);
+        stock(level, pos, lot.kind(), want);
         if (!want.isAir()) {
             job.lastPlaced = pos;
         }
         return !want.isAir();
+    }
+
+    /**
+     * 1.89.0: a chest or barrel just put in a building gets the loot of its trade (the vanilla village chests: a house's
+     * food and odds and ends, the smith's iron, the chapel's gold and lapis, the library's maps), drawn when first opened.
+     */
+    public static void stock(ServerLevel level, BlockPos pos, Kind kind, BlockState state) {
+        if (!state.is(Blocks.CHEST) && !state.is(Blocks.BARREL)) {
+            return;
+        }
+        if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity box && box.isEmpty()) {
+            box.setLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    net.minecraft.resources.ResourceLocation.withDefaultNamespace("chests/village/" + lootOf(kind, state, pos))),
+                    level.getSeed() ^ pos.asLong());
+        }
+    }
+
+    /** The vanilla village chest a building's {@code kind} keeps (the barrel of a smithy is the toolsmith's). */
+    public static String lootOf(Kind kind, BlockState state, BlockPos pos) {
+        boolean barrel = state.is(Blocks.BARREL);
+        int h = (int) (pos.asLong() * 0x9E3779B97F4A7C15L >>> 63);
+        return switch (kind) {
+            case SMITH -> barrel ? "village_toolsmith" : "village_weaponsmith";
+            case MARKET -> barrel ? "village_fletcher" : h == 0 ? "village_butcher" : "village_shepherd";
+            case TAVERN -> barrel ? "village_butcher" : "village_plains_house";
+            case LIBRARY -> "village_cartographer";
+            case CHAPEL -> "village_temple";
+            case HALL -> barrel ? "village_mason" : "village_cartographer";
+            case TOWER -> barrel ? "village_fletcher" : "village_armorer";
+            case FARM -> barrel ? "village_fisher" : "village_plains_house";
+            case PEN -> barrel ? "village_tannery" : "village_shepherd";
+            default -> barrel ? "village_tannery" : "village_plains_house";
+        };
+    }
+
+    /** 1.89.0: stocks the empty chests and barrels of the buildings already up (a village from before 1.89.0), once. */
+    public void restock(ServerLevel level) {
+        stocked = true;
+        for (Lot lot : lots) {
+            int tier = built[lot.id()];
+            if (lot.kind() == Kind.PLAZA || tier == 0 || baseY[lot.id()] == Integer.MIN_VALUE) {
+                continue;
+            }
+            Canvas c = VillageBuilds.draw(lot, tier, style, seed);
+            for (var e : c.blocks().entrySet()) {
+                BlockState st = e.getValue();
+                if (!st.is(Blocks.CHEST) && !st.is(Blocks.BARREL)) {
+                    continue;
+                }
+                long k = e.getKey();
+                int lx = (int) (k >> 20 & 0x3FF);
+                int y = (int) (k >> 10 & 0x3FF) - 64;
+                int lz = (int) (k & 0x3FF);
+                BlockPos pos = new BlockPos(center.getX() + lot.worldX(lx, lz), baseY[lot.id()] + y, center.getZ() + lot.worldZ(lx, lz));
+                if (level.isLoaded(pos)) {
+                    stock(level, pos, lot.kind(), level.getBlockState(pos));
+                }
+            }
+        }
     }
 
     /** {@link #shape}: a column to leave alone. */
@@ -560,6 +622,7 @@ public final class Village {
                 f = f * f * (3.0D - 2.0D * f);
                 int target = (int) Math.round(edge + (nat - edge) * f);
                 if (target < nat) {
+                    clearPlantsOn(level, wx, nat, wz);
                     for (int y = nat; y > target; y--) {
                         BlockPos p = new BlockPos(wx, y, wz);
                         if (natural(level.getBlockState(p))) {
@@ -586,10 +649,29 @@ public final class Village {
     }
 
     private static void clearPlants(ServerLevel level, BlockPos p) {
-        BlockState st = level.getBlockState(p);
-        if (!st.isAir() && st.canBeReplaced() && st.getFluidState().isEmpty()) {
-            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+        for (int dy = 0; dy <= 1; dy++) {
+            BlockState st = level.getBlockState(p.above(dy));
+            if (plant(st)) {
+                level.setBlock(p.above(dy), Blocks.AIR.defaultBlockState(), 2 | 16);
+            } else {
+                return;
+            }
         }
+    }
+
+    /**
+     * 1.89.0: the plants on a column's ground before the ground is cut away (grass, flowers, ferns, both halves of the
+     * tall ones): left, they hung in the air over the lowered ground.
+     */
+    private static void clearPlantsOn(ServerLevel level, int x, int ground, int z) {
+        clearPlants(level, new BlockPos(x, ground + 1, z));
+    }
+
+    /** Grass, ferns, flowers, bushes, saplings, mushrooms and the like (water plants excepted). */
+    public static boolean plant(BlockState st) {
+        return !st.isAir() && st.getFluidState().isEmpty()
+                && (st.canBeReplaced() || st.getBlock() instanceof net.minecraft.world.level.block.BushBlock || st.is(BlockTags.FLOWERS)
+                || st.is(Blocks.SUGAR_CANE) || st.is(Blocks.SWEET_BERRY_BUSH));
     }
 
     private boolean inAnyLot(int x, int z) {
@@ -762,6 +844,7 @@ public final class Village {
                     break;
                 }
             }
+            clearPlantsOn(level, wx, nat, wz);
             for (int y = nat; y > target; y--) {
                 BlockPos p = new BlockPos(wx, y, wz);
                 if (natural(level.getBlockState(p))) {
@@ -1001,7 +1084,7 @@ public final class Village {
         for (int dy = 1; dy <= 5; dy++) {
             BlockPos p = pos.above(dy);
             BlockState up = level.getBlockState(p);
-            if (!up.isAir() && (up.canBeReplaced() || up.is(BlockTags.LOGS) || up.is(BlockTags.LEAVES) || up.is(Blocks.SNOW))) {
+            if (!up.isAir() && (up.canBeReplaced() || plant(up) || up.is(BlockTags.LOGS) || up.is(BlockTags.LEAVES) || up.is(Blocks.SNOW))) {
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
             }
         }
@@ -1144,6 +1227,7 @@ public final class Village {
                     int y = (int) (k >> 10 & 0x3FF) - 64;
                     int z = (int) (k & 0x3FF);
                     place(level, at.offset(x, y, z), e.getValue());
+                    stock(level, at.offset(x, y, z), kind, e.getValue());
                 }
             }
         }
@@ -1189,7 +1273,7 @@ public final class Village {
             if (!s.getFluidState().isEmpty()) {
                 return y;
             }
-            if (s.isAir() || s.canBeReplaced() || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || lampPart(s) || s.is(Blocks.SNOW)
+            if (s.isAir() || s.canBeReplaced() || plant(s) || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || lampPart(s) || s.is(Blocks.SNOW)
                     || s.is(Blocks.LANTERN)) {
                 y--;
                 continue;
@@ -1227,6 +1311,7 @@ public final class Village {
         tag.putInt("roadTier", roadTier);
         tag.putInt("roadLength", roadLength);
         tag.putBoolean("wallBuilt", wallBuilt);
+        tag.putBoolean("stocked", stocked);
         tag.putBoolean("cleared", cleared);
         tag.putBoolean("ready", ready);
         tag.putBoolean("graded", graded);
@@ -1272,6 +1357,7 @@ public final class Village {
         v.roadTier = tag.getInt("roadTier");
         v.roadLength = tag.getInt("roadLength");
         v.wallBuilt = tag.getBoolean("wallBuilt");
+        v.stocked = tag.getBoolean("stocked");
         // villages from before the felling had begun to build: their own posts are logs, so they are left as they are
         v.cleared = tag.contains("cleared") ? tag.getBoolean("cleared") : v.built[0] > 0;
         v.gatesOpen = !tag.contains("open") || tag.getBoolean("open");

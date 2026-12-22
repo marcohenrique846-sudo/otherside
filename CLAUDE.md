@@ -128,6 +128,9 @@ entre as contas do Claude.
   trabalho tipo 4); painel dos comerciantes em `client/hearth/HearthTalk` (emoção em `hearth/village/Mood`); guardas e construtor
   no corpo do aldeão vanilla (`HearthFolkModel.createBodyLayer`, roupa por cima); aura `client/VioletAura`, cristais
   `hearth/VioletCrystalFeature`. Assets: rode `tools/hearth_186_assets.py`, `_187_` e `_188_` nessa ordem.
+- Desde a 1.89.0: escolha do mundo no login e renascer da luz em `hearth/HearthGate` (pacotes `Choose`/`Chosen`/`Rise`;
+  cliente em `client/hearth/WorldCardsScreen` e `LightRebirth`); baús das vilas com saque vanilla (`Village.stock`); verde
+  amarelado em `Hearthlands.warm`. Texturas da luz e textos das cartas: `tools/hearth_189_assets.py` (depois do 188).
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.
