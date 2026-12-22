@@ -1,10 +1,14 @@
 package com.marco.otherside.hearth.village;
 
+import java.util.Map;
+import java.util.ArrayList;
 import com.marco.otherside.hearth.village.VillagePlan.Kind;
 import com.marco.otherside.hearth.village.VillagePlan.Lot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
@@ -56,21 +60,77 @@ public final class Village {
     public boolean cleared;
     /** 1.87.0: whether the village stands at its starting age (it is built out of sight before anyone sees it). */
     public boolean ready = true;
-    /** When the builder last struck with the hammer (the work goes briskly only while they do). */
+    /** When a builder last struck with the hammer at any of the village's work. */
     public long hammered = Long.MIN_VALUE;
-    /** When the builder was last about (saved, so a builder in a chunk not loaded is not made twice). */
-    public long builderSeen = Long.MIN_VALUE / 2;
-    /** The last block put (where the builder's hammer sends its chips flying). */
-    public BlockPos lastPlaced;
+    /** 1.88.0: the builders about, by id, and when each was last seen (saved: one in ground not loaded is not made twice). */
+    public final java.util.Map<java.util.UUID, Long> builders = new java.util.HashMap<>();
+    /** When a builder was last sent for. */
+    public long builderCalled = Long.MIN_VALUE / 2;
     final java.util.List<Long> gates = new java.util.ArrayList<>();
 
-    /** The job in hand: -1 none, 0 a lot, 1 the roads, 2 the wall. */
-    int jobType = -1;
-    int jobLot;
-    int jobTier;
-    int jobIndex;
-    private Canvas jobCanvas;
+    /** 1.88.0: the work in hand: several buildings at once (one to a builder), or one of the village's own works. */
+    final List<Job> jobs = new java.util.ArrayList<>();
+    /**
+     * 1.88.0: the land the village is laid on: its own ground heights smoothed out over twenty blocks, flat round the
+     * plaza ({@link #GSTEP}-block grid over {@link #GR} blocks each way), or null (a village from before).
+     */
+    int[] grade;
+    /** Whether the land was shaped to {@link #grade}. */
+    public boolean graded = true;
     private final List<Lot> lots;
+
+    /**
+     * One piece of work: a building (type 0, its lot and the tier it is raised to), the roads (1), the wall (2), the
+     * felling of the trees (3) or the shaping of the land (4). Builders claim the buildings, one each, and the work goes
+     * up only while they hammer at it ({@link #boost}).
+     */
+    public static final class Job {
+        final int type;
+        final int lot;
+        final int tier;
+        int index;
+        Canvas canvas;
+        int[] shape;
+        Canvas old;
+        float[] weight;
+        /** When it was last hammered at, and how hard (blocks a tick, summed over the builders at it this tick). */
+        long hammered = Long.MIN_VALUE / 2;
+        double boost;
+        double carry;
+        java.util.UUID builder;
+        long claimed = Long.MIN_VALUE / 2;
+        /** The last block put (where the hammer sends its chips flying). */
+        public BlockPos lastPlaced;
+
+        Job(int type, int lot, int tier) {
+            this.type = type;
+            this.lot = lot;
+            this.tier = tier;
+        }
+
+        public int type() {
+            return type;
+        }
+
+        public int lot() {
+            return lot;
+        }
+
+        /** A builder at it this tick, putting {@code speed} blocks a tick. */
+        public void hammer(long now, double speed) {
+            hammered = now;
+            boost += speed;
+        }
+
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putInt("type", type);
+            t.putInt("lot", lot);
+            t.putInt("tier", tier);
+            t.putInt("index", index);
+            return t;
+        }
+    }
 
     public Village(long id, String name, BlockPos center, long seed, Style style, boolean walled) {
         this.id = id;
@@ -95,7 +155,7 @@ public final class Village {
 
     /** Whether {@code (x, z)} (world) is inside the village (its wall, or where the wall would be). */
     public boolean contains(int x, int z, int margin) {
-        return Math.abs(x - center.getX()) <= VillagePlan.WALL + margin && Math.abs(z - center.getZ()) <= VillagePlan.WALL + margin;
+        return Math.abs(x - center.getX()) <= VillagePlan.REACH + margin && Math.abs(z - center.getZ()) <= VillagePlan.REACH + margin;
     }
 
     /** How fast it grows: up to twice as fast with trade. */
@@ -109,40 +169,63 @@ public final class Village {
         return new BlockPos(center.getX() + lot.centerX(), y, center.getZ() + lot.centerZ());
     }
 
-    /** Where the builder stands to work: before the lot's front, at the plaza for the roads, by the wall. */
-    public BlockPos builderSite(ServerLevel level) {
+    /**
+     * Where a builder stands to work at {@code job}: round a building (before it, then beside it, behind it and at its
+     * other side as it goes up), at the plaza for the roads and the land, by the wall.
+     */
+    public BlockPos builderSite(ServerLevel level, Job job) {
         int x;
         int z;
-        if (jobType == 0 && jobLot > 0) {
-            Lot lot = lots.get(jobLot);
-            x = lot.worldX(lot.localW() / 2, -2);
-            z = lot.worldZ(lot.localW() / 2, -2);
-        } else if (jobType == 2) {
+        if (job.type == 0 && job.lot > 0) {
+            Lot lot = lots.get(job.lot);
+            int w = lot.localW();
+            int d = lot.localD();
+            int[][] round = {{w / 2, -2}, {-2, d / 2}, {w / 2, d + 1}, {w + 1, d / 2}};
+            int[] at = round[job.index / Math.max(400, w * d * 4) % 4];
+            x = lot.worldX(Math.max(0, Math.min(w - 1, at[0])), Math.max(0, Math.min(d - 1, at[1])));
+            z = lot.worldZ(Math.max(0, Math.min(w - 1, at[0])), Math.max(0, Math.min(d - 1, at[1])));
+            // step out of the lot on the chosen side
+            x += Integer.signum(x - lot.centerX()) * (Math.abs(x - lot.centerX()) * 2 >= lot.w() - 2 ? 2 : 0);
+            z += Integer.signum(z - lot.centerZ()) * (Math.abs(z - lot.centerZ()) * 2 >= lot.d() - 2 ? 2 : 0);
+        } else if (job.type == 2) {
             x = VillagePlan.WALL - 4;
             z = 0;
-        } else if (jobType < 0) {
-            return null;
         } else {
             x = 0;
             z = VillagePlan.PLAZA + 1;
         }
         x += center.getX();
         z += center.getZ();
+        // somewhere to stand near the village's own height (not on a roof or under an eave): ground with room above
+        int ref = job.type == 0 && baseY[job.lot] != Integer.MIN_VALUE ? baseY[job.lot] : center.getY();
+        for (int y = ref + 8; y > ref - 16; y--) {
+            BlockPos p = new BlockPos(x, y, z);
+            if (level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP) && level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+                    && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()) {
+                return p;
+            }
+        }
         return new BlockPos(x, groundY(level, x, z) + 1, z);
     }
 
-    /** Where the work is going on now (null when nothing is being built). */
-    public BlockPos jobSite() {
-        if (jobType == 0) {
-            return lotCenter(lots.get(jobLot));
+    /** Where {@code job} is going on. */
+    public BlockPos jobSite(Job job) {
+        if (job.type == 0) {
+            return lotCenter(lots.get(job.lot));
         }
-        if (jobType == 1) {
-            return center;
-        }
-        if (jobType == 2) {
+        if (job.type == 2) {
             return center.offset(VillagePlan.WALL - 4, 0, 0);
         }
-        return null;
+        return center;
+    }
+
+    /** Where the first work in hand is going on (null when nothing is being built). */
+    public BlockPos jobSite() {
+        return jobs.isEmpty() ? null : jobSite(jobs.get(0));
+    }
+
+    public List<Job> jobs() {
+        return jobs;
     }
 
     /** How many buildings stand (the plaza not counted). */
@@ -168,125 +251,180 @@ public final class Village {
         lastTick = now;
     }
 
-    /** Picks the next job (the plaza, the roads, the wall, new buildings, then upgrades), or none. */
-    boolean pickJob() {
+    /**
+     * The next work to take up (the felling, the land, the plaza, the roads, the wall, new buildings, then upgrades), or
+     * none. The village's own works are done alone; buildings, several at once.
+     */
+    Job nextJob() {
         int level = level();
+        boolean idle = jobs.isEmpty();
         if (!cleared) {
-            start(3, 0, 1);
-            return true;
+            return idle ? new Job(3, 0, 1) : null;
+        }
+        if (!graded && grade != null) {
+            return idle ? new Job(4, 0, 1) : null;
         }
         int plaza = lots.get(0).tier(level);
         if (built[0] < plaza) {
-            start(0, 0, plaza);
-            return true;
+            return idle ? new Job(0, 0, plaza) : null;
         }
         int rt = VillagePlan.roadTier(level);
         int rl = VillagePlan.roadLength(level);
         if (roadTier < rt || roadLength < rl) {
-            start(1, 0, rt);
-            return true;
+            return idle ? new Job(1, 0, rt) : null;
         }
         if (walled && level >= 2 && !wallBuilt) {
-            start(2, 0, 1);
-            return true;
+            return idle ? new Job(2, 0, 1) : null;
         }
         for (int pass = 0; pass < 2; pass++) {
             for (Lot lot : lots) {
                 int target = lot.tier(level);
-                if (built[lot.id()] < target && (pass == 1 || built[lot.id()] == 0)) {
-                    start(0, lot.id(), target);
-                    return true;
+                if (lot.id() > 0 && built[lot.id()] < target && (pass == 1 || built[lot.id()] == 0) && !inHand(lot.id())) {
+                    return new Job(0, lot.id(), target);
                 }
+            }
+        }
+        return null;
+    }
+
+    private boolean inHand(int lot) {
+        for (Job j : jobs) {
+            if (j.type == 0 && j.lot == lot) {
+                return true;
             }
         }
         return false;
     }
 
-    private void start(int type, int lot, int tier) {
-        jobType = type;
-        jobLot = lot;
-        jobTier = tier;
-        jobIndex = 0;
-        jobCanvas = null;
-    }
-
     public boolean busy() {
-        return jobType >= 0;
+        return !jobs.isEmpty();
     }
 
     /**
-     * Puts up to {@code budget} blocks of the job in hand (choosing one first if there is none). Returns whether there is
-     * still work to do.
+     * A builder ({@code who}) asks for work: their own building, else one nobody is at, else a new one, else a hand at
+     * the village's own work. Null when there is nothing to do.
+     */
+    public Job claim(java.util.UUID who, long now) {
+        for (Job j : jobs) {
+            if (who.equals(j.builder) && now - j.claimed < 200) {
+                j.claimed = now;
+                return j;
+            }
+        }
+        for (Job j : jobs) {
+            if (j.builder == null || now - j.claimed >= 200) {
+                j.builder = who;
+                j.claimed = now;
+                return j;
+            }
+        }
+        Job n = ready ? nextJob() : null;
+        if (n != null) {
+            n.builder = who;
+            n.claimed = now;
+            jobs.add(n);
+            return n;
+        }
+        return jobs.isEmpty() ? null : jobs.get(0);
+    }
+
+    /**
+     * Puts up to {@code budget} blocks of the first work in hand (taking one up if there is none): the village built out
+     * of sight, or by command. Returns whether there is still work to do.
      */
     public boolean work(ServerLevel level, int budget) {
-        if (jobType < 0 && !pickJob()) {
-            return false;
+        if (jobs.isEmpty()) {
+            Job j = nextJob();
+            if (j == null) {
+                return false;
+            }
+            jobs.add(j);
         }
+        run(level, jobs.get(0), budget);
+        return !jobs.isEmpty() || nextJob() != null;
+    }
+
+    /** Up to {@code budget} blocks of {@code job}; the job is let go of when done. */
+    private void run(ServerLevel level, Job job, int budget) {
         int done = 0;
         int steps = 0;
-        while (done < budget && steps < budget * 8 && jobType >= 0) {
-            boolean placed = switch (jobType) {
-                case 0 -> lotStep(level);
-                case 1 -> roadStep(level);
-                case 3 -> clearStep(level);
-                default -> wallStep(level);
+        while (done < budget && steps < budget * 8 + 64 && jobs.contains(job)) {
+            boolean placed = switch (job.type) {
+                case 0 -> lotStep(level, job);
+                case 1 -> roadStep(level, job);
+                case 3 -> clearStep(level, job);
+                case 4 -> gradeStep(level, job);
+                default -> wallStep(level, job);
             };
             steps++;
             if (placed) {
                 done++;
             }
         }
-        return jobType >= 0 || pickJob();
     }
 
-    /** {@link #work} at the pace the place calls for: briskly in view, faster while catching up. */
+    /**
+     * The work of a tick: each building goes up as fast as its builders hammer (and not at all without them); the land
+     * and the felling go briskly on their own, the roads and the wall at four times the builders' pace. With nobody
+     * at work, a slow trickle, so a village whose builders are lost still grows.
+     */
     public void tickWork(ServerLevel level) {
         if (!ready) {
             return;
         }
-        if (level.getGameTime() - hammered > 60) {
-            // nobody at work: a slow trickle, so a village whose builder is lost still grows
-            if (level.getGameTime() % 20 == 0) {
-                work(level, 1);
+        long now = level.getGameTime();
+        boolean worked = false;
+        for (Job j : List.copyOf(jobs)) {
+            if (j.type == 3 || j.type == 4) {
+                run(level, j, 160);
+                worked = true;
+                continue;
             }
-            return;
-        }
-        int pending = 0;
-        int lvl = level();
-        for (Lot lot : lots) {
-            if (built[lot.id()] < lot.tier(lvl)) {
-                pending++;
+            if (now - j.hammered <= 30) {
+                worked = true;
+                j.carry += j.boost * (j.type == 0 ? 1.0D : 4.0D);
+                j.boost = 0.0D;
+                int n = (int) j.carry;
+                if (n > 0) {
+                    j.carry -= n;
+                    run(level, j, n);
+                }
             }
         }
-        work(level, pending > 2 ? RUSH : PACE);
+        if (!worked && now % 40 == 0) {
+            work(level, 1);
+        }
     }
 
     /** Builds everything the current level asks for at once (the command). */
     public void finishAll(ServerLevel level) {
-        for (int guard = 0; guard < 400 && (jobType >= 0 || pickJob()); guard++) {
-            work(level, 1_000_000);
+        for (int guard = 0; guard < 800 && work(level, 1_000_000); guard++) {
+            // keep going
         }
     }
 
     // ------------------------------------------------------------------ the lots
 
-    private boolean lotStep(ServerLevel level) {
-        Lot lot = lots.get(jobLot);
+    private boolean lotStep(ServerLevel level, Job job) {
+        Lot lot = lots.get(job.lot);
         int w = lot.localW();
         int d = lot.localD();
         int total = w * d * (HIGH - LOW + 1);
-        if (jobIndex >= total) {
-            finishLot(level, lot);
+        if (job.index >= total) {
+            finishLot(level, lot, job);
             return false;
         }
-        if (jobCanvas == null) {
-            jobCanvas = VillageBuilds.draw(lot, jobTier, style, seed);
+        if (job.canvas == null) {
+            job.canvas = VillageBuilds.draw(lot, job.tier, style, seed);
             if (baseY[lot.id()] == Integer.MIN_VALUE) {
                 baseY[lot.id()] = baseOf(level, lot);
             }
-            jobShape = shape(level, lot, jobCanvas, built[lot.id()] == 0 ? null : VillageBuilds.draw(lot, built[lot.id()], style, seed));
+            job.old = built[lot.id()] == 0 ? null : VillageBuilds.draw(lot, built[lot.id()], style, seed);
+            job.shape = shape(level, lot, job.canvas, job.old);
         }
-        int i = jobIndex++;
+        Canvas jobCanvas = job.canvas;
+        Canvas oldCanvas = job.old;
+        int i = job.index++;
         int layer = i / (w * d);
         int rem = i % (w * d);
         int lx = rem % w;
@@ -295,7 +433,7 @@ public final class Village {
         BlockPos pos = new BlockPos(center.getX() + lot.worldX(lx, lz), baseY[lot.id()] + y, center.getZ() + lot.worldZ(lx, lz));
         BlockState now = level.getBlockState(pos);
         BlockState drawn = jobCanvas.get(lx, y, lz);
-        int top = jobShape[lx + lz * w];
+        int top = job.shape[lx + lz * w];
         BlockState want;
         if (top == KEEP) {
             // a column left as it was, but for what the building's old tier had there
@@ -327,15 +465,13 @@ public final class Village {
         }
         place(level, pos, want);
         if (!want.isAir()) {
-            lastPlaced = pos;
+            job.lastPlaced = pos;
         }
         return !want.isAir();
     }
 
     /** {@link #shape}: a column to leave alone. */
     private static final int KEEP = Integer.MIN_VALUE;
-    private int[] jobShape;
-    private Canvas oldCanvas;
 
     /**
      * The ground each column of a lot is shaped to, relative to its floor: flat (-1) under the building and two blocks
@@ -345,7 +481,6 @@ public final class Village {
     private int[] shape(ServerLevel level, Lot lot, Canvas canvas, Canvas old) {
         int w = lot.localW();
         int d = lot.localD();
-        oldCanvas = old;
         boolean[] foot = new boolean[w * d];
         for (long k : canvas.blocks().keySet()) {
             int x = (int) (k >> 20 & 0x3FF);
@@ -466,9 +601,9 @@ public final class Village {
         return false;
     }
 
-    private void finishLot(ServerLevel level, Lot lot) {
+    private void finishLot(ServerLevel level, Lot lot, Job job) {
         int before = built[lot.id()];
-        built[lot.id()] = jobTier;
+        built[lot.id()] = job.tier;
         if (before == 0) {
             blendAround(level, lot);
         }
@@ -485,43 +620,220 @@ public final class Village {
                 }
             }
         }
-        jobType = -1;
-        jobCanvas = null;
+        jobs.remove(job);
     }
 
-    /** The floor of a lot: the middle height of its ground, kept near the plaza's. */
+    /** The floor of a lot: the height of the ground at its front (so its door meets the road), kept near the plaza's. */
     private int baseOf(ServerLevel level, Lot lot) {
         if (lot.kind() == Kind.PLAZA) {
             return center.getY();
         }
-        int[] hs = new int[9];
-        int n = 0;
-        for (int i = 0; i < 3; i++) {
-            for (int j = 0; j < 3; j++) {
-                int x = center.getX() + lot.x0() + 1 + i * (lot.w() - 3) / 2;
-                int z = center.getZ() + lot.z0() + 1 + j * (lot.d() - 3) / 2;
-                hs[n++] = groundY(level, x, z) + 1;
-            }
+        int w = lot.localW();
+        int[] hs = new int[5];
+        for (int i = 0; i < 5; i++) {
+            int lx = Math.max(0, Math.min(w - 1, w / 2 + (i - 2) * 2));
+            int lz = i % 2;
+            hs[i] = groundY(level, center.getX() + lot.worldX(lx, lz), center.getZ() + lot.worldZ(lx, lz)) + 1;
         }
         java.util.Arrays.sort(hs);
-        int mid = hs[4];
-        return Math.max(center.getY() - 6, Math.min(center.getY() + 6, mid));
+        return Math.max(center.getY() - 12, Math.min(center.getY() + 12, hs[2]));
+    }
+
+    // ------------------------------------------------------------------ the lie of the land
+
+    /** The grade's grid: a sample every {@code GSTEP} blocks, {@code GR} blocks out each way. */
+    public static final int GSTEP = 4;
+    public static final int GR = VillagePlan.REACH + 12;
+    public static final int GN = 2 * GR / GSTEP + 1;
+    /** How far past the village's works the shaped land eases back into the wild. */
+    static final int BAND = 10;
+
+    /**
+     * 1.88.0: the land a village is laid on, from the ground round {@code (cx, cz)}: its heights smoothed over some thirty
+     * blocks (so no lot is a square cut in a hill or a step above its road), the plaza flat and the ground round it
+     * easing into it.
+     */
+    public static int[] sampleGrade(ServerLevel level, int cx, int cz) {
+        double[] h = new double[GN * GN];
+        for (int i = 0; i < GN; i++) {
+            for (int j = 0; j < GN; j++) {
+                // the generator's own height (the land as it is laid out, before trees): the chunks round a village
+                // just founded are mostly not made yet, and a heightmap there reads the bottom of the world
+                h[i + j * GN] = level.getChunkSource().getGenerator().getBaseHeight(cx + (i - GN / 2) * GSTEP, cz + (j - GN / 2) * GSTEP,
+                        Heightmap.Types.OCEAN_FLOOR_WG, level, level.getChunkSource().randomState()) - 1;
+            }
+        }
+        return gradeOf(h);
+    }
+
+    /** The grade from the ground's heights on its grid ({@code GN x GN}, a sample every {@code GSTEP} blocks). */
+    public static int[] gradeOf(double[] h) {
+        for (int pass = 0; pass < 6; pass++) {
+            double[] out = new double[GN * GN];
+            for (int i = 0; i < GN; i++) {
+                for (int j = 0; j < GN; j++) {
+                    double sum = 0.0D;
+                    int n = 0;
+                    for (int a = -2; a <= 2; a++) {
+                        for (int b = -2; b <= 2; b++) {
+                            int x = i + a;
+                            int z = j + b;
+                            if (x >= 0 && z >= 0 && x < GN && z < GN) {
+                                sum += h[x + z * GN];
+                                n++;
+                            }
+                        }
+                    }
+                    out[i + j * GN] = sum / n;
+                }
+            }
+            h = out;
+        }
+        double mid = h[GN / 2 + GN / 2 * GN];
+        int[] g = new int[GN * GN];
+        for (int i = 0; i < GN; i++) {
+            for (int j = 0; j < GN; j++) {
+                double r = Math.hypot((i - GN / 2) * GSTEP, (j - GN / 2) * GSTEP);
+                double f = Math.max(0.0D, Math.min(1.0D, (r - VillagePlan.PLAZA - 4) / 28.0D));
+                f = f * f * (3.0D - 2.0D * f);
+                g[i + j * GN] = (int) Math.round((mid + (h[i + j * GN] - mid) * f) * 8.0D);
+            }
+        }
+        return g;
+    }
+
+    /** The height the land is graded to at {@code (x, z)} (relative), or NaN without a grade. */
+    public double gradeHere(int x, int z) {
+        return grade == null ? Double.NaN : gradeAt(grade, x, z);
+    }
+
+    /** The graded height at {@code (x, z)} relative to a grade's centre (eighths of a block in the grid, bilinear). */
+    public static double gradeAt(int[] grade, int x, int z) {
+        double gx = Math.max(0.0D, Math.min(GN - 1.001D, (x + GR) / (double) GSTEP));
+        double gz = Math.max(0.0D, Math.min(GN - 1.001D, (z + GR) / (double) GSTEP));
+        int i = (int) gx;
+        int j = (int) gz;
+        double fx = gx - i;
+        double fz = gz - j;
+        double a = grade[i + j * GN] * (1 - fx) + grade[i + 1 + j * GN] * fx;
+        double b = grade[i + (j + 1) * GN] * (1 - fx) + grade[i + 1 + (j + 1) * GN] * fx;
+        return (a * (1 - fz) + b * fz) / 8.0D;
+    }
+
+    /**
+     * Shapes one column of the land to the grade: in full where the village builds (and its margins), easing back to
+     * the wild over {@link #BAND} blocks beyond; cut or heaped soil, grass on top. Water is left alone.
+     */
+    private boolean gradeStep(ServerLevel level, Job job) {
+        int side = 2 * GR + 1;
+        if (job.index >= side * side || grade == null) {
+            graded = true;
+            jobs.remove(job);
+            return false;
+        }
+        if (job.weight == null) {
+            job.weight = gradeWeights();
+        }
+        int i = job.index++;
+        float w = job.weight[i];
+        if (w <= 0.0F) {
+            return false;
+        }
+        int lx = -GR + i % side;
+        int lz = -GR + i / side;
+        int wx = center.getX() + lx;
+        int wz = center.getZ() + lz;
+        int nat = groundY(level, wx, wz);
+        BlockPos top0 = new BlockPos(wx, nat, wz);
+        if (!level.getFluidState(top0).isEmpty()) {
+            return false;
+        }
+        int target = (int) Math.round(nat + (gradeAt(grade, lx, lz) - nat) * w);
+        target = Math.max(nat - 12, Math.min(nat + 12, target)); // never a pit or a tower, whatever the grade says
+        if (target == nat) {
+            return false;
+        }
+        if (target < nat) {
+            // a tree on ground that is cut away goes whole (left, it stood on a pillar of earth; half felled, its crown
+            // hung in the air)
+            for (int y = nat + 1; y <= nat + 3; y++) {
+                if (level.getBlockState(new BlockPos(wx, y, wz)).is(BlockTags.LOGS)) {
+                    fellTree(level, new BlockPos(wx, y, wz));
+                    break;
+                }
+            }
+            for (int y = nat; y > target; y--) {
+                BlockPos p = new BlockPos(wx, y, wz);
+                if (natural(level.getBlockState(p))) {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            }
+            BlockPos top = new BlockPos(wx, target, wz);
+            if (natural(level.getBlockState(top))) {
+                level.setBlock(top, ground(), 2 | 16);
+            }
+            clearPlants(level, top.above());
+        } else {
+            for (int y = nat; y <= target; y++) {
+                BlockPos p = new BlockPos(wx, y, wz);
+                BlockState st = level.getBlockState(p);
+                if (y == nat ? natural(st) : loose(st)) {
+                    level.setBlock(p, y == target ? ground() : Blocks.DIRT.defaultBlockState(), 2 | 16);
+                }
+            }
+            clearPlants(level, new BlockPos(wx, target + 1, wz));
+        }
+        return true;
+    }
+
+    /** How fully each column is shaped: 1 where the village builds, easing to 0 over {@link #BAND} blocks. */
+    private float[] gradeWeights() {
+        int side = 2 * GR + 1;
+        int[] dist = new int[side * side];
+        for (int i = 0; i < dist.length; i++) {
+            dist[i] = builtOn(-GR + i % side, -GR + i / side) ? 0 : 999;
+        }
+        // chessboard distance, two passes
+        for (int z = 0; z < side; z++) {
+            for (int x = 0; x < side; x++) {
+                int k = x + z * side;
+                if (x > 0) dist[k] = Math.min(dist[k], dist[k - 1] + 1);
+                if (z > 0) dist[k] = Math.min(dist[k], dist[k - side] + 1);
+                if (x > 0 && z > 0) dist[k] = Math.min(dist[k], dist[k - side - 1] + 1);
+                if (x < side - 1 && z > 0) dist[k] = Math.min(dist[k], dist[k - side + 1] + 1);
+            }
+        }
+        for (int z = side - 1; z >= 0; z--) {
+            for (int x = side - 1; x >= 0; x--) {
+                int k = x + z * side;
+                if (x < side - 1) dist[k] = Math.min(dist[k], dist[k + 1] + 1);
+                if (z < side - 1) dist[k] = Math.min(dist[k], dist[k + side] + 1);
+                if (x < side - 1 && z < side - 1) dist[k] = Math.min(dist[k], dist[k + side + 1] + 1);
+                if (x > 0 && z < side - 1) dist[k] = Math.min(dist[k], dist[k + side - 1] + 1);
+            }
+        }
+        float[] w = new float[side * side];
+        for (int k = 0; k < w.length; k++) {
+            float f = Math.max(0.0F, 1.0F - dist[k] / (float) (BAND + 1));
+            w[k] = f * f * (3.0F - 2.0F * f);
+        }
+        return w;
     }
 
     // ------------------------------------------------------------------ felling the wild trees
 
     /** How far out the trees are felled: the wall and a little beyond. */
-    static final int CLEAR = VillagePlan.WALL + 3;
+    static final int CLEAR = VillagePlan.REACH + 3;
 
     /** Fells the trees of one column of the village's ground (logs, leaves, vines, nests), from the ground up. */
-    private boolean clearStep(ServerLevel level) {
+    private boolean clearStep(ServerLevel level, Job job) {
         int side = 2 * CLEAR + 1;
-        if (jobIndex >= side * side) {
+        if (job.index >= side * side) {
             cleared = true;
-            jobType = -1;
+            jobs.remove(job);
             return false;
         }
-        int i = jobIndex++;
+        int i = job.index++;
         int lx = -CLEAR + i % side;
         int lz = -CLEAR + i / side;
         if (!builtOn(lx, lz)) {
@@ -532,6 +844,12 @@ public final class Village {
         int z = center.getZ() + lz;
         int ground = groundY(level, x, z);
         boolean felled = false;
+        for (int y = ground + 1; y <= ground + 3; y++) {
+            if (level.getBlockState(new BlockPos(x, y, z)).is(BlockTags.LOGS)) {
+                felled = fellTree(level, new BlockPos(x, y, z));
+                break;
+            }
+        }
         for (int y = ground + 1; y <= ground + 32; y++) {
             BlockPos p = new BlockPos(x, y, z);
             BlockState st = level.getBlockState(p);
@@ -544,11 +862,46 @@ public final class Village {
         return felled;
     }
 
+    /**
+     * 1.88.0: fells a whole wild tree from a log of its trunk: its logs and its own (not placed) leaves, vines and nests,
+     * as far as twelve blocks round and forty up. A log that has a placed block (planks, a building) beside it is kept.
+     */
+    static boolean fellTree(ServerLevel level, BlockPos start) {
+        java.util.ArrayDeque<BlockPos> open = new java.util.ArrayDeque<>();
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        open.add(start);
+        seen.add(start);
+        int removed = 0;
+        while (!open.isEmpty() && removed < 4000) {
+            BlockPos p = open.poll();
+            BlockState st = level.getBlockState(p);
+            boolean log = st.is(BlockTags.LOGS);
+            boolean leaf = st.is(BlockTags.LEAVES) && !(st.hasProperty(BlockStateProperties.PERSISTENT) && st.getValue(BlockStateProperties.PERSISTENT));
+            if (!log && !leaf && !st.is(Blocks.VINE) && !st.is(Blocks.BEE_NEST) && !st.is(Blocks.COCOA)) {
+                continue;
+            }
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+            removed++;
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        BlockPos n = p.offset(dx, dy, dz);
+                        if (Math.abs(n.getX() - start.getX()) <= 12 && Math.abs(n.getZ() - start.getZ()) <= 12
+                                && n.getY() >= start.getY() - 1 && n.getY() <= start.getY() + 40 && seen.add(n)) {
+                            open.add(n);
+                        }
+                    }
+                }
+            }
+        }
+        return removed > 0;
+    }
+
     /** Whether the village will put anything at {@code (x, z)} (relative): its plaza, roads, lots or wall, and a margin. */
     private boolean builtOn(int x, int z) {
         int ax = Math.abs(x);
         int az = Math.abs(z);
-        if (x * x + z * z <= (VillagePlan.PLAZA + 3) * (VillagePlan.PLAZA + 3) || ax <= 5 || az <= 5) {
+        if (x * x + z * z <= (VillagePlan.PLAZA + 3) * (VillagePlan.PLAZA + 3) || ax <= 5 && az <= VillagePlan.REACH || az <= 5 && ax <= VillagePlan.REACH) {
             return true;
         }
         if (walled && Math.abs(Math.max(ax, az) - VillagePlan.WALL) <= 3) {
@@ -568,24 +921,27 @@ public final class Village {
         return VillagePlan.roadLength(level());
     }
 
-    private boolean roadStep(ServerLevel level) {
+    private boolean roadStep(ServerLevel level, Job job) {
         int len = roadLen();
         int run = len - VillagePlan.ROAD_START + 1;
         int columns = 4 * run * 7;
         int perArm = VillagePlan.LAMPS.length * 2;
-        if (jobIndex >= columns + 4 * perArm) {
-            roadTier = jobTier;
+        if (job.index >= columns + 4 * perArm) {
+            roadTier = job.tier;
             roadLength = len;
-            jobType = -1;
+            jobs.remove(job);
             return false;
         }
-        int i = jobIndex++;
+        int i = job.index++;
         if (i < columns) {
             int arm = i / (run * 7);
             int rem = i % (run * 7);
             int along = VillagePlan.ROAD_START + rem / 7;
             int across = rem % 7 - 3;
-            return pave(level, VillagePlan.ARMS[arm], along, across);
+            if (walled && (along == VillagePlan.WALL || along == VillagePlan.WALL - 1) && wallBuilt) {
+                return false; // the gateway is the wall's
+            }
+            return pave(level, VillagePlan.ARMS[arm], along, across, job.tier);
         }
         int k = i - columns;
         int arm = k / perArm;
@@ -610,11 +966,11 @@ public final class Village {
                 }
             }
         }
-        VillageBuilds.lamp((px, py, pz, state) -> place(level, new BlockPos(px, py, pz), state), x, y, z, jobTier, inward, style);
+        VillageBuilds.lamp((px, py, pz, state) -> place(level, new BlockPos(px, py, pz), state), x, y, z, job.tier, inward, style);
         return true;
     }
 
-    private boolean pave(ServerLevel level, Direction arm, int along, int across) {
+    private boolean pave(ServerLevel level, Direction arm, int along, int across, int jobTier) {
         Direction perp = arm.getClockWise();
         int x = center.getX() + arm.getStepX() * along + perp.getStepX() * across;
         int z = center.getZ() + arm.getStepZ() * along + perp.getStepZ() * across;
@@ -658,16 +1014,16 @@ public final class Village {
 
     // ------------------------------------------------------------------ the wall
 
-    private boolean wallStep(ServerLevel level) {
+    private boolean wallStep(ServerLevel level, Job job) {
         int r = VillagePlan.WALL;
         int side = 2 * r + 1;
         int total = 4 * side * 2;
-        if (jobIndex >= total) {
+        if (job.index >= total) {
             wallBuilt = true;
-            jobType = -1;
+            jobs.remove(job);
             return false;
         }
-        int i = jobIndex++;
+        int i = job.index++;
         int s = i / (side * 2);
         int t = (i % (side * 2)) / 2 - r;
         int k = i % 2;
@@ -741,6 +1097,53 @@ public final class Village {
                 BlockState state = level.getBlockState(p);
                 if (state.hasProperty(BlockStateProperties.OPEN) && state.getBlock() instanceof net.minecraft.world.level.block.FenceGateBlock) {
                     level.setBlock(p, state.setValue(BlockStateProperties.OPEN, open), 2);
+                }
+            }
+        }
+    }
+
+    /** Rows of the demo's gallery ({@link #gallery}): the kind and the seed of each. */
+    public static final List<Map.Entry<VillagePlan.Kind, Long>> GALLERY = galleryRows();
+
+    private static List<Map.Entry<VillagePlan.Kind, Long>> galleryRows() {
+        List<Map.Entry<VillagePlan.Kind, Long>> rows = new ArrayList<>();
+        for (VillagePlan.Kind kind : VillagePlan.Kind.values()) {
+            if (kind == VillagePlan.Kind.PLAZA) {
+                continue;
+            }
+            for (long seed : kind == VillagePlan.Kind.HOUSE ? new long[]{3L, 8L, 21L} : new long[]{5L}) {
+                rows.add(Map.entry(kind, seed));
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * For the demo: every kind of building at every tier, side by side on a grass floor at {@code origin} (a row a kind,
+     * the tiers from west to east, fronts to the north, rows {@code 40} blocks apart).
+     */
+    public static void gallery(ServerLevel level, BlockPos origin, Style style) {
+        List<Lot> lots = VillagePlan.lots(1234L);
+        for (int row = 0; row < GALLERY.size(); row++) {
+            VillagePlan.Kind kind = GALLERY.get(row).getKey();
+            long seed = GALLERY.get(row).getValue();
+            Lot real = lots.stream().filter(l -> l.kind() == kind).findFirst().orElseThrow();
+            Lot lot = new Lot(real.id(), kind, 0, 0, real.localW(), real.localD(), Direction.NORTH, real.unlock(), real.lag());
+            for (int tier = 1; tier <= kind.maxTier; tier++) {
+                BlockPos at = origin.offset((tier - 1) * 26, 0, row * 40);
+                for (int x = -3; x < lot.w() + 3; x++) {
+                    for (int z = -3; z < lot.d() + 3; z++) {
+                        level.setBlock(at.offset(x, -2, z), Blocks.DIRT.defaultBlockState(), 2 | 16);
+                        level.setBlock(at.offset(x, -1, z), (x < 0 || z < 0 || x >= lot.w() || z >= lot.d() ? Blocks.GRASS_BLOCK : style.base).defaultBlockState(), 2 | 16);
+                    }
+                }
+                Canvas c = VillageBuilds.draw(lot, tier, style, seed);
+                for (var e : c.blocks().entrySet()) {
+                    long k = e.getKey();
+                    int x = (int) (k >> 20 & 0x3FF);
+                    int y = (int) (k >> 10 & 0x3FF) - 64;
+                    int z = (int) (k & 0x3FF);
+                    place(level, at.offset(x, y, z), e.getValue());
                 }
             }
         }
@@ -826,13 +1229,25 @@ public final class Village {
         tag.putBoolean("wallBuilt", wallBuilt);
         tag.putBoolean("cleared", cleared);
         tag.putBoolean("ready", ready);
-        tag.putLong("builderSeen", builderSeen);
+        tag.putBoolean("graded", graded);
+        if (grade != null) {
+            tag.putIntArray("grade", grade);
+        }
+        ListTag seen = new ListTag();
+        builders.forEach((u, t) -> {
+            CompoundTag b = new CompoundTag();
+            b.putUUID("id", u);
+            b.putLong("seen", t);
+            seen.add(b);
+        });
+        tag.put("builders", seen);
         tag.putBoolean("open", gatesOpen);
         tag.putLongArray("gates", gates.stream().mapToLong(Long::longValue).toArray());
-        tag.putInt("jobType", jobType);
-        tag.putInt("jobLot", jobLot);
-        tag.putInt("jobTier", jobTier);
-        tag.putInt("jobIndex", jobIndex);
+        ListTag work = new ListTag();
+        for (Job j : jobs) {
+            work.add(j.save());
+        }
+        tag.put("jobs", work);
         return tag;
     }
 
@@ -861,14 +1276,33 @@ public final class Village {
         v.cleared = tag.contains("cleared") ? tag.getBoolean("cleared") : v.built[0] > 0;
         v.gatesOpen = !tag.contains("open") || tag.getBoolean("open");
         v.ready = !tag.contains("ready") || tag.getBoolean("ready");
-        v.builderSeen = tag.contains("builderSeen") ? tag.getLong("builderSeen") : Long.MIN_VALUE / 2;
+        v.graded = tag.contains("graded") ? tag.getBoolean("graded") : true;
+        v.grade = tag.contains("grade") ? tag.getIntArray("grade") : null;
+        if (v.grade != null && v.grade.length != GN * GN) {
+            v.grade = null;
+            v.graded = true;
+        }
+        ListTag seen = tag.getList("builders", Tag.TAG_COMPOUND);
+        for (int i = 0; i < seen.size(); i++) {
+            v.builders.put(seen.getCompound(i).getUUID("id"), seen.getCompound(i).getLong("seen"));
+        }
         for (long l : tag.getLongArray("gates")) {
             v.gates.add(l);
         }
-        v.jobType = tag.contains("jobType") ? tag.getInt("jobType") : -1;
-        v.jobLot = tag.getInt("jobLot");
-        v.jobTier = tag.getInt("jobTier");
-        v.jobIndex = tag.getInt("jobIndex");
+        if (tag.contains("jobs")) {
+            ListTag work = tag.getList("jobs", Tag.TAG_COMPOUND);
+            for (int i = 0; i < work.size(); i++) {
+                CompoundTag t = work.getCompound(i);
+                Job j = new Job(t.getInt("type"), t.getInt("lot"), t.getInt("tier"));
+                j.index = t.getInt("index");
+                v.jobs.add(j);
+            }
+        } else if (tag.contains("jobType") && tag.getInt("jobType") >= 0) {
+            // a village from before 1.88.0: its one job
+            Job j = new Job(tag.getInt("jobType"), tag.getInt("jobLot"), tag.getInt("jobTier"));
+            j.index = tag.getInt("jobIndex");
+            v.jobs.add(j);
+        }
         return v;
     }
 }

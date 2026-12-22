@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "otherside:violet_birch_leaves"
+    "otherside:violet_birch_leaves",
+    "otherside:glowing_violet_birch_leaves"
   ]
 }

@@ -40,7 +40,8 @@
       "minecraft:lake_lava_surface"
     ],
     [
-      "minecraft:amethyst_geode"
+      "minecraft:amethyst_geode",
+      "otherside:violet_crystals"
     ],
     [
       "minecraft:monster_room",
@@ -88,9 +89,12 @@
       "minecraft:glow_lichen",
       "minecraft:forest_flowers",
       "otherside:violet_birch_trees",
+      "otherside:violet_bushes",
       "otherside:violet_flowers",
+      "otherside:violet_wildflowers",
       "minecraft:flower_default",
       "minecraft:patch_grass_forest",
+      "otherside:violet_grass",
       "minecraft:brown_mushroom_normal",
       "minecraft:red_mushroom_normal",
       "minecraft:patch_sugar_cane",

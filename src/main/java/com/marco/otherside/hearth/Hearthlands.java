@@ -51,6 +51,9 @@ public final class Hearthlands {
     /** 1.87.0: the motes of magic drifting through the Violet Birch Forest (the biome's ambient particle). */
     public static final java.util.function.Supplier<net.minecraft.core.particles.SimpleParticleType> VIOLET_MOTE =
             PARTICLES.register("violet_mote", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+    /** 1.88.0: the soft cyan, violet and white globes of the forest's aura. */
+    public static final java.util.function.Supplier<net.minecraft.core.particles.SimpleParticleType> VIOLET_AURA =
+            PARTICLES.register("violet_aura", () -> new net.minecraft.core.particles.SimpleParticleType(true));
 
     static {
         BIOME_SOURCES.register("hearthlands", () -> HearthBiomeSource.CODEC);

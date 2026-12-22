@@ -12,9 +12,10 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Mob;
 
 /**
- * 1.87.0: a villager with free arms (the illager's geometry: the villager's head and nose, a robe, two arms), worn by
- * the village guards (in armour) and the builder (with the hammer). The hat layer is the guard's helmet and the
- * builder's cap.
+ * 1.87.0: a villager with free arms, worn by the village guards (in armour) and the builder (with the hammer). 1.88.0:
+ * the vanilla villager's own geometry and skin ({@link #createBodyLayer}: head, nose, hat, robe, legs) with the crossed
+ * arms parted into two, each the crossed arms' sleeve and a hand of the villager's hands; the guard's and the builder's
+ * clothes are drawn over it.
  */
 public class HearthFolkModel<T extends Mob> extends HierarchicalModel<T> implements ArmedModel, HeadedModel {
 
@@ -29,13 +30,31 @@ public class HearthFolkModel<T extends Mob> extends HierarchicalModel<T> impleme
     public HearthFolkModel(ModelPart root) {
         this.root = root;
         this.head = root.getChild("head");
-        this.head.getChild("hat").visible = true;
         this.body = root.getChild("body");
-        root.getChild("arms").visible = false;
         this.rightArm = root.getChild("right_arm");
         this.leftArm = root.getChild("left_arm");
         this.rightLeg = root.getChild("right_leg");
         this.leftLeg = root.getChild("left_leg");
+    }
+
+    public static final net.minecraft.client.model.geom.ModelLayerLocation LAYER = new net.minecraft.client.model.geom.ModelLayerLocation(
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.marco.otherside.OtherSide.MODID, "hearth_folk"), "main");
+
+    /** The villager's mesh (as {@code VillagerModel.createBodyModel}) with two free arms in place of the crossed ones. */
+    public static net.minecraft.client.model.geom.builders.LayerDefinition createBodyLayer() {
+        var mesh = net.minecraft.client.model.VillagerModel.createBodyModel();
+        var root = mesh.getRoot();
+        root.addOrReplaceChild("arms", net.minecraft.client.model.geom.builders.CubeListBuilder.create(),
+                net.minecraft.client.model.geom.PartPose.ZERO);
+        var right = root.addOrReplaceChild("right_arm", net.minecraft.client.model.geom.builders.CubeListBuilder.create()
+                .texOffs(44, 22).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 8.0F, 4.0F), net.minecraft.client.model.geom.PartPose.offset(-5.0F, 2.0F, 0.0F));
+        right.addOrReplaceChild("hand", net.minecraft.client.model.geom.builders.CubeListBuilder.create()
+                .texOffs(44, 38).addBox(-3.0F, 6.0F, -2.0F, 4.0F, 4.0F, 4.0F), net.minecraft.client.model.geom.PartPose.ZERO);
+        var left = root.addOrReplaceChild("left_arm", net.minecraft.client.model.geom.builders.CubeListBuilder.create()
+                .texOffs(44, 22).mirror().addBox(-1.0F, -2.0F, -2.0F, 4.0F, 8.0F, 4.0F), net.minecraft.client.model.geom.PartPose.offset(5.0F, 2.0F, 0.0F));
+        left.addOrReplaceChild("hand", net.minecraft.client.model.geom.builders.CubeListBuilder.create()
+                .texOffs(44, 38).mirror().addBox(-1.0F, 6.0F, -2.0F, 4.0F, 4.0F, 4.0F), net.minecraft.client.model.geom.PartPose.ZERO);
+        return net.minecraft.client.model.geom.builders.LayerDefinition.create(mesh, 64, 64);
     }
 
     @Override

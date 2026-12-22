@@ -51,7 +51,7 @@ public final class Villages extends SavedData {
      */
     private static final int FOUND = 420;
     /** The chunks round a village's centre kept loaded while it is first built. */
-    private static final int AREA = (VillagePlan.WALL + Village.BLEND + 8 >> 4) + 1;
+    private static final int AREA = (Village.GR + 4 >> 4) + 1;
     /** Blocks put per tick while a village is first built, out of sight. */
     private static final int PREPARE = 6000;
     private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> TICKET =
@@ -97,6 +97,11 @@ public final class Villages extends SavedData {
 
     public Village byId(long id) {
         return villages.get(id);
+    }
+
+    /** Test helper: keeps {@code v} as one of this level's villages (as founded, without reading the land round it). */
+    public void add(Village v) {
+        villages.put(v.id, v);
     }
 
     /** The village whose ground holds {@code (x, z)}. */
@@ -183,7 +188,7 @@ public final class Villages extends SavedData {
                 Optional<BlockPos> site = site(level, rx + i, rz + j);
                 if (site.isPresent() && !data.pending.containsKey(id)
                         && site.get().distToCenterSqr(player.getX(), site.get().getY(), player.getZ()) < (double) FOUND * FOUND
-                        && data.at(site.get().getX(), site.get().getZ(), VillagePlan.WALL + 8) == null) {
+                        && data.at(site.get().getX(), site.get().getZ(), VillagePlan.REACH + 8) == null) {
                     // its chunks are loaded (and made, if need be) in the background first
                     data.pending.put(id, new Pending(site.get(), rx + i == 0 && rz + j == 0 || Math.floorMod(id * 31L + level.getSeed(), 100L) < 45));
                     level.getChunkSource().addRegionTicket(TICKET, new net.minecraft.world.level.ChunkPos(site.get()), AREA,
@@ -246,7 +251,7 @@ public final class Villages extends SavedData {
         int rz = Math.floorDiv(z + REGION / 2, REGION);
         Optional<BlockPos> site = site(level, rx, rz);
         long id = regionId(rx, rz);
-        if (site.isEmpty() || data.villages.containsKey(id) || data.at(site.get().getX(), site.get().getZ(), VillagePlan.WALL + 8) != null) {
+        if (site.isEmpty() || data.villages.containsKey(id) || data.at(site.get().getX(), site.get().getZ(), VillagePlan.REACH + 8) != null) {
             Village v = data.villages.get(id);
             if (v != null && !v.ready) {
                 v.finishAll(level);
@@ -311,22 +316,56 @@ public final class Villages extends SavedData {
                 bx = 0;
                 bz = 0;
             }
-            var source = level.getChunkSource().getGenerator().getBiomeSource();
+            var generator = level.getChunkSource().getGenerator();
+            var source = generator.getBiomeSource();
             var sampler = level.getChunkSource().randomState().sampler();
+            // 1.88.0: of the places with good land, the flattest (the first one flat enough)
+            BlockPos best = null;
+            int bestRough = Integer.MAX_VALUE;
             for (int t = 0; t < 25; t++) {
-                int x = bx + (t % 5 - 2) * 72 * (t == 0 ? 0 : 1);
-                int z = bz + (t / 5 - 2) * 72 * (t == 0 ? 0 : 1);
+                int x = bx + (t % 5 - 2) * 72;
+                int z = bz + (t / 5 - 2) * 72;
                 if (t == 0) {
                     x = bx;
                     z = bz;
+                } else if (t == 12) {
+                    continue;
                 }
                 Holder<Biome> biome = source.getNoiseBiome(x >> 2, 64 >> 2, z >> 2, sampler);
-                if (good(biome)) {
-                    return Optional.of(new BlockPos(x, 64, z));
+                if (!good(biome)) {
+                    continue;
+                }
+                int rough = roughness(level, generator, x, z);
+                if (rough < bestRough) {
+                    bestRough = rough;
+                    best = new BlockPos(x, 64, z);
+                }
+                if (rough <= 8) {
+                    break;
                 }
             }
-            return Optional.empty();
+            return Optional.ofNullable(best);
         });
+    }
+
+    /** How uneven the land is round {@code (x, z)}: the spread of its heights over the village's ground (from the noise). */
+    private static int roughness(ServerLevel level, net.minecraft.world.level.chunk.ChunkGenerator generator, int x, int z) {
+        int lo = Integer.MAX_VALUE;
+        int hi = Integer.MIN_VALUE;
+        int sea = level.getSeaLevel();
+        int wet = 0;
+        for (int i = -2; i <= 2; i++) {
+            for (int j = -2; j <= 2; j++) {
+                int h = generator.getBaseHeight(x + i * 30, z + j * 30, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG,
+                        level, level.getChunkSource().randomState());
+                lo = Math.min(lo, h);
+                hi = Math.max(hi, h);
+                if (h < sea) {
+                    wet++;
+                }
+            }
+        }
+        return hi - lo + wet * 4;
     }
 
     private static boolean good(Holder<Biome> b) {
@@ -336,23 +375,21 @@ public final class Villages extends SavedData {
                 && !b.is(Biomes.WINDSWEPT_GRAVELLY_HILLS);
     }
 
-    /** Founds a village at {@code site} (its height found from the ground round it). */
+    /**
+     * Founds a village at {@code site}: the lie of its land is taken first ({@link Village#sampleGrade}), and its plaza
+     * set on it.
+     */
     public Village found(ServerLevel level, long id, BlockPos site, boolean walled) {
         level.getChunk(site.getX() >> 4, site.getZ() >> 4);
-        int[] hs = new int[25];
-        int n = 0;
-        for (int i = -2; i <= 2; i++) {
-            for (int j = -2; j <= 2; j++) {
-                hs[n++] = Village.groundY(level, site.getX() + i * 8, site.getZ() + j * 8) + 1;
-            }
-        }
-        java.util.Arrays.sort(hs);
-        int y = Math.max(level.getSeaLevel() + 1, hs[12]);
+        int[] grade = Village.sampleGrade(level, site.getX(), site.getZ());
+        int y = Math.max(level.getSeaLevel() + 1, (int) Math.round(Village.gradeAt(grade, 0, 0)) + 1);
         BlockPos center = new BlockPos(site.getX(), y, site.getZ());
         long seed = level.getSeed() ^ id * 0x2545F4914F6CDD1DL;
         Village v = new Village(id, name(seed), center, seed, Style.of(level.getBiome(center)), walled);
         v.lastTick = level.getGameTime();
         v.growth = startAge(seed, id == regionId(0, 0));
+        v.grade = grade;
+        v.graded = false;
         villages.put(id, v);
         setDirty();
         OtherSide.LOGGER.info("Hearthlands: founded the village {} at {} ({}, {})", v.name, center, v.style, walled ? "walled" : "open");
@@ -371,23 +408,19 @@ public final class Villages extends SavedData {
 
     private static void populate(ServerLevel level, Village v, long now) {
         int lvl = v.level();
-        AABB box = new AABB(v.center).inflate(VillagePlan.WALL + 12, 48, VillagePlan.WALL + 12);
+        AABB box = new AABB(v.center).inflate(VillagePlan.REACH + 12, 48, VillagePlan.REACH + 12);
         int villagers = level.getEntitiesOfClass(HearthVillagerEntity.class, box, e -> e.villageId() == v.id).size();
         int guards = level.getEntitiesOfClass(HearthGuardEntity.class, box, e -> e.villageId() == v.id).size();
-        int builders = level.getEntitiesOfClass(com.marco.otherside.hearth.entity.HearthBuilderEntity.class, box, e -> e.villageId() == v.id).size();
-        if (v.built[0] == 0 && v.cleared) {
-            // a village founded by hand: its builder comes before anything stands
-            if (builders == 0 && now - v.builderSeen > 200) {
-                spawnBuilder(level, v);
-            }
-            return;
+        // the builders: as many as the level calls for; one not seen for two minutes is lost (one in ground not
+        // loaded is still counted, by the ticks it lived)
+        v.builders.values().removeIf(seen -> now - seen > 2400);
+        int builders = v.builders.size();
+        int wanted = v.built[0] == 0 ? 1 : VillagePlan.builders(lvl);
+        if (builders < wanted && now - v.builderCalled > 200) {
+            spawnBuilder(level, v);
         }
         if (v.built[0] == 0) {
             return;
-        }
-        // a builder not seen for two minutes is lost (one in a chunk not loaded is still seen, by the ticks it lived)
-        if (builders == 0 && now - v.builderSeen > 2400) {
-            spawnBuilder(level, v);
         }
         BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 v.center.offset(0, 0, VillagePlan.PLAZA - 2));
@@ -424,7 +457,8 @@ public final class Villages extends SavedData {
                 v.center.offset(2, 0, VillagePlan.PLAZA - 1));
         b.moveTo(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
         level.addFreshEntity(b);
-        v.builderSeen = level.getGameTime();
+        v.builders.put(b.getUUID(), level.getGameTime());
+        v.builderCalled = level.getGameTime();
     }
 
     /** The door of the {@code n}-th home (a house, else the plaza). */
@@ -507,7 +541,7 @@ public final class Villages extends SavedData {
             return 0;
         }
         ServerLevel level = c.getSource().getLevel();
-        AABB box = new AABB(v.center).inflate(VillagePlan.WALL + 12, 48, VillagePlan.WALL + 12);
+        AABB box = new AABB(v.center).inflate(VillagePlan.REACH + 12, 48, VillagePlan.REACH + 12);
         int people = level.getEntitiesOfClass(HearthVillagerEntity.class, box, e -> e.villageId() == v.id).size();
         int guards = level.getEntitiesOfClass(HearthGuardEntity.class, box, e -> e.villageId() == v.id).size();
         int lvl = v.level();
@@ -543,7 +577,7 @@ public final class Villages extends SavedData {
         }
         BlockPos at = BlockPos.containing(c.getSource().getPosition());
         Villages data = get(level);
-        Village near = data.at(at.getX(), at.getZ(), VillagePlan.WALL + 8);
+        Village near = data.at(at.getX(), at.getZ(), VillagePlan.REACH + 8);
         if (near != null) {
             c.getSource().sendFailure(Component.translatable("commands.otherside.village.too_close", near.name));
             return 0;

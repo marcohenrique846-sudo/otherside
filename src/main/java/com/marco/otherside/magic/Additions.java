@@ -131,6 +131,12 @@ public final class Additions {
             Map.entry("violet_birch_leaves", "1.86.0"),
             Map.entry("violet_birch_sapling", "1.86.0"),
             Map.entry("builder_hammer", "1.87.0"),
+            Map.entry("glowing_violet_birch_leaves", "1.88.0"),
+            Map.entry("violet_crystal", "1.88.0"),
+            Map.entry("glowing_violet_crystal", "1.88.0"),
+            Map.entry("lilac_bell", "1.88.0"),
+            Map.entry("star_lily", "1.88.0"),
+            Map.entry("aura_bloom", "1.88.0"),
             Map.entry("neural_accelerator", "1.42.0"),
             Map.entry("hydraulic_arms", "1.42.0"),
             Map.entry("subdermal_plating", "1.42.0"),
@@ -265,7 +271,13 @@ public final class Additions {
             Map.entry("item:rebirth_core", List.of("1.83.0", "1.85.0")),
             Map.entry("item:violet_birch_leaves", List.of("1.86.0", "1.87.0")),
             Map.entry("item:violet_birch_sapling", List.of("1.86.0")),
-            Map.entry("item:builder_hammer", List.of("1.87.0")));
+            Map.entry("item:builder_hammer", List.of("1.87.0")),
+            Map.entry("item:glowing_violet_birch_leaves", List.of("1.88.0")),
+            Map.entry("item:violet_crystal", List.of("1.88.0")),
+            Map.entry("item:glowing_violet_crystal", List.of("1.88.0")),
+            Map.entry("item:lilac_bell", List.of("1.88.0")),
+            Map.entry("item:star_lily", List.of("1.88.0")),
+            Map.entry("item:aura_bloom", List.of("1.88.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
@@ -280,6 +292,7 @@ public final class Additions {
             Map.entry("1.85.0", "2026-12-03"),
             Map.entry("1.86.0", "2026-12-21"),
             Map.entry("1.87.0", "2026-12-21"),
+            Map.entry("1.88.0", "2026-12-21"),
             Map.entry("1.76.0", "2026-11-30"),
             Map.entry("1.75.0", "2026-11-30"),
             Map.entry("1.74.0", "2026-11-30"),

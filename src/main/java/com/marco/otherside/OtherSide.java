@@ -1141,6 +1141,34 @@ public class OtherSide {
             p -> new net.minecraft.world.level.block.SaplingBlock(VIOLET_BIRCH_GROWER, p),
             BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.BIRCH_SAPLING).mapColor(MapColor.COLOR_PURPLE));
     public static final DeferredItem<BlockItem> VIOLET_BIRCH_SAPLING_ITEM = ITEMS.registerSimpleBlockItem(VIOLET_BIRCH_SAPLING);
+    // 1.88.0: the Violet Birch Forest's glowing leaves, giant crystals and its own flowers
+    public static final DeferredBlock<com.marco.otherside.hearth.block.GlowingVioletLeavesBlock> GLOWING_VIOLET_BIRCH_LEAVES = BLOCKS.registerBlock(
+            "glowing_violet_birch_leaves", com.marco.otherside.hearth.block.GlowingVioletLeavesBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.BIRCH_LEAVES).mapColor(MapColor.COLOR_MAGENTA)
+                    .lightLevel(s -> 9).emissiveRendering((s, l, p) -> true));
+    public static final DeferredItem<BlockItem> GLOWING_VIOLET_BIRCH_LEAVES_ITEM = ITEMS.registerSimpleBlockItem(GLOWING_VIOLET_BIRCH_LEAVES);
+    public static final DeferredBlock<Block> VIOLET_CRYSTAL = BLOCKS.registerSimpleBlock("violet_crystal",
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK).mapColor(MapColor.COLOR_PURPLE)
+                    .strength(2.5F, 6.0F).requiresCorrectToolForDrops().lightLevel(s -> 3));
+    public static final DeferredItem<BlockItem> VIOLET_CRYSTAL_ITEM = ITEMS.registerSimpleBlockItem(VIOLET_CRYSTAL);
+    public static final DeferredBlock<Block> GLOWING_VIOLET_CRYSTAL = BLOCKS.registerSimpleBlock("glowing_violet_crystal",
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK).mapColor(MapColor.COLOR_MAGENTA)
+                    .strength(2.5F, 6.0F).requiresCorrectToolForDrops().lightLevel(s -> 11).emissiveRendering((s, l, p) -> true));
+    public static final DeferredItem<BlockItem> GLOWING_VIOLET_CRYSTAL_ITEM = ITEMS.registerSimpleBlockItem(GLOWING_VIOLET_CRYSTAL);
+    public static final DeferredBlock<com.marco.otherside.hearth.block.VioletFlowerBlock> LILAC_BELL = BLOCKS.registerBlock("lilac_bell",
+            p -> new com.marco.otherside.hearth.block.VioletFlowerBlock(net.minecraft.world.effect.MobEffects.REGENERATION, 5.0F, 0, p),
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.ALLIUM).mapColor(MapColor.COLOR_PURPLE));
+    public static final DeferredItem<BlockItem> LILAC_BELL_ITEM = ITEMS.registerSimpleBlockItem(LILAC_BELL);
+    public static final DeferredBlock<com.marco.otherside.hearth.block.VioletFlowerBlock> STAR_LILY = BLOCKS.registerBlock("star_lily",
+            p -> new com.marco.otherside.hearth.block.VioletFlowerBlock(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 8.0F, 18, p),
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.OXEYE_DAISY).mapColor(MapColor.SNOW).lightLevel(s -> 6));
+    public static final DeferredItem<BlockItem> STAR_LILY_ITEM = ITEMS.registerSimpleBlockItem(STAR_LILY);
+    public static final DeferredBlock<com.marco.otherside.hearth.block.VioletFlowerBlock> AURA_BLOOM = BLOCKS.registerBlock("aura_bloom",
+            p -> new com.marco.otherside.hearth.block.VioletFlowerBlock(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 6.0F, 26, p),
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.CORNFLOWER).mapColor(MapColor.COLOR_CYAN).lightLevel(s -> 4));
+    public static final DeferredItem<BlockItem> AURA_BLOOM_ITEM = ITEMS.registerSimpleBlockItem(AURA_BLOOM);
+    public static final DeferredHolder<Feature<?>, com.marco.otherside.hearth.VioletCrystalFeature> VIOLET_CRYSTALS = FEATURES.register(
+            "violet_crystals", () -> new com.marco.otherside.hearth.VioletCrystalFeature(NoneFeatureConfiguration.CODEC));
     public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.hearth.entity.HearthVillagerEntity>> HEARTH_VILLAGER = ENTITY_TYPES.register(
             "hearth_villager",
             () -> EntityType.Builder.<com.marco.otherside.hearth.entity.HearthVillagerEntity>of(com.marco.otherside.hearth.entity.HearthVillagerEntity::new, MobCategory.MISC)
@@ -1354,6 +1382,12 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(DRUID_ARCANE_DOOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(VIOLET_BIRCH_LEAVES_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(VIOLET_BIRCH_SAPLING_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(GLOWING_VIOLET_BIRCH_LEAVES_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(VIOLET_CRYSTAL_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(GLOWING_VIOLET_CRYSTAL_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(LILAC_BELL_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(STAR_LILY_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(AURA_BLOOM_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(BUILDER_HAMMER.get()),
                             () -> new net.minecraft.world.item.ItemStack(SCRAP.get()),
                             () -> new net.minecraft.world.item.ItemStack(ENERGY_CELL.get()),

@@ -14,6 +14,8 @@
     "otherside:map_tracker",
     "otherside:data_server",
     "otherside:holo_projector",
-    "otherside:surgery_table"
+    "otherside:surgery_table",
+    "otherside:violet_crystal",
+    "otherside:glowing_violet_crystal"
   ]
 }

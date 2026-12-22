@@ -6,6 +6,46 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.88.0] - 2026-12-21
+
+### Adicionado
+- **Bosque de Bétulas Violeta mais vivo**:
+  - muito mais grama, samambaias e mato alto;
+  - arbustos de folhas violeta;
+  - **cristais violeta gigantes**, escuros e inclinados, com um miolo que brilha e drusas de ametista na base.
+- **Flores novas, só do bosque**:
+  - **Sino-Lilás**;
+  - **Lírio-Estrela**, que brilha à noite;
+  - **Flor-da-Aura**, que solta faíscas de luz.
+- **Folhas que brilham**: algumas folhas das bétulas violeta pulsam com luz própria e soltam ciscos mágicos.
+- **Aura do bosque**: globos de luz ciano, roxos e brancos que surgem, respiram e somem entre as árvores, mais à noite.
+- **Painel dos comerciantes**: olhe para um aldeão das Terras do Lar e aparece um painel com:
+  - retrato, nome e profissão;
+  - **emoção** do momento (alegre, contente, calmo, irritado, preocupado, assustado, com sono, empolgado);
+  - a fala dele, escrita aos poucos.
+  
+  O painel também aparece em cima da tela de troca. Nome, emoção e fala não ficam mais flutuando sobre a cabeça nem no chat.
+- **Vários construtores**: a vila tem mais construtores conforme cresce (até 3). Cada um escolhe uma obra, **vai até ela**
+  e anda em volta martelando. Uns trabalham mais rápido que outros.
+- **Vila que cresce mais**: a cada nível aparecem mais aldeões. Nos últimos níveis as ruas passam da muralha e surgem
+  bairros de fora, com casas e fazendas.
+
+### Alterado
+- **Guardas e construtor** agora têm o corpo de um aldeão de verdade (cabeça, nariz e túnica do aldeão), com braços
+  livres:
+  - os guardas usam elmo com protetor de nariz, cota de malha, sobreveste azul com o sol da vila e manoplas;
+  - o construtor usa boné laranja, avental de couro com bolso, mangas arregaçadas e luvas.
+- **Folhas da bétula violeta** redesenhadas: folhinhas soltas com buracos, em vez de um bloco chapado.
+- **Terreno das vilas**:
+  - a vila escolhe o lugar mais plano por perto;
+  - antes de construir, o construtor acerta o chão numa rampa suave;
+  - não há mais casas em cima de um platô, praça afundada num buraco ou ruas em valas com paredões de terra;
+  - árvores no caminho caem inteiras: nada de árvore em pilar de terra nem copa solta no ar.
+- Os prédios ficam assentados no chão da frente, na altura da rua, e o lugar onde o construtor fica é sempre o chão.
+
+### Observação
+- Vilas já construídas e trechos já explorados mantêm o terreno antigo. As novas vilas usam o terreno novo.
+
 ## [1.87.0] - 2026-12-21
 
 ### Adicionado

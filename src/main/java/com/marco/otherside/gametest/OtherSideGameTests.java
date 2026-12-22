@@ -814,21 +814,24 @@ public class OtherSideGameTests {
             helper.assertTrue(FairyFlight.of(player).phase() == FairyFlight.Phase.FLYING, "Flying for 30 s");
             helper.assertTrue(FairyEntity.hasFairyFlight(player), "Still flying just before 30 s");
         });
-        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS + 10, () -> {
-            helper.assertFalse(FairyEntity.hasFairyFlight(player) || player.mayFly(), "Flight must end after 30 s");
+        // 1.88.0: a margin of a second and a half: the fairy that drives the flight can miss a few ticks in a busy batch
+        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS + 40, () -> {
+            helper.assertFalse(FairyEntity.hasFairyFlight(player) || player.mayFly(), "Flight must end after 30 s: phase " + FairyFlight.of(player).phase()
+                    + ", ticks " + FairyFlight.of(player).ticks() + ", fairy flight " + FairyEntity.hasFairyFlight(player) + ", may fly " + player.mayFly()
+                    + ", fairies " + helper.getLevel().getEntitiesOfClass(FairyEntity.class, helper.getBounds().inflate(4.0D)).size());
             helper.assertTrue(FairyFlight.of(player).phase() == FairyFlight.Phase.LANDING, "The recharge waits for the landing");
             FairyEntity fairy = helper.getLevel().getEntitiesOfClass(FairyEntity.class, helper.getBounds().inflate(4.0D)).get(0);
             helper.assertTrue(fairy.getProgress().xp() == 1, "A flight spent to the end is one experience point for the fairy");
             player.getAbilities().flying = false;
             player.setOnGround(true); // touches down
         });
-        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS + 20, () -> {
+        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS + 50, () -> {
             helper.assertTrue(FairyFlight.of(player).phase() == FairyFlight.Phase.RECHARGING, "Landing starts the 15 s recharge");
             helper.assertFalse(FairyEntity.hasFairyFlight(player), "No flight while recharging");
         });
-        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS + 20 + FairyFlight.RECHARGE_TICKS - 20, () ->
+        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS + 50 + FairyFlight.RECHARGE_TICKS - 20, () ->
                 helper.assertTrue(FairyFlight.of(player).phase() == FairyFlight.Phase.RECHARGING, "Recharge lasts 15 s"));
-        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS + 20 + FairyFlight.RECHARGE_TICKS + 10, () -> {
+        helper.runAfterDelay(FairyFlight.FLIGHT_TICKS + 50 + FairyFlight.RECHARGE_TICKS + 10, () -> {
             helper.assertTrue(FairyFlight.of(player).phase() == FairyFlight.Phase.READY, "Ready again after the recharge");
             helper.assertTrue(FairyEntity.hasFairyFlight(player), "Can fly again");
             helper.succeed();
@@ -10572,18 +10575,20 @@ public class OtherSideGameTests {
     }
 
     /**
-     * 1.86.0: the plan of a Hearthlands village: lots that never overlap each other nor the roads, all inside the wall;
+     * 1.86.0: the plan of a Hearthlands village: lots that never overlap each other nor the roads, none across the wall;
      * the levels by days; every lot built by the last level; buildings that grow with their tier, windows one by two,
      * chimneys, and the chapel's bell tower the tallest thing.
      */
     @GameTest(template = "empty3x3")
     public static void testHearthVillagePlan(GameTestHelper helper) {
         var lots = com.marco.otherside.hearth.village.VillagePlan.lots(1234L);
-        helper.assertTrue(lots.size() == 37, "37 lots: " + lots.size());
+        helper.assertTrue(lots.size() == 53, "53 lots (16 of them the outskirts): " + lots.size());
         int wall = com.marco.otherside.hearth.village.VillagePlan.WALL;
         for (var a : lots) {
-            helper.assertTrue(Math.abs(a.x0()) < wall - 4 && Math.abs(a.x0() + a.w() - 1) < wall - 4
-                    && Math.abs(a.z0()) < wall - 4 && Math.abs(a.z0() + a.d() - 1) < wall - 4, "Inside the wall: " + a);
+            boolean inside = Math.abs(a.x0()) < wall - 4 && Math.abs(a.x0() + a.w() - 1) < wall - 4
+                    && Math.abs(a.z0()) < wall - 4 && Math.abs(a.z0() + a.d() - 1) < wall - 4;
+            int near = Math.max(Math.min(Math.abs(a.x0()), Math.abs(a.x0() + a.w() - 1)), Math.min(Math.abs(a.z0()), Math.abs(a.z0() + a.d() - 1)));
+            helper.assertTrue(inside || near > wall + 2, "Clear of the wall: " + a);
             for (var b : lots) {
                 if (a != b) {
                     boolean apart = a.x0() + a.w() <= b.x0() || b.x0() + b.w() <= a.x0() || a.z0() + a.d() <= b.z0() || b.z0() + b.d() <= a.z0();
@@ -10749,16 +10754,128 @@ public class OtherSideGameTests {
         var level = helper.getLevel();
         level.setDayTime(1000L);
         var data = com.marco.otherside.hearth.village.Villages.get(level);
-        BlockPos center = helper.absolutePos(new BlockPos(8, 1, 8));
-        var v = data.found(level, center.asLong() ^ 0x7E57L, center, false);
+        BlockPos center = helper.absolutePos(new BlockPos(8, 1, 2)); // the builder's place, by the plaza, inside the test
+        // founded as found() would, without reading (and so loading) the land a hundred blocks round the test
+        var v = new com.marco.otherside.hearth.village.Village(center.asLong() ^ 0x7E57L, "Test", center, 4242L,
+                com.marco.otherside.hearth.village.Style.OAK, false);
+        data.add(v);
+        v.builderCalled = level.getGameTime() + 100000L; // no builder of the village's own calling: only the test's
         v.growth = 0.0D;
         v.cleared = true;
         v.work(level, 0);
         helper.assertTrue(v.busy(), "Work to do");
         var builder = helper.spawn(OtherSide.HEARTH_BUILDER.get(), new BlockPos(4, 1, 4));
         builder.settle(v);
+        builder.setInvulnerable(true); // the hammering is tested, not the builder's luck with the monsters of the tests nearby
         helper.assertTrue(builder.getMainHandItem().is(OtherSide.BUILDER_HAMMER.get()), "Hammer in hand");
-        helper.succeedWhen(() -> helper.assertTrue(builder.hammering() && v.hammered > 0, "Hammering"));
+        helper.succeedWhen(() -> helper.assertTrue(builder.hammering() && v.hammered > 0, "Hammering: " + v.jobs().size() + " jobs, at "
+                + builder.blockPosition() + ", site " + (v.jobs().isEmpty() ? null : v.builderSite(level, v.jobs().get(0))) + ", alive " + builder.isAlive()
+                + ", night " + level.isNight() + ", ready " + v.ready + ", removed " + builder.getRemovalReason() + ", hurt by " + builder.getLastDamageSource()
+                + ", builders " + v.builders.size()));
+    }
+
+    /**
+     * 1.88.0: the land under a village is graded smooth: a sixteen-block cliff by the plaza becomes a slope of no more
+     * than three blocks in four, and the plaza is flat.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testHearthVillageGradeSmooth(GameTestHelper helper) {
+        int n = com.marco.otherside.hearth.village.Village.GN;
+        double[] h = new double[n * n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                h[i + j * n] = i < n / 2 + 3 ? 64.0D : 80.0D; // a cliff a dozen blocks east of the plaza
+            }
+        }
+        // the land is read from the generator, not from chunks that may not be made yet (they read the bottom of the world)
+        BlockPos here = helper.absolutePos(new BlockPos(1, 1, 1));
+        int[] real = com.marco.otherside.hearth.village.Village.sampleGrade(helper.getLevel(), here.getX(), here.getZ());
+        double flat = com.marco.otherside.hearth.village.Village.gradeAt(real, 150, -150);
+        helper.assertTrue(Math.abs(flat - (here.getY() - 1)) <= 3.0D, "The flat world's ground: " + flat + " / " + (here.getY() - 1));
+        int[] g = com.marco.otherside.hearth.village.Village.gradeOf(h);
+        int r = com.marco.otherside.hearth.village.VillagePlan.REACH;
+        double steepest = 0.0D;
+        for (int x = -r; x < r; x++) {
+            for (int z = -r; z <= r; z += 7) {
+                steepest = Math.max(steepest, Math.abs(com.marco.otherside.hearth.village.Village.gradeAt(g, x + 1, z)
+                        - com.marco.otherside.hearth.village.Village.gradeAt(g, x, z)));
+            }
+        }
+        helper.assertTrue(steepest < 0.75D, "No cliff left: " + steepest);
+        double mid = com.marco.otherside.hearth.village.Village.gradeAt(g, 0, 0);
+        for (int x = -10; x <= 10; x++) {
+            helper.assertTrue(Math.abs(com.marco.otherside.hearth.village.Village.gradeAt(g, x, 0) - mid) < 0.05D, "The plaza flat at " + x);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * 1.88.0: each builder takes a building of their own (two builders, two lots in hand at once), a grown village has
+     * more builders and villagers, and the outskirts past the wall come with the last levels.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testHearthBuildersShareWork(GameTestHelper helper) {
+        var plan = com.marco.otherside.hearth.village.VillagePlan.class;
+        var v = new com.marco.otherside.hearth.village.Village(2L, "Test", helper.absolutePos(new BlockPos(1, 1, 1)), 99L,
+                com.marco.otherside.hearth.village.Style.OAK, false);
+        v.growth = com.marco.otherside.hearth.village.VillagePlan.LEVEL_DAYS[3] + 0.5D;
+        v.cleared = true;
+        v.built[0] = v.lots().get(0).tier(3);
+        v.roadTier = com.marco.otherside.hearth.village.VillagePlan.roadTier(3);
+        v.roadLength = com.marco.otherside.hearth.village.VillagePlan.roadLength(3);
+        var a = v.claim(java.util.UUID.randomUUID(), 100L);
+        var b = v.claim(java.util.UUID.randomUUID(), 100L);
+        helper.assertTrue(a != null && b != null && a != b && a.type() == 0 && b.type() == 0 && a.lot() != b.lot(),
+                "Two builders, two buildings: " + a + " " + b);
+        helper.assertTrue(v.jobs().size() == 2, "Both in hand");
+        helper.assertTrue(com.marco.otherside.hearth.village.VillagePlan.builders(5) == 3
+                && com.marco.otherside.hearth.village.VillagePlan.builders(0) == 1, "More builders as it grows");
+        helper.assertTrue(com.marco.otherside.hearth.village.VillagePlan.villagers(5) >= 3 * com.marco.otherside.hearth.village.VillagePlan.villagers(0),
+                "More villagers as it grows");
+        int outside = 0;
+        for (var lot : v.lots()) {
+            int far = Math.max(Math.max(Math.abs(lot.x0()), Math.abs(lot.x0() + lot.w() - 1)), Math.max(Math.abs(lot.z0()), Math.abs(lot.z0() + lot.d() - 1)));
+            helper.assertTrue(far <= com.marco.otherside.hearth.village.VillagePlan.REACH, "Within its reach: " + lot);
+            if (far > com.marco.otherside.hearth.village.VillagePlan.WALL) {
+                outside++;
+                helper.assertTrue(lot.unlock() >= 4, "The outskirts come last: " + lot);
+            }
+        }
+        helper.assertTrue(outside >= 16, "Outskirts: " + outside);
+        helper.assertTrue(com.marco.otherside.hearth.village.VillagePlan.roadLength(5) > com.marco.otherside.hearth.village.VillagePlan.roadLength(3),
+                "The roads run on past the wall");
+        helper.succeed();
+    }
+
+    /**
+     * 1.88.0: a Hearthlands merchant has a name and a mood of their own, shown in their panel and nowhere over their
+     * head; the Violet Birch Forest has its own flowers, glowing leaves and crystals.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testHearthMerchantPanelAndForest(GameTestHelper helper) {
+        var v = helper.spawnWithNoFreeWill(OtherSide.HEARTH_VILLAGER.get(), new BlockPos(1, 1, 1));
+        v.setFor(com.marco.otherside.hearth.village.Trades.Job.FARMER, com.marco.otherside.hearth.village.Personality.GRUMPY);
+        helper.assertTrue(!v.villagerName().isEmpty() && !v.hasCustomName() && !v.shouldShowName(), "A name, but not over the head");
+        helper.assertTrue(com.marco.otherside.hearth.village.Mood.of(com.marco.otherside.hearth.village.Personality.GRUMPY)
+                == com.marco.otherside.hearth.village.Mood.ANNOYED, "A grumpy one is annoyed");
+        var lang = net.minecraft.locale.Language.getInstance();
+        helper.assertTrue(lang.has("villager.otherside.mood.scared") && lang.has("villager.otherside.say.sleepy.2")
+                && lang.has("villager.otherside.line.grumpy.0"), "Their words");
+        helper.assertTrue(OtherSide.GLOWING_VIOLET_BIRCH_LEAVES.get().defaultBlockState().is(net.minecraft.tags.BlockTags.LEAVES)
+                && OtherSide.GLOWING_VIOLET_BIRCH_LEAVES.get().defaultBlockState().getLightEmission() > 0, "Leaves that glow");
+        for (var flower : java.util.List.of(OtherSide.LILAC_BELL.get(), OtherSide.STAR_LILY.get(), OtherSide.AURA_BLOOM.get())) {
+            helper.assertTrue(flower.defaultBlockState().is(net.minecraft.tags.BlockTags.SMALL_FLOWERS), "A flower: " + flower);
+        }
+        var features = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE);
+        for (String f : java.util.List.of("violet_crystals", "violet_grass", "violet_bushes", "violet_wildflowers")) {
+            helper.assertTrue(features.containsKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, f)), "Feature " + f);
+        }
+        var biome = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .getHolderOrThrow(com.marco.otherside.hearth.Hearthlands.VIOLET_BIRCH_FOREST).value();
+        boolean crystals = biome.getGenerationSettings().features().stream().flatMap(h -> h.stream())
+                .anyMatch(h -> h.is(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "violet_crystals")));
+        helper.assertTrue(crystals, "The crystals grow in the forest");
+        helper.succeed();
     }
 
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */

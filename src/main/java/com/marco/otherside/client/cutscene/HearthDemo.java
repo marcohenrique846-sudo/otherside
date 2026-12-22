@@ -28,6 +28,8 @@ public final class HearthDemo {
 
     private static int ticks;
     private static BlockPos forest;
+    private static BlockPos gallery;
+    private static com.marco.otherside.hearth.entity.HearthVillagerEntity talker;
 
     private HearthDemo() {
     }
@@ -45,6 +47,10 @@ public final class HearthDemo {
         MinecraftServer server = mc.getSingleplayerServer();
         UUID uuid = mc.player.getUUID();
         ticks++;
+        if (ticks == 149 && village(server) == null) {
+            ticks--; // waits for the first village to be founded and built to its age
+            return;
+        }
         switch (ticks) {
             case 20 -> mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             case 30 -> server.execute(() -> {
@@ -75,6 +81,15 @@ public final class HearthDemo {
                     v.finishAll(server.getLevel(Hearthlands.LEVEL));
                     OtherSide.LOGGER.info("[hearth demo] {} built to level {} in {} ms ({} buildings)", v.name, v.level(),
                             System.currentTimeMillis() - t0, v.buildings());
+                    ServerLevel hl = server.getLevel(Hearthlands.LEVEL);
+                    StringBuilder sb = new StringBuilder();
+                    for (int along = 10; along <= 90; along += 4) {
+                        int x = v.center.getX();
+                        int z = v.center.getZ() + along;
+                        sb.append(String.format(" %d:r%d/l%d/R%d/g%.1f", along, Village.groundY(hl, x, z), Village.groundY(hl, x - 8, z),
+                                Village.groundY(hl, x + 8, z), v.gradeHere(along == 0 ? 0 : 0, along)));
+                    }
+                    OtherSide.LOGGER.info("[hearth demo] south road (centre y {}, graded {}):{}", v.center.getY(), v.graded, sb);
                 }
             });
             case 1300 -> air(server, uuid, 72, 58, 96);
@@ -116,8 +131,55 @@ public final class HearthDemo {
                 }
             });
             case 2760 -> shot(mc, "hearth_forest_floor");
-            case 2780 -> mc.stop();
+            case 2765 -> mc.options.hideGui = false;
+            case 2770 -> server.execute(() -> {
+                // 1.88.0: the merchant's panel (looking at a villager)
+                Village v = village(server);
+                ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+                if (v == null) {
+                    return;
+                }
+                var list = new java.util.ArrayList<>(level.getEntitiesOfClass(com.marco.otherside.hearth.entity.HearthVillagerEntity.class,
+                        new net.minecraft.world.phys.AABB(v.center).inflate(60, 30, 60)));
+                list.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(Vec3.atCenterOf(v.center))));
+                if (list.isEmpty()) {
+                    return;
+                }
+                var e = list.get(0);
+                e.setNoAi(true);
+                talker = e;
+                Vec3 look = Vec3.directionFromRotation(0.0F, e.getYRot());
+                view(server, uuid, e.position().add(look.scale(2.6D)).add(0.0D, 1.62D, 0.0D), e.position().add(0.0D, 1.4D, 0.0D));
+            });
+            case 2850 -> shot(mc, "hearth_talk");
+            case 2855 -> {
+                mc.options.hideGui = true;
+                server.execute(() -> {
+                    if (talker != null) {
+                        talker.setNoAi(false);
+                    }
+                    Village v = village(server);
+                    ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+                    if (v != null) {
+                        gallery = v.center.offset(0, 70, 260);
+                        Village.gallery(level, gallery, v.style);
+                    }
+                });
+            }
             default -> {
+                // 1.88.0: the gallery, a row a shot
+                int row = (ticks - 3000) / 60;
+                if (ticks >= 3000 && gallery != null && row < Village.GALLERY.size()) {
+                    if ((ticks - 3000) % 60 == 0) {
+                        int r = row;
+                        server.execute(() -> view(server, uuid, new Vec3(gallery.getX() + 39.5D, gallery.getY() + 14, gallery.getZ() + r * 40 - 28.0D),
+                                new Vec3(gallery.getX() + 39.5D, gallery.getY() + 5, gallery.getZ() + r * 40 + 6.0D)));
+                    } else if ((ticks - 3000) % 60 == 55) {
+                        shot(mc, "hearth_gallery_" + row + "_" + Village.GALLERY.get(row).getKey().name().toLowerCase());
+                    }
+                } else if (ticks >= 3000 && (gallery == null || row >= Village.GALLERY.size())) {
+                    mc.stop();
+                }
             }
         }
         if (ticks > 200 && ticks < 2100 && ticks % 40 == 0) {

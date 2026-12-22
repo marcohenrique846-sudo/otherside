@@ -638,7 +638,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
-    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21',
+    '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
     '1.76.0': '2026-11-30',
     '1.75.0': '2026-11-30',
     '1.74.0': '2026-11-30',
@@ -789,6 +789,36 @@ DATA[(I, 'builder_hammer')] = (
     'O martelo do Construtor da Vila nas Terras do Lar: com ele os prédios sobem de nível.',
     "The hammer of the Village Builder in the Hearthlands: with it the buildings go up a tier.",
     [('1.87.0', 'Chegou com o Construtor da Vila.', 'Came with the Village Builder.')])
+
+DATA[(I, 'glowing_violet_birch_leaves')] = (
+    'Folhas das bétulas violeta que brilham por dentro: algumas em cada copa, pulsando devagar e soltando ciscos de luz.',
+    'Violet birch leaves that glow from within: a few in every crown, pulsing slowly and letting motes of light go.',
+    [('1.88.0', 'Chegou com o Bosque de Bétulas Violeta mais rico.', 'Came with the richer Violet Birch Forest.')])
+
+DATA[(I, 'violet_crystal')] = (
+    'Cristal violeta escuro dos cristais gigantes do Bosque de Bétulas Violeta.',
+    'Dark violet crystal from the giant crystals of the Violet Birch Forest.',
+    [('1.88.0', 'Chegou com o Bosque de Bétulas Violeta mais rico.', 'Came with the richer Violet Birch Forest.')])
+
+DATA[(I, 'glowing_violet_crystal')] = (
+    'O coração dos cristais gigantes: brilha através das faces.',
+    'The heart of the giant crystals: it glows through their faces.',
+    [('1.88.0', 'Chegou com o Bosque de Bétulas Violeta mais rico.', 'Came with the richer Violet Birch Forest.')])
+
+DATA[(I, 'lilac_bell')] = (
+    'Flor de sinos lilases, só do Bosque de Bétulas Violeta.',
+    'A flower of lilac bells, found only in the Violet Birch Forest.',
+    [('1.88.0', 'Chegou com o Bosque de Bétulas Violeta mais rico.', 'Came with the richer Violet Birch Forest.')])
+
+DATA[(I, 'star_lily')] = (
+    'Lírio branco de miolo ciano que brilha à noite, só do Bosque de Bétulas Violeta.',
+    'A white lily with a cyan heart that glows at night, found only in the Violet Birch Forest.',
+    [('1.88.0', 'Chegou com o Bosque de Bétulas Violeta mais rico.', 'Came with the richer Violet Birch Forest.')])
+
+DATA[(I, 'aura_bloom')] = (
+    'Flor ciano de pontas luminosas, só do Bosque de Bétulas Violeta.',
+    'A cyan flower with glowing tips, found only in the Violet Birch Forest.',
+    [('1.88.0', 'Chegou com o Bosque de Bétulas Violeta mais rico.', 'Came with the richer Violet Birch Forest.')])
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

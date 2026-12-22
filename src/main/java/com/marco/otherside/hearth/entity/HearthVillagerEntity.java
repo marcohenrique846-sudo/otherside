@@ -56,6 +56,9 @@ public class HearthVillagerEntity extends AbstractVillager {
     private static final EntityDataAccessor<Integer> JOB = SynchedEntityData.defineId(HearthVillagerEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STYLE = SynchedEntityData.defineId(HearthVillagerEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(HearthVillagerEntity.class, EntityDataSerializers.INT);
+    /** 1.88.0: their name and how they feel (shown only in their panel, not over their head). */
+    private static final EntityDataAccessor<String> NAME = SynchedEntityData.defineId(HearthVillagerEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> FEELING = SynchedEntityData.defineId(HearthVillagerEntity.class, EntityDataSerializers.INT);
 
     private static final String[] NAMES = {"Ana", "Bento", "Caio", "Dora", "Elias", "Flora", "Gael", "Helena", "Iago", "Joana", "Lia",
             "Mateus", "Nina", "Otávio", "Paula", "Rui", "Sara", "Tomé", "Vera", "Zé", "Alma", "Brás", "Cecília", "Davi", "Estela",
@@ -67,6 +70,7 @@ public class HearthVillagerEntity extends AbstractVillager {
     private BlockPos home;
     private int offersLevel = -1;
     private long offersDay = -1;
+    private long lastTrade = Long.MIN_VALUE / 2;
 
     public HearthVillagerEntity(EntityType<? extends AbstractVillager> type, Level level) {
         super(type, level);
@@ -83,6 +87,8 @@ public class HearthVillagerEntity extends AbstractVillager {
         builder.define(JOB, 0);
         builder.define(STYLE, 0);
         builder.define(MOOD, Personality.CALM.ordinal());
+        builder.define(NAME, "");
+        builder.define(FEELING, com.marco.otherside.hearth.village.Mood.CALM.ordinal());
     }
 
     /** Makes them one of {@code v}'s people. */
@@ -93,13 +99,38 @@ public class HearthVillagerEntity extends AbstractVillager {
         this.entityData.set(JOB, job.ordinal());
         this.entityData.set(STYLE, v.style.ordinal());
         this.entityData.set(MOOD, personality.ordinal());
-        this.setCustomName(Component.literal(NAMES[random.nextInt(NAMES.length)] + " · ")
-                .append(Component.translatable("villager.otherside.personality." + personality.key)).withStyle(personality.color));
+        this.entityData.set(NAME, NAMES[random.nextInt(NAMES.length)]);
+        this.entityData.set(FEELING, com.marco.otherside.hearth.village.Mood.of(personality).ordinal());
         this.restrictTo(center, VillagePlan.WALL - 14);
     }
 
     public long villageId() {
         return village;
+    }
+
+    /** Their first name (shown in their panel). */
+    public String villagerName() {
+        String n = entityData.get(NAME);
+        return n.isEmpty() ? NAMES[Math.floorMod(getUUID().hashCode(), NAMES.length)] : n;
+    }
+
+    public com.marco.otherside.hearth.village.Mood mood() {
+        return com.marco.otherside.hearth.village.Mood.byId(entityData.get(FEELING));
+    }
+
+    /** How they feel now: afraid with a monster near or just hurt, sleepy at night, thrilled after a trade, else their nature. */
+    private com.marco.otherside.hearth.village.Mood feel(ServerLevel server) {
+        if (getLastHurtByMob() != null && tickCount - getLastHurtByMobTimestamp() < 200
+                || !server.getEntitiesOfClass(Monster.class, getBoundingBox().inflate(10.0D), m -> m.isAlive()).isEmpty()) {
+            return com.marco.otherside.hearth.village.Mood.SCARED;
+        }
+        if (server.getGameTime() - lastTrade < 1200) {
+            return com.marco.otherside.hearth.village.Mood.THRILLED;
+        }
+        if (server.isNight()) {
+            return com.marco.otherside.hearth.village.Mood.SLEEPY;
+        }
+        return com.marco.otherside.hearth.village.Mood.of(personality());
     }
 
     public Trades.Job job() {
@@ -150,6 +181,9 @@ public class HearthVillagerEntity extends AbstractVillager {
         if (!(level() instanceof ServerLevel server)) {
             return;
         }
+        if (tickCount % 20 == 0) {
+            entityData.set(FEELING, feel(server).ordinal());
+        }
         if (tickCount % 40 == 0) {
             // by day the whole village; at night home
             if (server.isNight() && home != null) {
@@ -185,11 +219,9 @@ public class HearthVillagerEntity extends AbstractVillager {
             if (this.getOffers().isEmpty()) {
                 return InteractionResult.CONSUME;
             }
-            Personality p = personality();
-            player.displayClientMessage(Component.translatable("villager.otherside.greet." + p.key + "." + random.nextInt(3),
-                    getCustomName() == null ? getName() : getCustomName()).withStyle(p.color), false);
+            // 1.88.0: what they say is in their panel (client), not the chat
             this.setTradingPlayer(player);
-            this.openTradingScreen(player, getCustomName() == null ? getDisplayName() : getCustomName(), Math.min(5, lvl + 1));
+            this.openTradingScreen(player, Component.literal(villagerName()), Math.min(5, lvl + 1));
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
@@ -220,6 +252,7 @@ public class HearthVillagerEntity extends AbstractVillager {
         }
         if (level() instanceof ServerLevel server) {
             Villages.traded(server, village, Trades.emeralds(offer));
+            lastTrade = server.getGameTime();
         }
     }
 
@@ -275,6 +308,7 @@ public class HearthVillagerEntity extends AbstractVillager {
         tag.putInt("Job", entityData.get(JOB));
         tag.putInt("Style", entityData.get(STYLE));
         tag.putString("Personality", personality().key);
+        tag.putString("Name", entityData.get(NAME));
     }
 
     @Override
@@ -286,6 +320,13 @@ public class HearthVillagerEntity extends AbstractVillager {
         entityData.set(JOB, tag.getInt("Job"));
         entityData.set(STYLE, tag.getInt("Style"));
         entityData.set(MOOD, Personality.byKey(tag.getString("Personality")).ordinal());
+        String name = tag.getString("Name");
+        if (name.isEmpty() && getCustomName() != null) {
+            // from before 1.88.0: the name was over their head ("Ana · Alegre")
+            name = getCustomName().getString().split(" · ")[0];
+            setCustomName(null);
+        }
+        entityData.set(NAME, name);
         restrictTo(center, VillagePlan.WALL - 14);
     }
 

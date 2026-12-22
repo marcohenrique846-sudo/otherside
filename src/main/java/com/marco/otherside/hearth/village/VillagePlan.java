@@ -24,6 +24,13 @@ public final class VillagePlan {
     public static final int PLAZA = 8;
     public static final int ROAD_START = 9;
     public static final int WALL = 60;
+    /**
+     * 1.88.0: how far out the village reaches at its greatest: past the wall, the outskirts' lots run along the roads to
+     * here (built at the last two levels).
+     */
+    public static final int REACH = 92;
+    /** Where the outskirts' lots begin along each road (two rings, outside the wall). */
+    public static final int[] OUTSKIRTS = {64, 79};
     public static final int LOT = 13;
     /** Where the lots begin across from a road's middle (the road and the lamps take the three blocks either side). */
     public static final int LOT_ACROSS = 4;
@@ -34,7 +41,7 @@ public final class VillagePlan {
      */
     public static final int[] LOT_ALONG_X = {17, 30, 43};
     /** Where the street lamps stand along each road (in the gaps between lots), on both sides. */
-    public static final int[] LAMPS = {11, 26, 41, 56};
+    public static final int[] LAMPS = {11, 26, 41, 56, 71, 86};
     /** The roads' directions, in the order of the arms. */
     public static final Direction[] ARMS = {Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.NORTH};
 
@@ -132,7 +139,7 @@ public final class VillagePlan {
 
     /** How long a road reaches at {@code level}. */
     public static int roadLength(int level) {
-        return level <= 0 ? 26 : level == 1 ? 41 : 58;
+        return level <= 0 ? 26 : level == 1 ? 41 : level < 4 ? 58 : level == 4 ? 76 : 91;
     }
 
     /** The paving and the lamps of the roads at {@code level}: 1 earth, 2 cobbles, 3 stone with curbs. */
@@ -142,7 +149,12 @@ public final class VillagePlan {
 
     /** How many villagers live there at {@code level}. */
     public static int villagers(int level) {
-        return 4 + 2 * level;
+        return 4 + 3 * level;
+    }
+
+    /** 1.88.0: how many builders work there at {@code level} (each at a building of their own). */
+    public static int builders(int level) {
+        return 1 + level / 2;
     }
 
     /** How many guards keep it at {@code level}. */
@@ -211,6 +223,16 @@ public final class VillagePlan {
                 };
                 int[] r = armRect(ARMS[arm], (ARMS[arm].getAxis() == Direction.Axis.X ? LOT_ALONG_X : LOT_ALONG)[ring], side);
                 lots.add(new Lot(id++, kind, r[0], r[1], r[2], r[3], faceRoad(ARMS[arm], side), unlock, random.nextInt(2)));
+            }
+        }
+        // 1.88.0: the outskirts, houses along the roads outside the wall (with a few fields), the last levels' growth
+        for (int ring = 0; ring < OUTSKIRTS.length; ring++) {
+            for (int slot = 0; slot < 8; slot++) {
+                int arm = slot / 2;
+                int side = slot % 2 == 0 ? 1 : -1;
+                Kind kind = (slot + ring * 3) % 7 == 3 ? Kind.FARM : Kind.HOUSE;
+                int[] r = armRect(ARMS[arm], OUTSKIRTS[ring], side);
+                lots.add(new Lot(id++, kind, r[0], r[1], r[2], r[3], faceRoad(ARMS[arm], side), 4 + ring, random.nextInt(2)));
             }
         }
         // the quarters: fields and pens, three to a quarter, facing the nearest road

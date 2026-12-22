@@ -40,8 +40,10 @@ import java.util.EnumSet;
 
 /**
  * 1.87.0: a village's builder, hammer in hand. Whenever the village has work (a building to put up or raise to its
- * next tier, the roads, the wall) they walk to it and hammer away, and the work goes up while they do ({@link
- * Village#hammered}); without them it only creeps on.
+ * next tier, the roads, the wall) they walk to it and hammer away, and the work goes up while they do; without them it
+ * only creeps on. 1.88.0: each builder takes a building of their own ({@link Village#claim}), walks round it as it
+ * rises, and works at their own pace ({@link #skill}: some are twice as quick as others); a village has more of them
+ * as it grows.
  */
 public class HearthBuilderEntity extends PathfinderMob {
 
@@ -53,6 +55,8 @@ public class HearthBuilderEntity extends PathfinderMob {
 
     private long village = Long.MIN_VALUE;
     private BlockPos center = BlockPos.ZERO;
+    /** Blocks a tick while they hammer: 0.7 for a slow hand to 1.5 for a master. */
+    private float skill = 1.0F;
 
     public HearthBuilderEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -81,10 +85,11 @@ public class HearthBuilderEntity extends PathfinderMob {
 
     public void settle(Village v) {
         this.village = v.id;
+        this.skill = 0.7F + random.nextFloat() * 0.8F;
         this.center = v.center;
         setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(OtherSide.BUILDER_HAMMER.get()));
         setDropChance(EquipmentSlot.MAINHAND, 0.0F);
-        restrictTo(center, VillagePlan.WALL);
+        restrictTo(center, VillagePlan.REACH);
     }
 
     public long villageId() {
@@ -114,7 +119,18 @@ public class HearthBuilderEntity extends PathfinderMob {
         if (!level().isClientSide && tickCount % 20 == 0) {
             Village v = myVillage();
             if (v != null) {
-                v.builderSeen = level().getGameTime();
+                long now = level().getGameTime();
+                v.builders.put(getUUID(), now);
+                // one too many (a builder thought lost came back): the newest goes home
+                int wanted = v.built[0] == 0 ? 1 : VillagePlan.builders(v.level());
+                if (tickCount % 200 == 0 && v.builders.size() > wanted) {
+                    var ids = new java.util.ArrayList<>(v.builders.keySet());
+                    ids.sort(java.util.Comparator.naturalOrder());
+                    if (ids.indexOf(getUUID()) >= wanted) {
+                        v.builders.remove(getUUID());
+                        discard();
+                    }
+                }
             }
         }
         if (level().isClientSide && hammering() && tickCount % STROKE == STRIKE) {
@@ -124,8 +140,13 @@ public class HearthBuilderEntity extends PathfinderMob {
         }
     }
 
-    /** Off to the work and at it: walks there, then strikes until the job is done. */
+    public float skill() {
+        return skill;
+    }
+
+    /** Off to their work and at it: walks there, then strikes (going round the building as it rises) until it is done. */
     private final class HammerGoal extends Goal {
+        private Village.Job job;
         private BlockPos site;
         private int stuck;
 
@@ -136,17 +157,21 @@ public class HearthBuilderEntity extends PathfinderMob {
         @Override
         public boolean canUse() {
             Village v = myVillage();
-            if (v == null || !v.ready || !v.busy() || level().isNight()) { // the builder rests at night
+            if (v == null || !v.ready || level().isNight() || tickCount % 10 != 0) { // the builder rests at night
                 return false;
             }
-            site = v.builderSite((ServerLevel) level());
-            return site != null;
+            job = v.claim(getUUID(), level().getGameTime());
+            if (job == null) {
+                return false;
+            }
+            site = v.builderSite((ServerLevel) level(), job);
+            return true;
         }
 
         @Override
         public boolean canContinueToUse() {
             Village v = myVillage();
-            return v != null && v.busy() && site != null;
+            return v != null && job != null && v.jobs().contains(job) && site != null && !level().isNight();
         }
 
         @Override
@@ -159,6 +184,7 @@ public class HearthBuilderEntity extends PathfinderMob {
         public void stop() {
             setHammering(false);
             getNavigation().stop();
+            job = null;
         }
 
         @Override
@@ -173,10 +199,15 @@ public class HearthBuilderEntity extends PathfinderMob {
                 return;
             }
             ServerLevel level = (ServerLevel) level();
-            if (tickCount % 40 == 0) {
-                BlockPos now = v.builderSite(level);
-                if (now != null && !now.equals(site)) {
-                    site = now;
+            long now = level.getGameTime();
+            if (tickCount % 20 == 0) {
+                Village.Job mine = v.claim(getUUID(), now);
+                if (mine != null && mine != job) {
+                    job = mine;
+                }
+                BlockPos at = v.builderSite(level, job);
+                if (!at.equals(site)) {
+                    site = at;
                     getNavigation().moveTo(site.getX() + 0.5D, site.getY(), site.getZ() + 0.5D, 0.6D);
                 }
             }
@@ -195,12 +226,11 @@ public class HearthBuilderEntity extends PathfinderMob {
                 return;
             }
             getNavigation().stop();
-            BlockPos look = v.lastPlaced != null && v.lastPlaced.distSqr(blockPosition()) < 40 * 40 ? v.lastPlaced : v.jobSite();
-            if (look != null) {
-                getLookControl().setLookAt(look.getX() + 0.5D, look.getY() + 0.5D, look.getZ() + 0.5D, 30.0F, 30.0F);
-            }
+            BlockPos look = job.lastPlaced != null && job.lastPlaced.distSqr(blockPosition()) < 24 * 24 ? job.lastPlaced : v.jobSite(job);
+            getLookControl().setLookAt(look.getX() + 0.5D, look.getY() + 0.5D, look.getZ() + 0.5D, 30.0F, 30.0F);
             setHammering(true);
-            v.hammered = level.getGameTime();
+            job.hammer(now, skill);
+            v.hammered = now;
             if (tickCount % STROKE == STRIKE) {
                 Vec3 hit = position().add(getLookAngle().multiply(1.0D, 0.0D, 1.0D).normalize().scale(0.9D));
                 BlockState below = level.getBlockState(BlockPos.containing(hit).below());
@@ -209,8 +239,8 @@ public class HearthBuilderEntity extends PathfinderMob {
                 if (!below.isAir()) {
                     level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, below), hit.x, hit.y + 0.1D, hit.z, 6, 0.15D, 0.05D, 0.15D, 0.1D);
                 }
-                if (v.lastPlaced != null && random.nextInt(2) == 0) {
-                    BlockPos p = v.lastPlaced;
+                if (job.lastPlaced != null && random.nextInt(2) == 0) {
+                    BlockPos p = job.lastPlaced;
                     level.sendParticles(ParticleTypes.WAX_ON, p.getX() + 0.5D, p.getY() + 0.5D, p.getZ() + 0.5D, 3, 0.4D, 0.4D, 0.4D, 0.0D);
                 }
             }
@@ -227,6 +257,7 @@ public class HearthBuilderEntity extends PathfinderMob {
         super.addAdditionalSaveData(tag);
         tag.putLong("Village", village);
         tag.putLong("Center", center.asLong());
+        tag.putFloat("Skill", skill);
     }
 
     @Override
@@ -234,6 +265,7 @@ public class HearthBuilderEntity extends PathfinderMob {
         super.readAdditionalSaveData(tag);
         village = tag.getLong("Village");
         center = BlockPos.of(tag.getLong("Center"));
-        restrictTo(center, VillagePlan.WALL);
+        skill = tag.contains("Skill") ? tag.getFloat("Skill") : 1.0F;
+        restrictTo(center, VillagePlan.REACH);
     }
 }

@@ -69,6 +69,9 @@ write(D + '/dimension/hearthlands.json', {
 
 LEAVES = {'Name': 'otherside:violet_birch_leaves', 'Properties': {'distance': '7', 'persistent': 'false', 'waterlogged': 'false'}}
 LOG = {'Name': 'minecraft:birch_log', 'Properties': {'axis': 'y'}}
+GLOWING = {'Name': 'otherside:glowing_violet_birch_leaves', 'Properties': {'distance': '7', 'persistent': 'false', 'waterlogged': 'false'}}
+# 1.88.0: one leaf block in some twenty glows
+FOLIAGE = {'type': 'minecraft:weighted_state_provider', 'entries': [{'data': LEAVES, 'weight': 20}, {'data': GLOWING, 'weight': 1}]}
 
 
 def tree(base, a, b, radius, height, bees, fancy=True):
@@ -80,7 +83,7 @@ def tree(base, a, b, radius, height, bees, fancy=True):
             # a tall oval crown wrapped round the top of the trunk (the blob placer made flat, wide 'mushroom' tops)
             'foliage_placer': ({'type': 'minecraft:fancy_foliage_placer', 'height': height, 'offset': 2, 'radius': radius} if fancy
                                else {'type': 'minecraft:blob_foliage_placer', 'height': height, 'offset': 0, 'radius': radius}),
-            'foliage_provider': {'type': 'minecraft:simple_state_provider', 'state': LEAVES},
+            'foliage_provider': FOLIAGE,
             'force_dirt': False,
             'ignore_vines': True,
             'minimum_size': {'type': 'minecraft:two_layers_feature_size', 'limit': 1, 'lower_size': 0, 'upper_size': 2},
@@ -147,6 +150,71 @@ write(D + '/worldgen/placed_feature/violet_flowers.json', {
     ],
 })
 
+# 1.88.0: the undergrowth: deep grass and ferns, violet bushes, the forest's own flowers and the giant crystals
+write(D + '/worldgen/configured_feature/violet_grass.json', {
+    'type': 'minecraft:random_patch',
+    'config': {'tries': 96, 'xz_spread': 7, 'y_spread': 3, 'feature': {
+        'feature': {'type': 'minecraft:simple_block', 'config': {'to_place': {'type': 'minecraft:weighted_state_provider', 'entries': [
+            {'data': {'Name': 'minecraft:short_grass'}, 'weight': 12},
+            {'data': {'Name': 'minecraft:fern'}, 'weight': 4},
+            {'data': {'Name': 'minecraft:tall_grass', 'Properties': {'half': 'lower'}}, 'weight': 5},
+            {'data': {'Name': 'minecraft:large_fern', 'Properties': {'half': 'lower'}}, 'weight': 2},
+        ]}}},
+        'placement': [{'type': 'minecraft:block_predicate_filter', 'predicate': {'type': 'minecraft:matching_blocks', 'blocks': 'minecraft:air'}}],
+    }},
+})
+write(D + '/worldgen/placed_feature/violet_grass.json', {
+    'feature': 'otherside:violet_grass',
+    'placement': [{'type': 'minecraft:count', 'count': 7}, {'type': 'minecraft:in_square'},
+                  {'type': 'minecraft:heightmap', 'heightmap': 'MOTION_BLOCKING_NO_LEAVES'}, {'type': 'minecraft:biome'}],
+})
+write(D + '/worldgen/configured_feature/violet_bush.json', {
+    'type': 'minecraft:tree',
+    'config': {
+        'decorators': [],
+        'dirt_provider': {'type': 'minecraft:simple_state_provider', 'state': {'Name': 'minecraft:dirt'}},
+        'foliage_placer': {'type': 'minecraft:bush_foliage_placer', 'height': 2, 'offset': 1, 'radius': 2},
+        'foliage_provider': {'type': 'minecraft:weighted_state_provider', 'entries': [{'data': LEAVES, 'weight': 14}, {'data': GLOWING, 'weight': 1}]},
+        'force_dirt': False, 'ignore_vines': True,
+        'minimum_size': {'type': 'minecraft:two_layers_feature_size', 'limit': 0, 'lower_size': 0, 'upper_size': 0},
+        'trunk_placer': {'type': 'minecraft:straight_trunk_placer', 'base_height': 1, 'height_rand_a': 0, 'height_rand_b': 0},
+        'trunk_provider': {'type': 'minecraft:simple_state_provider', 'state': LOG},
+    },
+})
+write(D + '/worldgen/placed_feature/violet_bushes.json', {
+    'feature': 'otherside:violet_bush',
+    'placement': [{'type': 'minecraft:count', 'count': {'type': 'minecraft:uniform', 'min_inclusive': 1, 'max_inclusive': 4}},
+                  {'type': 'minecraft:in_square'}, {'type': 'minecraft:surface_water_depth_filter', 'max_water_depth': 0},
+                  {'type': 'minecraft:heightmap', 'heightmap': 'OCEAN_FLOOR'}, {'type': 'minecraft:biome'},
+                  {'type': 'minecraft:block_predicate_filter', 'predicate': {'type': 'minecraft:would_survive',
+                                                                             'state': {'Name': 'minecraft:birch_sapling', 'Properties': {'stage': '0'}}}}],
+})
+write(D + '/worldgen/configured_feature/violet_wildflowers.json', {
+    'type': 'minecraft:random_patch',
+    'config': {'tries': 40, 'xz_spread': 6, 'y_spread': 2, 'feature': {
+        'feature': {'type': 'minecraft:simple_block', 'config': {'to_place': {'type': 'minecraft:weighted_state_provider', 'entries': [
+            {'data': {'Name': 'otherside:lilac_bell'}, 'weight': 5},
+            {'data': {'Name': 'otherside:aura_bloom'}, 'weight': 3},
+            {'data': {'Name': 'otherside:star_lily'}, 'weight': 2},
+        ]}}},
+        'placement': [{'type': 'minecraft:block_predicate_filter', 'predicate': {'type': 'minecraft:all_of', 'predicates': [
+            {'type': 'minecraft:matching_blocks', 'blocks': 'minecraft:air'},
+            {'type': 'minecraft:matching_block_tag', 'offset': [0, -1, 0], 'tag': 'minecraft:dirt'}]}}],
+    }},
+})
+write(D + '/worldgen/placed_feature/violet_wildflowers.json', {
+    'feature': 'otherside:violet_wildflowers',
+    'placement': [{'type': 'minecraft:count', 'count': 2}, {'type': 'minecraft:in_square'},
+                  {'type': 'minecraft:heightmap', 'heightmap': 'MOTION_BLOCKING_NO_LEAVES'}, {'type': 'minecraft:biome'}],
+})
+write(D + '/worldgen/configured_feature/violet_crystals.json', {'type': 'otherside:violet_crystals', 'config': {}})
+write(D + '/worldgen/placed_feature/violet_crystals.json', {
+    'feature': 'otherside:violet_crystals',
+    'placement': [{'type': 'minecraft:rarity_filter', 'chance': 5}, {'type': 'minecraft:in_square'},
+                  {'type': 'minecraft:surface_water_depth_filter', 'max_water_depth': 0},
+                  {'type': 'minecraft:heightmap', 'heightmap': 'OCEAN_FLOOR_WG'}, {'type': 'minecraft:biome'}],
+})
+
 ORES = ['minecraft:ore_dirt', 'minecraft:ore_gravel', 'minecraft:ore_granite_upper', 'minecraft:ore_granite_lower',
         'minecraft:ore_diorite_upper', 'minecraft:ore_diorite_lower', 'minecraft:ore_andesite_upper', 'minecraft:ore_andesite_lower',
         'minecraft:ore_tuff', 'minecraft:ore_coal_upper', 'minecraft:ore_coal_lower', 'minecraft:ore_iron_upper',
@@ -178,14 +246,15 @@ write(D + '/worldgen/biome/violet_birch_forest.json', {
     'features': [
         [],
         ['minecraft:lake_lava_underground', 'minecraft:lake_lava_surface'],
-        ['minecraft:amethyst_geode'],
+        ['minecraft:amethyst_geode', 'otherside:violet_crystals'],
         ['minecraft:monster_room', 'minecraft:monster_room_deep'],
         [], [],
         ORES,
         [],
         ['minecraft:spring_water', 'minecraft:spring_lava'],
-        ['minecraft:glow_lichen', 'minecraft:forest_flowers', 'otherside:violet_birch_trees', 'otherside:violet_flowers',
-         'minecraft:flower_default', 'minecraft:patch_grass_forest', 'minecraft:brown_mushroom_normal',
+        ['minecraft:glow_lichen', 'minecraft:forest_flowers', 'otherside:violet_birch_trees', 'otherside:violet_bushes',
+         'otherside:violet_flowers', 'otherside:violet_wildflowers', 'minecraft:flower_default', 'minecraft:patch_grass_forest',
+         'otherside:violet_grass', 'minecraft:brown_mushroom_normal',
          'minecraft:red_mushroom_normal', 'minecraft:patch_sugar_cane', 'minecraft:patch_pumpkin'],
         ['minecraft:freeze_top_layer'],
     ],

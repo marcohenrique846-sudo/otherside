@@ -124,6 +124,10 @@ entre as contas do Claude.
 - Desde a 1.87.0: gerador `hearth/HearthGenerator` (sem vilas vanilla); vilas fundadas longe e construídas até a idade da
   seed antes de serem vistas (`Villages.pending`/`prepare`); construtor `HearthBuilderEntity` (a obra só anda rápido com ele
   martelando); guardas e construtor no `client/model/HearthFolkModel`. Peles, martelo e partícula: `tools/hearth_187_assets.py`.
+- Desde a 1.88.0: obras da vila são `Village.Job` (cada construtor pega a sua com `claim`; terreno em `sampleGrade`/`gradeOf`,
+  trabalho tipo 4); painel dos comerciantes em `client/hearth/HearthTalk` (emoção em `hearth/village/Mood`); guardas e construtor
+  no corpo do aldeão vanilla (`HearthFolkModel.createBodyLayer`, roupa por cima); aura `client/VioletAura`, cristais
+  `hearth/VioletCrystalFeature`. Assets: rode `tools/hearth_186_assets.py`, `_187_` e `_188_` nessa ordem.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

@@ -118,6 +118,10 @@ public class OtherSideClient {
         modEventBus.addListener(com.marco.otherside.client.MitStarParticle::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.AngelParticle::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.VioletMote::registerParticles);
+        modEventBus.addListener(com.marco.otherside.client.VioletAura::registerParticles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.VioletAura::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.HearthTalk::onInteract);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.HearthTalk::onScreenOpen);
         // The plants' swaying in the wind replaces the terrain's cutout shader: only without Sodium / Iris / Embeddium
         // (they draw the terrain with shaders of their own and report a replaced one as an error)
         modEventBus.addListener((net.neoforged.neoforge.event.AddPackFindersEvent event) -> {
@@ -588,6 +592,8 @@ public class OtherSideClient {
     }
 
     private void registerGuiLayers(RegisterGuiLayersEvent event) {
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.hearth.HearthTalk.LAYER,
+                com.marco.otherside.client.hearth.HearthTalk::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, com.marco.otherside.client.combat.CombatClient.LAYER,
                 com.marco.otherside.client.combat.CombatClient::renderHud);
         event.registerAboveAll(com.marco.otherside.client.AngelEffects.LAYER, com.marco.otherside.client.AngelEffects::renderFlash);
@@ -627,6 +633,7 @@ public class OtherSideClient {
     }
 
     private void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(com.marco.otherside.client.model.HearthFolkModel.LAYER, com.marco.otherside.client.model.HearthFolkModel::createBodyLayer);
         event.registerLayerDefinition(DuneGuardianModel.LAYER_LOCATION, DuneGuardianModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.PlazaMerchantModel.LAYER, com.marco.otherside.client.model.PlazaMerchantModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.armor.SubArmorLayer.INNER, com.marco.otherside.client.armor.SubArmorLayer::inner);
