@@ -45,12 +45,148 @@ public final class ShaderPackDemo {
 
     public static boolean enabled() {
         String demo = System.getProperty("otherside.cutsceneDemo", "");
-        return "shaderpack".equals(demo) || "shaderpackice".equals(demo);
+        return "shaderpack".equals(demo) || "shaderpackice".equals(demo) || lab();
     }
 
     /** 1.67.0: {@code -PcutsceneDemo=shaderpackice} shoots only the frozen lake (ice over the water, with a hole) and quits. */
     private static boolean iceOnly() {
         return "shaderpackice".equals(System.getProperty("otherside.cutsceneDemo", ""));
+    }
+
+    /**
+     * 1.90.0: {@code -PcutsceneDemo=shaderpacklab}: the bench the pack is worked on at. The game stays open; each time the file
+     * {@code run/pack_lab.txt} appears, the pack is read again from the sources (when its first line is {@code reload}) and
+     * every other line is a shot: {@code name time weather wait station [command...]}, a station being {@code x,y,z>x,y,z}
+     * (from the meadow's corner) or {@code -} (wherever the command leaves the player); {@code quit} ends it.
+     */
+    private static boolean lab() {
+        return "shaderpacklab".equals(System.getProperty("otherside.cutsceneDemo", ""));
+    }
+
+    private static final java.util.ArrayDeque<String> LAB = new java.util.ArrayDeque<>();
+    private static int labWait;
+    private static String labShot;
+
+    private static void labTick(Minecraft mc, MinecraftServer server, UUID uuid) {
+        if (ticks == 31) {
+            mc.getWindow().setWindowed(1280, 720);
+            mc.options.enableVsync().set(false);
+            mc.options.framerateLimit().set(260);
+            command(server, "execute in minecraft:overworld run tp @a 900 120 900");
+        }
+        if (ticks == 90) {
+            server.execute(() -> {
+                // (Building's preview would stand in every shot)
+                com.marco.otherside.magic.Magic.of(server.getPlayerList().getPlayer(uuid)).select(com.marco.otherside.magic.Spell.ARCANE_BOLT);
+                com.marco.otherside.magic.Magic.sync(server.getPlayerList().getPlayer(uuid));
+                setUp(server.getPlayerList().getPlayer(uuid));
+                gallery(server.getPlayerList().getPlayer(uuid).serverLevel());
+            });
+        }
+        if (ticks < 160 || labWait-- > 0) {
+            return;
+        }
+        if (labShot != null) {
+            shot(mc, "lab_" + labShot);
+            OtherSide.LOGGER.info("[pack lab] {}: {} fps, Iris error: {}", labShot, mc.getFps(), irisError());
+            labShot = null;
+            labWait = 3;
+            return;
+        }
+        java.nio.file.Path orders = mc.gameDirectory.toPath().resolve("pack_lab.txt");
+        if (LAB.isEmpty()) {
+            if (!java.nio.file.Files.isRegularFile(orders)) {
+                labWait = 5;
+                return;
+            }
+            try {
+                LAB.addAll(java.nio.file.Files.readAllLines(orders));
+                LAB.add("done");
+                java.nio.file.Files.delete(orders);
+            } catch (java.io.IOException e) {
+                OtherSide.LOGGER.warn("[pack lab] {}", e.toString());
+                labWait = 5;
+                return;
+            }
+        }
+        String line = LAB.poll().trim();
+        if (line.isEmpty() || line.startsWith("#")) {
+            return;
+        }
+        if (line.equals("quit")) {
+            server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
+            mc.stop();
+        } else if (line.equals("done")) {
+            OtherSide.LOGGER.info("[pack lab] all shot");
+        } else if (line.equals("reload")) {
+            java.nio.file.Path from = mc.gameDirectory.toPath().resolve("../src/main/resources/shaderpacks/otherside").normalize();
+            java.nio.file.Path to = mc.gameDirectory.toPath().resolve("shaderpacks").resolve(OtherSideShaderPack.NAME);
+            try (var walk = java.nio.file.Files.walk(from)) {
+                for (java.nio.file.Path file : walk.filter(java.nio.file.Files::isRegularFile).toList()) {
+                    java.nio.file.Path out = to.resolve(from.relativize(file).toString());
+                    java.nio.file.Files.createDirectories(out.getParent());
+                    java.nio.file.Files.copy(file, out, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            } catch (java.io.IOException e) {
+                OtherSide.LOGGER.warn("[pack lab] {}", e.toString());
+            }
+            OtherSideShaderPack.use(true);
+            OtherSide.LOGGER.info("[pack lab] pack read again, Iris error: {}", irisError());
+            labWait = 10;
+        } else {
+            String[] w = line.split(" ", 6);
+            command(server, "time set " + w[1]);
+            command(server, "weather " + w[2] + " 100000");
+            if (w.length > 5) {
+                for (String each : w[5].split(";")) {
+                    command(server, each.trim());
+                }
+            }
+            if (!w[4].equals("-")) {
+                String[] at = w[4].split(">");
+                look(server, uuid, spot(at[0]), spot(at[1]));
+            }
+            labShot = w[0];
+            labWait = Integer.parseInt(w[3]);
+        }
+    }
+
+    private static BlockPos spot(String text) {
+        String[] n = text.split(",");
+        return origin.offset(Integer.parseInt(n[0]), Integer.parseInt(n[1]), Integer.parseInt(n[2]));
+    }
+
+    /** A gallery of materials south of the meadow: a wall of them, a polished floor before it, half of it under a roof. */
+    private static void gallery(ServerLevel level) {
+        net.minecraft.world.level.block.Block[] stuff = {Blocks.STONE_BRICKS, Blocks.BRICKS, Blocks.OAK_PLANKS, Blocks.COBBLESTONE, Blocks.IRON_BLOCK,
+                Blocks.GOLD_BLOCK, Blocks.DIAMOND_BLOCK, Blocks.OBSIDIAN, Blocks.COPPER_BLOCK, Blocks.STONE, Blocks.DEEPSLATE_BRICKS, Blocks.SPRUCE_LOG,
+                Blocks.DIAMOND_ORE, Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_GOLD_ORE, Blocks.EMERALD_ORE, Blocks.POLISHED_ANDESITE, Blocks.QUARTZ_BLOCK, Blocks.WHITE_WOOL, Blocks.SNOW_BLOCK,
+                Blocks.DIRT, Blocks.SAND, Blocks.GRAVEL, Blocks.PRISMARINE_BRICKS, Blocks.EMERALD_BLOCK, Blocks.LAPIS_BLOCK, Blocks.RED_GLAZED_TERRACOTTA, OtherSide.VIOLET_CRYSTAL.get(),
+                OtherSide.GLOWING_VIOLET_CRYSTAL.get(), OtherSide.GLOWING_VIOLET_BIRCH_LEAVES.get(), OtherSide.SERVER.get(), OtherSide.SOLAR_PANEL.get()};
+        for (int x = 0; x < 24; x++) {
+            for (int z = 30; z < 44; z++) {
+                place(level, origin.offset(x, -2, z), Blocks.STONE.defaultBlockState());
+                place(level, origin.offset(x, -1, z), (x < 12 ? Blocks.POLISHED_DEEPSLATE : z < 37 ? Blocks.STONE_BRICKS : Blocks.COBBLESTONE).defaultBlockState());
+            }
+            for (int y = 0; y < 5; y++) {
+                int i = (x / 3) + (y / 2) * 8;
+                place(level, origin.offset(x, y, 43), y == 4 ? stuff[24 + x / 3].defaultBlockState() : stuff[i + (x % 3 == 2 ? 8 : 0)].defaultBlockState());
+            }
+        }
+        // coloured glass the sun shines through, and a lamp under a roof
+        for (int x = 14; x < 20; x++) {
+            BlockState glass = (x < 16 ? Blocks.RED_STAINED_GLASS : x < 18 ? Blocks.LIME_STAINED_GLASS : Blocks.BLUE_STAINED_GLASS).defaultBlockState();
+            for (int y = 0; y < 3; y++) {
+                place(level, origin.offset(x, y, 33), glass);
+            }
+        }
+        for (int x = 0; x < 6; x++) {
+            for (int z = 36; z < 44; z++) {
+                place(level, origin.offset(x, 5, z), Blocks.SPRUCE_PLANKS.defaultBlockState());
+            }
+            place(level, origin.offset(0, 0, 36 + x), Blocks.OAK_FENCE.defaultBlockState());
+        }
+        place(level, origin.offset(2, 4, 40), Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -64,6 +200,10 @@ public final class ShaderPackDemo {
         ticks++;
         if (iceOnly() && ticks > 30) {
             iceTick(mc, server, uuid);
+            return;
+        }
+        if (lab() && ticks > 30) {
+            labTick(mc, server, uuid);
             return;
         }
         switch (ticks) {

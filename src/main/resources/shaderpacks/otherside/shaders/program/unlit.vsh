@@ -16,4 +16,5 @@ void main() {
     vec4 vp = gl_ModelViewMatrix * gl_Vertex;
     playerPos = (gbufferModelViewInverse * vp).xyz;
     gl_Position = gl_ProjectionMatrix * vp;
+    gl_Position.xy += frameJitter() * gl_Position.w;
 }

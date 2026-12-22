@@ -5,6 +5,7 @@
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
 #include "/lib/voxel.glsl"
+#include "/lib/sway.glsl"
 
 in vec4 mc_Entity;
 in vec2 mc_midTexCoord;
@@ -15,25 +16,6 @@ layout(r8ui) uniform writeonly uimage3D voxelImg;
 
 out vec2 texcoord;
 out vec4 glcolor;
-
-/** One sway at time {@code t} (seconds). */
-vec2 swayAt(float t, vec3 world) {
-    return vec2(sin(t * 1.7 + world.x * 0.6 + world.z * 0.3) + sin(t * 2.9 + world.z * 0.9) * 0.4,
-                cos(t * 1.3 + world.z * 0.7 + world.x * 0.2) * 0.7);
-}
-
-/**
- * The sway of a plant at a place in the world (blocks), harder and quicker in the rain. The rain blends a faster sway in
- * rather than speeding the clock up: a phase of time x (a rate that follows the rain) races while the rain comes and goes,
- * as its change is multiplied by the whole time since the game started.
- */
-vec2 sway(vec3 world) {
-    float t = frameTimeCounter;
-    vec2 calm = swayAt(t, world);
-    vec2 storm = swayAt(t * 1.8 + 11.0, world);
-    float gust = (1.0 + rainStrength * 1.6) * PLANT_SWAY;
-    return mix(calm, storm, rainStrength) * gust;
-}
 
 void main() {
     texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
@@ -48,6 +30,8 @@ void main() {
             uint mark = 0u;
             if (id >= 10010 && id <= 10019) {
                 mark = uint(id - 10000);
+            } else if (id == 10003 || id == 10005 || id == 10036) {
+                mark = 14u; // 1.90.0: the Violet Birch Forest's glowing things: purple
             } else if (at_midBlock.w > 0.5) {
                 mark = 10u; // another light: warm
             } else if (renderStage == MC_RENDER_STAGE_TERRAIN_SOLID && id != 10008) {
@@ -65,8 +49,7 @@ void main() {
     }
     vec4 vp = gl_ModelViewMatrix * gl_Vertex;
 #ifdef WAVING_PLANTS
-    bool top = gl_MultiTexCoord0.t < mc_midTexCoord.t;
-    float amount = id == 10001 && top ? 0.07 : id == 10004 ? (top ? 0.14 : 0.07) : id == 10002 ? 0.03 : 0.0;
+    float amount = swayAmount(id, gl_MultiTexCoord0.t < mc_midTexCoord.t);
     if (amount > 0.0) {
         vec3 pp = (shadowModelViewInverse * vp).xyz;
         pp.xz += sway(pp + cameraPosition) * amount;

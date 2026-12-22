@@ -131,6 +131,10 @@ entre as contas do Claude.
 - Desde a 1.89.0: escolha do mundo no login e renascer da luz em `hearth/HearthGate` (pacotes `Choose`/`Chosen`/`Rise`;
   cliente em `client/hearth/WorldCardsScreen` e `LightRebirth`); baús das vilas com saque vanilla (`Village.stock`); verde
   amarelado em `Hearthlands.warm`. Texturas da luz e textos das cartas: `tools/hearth_189_assets.py` (depois do 188).
+- Desde a 1.90.0 o **Other Side Shaders** (Iris) é outro: passes, buffers e materiais explicados no `LOGS.md`. Listas de blocos por
+  material, arquivos-guia (raiz e `spirit/`), menus e textos saem de `tools/shaderpack_190.py`; **bloco novo do mod**: ponha-o no `MOD`
+  dele. Bancada com o jogo aberto: `-PcutsceneDemo=shaderpacklab`. O Iris não desenha shaders próprios do mod: use um tipo de
+  desenho do jogo e marque pelo alfa (como `SpiritRoots.PACK_MARK`).
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

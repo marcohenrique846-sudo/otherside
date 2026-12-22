@@ -1779,7 +1779,7 @@ public class OtherSideGameTests {
         helper.assertTrue(com.marco.otherside.world.FountainPlaza.places(new ItemStack(Blocks.STONE))
                 && !com.marco.otherside.world.FountainPlaza.places(new ItemStack(net.minecraft.world.item.Items.STICK)), "A block in hand is one");
         String pack = "/shaderpacks/otherside/shaders/";
-        for (String file : new String[]{"lib/settings.glsl", "program/composite.fsh", "program/lit.fsh", "shaders.properties", "lang/pt_br.lang", "lang/en_us.lang"}) {
+        for (String file : new String[]{"lib/settings.glsl", "program/lit.fsh", "shaders.properties", "lang/pt_br.lang", "lang/en_us.lang"}) {
             helper.assertTrue(readResource(pack + file).contains("PUDDLE_OPACITY"), "The puddles' opacity is set in " + file);
         }
         helper.succeed();
@@ -7956,7 +7956,7 @@ public class OtherSideGameTests {
             String[] programs = {"shadow", "deferred", "composite", "final", "gbuffers_terrain", "gbuffers_block", "gbuffers_entities", "gbuffers_hand",
                     "gbuffers_hand_water", "gbuffers_textured", "gbuffers_textured_lit", "gbuffers_water", "gbuffers_basic", "gbuffers_skybasic",
                     "gbuffers_skytextured", "gbuffers_clouds", "gbuffers_weather", "gbuffers_spidereyes", "gbuffers_beaconbeam",
-                    "gbuffers_armor_glint", "gbuffers_damagedblock"};
+                    "gbuffers_armor_glint", "gbuffers_damagedblock", "gbuffers_lightning", "deferred1", "deferred2", "composite1", "composite2"};
             java.util.regex.Pattern include = java.util.regex.Pattern.compile("#include \"(/[^\"]+)\"");
             for (String program : programs) {
                 for (String stage : new String[]{".vsh", ".fsh"}) {
@@ -8003,8 +8003,12 @@ public class OtherSideGameTests {
             helper.assertTrue(options.size() >= 40, "The pack's options: " + options);
             // 1.55.0: the water is drawn whole in its own pass from the copy of the solid world the deferred pass makes
             // 1.56.0: the deferred pass draws the sky's clouds first, into the picture and its copy (so the water mirrors them)
-            String deferred = resource(root + "program/deferred.fsh");
-            helper.assertTrue(deferred.contains("RENDERTARGETS: 0,4") && deferred.contains("skyClouds("), "The deferred pass draws the clouds and copies the world");
+            // 1.90.0: the clouds in the second of three such passes (the first: corner shading and bounced light), the copy in the
+            // third, with the mirrors in it
+            String deferred = resource(root + "program/deferred1.fsh");
+            String mirrors = resource(root + "program/deferred2.fsh");
+            helper.assertTrue(deferred.contains("skyClouds(") && mirrors.contains("RENDERTARGETS: 0,4") && mirrors.contains("traceScreen("),
+                    "The deferred passes draw the clouds, the mirrors and copy the world");
             helper.assertTrue(resource(root + "lib/clouds.glsl").contains("CLOUD_STYLE == 2"), "Two cloud styles");
             helper.assertTrue(resource(root + "program/unlit.fsh").contains("castleCloud("), "The Void Castle's clouds take the style");
             // coloured light: the shadow pass marks the blocks, a compute pass spreads the colours, the images are declared
@@ -8014,10 +8018,10 @@ public class OtherSideGameTests {
             helper.assertTrue(properties.contains("image.voxelImg") && properties.contains("image.lightImgA") && properties.contains("image.lightImgB"),
                     "The light's images");
             helper.assertTrue(resource(root + "block.properties").contains("block.10013 = minecraft:soul_torch"), "Soul fire is blue");
-            // the relief only from a texture pack's height maps (the game's own textures stay flat: the grass's edge tore)
+            // relief from a texture pack's height maps, else (1.90.0) from what the block is made of (lib/material.glsl)
             String lit = resource(root + "program/lit.fsh");
-            helper.assertTrue(lit.contains("textureLod(normals") && !lit.contains("luma(textureLod(gtexture"), "Relief from height maps only");
-            helper.assertTrue(lit.contains("textureLod(normals"), "Relief from the normal maps");
+            helper.assertTrue(lit.contains("textureLod(normals") && !lit.contains("luma(textureLod(gtexture"), "Relief from the height maps");
+            helper.assertTrue(resource(root + "lib/material.glsl").contains("float texelHeight("), "Relief from the material");
             helper.assertTrue(resource(root + "program/water.vsh").contains("waveHeight("), "The water's surface moves");
             // Saf's server racks: every pixel of their textures opaque (shader packs cut holes where the alpha is 0)
             for (String texture : new String[]{"server", "server_top"}) {
@@ -8034,9 +8038,9 @@ public class OtherSideGameTests {
             helper.assertTrue(water.contains("colortex4") && water.contains("depthtex1") && water.contains("caustics("), "The water reads the copy");
             // 1.64.0: light in the air, puddles in the rain, a second layer of clouds and their shadows, light in the hand
             String composite = resource(root + "program/composite.fsh");
-            helper.assertTrue(composite.contains("volumetricLight(") && composite.contains("puddles(") && composite.contains("colortex5Format"),
-                    "Volumetric light and puddles");
-            helper.assertTrue(lit.contains("outPuddle") && lit.contains("RENDERTARGETS: 0,5"), "The ground marks its puddles");
+            helper.assertTrue(composite.contains("volumetricLight(") && composite.contains("colortex5Format") && composite.contains("colortex6Format"),
+                    "Volumetric light, the surfaces' formats");
+            helper.assertTrue(lit.contains("RENDERTARGETS: 0,5,6") && lit.contains("PUDDLE"), "The ground says how it mirrors, puddles and all");
             String clouds = resource(root + "lib/clouds.glsl");
             helper.assertTrue(clouds.contains("highClouds(") && clouds.contains("cloudShadow(") && deferred.contains("highClouds("),
                     "Two layers of clouds and their shadows");
@@ -8075,6 +8079,59 @@ public class OtherSideGameTests {
             for (String lang : new String[]{"en_us", "pt_br"}) {
                 var texts = com.google.gson.JsonParser.parseString(resource("/assets/otherside/lang/" + lang + ".json")).getAsJsonObject();
                 helper.assertTrue(texts.has("options.otherside.shaderpack") && texts.has("options.otherside.shaderpack.tooltip"), "The button in " + lang);
+            }
+        } catch (java.io.IOException e) {
+            helper.fail("Cannot read the shader pack: " + e);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * 1.90.0: the materials of the remade pack: no block in two lists (Iris would take only one of them), every id the shaders
+     * ask for given to some block, every block of the mod named there a real one; the mod's glows and the Spirit Dimension's
+     * roots (marked by their alpha) known to the pack; no lit program's surfaces blended with what is behind them.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testShaderPackMaterials(GameTestHelper helper) {
+        String root = "/shaderpacks/otherside/shaders/";
+        try {
+            String text = resource(root + "block.properties").replace("\r", "").replace("\\\n", " ");
+            java.util.Map<String, String> seen = new java.util.HashMap<>();
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            for (String line : text.split("\n")) {
+                if (!line.startsWith("block.")) {
+                    continue;
+                }
+                String id = line.substring(6, line.indexOf('=')).trim();
+                helper.assertTrue(ids.add(id), "block." + id + " given twice");
+                for (String name : line.substring(line.indexOf('=') + 1).trim().split("\\s+")) {
+                    String before = seen.put(name, id);
+                    helper.assertTrue(before == null, name + " in both " + before + " and " + id);
+                    String[] parts = name.split(":");
+                    if (!name.equals("minecraft:flowing_water") && (name.startsWith("otherside:") || name.startsWith("minecraft:"))) { // (that one is its old name)
+                        helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(parts[0], parts[1])), "No such block: " + name);
+                    }
+                }
+            }
+            for (int id = 10020; id <= 10036; id++) {
+                helper.assertTrue(ids.contains(String.valueOf(id)), "Nothing is made of " + id);
+            }
+            helper.assertTrue("10029".equals(seen.get("minecraft:grass_block")) && "10025".equals(seen.get("minecraft:iron_block"))
+                    && "10036".equals(seen.get("otherside:glowing_violet_crystal")) && "10003".equals(seen.get("otherside:glowing_violet_birch_leaves")),
+                    "Grass, iron and the violet forest's crystals and leaves");
+            for (String name : resource(root + "item.properties").replace("\r", "").replace("\\\n", " ").split("item.10040 =")[1].split("\n")[0].trim().split("\\s+")) {
+                helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.ResourceLocation.parse(name)), "No such item: " + name);
+            }
+            String unlit = resource(root + "program/unlit.fsh");
+            helper.assertTrue(unlit.contains("spiritRoots(") && unlit.contains("glcolor.a > 0.985 && glcolor.a < 0.991"), "The roots' mark");
+            double mark = 252.0 / 255.0; // SpiritRoots.PACK_MARK
+            helper.assertTrue(mark > 0.985 && mark < 0.991, "The mark the mod draws the roots with is the one the pack looks for");
+            helper.assertTrue(resource(root + "gbuffers_lightning.fsh").contains("#define LIGHTNING") && unlit.contains("defined LIGHTNING"), "The mod's bolts and slashes shine");
+            String properties = resource(root + "shaders.properties");
+            for (String program : new String[]{"terrain", "block", "entities", "hand", "textured", "textured_lit"}) {
+                for (int target = 5; target <= 6; target++) {
+                    helper.assertTrue(properties.contains("blend.gbuffers_" + program + ".colortex" + target + " = off"), program + " writes its surface whole");
+                }
             }
         } catch (java.io.IOException e) {
             helper.fail("Cannot read the shader pack: " + e);
@@ -8634,8 +8691,8 @@ public class OtherSideGameTests {
         // Mit under a shader pack: the pack keeps her colours (the vertex mark), and the puddles are fainter
         String unlit = readResource("/shaderpacks/otherside/shaders/program/unlit.fsh");
         helper.assertTrue(unlit.contains("glcolor.a > 0.99 && glcolor.a < 0.999"), "The pack knows a softly glowing model");
-        String composite = readResource("/shaderpacks/otherside/shaders/program/composite.fsh");
-        helper.assertTrue(composite.contains("clamp(0.06 + fresnel * 0.55, 0.0, 0.5)"), "Fainter puddles");
+        String ground = readResource("/shaderpacks/otherside/shaders/program/lit.fsh");
+        helper.assertTrue(ground.contains("mix(1.0, 0.6 * PUDDLE_OPACITY, puddle)"), "Puddles mirror only a part");
 
         // the title on arriving: after the strike of the beam, a few seconds
         helper.assertTrue(com.marco.otherside.client.cutscene.IntroPath.AFTER_BEAM > 0.4F && com.marco.otherside.client.cutscene.IntroPath.TICKS <= 120,

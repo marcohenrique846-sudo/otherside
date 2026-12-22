@@ -6,6 +6,39 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.90.0] - 2026-12-22
+
+### Adicionado
+- **Other Side Shaders refeito do zero** (o pacote de shaders do mod, para quem usa o Iris). O que há de novo:
+  - **Materiais (PBR)**: cada bloco se comporta como aquilo de que é feito. Pedra polida, metal, gemas e vidro brilham e
+    refletem; madeira, terra e lã, não. É calculado das próprias texturas, sem precisar de pacote de texturas (pacotes
+    LabPBR usam os mapas deles).
+  - **Relevo (parallax)** nos blocos: de perto, tijolos, pedras, tábuas e terra ganham profundidade de verdade, com
+    pequenas sombras. Vale para o Minecraft e para os blocos do mod.
+  - **Reflexos em qualquer superfície lisa** e no chão molhado pela chuva.
+  - **Sombras realistas**: nítidas perto do que as faz, suaves longe. O sol que passa por **vidro colorido** pinta o chão.
+  - **Luz rebatida e sombra nos cantos**: o que está iluminado joga um pouco da sua cor no que está do lado.
+  - **Luz através das folhas**, minérios que brilham de leve e metal que brilha na mão e nas armaduras.
+  - **Imagem suavizada (TAA)** com nitidez, **olho que se acostuma** com o claro e o escuro, reflexo na lente e três
+    estilos de cor.
+  - **Céu**: Via Láctea e mais estrelas à noite, sol redondo e neblina da manhã.
+  - Opcionais, desligados de fábrica: **foco da câmera** e **borrão de movimento**.
+- Mais de 30 opções novas no menu do shader, em português e inglês. Os quatro perfis (Simples, Médio, Alto e Ultra) foram
+  atualizados.
+
+### Alterado
+- **Água**: o fundo aparece entortado pelas ondas, a cor vai do claro no raso ao azul-esverdeado no fundo, o mundo e o céu
+  se refletem melhor, o sol cintila nas ondas e a espuma da margem ficou fina e rendada.
+- **Luz**: dia com mais contraste e cor, noite azulada em vez de preta, e lugares escuros deixam ver um mínimo.
+- **Nuvens** mais fofas e bem definidas, com céu azul entre elas. A opção "quantidade de nuvens" ficou mais gradual.
+- **Efeitos do mod com o shader**: magias, golpes, raios, auras, folhas, flores e cristais do bosque violeta agora brilham
+  de verdade. Há uma opção para a força desse brilho.
+
+### Corrigido
+- As **raízes da Dimensão Espiritual** sumiam com qualquer shader ligado. Agora aparecem; com o Other Side Shaders elas
+  também pulsam e se movem.
+- Manchas brancas de espuma na beira da água com o Other Side Shaders.
+
 ## [1.89.0] - 2026-12-21
 
 ### Adicionado

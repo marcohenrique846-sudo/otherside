@@ -36,19 +36,48 @@ float heldLight(vec3 playerPos, vec3 worldNormal, vec3 warm, out vec3 color) {
 #endif
 }
 
-/** 0 in shadow .. 1 in the light, soft-edged (SHADOW_SAMPLES depth comparisons on a spiral, turned on each pixel). */
-float sunShadow(vec3 playerPos, vec3 worldNormal) {
+/** Where a point (player space) is in the shadow map; {@code squeeze}: how much the map is squeezed there. */
+vec3 shadowPlace(vec3 playerPos, out float squeeze) {
+    vec4 sp = shadowProjection * (shadowModelView * vec4(playerPos, 1.0));
+    squeeze = shadowSqueeze(sp.xy);
+    return distortShadow(sp.xyz) * 0.5 + 0.5;
+}
+
+/**
+ * The sun's (or the moon's) light that reaches a point, white 1, black 0. 1.90.0: how soft a shadow's edge is follows how far
+ * it falls (what stands in the way is looked for first), and stained glass and ice in the way colour the light.
+ */
+vec3 sunLightAt(vec3 playerPos, vec3 worldNormal) {
 #ifdef SHADOWS
     float dist = length(playerPos);
     if (dist > shadowDistance) {
-        return 1.0;
+        return vec3(1.0);
     }
     // pushed off the surface along its normal, more far off, so a face does not shadow itself
     vec3 offset = worldNormal * (0.03 + dist * 0.0025) * (2048.0 / float(shadowMapResolution));
-    vec4 sp = shadowProjection * (shadowModelView * vec4(playerPos + offset, 1.0));
-    vec3 d = distortShadow(sp.xyz) * 0.5 + 0.5;
-    float radius = SHADOW_SOFTNESS * 1.6 / float(shadowMapResolution);
-    float a = ign(gl_FragCoord.xy) * 2.0 * PI;
+    float squeeze;
+    vec3 d = shadowPlace(playerPos + offset, squeeze);
+    float a = grain(gl_FragCoord.xy) * 2.0 * PI;
+    float radius = SHADOW_SOFTNESS * 1.3 / float(shadowMapResolution);
+#ifdef SOFT_SHADOWS
+    // what stands in the way, and how far off (a depth of 1 in the map: 512 blocks)
+    float wide = SHADOW_SOFTNESS * 0.5 * 0.9 / shadowDistance / squeeze;
+    float sum = 0.0;
+    float found = 0.0;
+    for (int i = 0; i < 6; i++) {
+        float r = sqrt((float(i) + 0.5) / 6.0) * wide;
+        float t = float(i) * 2.39996 + a;
+        float z = textureLod(shadowtex1, d.xy + vec2(cos(t), sin(t)) * r, 0.0).r;
+        if (z < d.z - 0.0001) {
+            sum += z;
+            found += 1.0;
+        }
+    }
+    if (found > 0.0) {
+        float gap = max(d.z - sum / found, 0.0) * 512.0;
+        radius = clamp(gap * 0.040 * SHADOW_SOFTNESS * 0.5 / shadowDistance / squeeze, radius * 0.7, wide);
+    }
+#endif
     float lit = 0.0;
     for (int i = 0; i < SHADOW_SAMPLES; i++) {
         // a Vogel spiral: evenly spread over the disc whatever the count
@@ -57,10 +86,22 @@ float sunShadow(vec3 playerPos, vec3 worldNormal) {
         lit += step(d.z - 0.0001, textureLod(shadowtex1, d.xy + vec2(cos(t), sin(t)) * r * radius, 0.0).r);
     }
     lit /= float(SHADOW_SAMPLES);
-    return mix(lit, 1.0, smoothstep(shadowDistance * 0.8, shadowDistance, dist));
-#else
-    return 1.0;
+    vec3 light = vec3(lit);
+#ifdef COLORED_SHADOWS
+    if (lit > 0.0 && textureLod(shadowtex0, d.xy, 0.0).r < d.z - 0.0002) {
+        vec4 glass = textureLod(shadowcolor0, d.xy, 0.0);
+        light *= mix(vec3(1.0), toLinear(glass.rgb) * 1.4, clamp(glass.a * 1.6, 0.0, 1.0)) * (1.0 - 0.25 * glass.a);
+    }
 #endif
+    return mix(light, vec3(1.0), smoothstep(shadowDistance * 0.8, shadowDistance, dist));
+#else
+    return vec3(1.0);
+#endif
+}
+
+/** The same, only how much. */
+float sunShadow(vec3 playerPos, vec3 worldNormal) {
+    return luma(sunLightAt(playerPos, worldNormal));
 }
 
 /** 1.64.0: one look at the shadow map at a point (player space): 1 lit, 0 in shadow (for the light in the air and the water). */
@@ -77,28 +118,49 @@ float shadowTap(vec3 playerPos) {
 #endif
 }
 
+/** The light on a surface, in its two parts: from all round (the sky, lamps) and straight from the sun or the moon. */
+struct Light {
+    vec3 around;
+    vec3 direct; // already by the angle it falls at, and in the shadows
+    vec3 beam;   // the direct light before the angle (for the gleam)
+    float open;  // how open to the sky (0..1)
+};
+
 /**
  * The light falling on a surface (linear, above 1 in full sun). {@code foliage} 1: lit through (leaves, grass), whatever
- * way it faces.
+ * way it faces. 1.90.0: a warmer, stronger sun against a cooler shade in the sky's own colour, brighter on what faces up.
  */
-vec3 sceneLight(vec2 lm, vec3 viewNormal, vec3 playerPos, vec3 worldNormal, float foliage, bool shadows) {
+Light lightOn(vec2 lm, vec3 viewNormal, vec3 playerPos, vec3 worldNormal, float foliage, bool shadows) {
+    Light light;
     float strength;
     vec3 lc = celestialLight(strength);
-    float presence = strength * (1.0 - rainStrength * 0.85);
-    float ndl = dot(viewNormal, normalize(shadowLightPosition));
-    ndl = mix(max(ndl, 0.0), 0.6 + 0.2 * max(ndl, 0.0), foliage);
+    float presence = strength * (1.0 - rainStrength * 0.88);
+    vec3 toLight = normalize(shadowLightPosition);
+    float ndl = max(dot(viewNormal, toLight), 0.0);
+#ifdef SUBSURFACE_LIGHT
+    float falling = mix(ndl, 0.62 + 0.25 * ndl, foliage);
+#else
+    float falling = mix(ndl, 0.45 + 0.4 * ndl, foliage);
+#endif
     float skyL = clamp((lm.y - 1.0 / 32.0) * 16.0 / 15.0, 0.0, 1.0);
     float k = skyL * skyL * skyL;
-    float sh = 1.0;
-    if (shadows && presence > 0.001 && ndl > 0.001 && k > 0.001) {
+    vec3 sh = vec3(1.0);
+    if (shadows && presence > 0.001 && falling > 0.001 && k > 0.001) {
         // thin plants: pushed toward the light, not off their own blades (which face every way)
-        vec3 biasDir = foliage > 0.5 ? mat3(gbufferModelViewInverse) * normalize(shadowLightPosition) : worldNormal;
-        sh = sunShadow(playerPos, biasDir);
+        vec3 biasDir = foliage > 0.5 ? mat3(gbufferModelViewInverse) * toLight : worldNormal;
+        sh = sunLightAt(playerPos, biasDir);
     }
-    if (presence > 0.001 && ndl > 0.001 && k > 0.001) {
+    if (presence > 0.001 && falling > 0.001 && k > 0.001) {
         sh *= cloudShadow(playerPos);
     }
-    vec3 warm = mix(vec3(1.0), vec3(1.1, 0.96, 0.82), BLOCK_LIGHT_WARMTH);
+#ifdef SUBSURFACE_LIGHT
+    // looking toward the sun, a leaf before it glows
+    if (foliage > 0.0 && dot(playerPos, playerPos) > 0.01) {
+        vec3 toward = mat3(gbufferModelViewInverse) * toLight;
+        falling += foliage * scatterPhase(max(dot(normalize(playerPos), toward), 0.0), 0.62) * 0.16;
+    }
+#endif
+    vec3 warm = mix(vec3(1.0), vec3(1.16, 0.94, 0.72), BLOCK_LIGHT_WARMTH);
     // the colour of the lights round it, read just off the surface (inside a block the grid is dark)
     vec3 tint = lm.x > 0.07 ? blockLightColor(playerPos + worldNormal * 0.55, warm) : warm;
     // 1.64.0: a light in the hand: where it is brighter than the block light there, it is the one seen, in its colour
@@ -109,11 +171,29 @@ vec3 sceneLight(vec2 lm, vec3 viewNormal, vec3 playerPos, vec3 worldNormal, floa
         tint = mix(tint, heldColor, smoothstep(0.0, 0.12, heldLm - lm.x));
         lm.x = heldLm;
     }
-    vec3 blockOnly = toLinear(texture(lightmap, vec2(clamp(lm.x, 1.0 / 32.0, 31.0 / 32.0), 1.0 / 32.0)).rgb);
+    float lampL = clamp((lm.x - 1.0 / 32.0) * 16.0 / 15.0, 0.0, 1.0);
+    vec3 lamps = toLinear(texture(lightmap, vec2(clamp(lm.x, 1.0 / 32.0, 31.0 / 32.0), 1.0 / 32.0)).rgb);
+    // close to a lamp the light swells
+    lamps *= tint * BLOCK_LIGHT * (0.85 + 1.5 * lampL * lampL * lampL * lampL);
     vec3 skyOnly = toLinear(texture(lightmap, vec2(1.0 / 32.0, lm.y)).rgb);
-    // in the shade a bluish sky light; in the sun its warm direct light (dimmed as the sun sets and in the rain)
-    float ambient = mix(0.3 * AMBIENT_LIGHT, 1.0, 1.0 - presence);
-    vec3 sky = vec3(0.82, 0.94, 1.2) * ambient + lc * (ndl * sh * presence * 1.5 * SUN_BRIGHTNESS);
-    vec3 skyLit = skyOnly * mix(vec3(1.0), sky, k);
-    return max(blockOnly * tint * BLOCK_LIGHT, skyLit);
+    // the shade: the sky's own colour, stronger from above; with no sun (rain, dusk) all of the light
+    vec3 zenith = toLinear(skyColor);
+    vec3 hue = luma(zenith) > 1.0e-3 ? clamp(zenith / luma(zenith), vec3(0.3), vec3(2.2)) : vec3(0.85, 0.95, 1.3);
+    hue = mix(vec3(1.0), hue, 0.34);
+    float up = foliage > 0.5 ? 0.8 : worldNormal.y * 0.5 + 0.5;
+    float ambient = mix(0.36 * AMBIENT_LIGHT, 1.0, 1.0 - presence) * mix(0.62, 1.10, up);
+    vec3 skyLit = skyOnly * mix(vec3(1.0), hue * ambient, k);
+    // a moonlit night is dim, not black; and no place is so dark that nothing at all is seen
+    skyLit *= 1.0 + 0.7 * k * smoothstep(0.0, 0.2, -sunElevation());
+    light.around = max(max(lamps, skyLit) + min(lamps, skyLit) * 0.5, vec3(0.0060, 0.0068, 0.0095));
+    light.beam = skyOnly * k * lc * sh * (presence * 2.65 * SUN_BRIGHTNESS);
+    light.direct = light.beam * falling;
+    light.open = skyL;
+    return light;
+}
+
+/** All of it at once. */
+vec3 sceneLight(vec2 lm, vec3 viewNormal, vec3 playerPos, vec3 worldNormal, float foliage, bool shadows) {
+    Light light = lightOn(lm, viewNormal, playerPos, worldNormal, foliage, shadows);
+    return light.around + light.direct;
 }

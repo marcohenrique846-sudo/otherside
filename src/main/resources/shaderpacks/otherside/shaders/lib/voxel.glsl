@@ -16,6 +16,7 @@ const ivec3 VOXEL_SIZE = ivec3(128, 64, 128);
 
 /** The colour of the light of a block id of block.properties (10010..10019); black for the rest. */
 vec3 emitterColor(int id) {
+    if (id == 10003 || id == 10005 || id == 10036) id = 10014; // 1.90.0: the Violet Birch Forest's glowing leaves, flowers and crystals
     if (id == 10010) return vec3(1.0, 0.56, 0.24);
     if (id == 10011) return vec3(1.0, 0.82, 0.48);
     if (id == 10012) return vec3(1.0, 0.12, 0.06);

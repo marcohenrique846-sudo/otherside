@@ -36,11 +36,12 @@ void main() {
         // thin flowing water does not roll at all
         float dist = length(playerPos);
         vec2 at = (playerPos + cameraPosition).xz;
-        float lower = swellOffset(at, dist) + waveHeight(at) * 0.02 * min(WATER_WAVES, 1.5) / (1.0 + dist * 0.02) - 0.02;
+        float lower = swellOffset(at, dist) + (waveHeight(at) - 0.5) * 0.03 * min(WATER_WAVES, 1.5) / (1.0 + dist * 0.02) - 0.02;
         playerPos.y += max(lower, 0.04 - waterFill);
         vp = gbufferModelView * vec4(playerPos, 1.0);
     }
 #endif
     viewPos = vp.xyz;
     gl_Position = gl_ProjectionMatrix * vp;
+    gl_Position.xy += frameJitter() * gl_Position.w;
 }

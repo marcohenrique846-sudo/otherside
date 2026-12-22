@@ -292,6 +292,9 @@ public final class SpiritRoots {
     // Drawing
     // ---------------------------------------------------------------------
 
+    /** The alpha the roots are drawn with under a shader pack: the Other Side pack knows them by it (1.90.0). */
+    private static final float PACK_MARK = 252.0F / 255.0F;
+
     public static void registerShader(net.neoforged.neoforge.client.event.RegisterShadersEvent event) throws java.io.IOException {
         event.registerShader(new ShaderInstance(event.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "rendertype_spirit_roots"),
                 DefaultVertexFormat.BLOCK), loaded -> shader = loaded);
@@ -301,7 +304,15 @@ public final class SpiritRoots {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || SECTIONS.isEmpty()) {
             return;
         }
-        ShaderInstance shader = SpiritRoots.shader != null ? SpiritRoots.shader : GameRenderer.getRendertypeTranslucentShader();
+        // 1.90.0: Iris hides whatever is drawn with a shader it does not know, so under a shader pack the roots were gone: there
+        // they are drawn with the beacon beam's (every pack has one), marked by their alpha; the Other Side pack knows the mark
+        // and moves and lights them as the mod's own shader does (program/unlit.fsh spiritRoots)
+        boolean pack = CinematicShader.irisShaders();
+        if (pack && CinematicShader.irisShadowPass()) {
+            return;
+        }
+        ShaderInstance shader = pack ? GameRenderer.getRendertypeBeaconBeamShader()
+                : SpiritRoots.shader != null ? SpiritRoots.shader : GameRenderer.getRendertypeTranslucentShader();
         if (shader == null) {
             return;
         }
@@ -317,6 +328,11 @@ public final class SpiritRoots {
         RenderSystem.disableCull();
         RenderSystem.enablePolygonOffset();
         RenderSystem.polygonOffset(-1.0F, -10.0F);
+        if (pack) {
+            // as light as the place the player is in, but never quite dark (they glow)
+            float light = mc.level == null ? 1.0F : Mth.lerp(mc.level.getMaxLocalRawBrightness(net.minecraft.core.BlockPos.containing(camera)) / 15.0F, 0.45F, 0.9F);
+            RenderSystem.setShaderColor(light, light, light, PACK_MARK);
+        }
         shader.setDefaultUniforms(VertexFormat.Mode.QUADS, event.getModelViewMatrix(), event.getProjectionMatrix(), window);
         shader.apply();
         Uniform offset = shader.CHUNK_OFFSET;
@@ -333,7 +349,12 @@ public final class SpiritRoots {
             if (Mth.lengthSquared(x + 8.0D, y + 8.0D, z + 8.0D) > far * far) {
                 continue;
             }
-            if (offset != null) {
+            if (pack) {
+                // (a pack's program may leave the chunk's offset out: the section is moved by the view itself)
+                shader.setDefaultUniforms(VertexFormat.Mode.QUADS, new org.joml.Matrix4f(event.getModelViewMatrix()).translate((float) x, (float) y, (float) z),
+                        event.getProjectionMatrix(), window);
+                shader.apply();
+            } else if (offset != null) {
                 offset.set((float) x, (float) y, (float) z);
                 offset.upload();
             }
@@ -345,6 +366,9 @@ public final class SpiritRoots {
         }
         shader.clear();
         VertexBuffer.unbind();
+        if (pack) {
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        }
         RenderSystem.polygonOffset(0.0F, 0.0F);
         RenderSystem.disablePolygonOffset();
         RenderSystem.enableCull();

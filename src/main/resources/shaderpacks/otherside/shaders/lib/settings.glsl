@@ -12,6 +12,14 @@ const float sunPathRotation = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25.0 3
 #define AMBIENT_LIGHT 1.0 // [0.5 0.7 0.85 1.0 1.2 1.4 1.7]
 #define BLOCK_LIGHT 1.0 // [0.6 0.8 1.0 1.2 1.4 1.7]
 #define BLOCK_LIGHT_WARMTH 1.0 // [0.0 0.5 1.0 1.5 2.0]
+#define SOFT_SHADOWS // A shadow is sharp where it meets what casts it and softer the farther it falls.
+#define COLORED_SHADOWS // The sun through stained glass throws its colour on the ground.
+#define SUBSURFACE_LIGHT // The sun shines through leaves, grass and snow.
+#define AMBIENT_OCCLUSION // Corners and creases are darker (screen space, over the game's own).
+#define AO_STRENGTH 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
+#define BOUNCE_LIGHT // Lit things throw a little of their colour on what is beside them.
+#define BOUNCE_LIGHT_STRENGTH 1.0 // [0.5 0.75 1.0 1.5 2.0]
+#define EFFECT_GLOW 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 #define COLORED_LIGHTS // Coloured light: soul fire blue, redstone red, amethyst purple... (needs shadows on).
 #define COLORED_LIGHT_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0]
 #define PARTICLE_SHADOWS // Particles (the mod's too) are darker in the shade.
@@ -60,11 +68,21 @@ const float sunPathRotation = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25.0 3
 #define CLOUD_SHADOWS // The clouds cast their shadows on the ground.
 #define CLOUD_SHADOW_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5]
 
+#define NIGHT_SKY // The milky way and more stars over a clear night.
+#define ROUND_SUN // A round sun (the game's is a square).
+#define MORNING_MIST // Mist lies low over the land in the early morning.
+
 // --- detail
-#define PARALLAX // Relief on the blocks (made from their own textures).
-#define PARALLAX_DEPTH 0.25 // [0.10 0.15 0.20 0.25 0.30 0.40 0.50]
+#define PBR // Every block of its own stuff: polished stone, metal and gems shine, wood and earth do not (a LabPBR texture pack's own maps are used where it has them).
+#define PBR_REFLECTIONS // Smooth blocks (and wet ones) mirror the world.
+#define NORMAL_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0]
+#define EMISSIVE_ORES // The gems and metals in the ores glow faintly.
+#define EMISSIVE_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
+#define PARALLAX // Relief on the blocks, texel by texel (made from their own textures, or from a texture pack's height maps).
+#define PARALLAX_RELIEF 0.25 // [0.05 0.10 0.15 0.20 0.25 0.30 0.40 0.50]
+#define PARALLAX_SHADOWS // The relief casts its own small shadows.
 #define PARALLAX_DISTANCE 18.0 // [8.0 12.0 18.0 24.0 32.0 48.0]
-#define PARALLAX_SAMPLES 16 // [8 12 16 24 32 48]
+#define PARALLAX_SAMPLES 24 // [8 12 16 24 32 48]
 #define WAVING_PLANTS // Grass, flowers and leaves sway (harder in the rain).
 #define PLANT_SWAY 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
 
@@ -73,6 +91,16 @@ const float sunPathRotation = -25.0; // [-40.0 -30.0 -25.0 -15.0 0.0 15.0 25.0 3
 #define GODRAYS_STRENGTH 1.0 // [0.25 0.5 1.0 1.5 2.0 3.0]
 #define BLOOM // The glow round bright lights.
 #define BLOOM_STRENGTH 1.0 // [0.25 0.5 1.0 1.5 2.0 3.0]
+#define TAA // Smooths the edges and the grain of the light over the last frames.
+#define SHARPENING 0.5 // [0.0 0.25 0.5 0.75 1.0]
+#define AUTO_EXPOSURE // The eye gets used to the dark and to the light.
+#define TONEMAP 1 // [1 2 3]
+#define LENS_FLARE // Soft ghosts of the sun across the lens.
+#define LENS_FLARE_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0]
+//#define DEPTH_OF_FIELD // What is not looked at is out of focus.
+#define DEPTH_OF_FIELD_STRENGTH 1.0 // [0.5 0.75 1.0 1.5 2.0 3.0]
+//#define MOTION_BLUR // The picture smears as the camera turns.
+#define MOTION_BLUR_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0]
 #define VIGNETTE // The corners of the picture a little darker.
 #define VIGNETTE_STRENGTH 1.0 // [0.5 1.0 1.5 2.0 3.0]
 #define FILM_GRAIN 0.0 // [0.0 0.5 1.0 2.0 3.0]

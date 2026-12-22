@@ -507,6 +507,8 @@ public final class WaterEffects {
     /** Where water or lava meets a block: foam (on lava, a glowing crust and embers) and now and then a little wave. */
     private static void edges(Minecraft mc, ClientLevel level, RandomSource random, Player player, float amount) {
         int tries = Math.round(60 * amount);
+        // 1.90.0: the Other Side shaders draw the water's own foam along the shore: two of them looked like white patches
+        boolean packFoam = OtherSideShaderPack.inUse();
         for (int i = 0; i < tries; i++) {
             int x = Mth.floor(player.getX()) + random.nextInt(EDGE_RANGE * 2 + 1) - EDGE_RANGE;
             int z = Mth.floor(player.getZ()) + random.nextInt(EDGE_RANGE * 2 + 1) - EDGE_RANGE;
@@ -518,6 +520,9 @@ public final class WaterEffects {
                 if (pos == null) {
                     continue;
                 }
+            }
+            if (packFoam && !lava) {
+                continue;
             }
             TagKey<Fluid> tag = lava ? FluidTags.LAVA : FluidTags.WATER;
             double surface = pos.getY() + level.getFluidState(pos).getHeight(level, pos);
