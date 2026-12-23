@@ -327,7 +327,7 @@ public class AtlasPagesScreen extends Screen {
                 g.pose().last().pose().identity();
                 g.pose().translate(0.0F, 0.0F, at.m32());
                 this.mit.tickCount = this.ticks;
-                InventoryScreen.renderEntityInInventoryFollowsMouse(g, ax + x, ay + y, ax + x + w, ay + y + h, (int) (h * 0.42F), 0.0F, mouseX, mouseY, this.mit);
+                InventoryScreen.renderEntityInInventoryFollowsMouse(g, ax + x, ay + y, ax + x + w, ay + y + h, (int) (h * 0.37F), 0.0F, mouseX, mouseY, this.mit);
                 g.pose().popPose();
             }
             return;

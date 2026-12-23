@@ -26,6 +26,8 @@ public class MitOlderEntity extends MitEntity {
 
     /** Whose atlas she is working on: their entity's id plus one (0: no one's). */
     private static final EntityDataAccessor<Integer> RITE = SynchedEntityData.defineId(MitOlderEntity.class, EntityDataSerializers.INT);
+    /** How much bigger she stands than she was modelled (1.91.1); the cutscene's camera goes by it too. */
+    public static final float GROWN = 1.13F;
     /** The way she faces: east, to the stair. */
     public static final float YAW = -90.0F;
 
@@ -41,6 +43,22 @@ public class MitOlderEntity extends MitEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(RITE, 0);
+    }
+
+    /** She looks at whoever comes near, but never idly about: that would turn her back to the way in. */
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this, Player.class, 10.0F, 1.0F));
+    }
+
+    /** Her body does not follow her head: {@link #tick} turns it. */
+    @Override
+    protected net.minecraft.world.entity.ai.control.BodyRotationControl createBodyControl() {
+        return new net.minecraft.world.entity.ai.control.BodyRotationControl(this) {
+            @Override
+            public void clientTick() {
+            }
+        };
     }
 
     /** Puts her at {@code home}, facing the way in. */
@@ -113,7 +131,9 @@ public class MitOlderEntity extends MitEntity {
         super.tick();
         if (!this.inRite()) {
             this.riteTicks = 0;
-            if (!this.level().isClientSide && this.talkTicks() == 0) {
+            if (this.level().isClientSide) {
+                this.setYBodyRot(net.minecraft.util.Mth.approachDegrees(this.yBodyRot, this.getYRot(), 12.0F));
+            } else if (this.talkTicks() == 0) {
                 // left alone she turns back to the way in (her head still follows whoever comes near)
                 this.setYBodyRot(net.minecraft.util.Mth.approachDegrees(this.yBodyRot, YAW, 6.0F));
                 this.setYRot(this.yBodyRot);

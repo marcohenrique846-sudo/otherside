@@ -69,9 +69,12 @@ public final class OlderMitQuest {
     private OlderMitQuest() {
     }
 
-    /** The sound of her saying the line of lang key {@code key} (tools/mit_voice.py). */
-    public static ResourceLocation voice(String key) {
-        return ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "voice.mit_older." + key.substring(PREFIX.length()).replace('.', '_'));
+    /** The languages she speaks, each with a voice of its own (1.91.1); in any other the text is English, and so is she. */
+    public static final java.util.List<String> LANGUAGES = java.util.List.of("pt_br", "en_us");
+
+    /** The sound of her saying the line of lang key {@code key} in the game's language {@code language} (tools/mit_voice.py). */
+    public static ResourceLocation voice(String key, String language) {
+        return ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "voice.mit_older." + (LANGUAGES.contains(language) ? language : "en_us") + "." + key.substring(PREFIX.length()).replace('.', '_'));
     }
 
     public static void register(IEventBus modEventBus) {

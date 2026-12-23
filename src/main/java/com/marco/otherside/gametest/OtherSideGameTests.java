@@ -8733,12 +8733,33 @@ public class OtherSideGameTests {
         for (var stage : com.marco.otherside.world.OlderMitQuest.Stage.values()) {
             int lines = stage == com.marco.otherside.world.OlderMitQuest.Stage.CHAT ? com.marco.otherside.world.OlderMitQuest.CHATS : stage.lines;
             for (int i = 0; i < lines; i++) {
-                var id = com.marco.otherside.world.OlderMitQuest.voice(com.marco.otherside.world.OlderMitQuest.PREFIX + stage.key() + "." + i);
-                helper.assertTrue(sounds.contains("\"" + id.getPath() + "\""), "A sound for " + id);
-                helper.assertTrue(OtherSide.class.getResource("/assets/otherside/sounds/voice/mit_older/" + stage.key() + "_" + i + ".ogg") != null,
-                        "Her voice for " + stage.key() + " " + i);
+                String key = com.marco.otherside.world.OlderMitQuest.PREFIX + stage.key() + "." + i;
+                for (String language : com.marco.otherside.world.OlderMitQuest.LANGUAGES) {
+                    var id = com.marco.otherside.world.OlderMitQuest.voice(key, language);
+                    helper.assertTrue(sounds.contains("\"" + id.getPath() + "\""), "A sound for " + id);
+                    helper.assertTrue(OtherSide.class.getResource("/assets/otherside/sounds/voice/mit_older/" + language + "/" + stage.key() + "_" + i + ".ogg") != null,
+                            "Her voice for " + stage.key() + " " + i + " in " + language);
+                }
+                helper.assertTrue(com.marco.otherside.world.OlderMitQuest.voice(key, "fr_fr").equals(com.marco.otherside.world.OlderMitQuest.voice(key, "en_us")),
+                        "English for whoever plays in another language");
             }
         }
+    }
+
+    /** 1.91.1: left alone, however she was turned, the older Mit faces the way in again (and stays so). */
+    @GameTest(template = "empty3x3", timeoutTicks = 160)
+    public static void testOlderMitFacesTheWayIn(GameTestHelper helper) {
+        var mit = helper.spawn(OtherSide.MIT_OLDER.get(), 1, 2, 1);
+        mit.setNoGravity(true);
+        mit.settle(mit.position());
+        mit.setYRot(90.0F);
+        mit.setYBodyRot(90.0F);
+        mit.setYHeadRot(90.0F);
+        for (int t = 45; t <= 145; t += 10) {
+            helper.runAfterDelay(t, () -> helper.assertTrue(
+                    Math.abs(net.minecraft.util.Mth.wrapDegrees(mit.yBodyRot - com.marco.otherside.entity.MitOlderEntity.YAW)) < 1.0F, "Turned to " + mit.yBodyRot));
+        }
+        helper.runAfterDelay(150, helper::succeed);
     }
 
     /**

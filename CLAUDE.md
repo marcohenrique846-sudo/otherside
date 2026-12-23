@@ -145,7 +145,7 @@ entre as contas do Claude.
 - Desde a 1.91.0 a Mit mais velha está no jogo: entidade `mit_older`, na gruta `worldgen/plaza/PlazaNook` (ilha da fonte, dimensão `fountain_grotto`); conversa em
   `world/OlderMitQuest`, tempos do rito em `world/AtlasRite` (mudou a animação `melhorar`? mude os dois), câmera em `client/cutscene/AtlasRiteCutscene`. Os dois Atlas saem de
   `tools/star_atlas_model.py`; os mundos `Place.radiant` só abrem com o **Atlas Radiante**; ilhas em `worldgen/radiant/`; folhas em `world/AtlasLeaf`; dados e textos (inclusive as
-  falas dela) em `tools/radiant_191_assets.py`, e depois `python tools/mit_voice.py` (duas vozes, `SPEAKERS`). Demo: `-PcutsceneDemo=radiant`.
+  falas dela) em `tools/radiant_191_assets.py`, e depois `python tools/mit_voice.py` (`SPEAKERS`; desde a 1.91.1 a mais velha fala pt_br e en_us, cada um com a sua voz). Demo: `-PcutsceneDemo=radiant`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

@@ -34,7 +34,7 @@ public class MitOlderRenderer extends EntityRenderer<MitOlderEntity> {
     public static final ResourceLocation STAR = rl("star_atlas");
     public static final ResourceLocation RADIANT = rl("radiant_atlas");
     /** One pixel of her model in blocks: about 1.95 to the top of her hair. */
-    public static final float SCALE = 0.0325F;
+    public static final float SCALE = 0.0325F * com.marco.otherside.entity.MitOlderEntity.GROWN;
     /** Ticks of easing into and out of the rite's animation. */
     private static final float EASE = 5.0F;
     private static final int LEAVES = 6;

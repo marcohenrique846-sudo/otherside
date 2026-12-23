@@ -37,6 +37,7 @@ import javax.annotation.Nullable;
  * the Radiant Atlas offered back, before the camera returns to one's eyes. Space skips it.
  */
 public final class AtlasRiteCutscene {
+    private static final double GROWN = MitOlderEntity.GROWN;
 
     public static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "atlas_rite_cutscene");
 
@@ -47,7 +48,7 @@ public final class AtlasRiteCutscene {
     private record Key(float t, double r, double u, double f, double lr, double lu, double lf, float fov, boolean cut) {
     }
 
-    private static final Key[] KEYS = {
+    private static final Key[] KEYS = { // (as she was modelled: at() makes them as much bigger as she is)
             // both of them, from the side; the book crosses the picture
             new Key(0.0F, 2.9D, 1.75D, 2.7D, -0.1D, 1.25D, 1.2D, 58.0F, false),
             new Key(1.95F, 2.4D, 1.6D, 1.9D, 0.0D, 1.35D, 0.5D, 52.0F, false),
@@ -68,7 +69,7 @@ public final class AtlasRiteCutscene {
             new Key(11.5F, -1.45D, 1.70D, 1.45D, 0.0D, 1.45D, 0.45D, 54.0F, false),
             // aside, so the book flies past on its way home
             new Key(12.4F, -1.35D, 1.68D, 1.95D, 0.0D, 1.45D, 0.55D, 62.0F, false),
-            new Key(13.0F, 0.0D, 1.62D, 2.8D, 0.0D, 1.5D, 0.0D, 66.0F, false),
+            new Key(13.0F, 0.0D, 1.62D / GROWN, 2.8D / GROWN, 0.0D, 1.5D, 0.0D, 66.0F, false),
     };
 
     @Nullable
@@ -145,7 +146,7 @@ public final class AtlasRiteCutscene {
     private static Vec3 place(MitOlderEntity her, double r, double u, double f) {
         Vec3 before = Vec3.directionFromRotation(0.0F, MitOlderEntity.YAW);
         Vec3 right = new Vec3(-before.z, 0.0D, before.x);
-        return her.position().add(before.scale(f)).add(right.scale(r)).add(0.0D, u, 0.0D);
+        return her.position().add(before.scale(f * GROWN)).add(right.scale(r * GROWN)).add(0.0D, u * GROWN, 0.0D);
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {

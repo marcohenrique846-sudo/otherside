@@ -1050,7 +1050,7 @@ public class OtherSide {
     public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.MitOlderEntity>> MIT_OLDER = ENTITY_TYPES.register(
             "mit_older",
             () -> EntityType.Builder.<com.marco.otherside.entity.MitOlderEntity>of(com.marco.otherside.entity.MitOlderEntity::new, MobCategory.MISC)
-                    .sized(0.6F, 1.95F)
+                    .sized(0.68F, 1.95F * com.marco.otherside.entity.MitOlderEntity.GROWN)
                     .fireImmune()
                     .clientTrackingRange(10)
                     .build("mit_older")

@@ -28,6 +28,8 @@ public class MitDialogueScreen extends Screen {
     private static final int PANEL_H = 78;
     /** Letters typed per tick: about as fast as she says them. */
     private static final float SPEED = 0.8F;
+    /** 1.91.1: the older Mit's English voice takes its time. */
+    private static final float SLOW = 0.45F;
 
     private final int entityId;
     private final List<String> lines;
@@ -37,6 +39,7 @@ public class MitDialogueScreen extends Screen {
     private final Runnable after;
     /** 1.91.0: the older Mit is taller, and her panel is violet and gold. */
     private final boolean older;
+    private final float pace;
     private int line;
     private int ticks;
     /** Ticks since the line began. */
@@ -55,6 +58,7 @@ public class MitDialogueScreen extends Screen {
         this.after = () -> {
         };
         this.older = false;
+        this.pace = SPEED;
     }
 
     /** 1.91.0: the older Mit's lines; when she has asked for the atlas, the end of them lets her take it. */
@@ -62,13 +66,14 @@ public class MitDialogueScreen extends Screen {
         super(Component.translatable("entity.otherside.mit_older"));
         this.entityId = say.entity();
         this.lines = say.lines();
-        this.voices = com.marco.otherside.world.OlderMitQuest::voice;
+        this.voices = key -> com.marco.otherside.world.OlderMitQuest.voice(key, Minecraft.getInstance().options.languageCode);
         this.after = () -> {
             if (say.stageOf().asks()) {
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.marco.otherside.world.OlderMitQuest.Ready(say.entity(), false));
             }
         };
         this.older = true;
+        this.pace = Minecraft.getInstance().options.languageCode.equals("pt_br") ? SPEED : SLOW;
     }
 
     @Nullable
@@ -91,7 +96,7 @@ public class MitDialogueScreen extends Screen {
         this.ticks++;
         this.lineTicks++;
         String text = this.text();
-        int shown = Math.min(text.length(), (int) (this.lineTicks * SPEED));
+        int shown = Math.min(text.length(), (int) (this.lineTicks * this.pace));
         if (!this.full && shown >= text.length()) {
             this.full = true;
         }
@@ -130,7 +135,7 @@ public class MitDialogueScreen extends Screen {
     private void advance() {
         if (!this.full) {
             this.full = true;
-            this.lineTicks = (int) Math.ceil(this.text().length() / SPEED) + 1;
+            this.lineTicks = (int) Math.ceil(this.text().length() / this.pace) + 1;
             return;
         }
         if (this.line + 1 >= this.lines.size()) {
@@ -190,7 +195,7 @@ public class MitDialogueScreen extends Screen {
         MitEntity mit = this.mit();
         if (mit != null && k > 0.3F) {
             // close on her head and shoulders (she floats: her chest is about 1.4 above her feet)
-            InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, px, py, px + pw, py + ph, this.older ? 58 : 50, this.older ? 0.62F : 0.55F, mouseX, mouseY, mit);
+            InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, px, py, px + pw, py + ph, this.older ? 51 : 50, this.older ? 0.70F : 0.55F, mouseX, mouseY, mit);
         }
         graphics.renderOutline(px, py, pw, ph, alpha | 0x5E86C2);
 
@@ -203,7 +208,7 @@ public class MitDialogueScreen extends Screen {
 
         // the line, typed out
         String text = this.text();
-        int shown = this.full ? text.length() : Math.min(text.length(), (int) ((this.lineTicks + partial) * SPEED));
+        int shown = this.full ? text.length() : Math.min(text.length(), (int) ((this.lineTicks + partial) * this.pace));
         int tx = px + pw + 10;
         int ty = y + 12;
         List<FormattedCharSequence> wrapped = this.font.split(Component.literal(text.substring(0, shown)), x + w - tx - 10);

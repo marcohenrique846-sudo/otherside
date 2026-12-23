@@ -6,6 +6,18 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.91.1] - 2026-12-23
+
+### Alterado
+- **A Mit mais velha está um pouco maior** (13%).
+- **Voz da Mit mais velha trocada**: as 16 falas foram gravadas de novo, com uma voz nova em português.
+- **Agora ela também fala inglês**: com o jogo em inglês (ou em qualquer idioma que não seja o português do Brasil), as falas saem em inglês, com uma voz própria, e o texto aparece no ritmo dela.
+
+### Corrigido
+- A Mit mais velha às vezes ficava de costas para quem descia a escada.
+
+---
+
 ## [1.91.0] - 2026-12-23
 
 ### Adicionado
