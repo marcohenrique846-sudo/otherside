@@ -6,6 +6,13 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.90.5] - 2026-12-23
+
+### Alterado
+- Nada muda no jogo: a Mit mais velha (Blockbench) foi refeita do zero, igual ao desenho de cinco vistas: cabelo curto, jaqueta azul, espartilho, saia com painéis de franja, chave gigante e auréola.
+
+---
+
 ## [1.90.4] - 2026-12-22
 
 ### Alterado

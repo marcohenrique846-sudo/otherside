@@ -1,4 +1,4 @@
-"""Low poly meshes with painted textures, written as a Blockbench project (1.90.3): what the older Mit is built with.
+"""Low poly meshes with painted textures, written as a Blockbench project (1.90.5): what the grown Mit is built with.
 
 Blockbench's units, Y up, she looks toward -Z (north), her left is -X. An angle round a form is 0 at its front, + toward her left.
 Every sheet or tube has its own piece of the texture (a chart) painted by a function in the form's own places; plain things
@@ -374,7 +374,7 @@ def slab(corners, nrm, thick):
 # ---------------------------------------------------------------- the project
 
 def ident(text):
-    return str(uuid.uuid5(uuid.NAMESPACE_URL, 'mit-low-poly/' + text))
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, 'mit-adult/' + text))
 
 
 def pack():
