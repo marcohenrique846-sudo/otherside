@@ -135,6 +135,8 @@ entre as contas do Claude.
   material, arquivos-guia (raiz e `spirit/`), menus e textos saem de `tools/shaderpack_190.py`; **bloco novo do mod**: ponha-o no `MOD`
   dele. Bancada com o jogo aberto: `-PcutsceneDemo=shaderpacklab`. O Iris não desenha shaders próprios do mod: use um tipo de
   desenho do jogo e marque pelo alfa (como `SpiritRoots.PACK_MARK`).
+- A **Mit mais velha** (Blender, estilo anime, fora do jogo) é `F:/Mod/assets/MitMaisVelha.blend`, feita por `tools/mit_older/build.py`
+  (como refazer: `LOGS.md`, 1.90.1); refazer apaga edições à mão.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

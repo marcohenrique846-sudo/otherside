@@ -345,7 +345,7 @@ public class HearthVillagerEntity extends AbstractVillager {
 
         @Override
         public boolean canUse() {
-            if (level().isNight() || !builder() || tickCount % 20 != 0) {
+            if (level().isNight() || !builder() || !HearthBuilderEntity.due(tickCount, 20)) {
                 return false;
             }
             Village v = myVillage();

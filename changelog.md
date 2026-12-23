@@ -6,6 +6,16 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.90.1] - 2026-12-22
+
+### Corrigido
+- **Other Side Shaders**: o relevo dos blocos (parallax) sumia quando você chegava perto deles. Agora ele aparece até com o
+  rosto colado no bloco.
+- **Vilas das Terras do Lar**: metade dos construtores (e dos aldeões que ajudam na obra) nunca começava a trabalhar. Agora
+  todos trabalham, então as vilas crescem mais rápido.
+
+---
+
 ## [1.90.0] - 2026-12-22
 
 ### Adicionado

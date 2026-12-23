@@ -152,6 +152,14 @@ public class HearthBuilderEntity extends PathfinderMob {
         return !tireless && level().isNight();
     }
 
+    /**
+     * 1.90.1: once every so many ticks, over two ticks in a row: a mob looks for something to do only every other tick, on the
+     * even or the odd ones by its id, so that asking for one exact tick left half of them never finding work.
+     */
+    public static boolean due(int tick, int every) {
+        return tick % every <= 1;
+    }
+
     private final class HammerGoal extends Goal {
         private Village.Job job;
         private BlockPos site;
@@ -167,7 +175,7 @@ public class HearthBuilderEntity extends PathfinderMob {
         @Override
         public boolean canUse() {
             Village v = myVillage();
-            if (v == null || !v.ready || resting() || tickCount % 10 != 0) { // the builder rests at night
+            if (v == null || !v.ready || resting() || !due(tickCount, 10)) { // the builder rests at night
                 return false;
             }
             job = v.claim(getUUID(), level().getGameTime());

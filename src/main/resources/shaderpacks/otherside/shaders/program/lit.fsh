@@ -48,6 +48,15 @@ float heightOf(ivec2 c) {
     }
     return texelHeight(blockId, texelFetch(gtexture, at, 0).rgb * glcolor.rgb, tileMean);
 }
+
+// 1.90.1: a way that runs along the world's axes but for the rounding (near, the steps of the texture's place from pixel to pixel
+// are hardly more than that) runs along them: else the relief would shiver up close
+vec3 squared(vec3 way) {
+    vec3 world = mat3(gbufferModelViewInverse) * way;
+    vec3 size = abs(world);
+    float most = max(size.x, max(size.y, size.z));
+    return most > 0.985 ? mat3(gbufferModelView) * (sign(world) * vec3(equal(size, vec3(most)))) : way;
+}
 #endif
 #endif
 
@@ -86,15 +95,19 @@ void main() {
     float clearly = 1.0 - smoothstep(0.35, 1.3, cover);
     bool whole = !foliage && min(tileSize.x, tileSize.y) >= 8 && mean.a > 0.97;
     // the ways the texture runs across the face
+    // (1.90.1: measured in pixels' own sizes: up close a pixel is so small a piece of the block that the raw products fell under
+    // any fixed limit, and the relief went out)
     vec3 px = dFdx(viewPos);
     vec3 py = dFdy(viewPos);
-    vec3 across = cross(py, face);
-    vec3 along = cross(face, px);
-    vec3 tangent = across * dx.x + along * dy.x;
-    vec3 bitangent = across * dx.y + along * dy.y;
-    bool framed = dot(tangent, tangent) > 1.0e-14 && dot(bitangent, bitangent) > 1.0e-14;
-    tangent = framed ? normalize(tangent) : vec3(1.0, 0.0, 0.0);
-    bitangent = framed ? normalize(bitangent) : vec3(0.0, 1.0, 0.0);
+    float pixel = max(max(length(px), length(py)), 1.0e-12);
+    float step01 = max(max(length(dx), length(dy)), 1.0e-12);
+    vec3 across = cross(py / pixel, face);
+    vec3 along = cross(face, px / pixel);
+    vec3 tangent = across * (dx.x / step01) + along * (dy.x / step01);
+    vec3 bitangent = across * (dx.y / step01) + along * (dy.y / step01);
+    bool framed = dot(tangent, tangent) > 1.0e-9 && dot(bitangent, bitangent) > 1.0e-9;
+    tangent = framed ? squared(normalize(tangent)) : vec3(1.0, 0.0, 0.0);
+    bitangent = framed ? squared(normalize(bitangent)) : vec3(0.0, 1.0, 0.0);
     vec3 bump = vec3(0.0, 0.0, 1.0);
 #ifdef PARALLAX
     float deep = PARALLAX_RELIEF * 0.55 * mat.relief * near01;

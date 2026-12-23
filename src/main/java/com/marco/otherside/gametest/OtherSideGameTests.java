@@ -8093,6 +8093,9 @@ public class OtherSideGameTests {
      */
     @GameTest(template = "empty3x3")
     public static void testShaderPackMaterials(GameTestHelper helper) {
+        // 1.90.1: the relief must not go out up close: the texture's ways are measured in pixels' own sizes, under no fixed limit
+        String ground = readResource("/shaderpacks/otherside/shaders/program/lit.fsh");
+        helper.assertTrue(ground.contains("cross(py / pixel, face)") && !ground.contains("1.0e-14"), "The relief holds up close");
         String root = "/shaderpacks/otherside/shaders/";
         try {
             String text = resource(root + "block.properties").replace("\r", "").replace("\\\n", " ");
@@ -10808,6 +10811,14 @@ public class OtherSideGameTests {
     /** 1.87.0: the builder goes to the village's work and hammers at it, and the work counts it. */
     @GameTest(template = "flat17", timeoutTicks = 400)
     public static void testHearthBuilderHammers(GameTestHelper helper) {
+        // 1.90.1: a mob looks for work on even or on odd ticks only, by its id: each must find its turn
+        for (int id = 0; id < 2; id++) {
+            int turns = 0;
+            for (int tick = id; tick < 40; tick += 2) {
+                turns += com.marco.otherside.hearth.entity.HearthBuilderEntity.due(tick, 10) ? 1 : 0;
+            }
+            helper.assertTrue(turns == 4, "Four turns in forty ticks, whatever the id: " + turns);
+        }
         var level = helper.getLevel();
         level.setDayTime(1000L);
         var data = com.marco.otherside.hearth.village.Villages.get(level);
