@@ -72,7 +72,7 @@ def grid_normals(p, closed):
     return unit(np.cross(du, dv))
 
 
-def sheet(name, group, rings, paint, base, closed=True, density=16, out=None, angles=None, shade=.17, clear=False, inside=False, tint=(.80, .84, .97), mesh=None, light=glow):
+def sheet(name, group, rings, paint, base, closed=True, density=16, out=None, angles=None, shade=.17, clear=False, inside=False, tint=(.80, .84, .97), mesh=None, light=glow, flat=False):
     """Rows x columns of places as one painted sheet. out: a point on its inner side (default: its middle). inside: seen from within."""
     p = np.asarray(rings, float)
     rows, cols = p.shape[:2]
@@ -99,7 +99,15 @@ def sheet(name, group, rings, paint, base, closed=True, density=16, out=None, an
     way = np.sum(n * (p - c0)) if out is None else np.sum(n * (p - c0) * [1, 0, 1])
     if way < 0:
         n = -n
-    if shade:
+    if shade and flat:
+        # one tone for each facet, as cut paper
+        nn = np.concatenate([n, n[:, :1]], 1) if closed else n
+        g = light(unit(nn[:-1, :-1] + nn[1:, :-1] + nn[:-1, 1:] + nn[1:, 1:]))
+        c = np.clip(np.searchsorted(us, (np.arange(w) + .5) / w) - 1, 0, g.shape[1] - 1)
+        r = np.clip(np.searchsorted(vs, (np.arange(h) + .5) / h) - 1, 0, g.shape[0] - 1)
+        lit = np.round(step(g[r][:, c], .15, .95) * 5)[..., None] / 5
+        small[..., :3] *= np.array(tint) * (1 - lit) + lit
+    elif shade:
         nn = np.concatenate([n, n[:, :1]], 1) if closed else n
         g = light(nn)
         x, y = (np.arange(w) + .5) / w, (np.arange(h) + .5) / h

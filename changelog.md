@@ -6,6 +6,13 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.90.6] - 2026-12-23
+
+### Alterado
+- Nada muda no jogo: a Mit mais velha (Blockbench) ficou mais fiel ao desenho: mechas do cabelo, mangas, anéis da chave e sapatos.
+
+---
+
 ## [1.90.5] - 2026-12-23
 
 ### Alterado

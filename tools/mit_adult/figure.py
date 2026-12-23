@@ -20,7 +20,7 @@ TORSO = [(49.2, 1.3, .9, 1.4), (48.5, 1.65, 1.1, 1.75), (48.0, 2.9, 1.5, 2.05), 
          (41.6, 3.9, 3.8, 2.6), (40.6, 3.55, 2.85, 2.4), (39.3, 3.38, 2.55, 2.25), (38.0, 3.5, 2.5, 2.3), (36.8, 3.8, 2.6, 2.5), (35.0, 4.3, 2.75, 2.95), (32.5, 4.7, 2.8, 3.25), (30.0, 4.75, 2.8, 3.2)]
 #       y    rx    rz   cx    cz
 LEG = [(31, 2.35, 2.5, 2.4, .1), (27, 2.3, 2.45, 2.5, .05), (23, 2.12, 2.25, 2.58, 0), (20, 1.95, 2.05, 2.62, 0), (17.2, 1.75, 1.85, 2.6, -.05), (15, 1.85, 2.0, 2.6, .25), (12, 1.62, 1.8, 2.52, .35),
-       (9, 1.3, 1.45, 2.42, .3), (6.4, 1.15, 1.3, 2.36, .2), (4.5, 1.2, 1.4, 2.35, .2)]
+       (9, 1.24, 1.4, 2.42, .3), (6.4, 1.06, 1.24, 2.36, .2), (4.5, 1.2, 1.4, 2.35, .2)]
 SIDES = (('D', 1), ('E', -1))  # her right is +X
 
 
@@ -151,12 +151,11 @@ def face_chart(closed=False, talking=False):
                 (a0, b0), (a1, b1) = at(*m(s, x0, y0)), at(*m(s, x1, y1))
                 q.rounded_rectangle([min(a0, a1), min(b0, b1), max(a0, a1), max(b0, b1)], r * k / 60, fill=rgb(color) + (255,))
             # a tall amber iris looking a little inward, an oblong pupil, light on its outer half
-            box(72, 684, 131, 775, 24, '#C99A2C')
-            box(75, 687, 128, 772, 22, '#F0CF52')
-            box(108, 690, 127, 770, 9, '#FBE98C')
+            box(72, 684, 132, 775, 26, '#DDB548')
+            box(74, 686, 130, 773, 25, '#F1D765')
+            box(110, 690, 129, 770, 10, '#FAEDA6')
             box(75, 746, 126, 771, 13, '#FFF0A0')
-            box(82, 712, 112, 764, 12, '#2A1B1C')
-            box(86, 742, 107, 761, 8, '#4A3022')
+            box(82, 712, 112, 764, 12, '#1F1719')
             lay = Image.new('RGBA', big.size, (0, 0, 0, 0))
             ImageDraw.Draw(lay).polygon([at(*z) for z in pts([(50, 690), (200, 690), (200, 724), (180, 716), (120, 711), (50, 712)])], fill=(120, 110, 170, 80))
             inner.alpha_composite(lay)
@@ -284,7 +283,7 @@ def bob_angle(x, y):
     return np.arcsin(np.sign(s) * np.abs(s) ** (1 / SQ))
 
 
-TONES = [(60, '#FAFAFF'), (55.6, '#F8F8FF'), (54.2, '#EFF0FE'), (53.0, '#E3E4FB'), (51.8, '#D4D3F6'), (50.4, '#C5C2F1'), (49.0, '#B8B4EC'), (47, '#AEA9E6')]
+TONES = [(60, '#FCFCFF'), (56.6, '#F8F9FF'), (54.8, '#EFF1FD'), (53.2, '#E4E6FA'), (51.6, '#D9DBF7'), (50.0, '#CDCEF4'), (48.4, '#C1C1F0'), (47, '#BAB9ED')]
 
 
 def hair_wash(p, drop=0.0):
@@ -313,42 +312,67 @@ def strands(p, places, color, wide=.10):
 
 def hair():
     rng = np.random.default_rng(3)
-    # the whole head round, open over the face; its points hang to the shoulders
+    # the whole head round, open over the face: locks that swell and curl to a point, each with its shade beside it
     a0 = .60
-    a = np.linspace(a0, 2 * PI - a0, 45)
+    a = np.linspace(a0, 2 * PI - a0, 61)
     ys = np.array([59.5, 59.35, 58.9, 58.1, 57.0, 55.7, 54.3, 52.9, 51.5, 50.2, 49.0, 48.0])
-    tips, valleys = [], []
-    n = 15
-    edge = []
-    for k in range(n + 1):
-        q = a0 + (2 * PI - 2 * a0) * k / n
-        ear = k in (3, n - 3)  # her ear and neck show in a gap between the front and the back
-        low = 48.35 + rng.uniform(0, .9) + .5 * (k in (0, n))
-        edge.append((q, 53.2 if ear else 49.75 + rng.uniform(-.35, .45)) if 0 < k < n else (q, 49.9))
-        valleys.append(edge[-1])
-        if k < n:
-            w = (2 * PI - 2 * a0) / n
-            edge += [(q + w * .30, (edge[-1][1] + low) / 2 - .2), (q + w * rng.uniform(.52, .70), low), (q + w * .86, (low + 49.9) / 2)]
-            tips.append(edge[-2])
+    half = [a0, .98, 1.36, 1.68, 2.10, 2.46, 2.80, PI]  # where the locks meet, from the face to the nape
+    ends = half + [2 * PI - q for q in half[-2::-1]]
+    n = len(ends) - 1
+    ear = (3, n - 3)  # her ear and neck show in a gap between the front and the back
+    valley = [53.3 if k in ear else 49.9 if k in (0, n) else 50.1 + rng.uniform(-.35, .5) for k in range(n + 1)]
+    locks = []
+    for k in range(n):
+        q0, q1, w = ends[k], ends[k + 1], ends[k + 1] - ends[k]
+        lean = -1 if (q0 + q1) / 2 < PI else 1  # the points curl forward, toward her face
+        tip = (q0 + q1) / 2 + lean * w * (.30 if k + 1 not in ear and k not in ear else .22)
+        if k in ear and lean < 0 or k + 1 in ear and lean > 0:
+            tip = (q0 + q1) / 2 - lean * w * .12
+        locks.append((q0, valley[k], q1, valley[k + 1], tip, 48.25 + rng.uniform(0, .75), lean))
+
+    def bend(p0, c, p1, m=9):
+        t = np.linspace(0, 1, m)[:, None]
+        return [tuple(z) for z in (1 - t) ** 2 * np.array(p0) + 2 * t * (1 - t) * np.array(c) + t * t * np.array(p1)]
+
+    def sides(lock):
+        q0, y0, q1, y1, qt, yt, lean = lock
+        w = q1 - q0
+        left = bend((q0, y0), (q0 + w * (.02 if lean > 0 else .10), yt + (y0 - yt) * .25), (qt, yt))
+        right = bend((qt, yt), (q1 - w * (.10 if lean > 0 else .02), yt + (y1 - yt) * .25), (q1, y1))
+        return left, right
+    edge = [z for k in locks for part in sides(k) for z in part]
+
+    def leaf(p, q, y0, y1, w, lean, color):
+        """A shade that is born as a line high in the hair and opens as it falls."""
+        t = np.linspace(0, 1, 12)
+        mid = q - lean * .06 * (1 - t) ** 2
+        y = y0 + (y1 - y0) * t
+        o = w * t ** 1.8
+        p.poly([(p.u(m), p.v(h)) for m, h in zip(mid, y)] + [(p.u(m + lean * r), p.v(h)) for m, h, r in zip(mid[::-1], y[::-1], o[::-1])], color)
 
     def main(p):
         hair_wash(p)
-        strands(p, [(q + rng.uniform(-.08, .08), y + rng.uniform(2.6, 4.6), q, y) for q, y in valleys[1:-1]], '#BDBAEE', .085)
-        strands(p, [(q - .05, y + rng.uniform(3.0, 5.0), q, y + .4) for q, y in tips], '#CDCDF6', .05)
-        # long curved shades from high up, as at the back of the picture
-        for q, y in valleys[2:-2:2]:
-            strands(p, [(q + .16, 55.4, q - .03, 50.6)], '#D2D1F6', .10)
-        # locks of a lighter tone run into the lilac
-        for q, y in tips[::2]:
-            p.poly([(p.u(q - .10), p.v(y + 4.5)), (p.u(q + .06), p.v(y + 4.8)), (p.u(q + .02), p.v(y + .9))], '#E9E9FC')
+        for q0, y0, q1, y1, qt, yt, lean in locks:
+            w = q1 - q0
+            q = q0 if lean > 0 else q1
+            y = y0 if lean > 0 else y1
+            y = max(y, 50.4)
+            h = rng.uniform(2.6, 5.2)
+            leaf(p, q, y + h, yt, w * .66, lean, '#C9CBF2')
+            leaf(p, q, y + h * .72, yt, w * .46, lean, '#B1B1E7')
+            leaf(p, q, y + h * .34, yt, w * .24, lean, '#9D9BDB')
+            t = np.linspace(0, 1, 9)
+            p.line([(p.u(q - lean * .09 * (1 - z) ** 2), p.v(y + h + .8 - (h + .6) * z)) for z in t], .05, '#C3C4EA')
+        for s in (1, -1):  # the parting from her crown down before the ear
+            at = PI + s * (PI - np.array([1.62, 1.50, 1.46, 1.52, 1.62]))
+            p.line([(p.u(q), p.v(y)) for q, y in zip(at, (58.9, 57.6, 56.2, 54.6, 53.3))], .06, '#C9C9E2')
         cut(p, edge)
-    v = bob(ys, a, 0, .016)
-    sheet('Cabelo', 'cabeca', v, main, '#FAFAFF', closed=False, density=22, out=(0, 0, CZ), angles=a, tint=(.86, .87, .98))
-    sheet('Cabelo dentro', 'cabeca', bob(ys[4:], a, -.14, .016), lambda p: (p.rect(0, 0, 1, 1, '#A7A2DE'), strands(p, [(q, y + 4, q, y) for q, y in valleys], '#8F8AD0', .1), cut(p, edge)), '#A7A2DE', closed=False, density=12, out=(0, 0, CZ),
-          angles=a, inside=True, shade=0)
+    v = bob(ys, a, 0, .010)
+    sheet('Cabelo', 'cabeca', v, main, '#FAFAFF', closed=False, density=24, out=(0, 0, CZ), angles=a, tint=(.88, .89, .98))
+    sheet('Cabelo dentro', 'cabeca', bob(ys[4:], a, -.14, .010), lambda p: (p.rect(0, 0, 1, 1, '#A9A5E0'), cut(p, edge)), '#A9A5E0', closed=False, density=12, out=(0, 0, CZ), angles=a, inside=True, shade=0)
     # the fringe, its points where the picture has them
-    prof = [(120, 830), (165, 770), (196, 800), (212, 830), (200, 760), (204, 690), (246, 600), (268, 616), (290, 646), (318, 680), (350, 706), (352, 672), (372, 700), (398, 728), (396, 680), (410, 640), (424, 588), (450, 604), (478, 628),
-            (512, 622), (526, 650), (562, 694), (566, 760), (548, 830), (572, 800), (600, 760), (640, 820)]
+    prof = [(120, 830), (165, 770), (190, 800), (204, 832), (190, 765), (192, 690), (244, 600), (268, 616), (290, 646), (318, 680), (350, 706), (352, 672), (372, 700), (398, 728), (396, 680), (410, 640), (424, 588), (450, 604), (478, 628),
+            (512, 622), (526, 648), (572, 694), (576, 760), (560, 832), (582, 800), (600, 760), (640, 820)]
     fr = np.linspace(-1.30, 1.30, 27)
     ysf = np.array([59.4, 58.9, 58.1, 57.0, 55.7, 54.6, 53.4, 52.3, 51.2])
 
@@ -372,10 +396,13 @@ def hair():
         cut(p, [edge_at(*z) for z in prof])
     sheet('Franja', 'cabeca', bob(ysf, fr, .22), fringe, '#FAFAFF', closed=False, density=30, out=(0, 0, CZ), angles=fr, tint=(.90, .91, .99))
     sheet('Franja dentro', 'cabeca', bob(ysf[3:], fr, .12), lambda p: (p.rect(0, 0, 1, 1, '#B9B6EA'), cut(p, [edge_at(*z) for z in prof])), '#B9B6EA', closed=False, density=16, out=(0, 0, CZ), angles=fr, inside=True, shade=0)
-    # points that flick out at the sides and the nape
-    for x, y0, x1, y1, z0, z1, w in ((4.7, 54.6, 5.95, 52.55, 1.0, .6, .55), (4.8, 53.4, 5.7, 51.2, 2.0, 2.3, .55), (-4.7, 54.8, -6.0, 52.5, 1.0, .8, .55), (-4.85, 53.6, -5.75, 51.7, 2.2, 2.6, .5), (-4.4, 53.2, -5.5, 51.4, 3.2, 4.4, .5),
-                                    (4.4, 53.2, 5.4, 51.2, 3.2, 4.4, .5)):
-        solid('Ponta', 'cabeca', blade([(x * .86, y0 + 1.6, z0), (x, y0, z0), ((x + x1) / 2 + np.sign(x) * .05, (y0 + y1) / 2 - .25, (z0 + z1) / 2), (x1, y1, z1)], w, .22, 7, (.1, .7, 1, .6, 0)), ('#ECEBFE', '#DCDBFA', '#C9C6F2', '#B0ACE6'))
+    # points that flick out at the sides and the nape: born under the surface, only their ends stand free
+    for q, y, out, drop, w in ((1.52, 54.8, 1.45, 2.2, .46), (1.72, 53.3, 1.15, 2.0, .42), (-1.50, 54.8, 1.5, 2.3, .46), (-1.70, 53.4, 1.2, 1.9, .42), (-2.10, 52.6, .7, 1.9, .34), (2.15, 52.6, .7, 1.9, .34),
+                               (-2.75, 54.4, 1.7, 1.9, .40)):
+        q = -q  # + is her right here
+        p0, p1 = bob([y + 1.5, y], [q], -.22)[:, 0]
+        o = unit((p1 - arr(0, y, CZ)) * [1, 0, 1])
+        solid('Ponta', 'cabeca', blade([p0, p1 + o * .10, p1 + o * out * .45 - [0, drop * .62, 0], p1 + o * out - [0, drop, 0]], w, .15, 8, (.2, .8, 1, .6, 0)), ('#F0F1FD', '#E0E2F9', '#CDCEF3', '#BAB9EC'))
     # the curl that stands on her crown
     solid('Antena', 'cabeca', blade([(-.1, 59.2, .1), (-.22, 60.0, 0), (.12, 60.65, -.15), (.85, 60.98, -.75), (1.45, 60.55, -1.35)], .30, .20, 10, (.9, 1, .85, .55, 0), up=(0, .2, -1)), HAIR)
     # a pale blue cross pinned on her left
