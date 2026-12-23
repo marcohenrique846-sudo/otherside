@@ -2,6 +2,8 @@
 import numpy as np
 from PIL import Image, ImageDraw
 
+import os
+
 from low import CHARTS, PI, Chart, Mesh, Paint, agreeing, arr, catmull, frames, grid, oriented, rgb, unit
 
 RAMPS = {}
@@ -72,7 +74,10 @@ def grid_normals(p, closed):
     return unit(np.cross(du, dv))
 
 
-def sheet(name, group, rings, paint, base, closed=True, density=16, out=None, angles=None, shade=.17, clear=False, inside=False, tint=(.80, .84, .97), mesh=None, light=glow, flat=False):
+FINE = .55 if os.environ.get('DRAFT') else 1  # a draft builds quicker, with a coarser picture
+
+
+def sheet(name, group, rings, paint, base, closed=True, density=16, out=None, angles=None, shade=.17, clear=False, inside=False, tint=(.80, .84, .97), mesh=None, light=glow, flat=False, traced=None):
     """Rows x columns of places as one painted sheet. out: a point on its inner side (default: its middle). inside: seen from within."""
     p = np.asarray(rings, float)
     rows, cols = p.shape[:2]
@@ -81,6 +86,7 @@ def sheet(name, group, rings, paint, base, closed=True, density=16, out=None, an
     du = np.linalg.norm(np.diff(q, axis=1), axis=2)
     dv = np.linalg.norm(np.diff(p, axis=0), axis=2)
     us, vs = np.concatenate([[0], np.cumsum(du.mean(0))]), np.concatenate([[0], np.cumsum(dv.mean(1))])
+    density *= FINE
     chart = Chart(du.sum(1).max() * density, max(vs[-1], .2) * density, None if clear else base)
     CHARTS.append(chart)
     w, h = chart.img.size
@@ -117,6 +123,8 @@ def sheet(name, group, rings, paint, base, closed=True, density=16, out=None, an
         deep = step(full, .02, .14)[..., None]
         t = np.array(tint)
         small[..., :3] *= t * (.86 + .14 * deep) * (1 - lit) + lit
+    if traced:
+        small = lay(small, p, n if out is None or not inside else n, us, vs, closed, group, **traced)
     small[..., 3] = np.where(small[..., 3] > 127, 255, 0)
     chart.img = Image.fromarray(np.clip(small, 0, 255).astype(np.uint8), 'RGBA')
     v = p.reshape(-1, 3)
@@ -138,6 +146,65 @@ def sheet(name, group, rings, paint, base, closed=True, density=16, out=None, an
     return m
 
 
+def spread(q, us, vs, w, h, closed, fold=None):
+    """A grid's values for every texel of its chart. fold: only the front, this wide (0..1 across), said again and again round it."""
+    q = np.concatenate([q, q[:, :1]], 1) if closed else q
+    x, y = (np.arange(w) + .5) / w, (np.arange(h) + .5) / h
+    if fold:
+        x = .5 + fold * (1 - np.abs(((x - .5) / fold + 1) % 4 - 2))
+    c = np.clip(np.searchsorted(us, x, 'right') - 1, 0, len(us) - 2)
+    r = np.clip(np.searchsorted(vs, y, 'right') - 1, 0, len(vs) - 2)
+    f = ((x - us[c]) / np.maximum(us[c + 1] - us[c], 1e-9))[None, :, None]
+    g = ((y - vs[r]) / np.maximum(vs[r + 1] - vs[r], 1e-9))[:, None, None]
+    a, b = q[r][:, c], q[r][:, c + 1]
+    d, e = q[r + 1][:, c], q[r + 1][:, c + 1]
+    return (a * (1 - f) + b * f) * (1 - g) + (d * (1 - f) + e * f) * g
+
+
+def around_rows(c, ok):
+    """What no view shows of a sleeve or a leg goes on round it: each row takes the nearest colour of its own (bands stay bands)."""
+    h, w = ok.shape
+    good = ok & np.roll(ok, 2, 1) & np.roll(ok, -2, 1)  # not the very edge, which is the outline
+    at = np.arange(3 * w)
+    g = np.tile(good, 3)
+    left = np.maximum.accumulate(np.where(g, at, -10 ** 6), 1)
+    right = np.minimum.accumulate(np.where(g, at, 10 ** 6)[:, ::-1], 1)[:, ::-1]
+    near = np.where(at - left <= right - at, left, right)[:, w:2 * w]
+    any_ = good.any(1)
+    out = c[np.arange(h)[:, None], np.where(any_[:, None], near, 0) % w]
+    c = np.where((good | ~any_[:, None])[..., None], c, out)
+    return c, ok | any_[:, None]
+
+
+def lay(small, p, n, us, vs, closed, group, kind, views, cut=None, fold=None, at=None, wash=1.0, after=None, tone=None, rows=False, **more):
+    """The drawing laid over a painted sheet. cut(world places, how far down the sheet) says where what the drawing leaves empty is taken away."""
+    from build import stance_of
+    from tracing import fill, trace
+    h, w = small.shape[:2]
+    p = p if at is None else at  # the drawing's places, where the piece itself was moved
+    q, m = spread(p, us, vs, w, h, closed, fold), unit(spread(n, us, vs, w, h, closed, fold))
+    turned, moved = stance_of(group)
+    q, m = q @ turned.T + moved, m @ turned.T
+    c, ok, there = trace(q, m, kind, views, **more)
+    if ok.any():
+        if rows:
+            c, ok = around_rows(c, ok)
+        c = fill(c, ok)
+        if tone is not None:
+            c = c * np.array(tone)
+        small[..., :3] = small[..., :3] * (1 - wash) + c * wash
+    if cut is not None:
+        gone = (cut(q, ((np.arange(h) + .5) / h)[:, None]) & (there < .5)).astype(np.float32)
+        for _ in range(2 if FINE == 1 else 0):  # clean edges, no crumbs
+            z = np.pad(gone, 3, mode='edge').cumsum(0).cumsum(1)
+            z = np.pad(z, ((1, 0), (1, 0)))
+            gone = ((z[7:, 7:] - z[:-7, 7:] - z[7:, :-7] + z[:-7, :-7]) > 24.5).astype(np.float32)
+        small[..., 3] = np.where(gone > .5, 0, small[..., 3])
+    if after:
+        small = after(small, q)
+    return small
+
+
 def blade(path, width, thick, n=8, taper=(.6, 1, .9, .6, 0), up=None, center=(0, 54, .6)):
     """A lock of hair: a soft-edged pointed tube."""
     p = catmull(path, n)
@@ -153,4 +220,4 @@ def blade(path, width, thick, n=8, taper=(.6, 1, .9, .6, 0), up=None, center=(0,
     return np.vstack([v.reshape(-1, 3), p[0], p[-1]]), f
 
 
-__all__ = ['RAMPS', 'agreeing', 'arr', 'blade', 'glow', 'metal', 'ramp', 'sheet', 'solid', 'step']
+__all__ = ['lay', 'spread', 'RAMPS', 'agreeing', 'arr', 'blade', 'glow', 'metal', 'ramp', 'sheet', 'solid', 'step']

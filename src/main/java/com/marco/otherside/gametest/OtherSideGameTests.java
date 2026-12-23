@@ -1696,6 +1696,91 @@ public class OtherSideGameTests {
     }
 
     /**
+     * 1.90.7: the older Mit, as tools/mit_adult_export.js writes her, is ready to be drawn by the mod: her joints and how they
+     * hang from one another (each finger has two), corners and picture within bounds, the soles on the ground, her
+     * animations, and a fist that brings every fingertip toward the wrist.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 100)
+    public static void testOlderMitModelIsReady(GameTestHelper helper) {
+        var mesh = com.marco.otherside.client.model.BlockbenchMesh.parse(new java.io.StringReader(readResource("/assets/otherside/mesh/mit_older.json")));
+        var anims = com.marco.otherside.client.model.MeshAnimation.parse(new java.io.StringReader(readResource("/assets/otherside/mesh/mit_older_anim.json")));
+        helper.assertTrue(mesh.bones.size() == 46, "Every joint of the rig: " + mesh.bones.size());
+        int quads = 0;
+        int lit = 0;
+        for (int i = 0; i < mesh.bones.size(); i++) {
+            var bone = mesh.bones.get(i);
+            quads += bone.quads().length / 20;
+            lit += bone.glow().length / 20;
+            helper.assertTrue(bone.parent() < i, bone.name() + " comes after the joint it hangs from");
+            for (int k = 0; k < bone.quads().length; k += 5) {
+                float u = bone.quads()[k + 3];
+                float v = bone.quads()[k + 4];
+                helper.assertTrue(u >= 0.0F && u <= 1.0F && v >= 0.0F && v <= 1.0F, bone.name() + " is painted within its texture: " + u + ", " + v);
+            }
+        }
+        helper.assertTrue(quads > 12000 && lit > 100 && lit < quads / 4, "Her meshes, and the halo and stars that shine: " + quads + ", " + lit);
+
+        try (var in = OtherSide.class.getResourceAsStream("/assets/otherside/textures/entity/mit_older.png")) {
+            var picture = javax.imageio.ImageIO.read(in);
+            helper.assertTrue(picture.getWidth() == 2048 && picture.getHeight() == 2048, "Her texture: " + picture.getWidth());
+        } catch (java.io.IOException e) {
+            helper.fail("Her texture cannot be read: " + e);
+        }
+
+        // standing: the lowest corner of all is the sole of a shoe, on the ground
+        var standing = mesh.pose();
+        anims.clip("parada").apply(mesh, standing, 0.0F, 1.0F);
+        var at = mesh.matrices(standing);
+        float low = Float.MAX_VALUE;
+        for (int i = 0; i < at.length; i++) {
+            float[] q = mesh.bones.get(i).quads();
+            for (int k = 0; k < q.length; k += 5) {
+                low = Math.min(low, at[i].transformPosition(new org.joml.Vector3f(q[k], q[k + 1], q[k + 2])).y);
+            }
+        }
+        helper.assertTrue(Math.abs(low) < 0.02F, "The soles are on the ground: " + low);
+
+        for (String name : new String[]{"parada", "andar", "flutuar", "falar"}) {
+            helper.assertTrue(anims.clip(name) != null && anims.clip(name).loop, "The animation " + name);
+        }
+        helper.assertTrue(anims.clip("testar_articulacoes") == null, "The test of the joints stays in Blockbench");
+        helper.assertTrue(anims.clip("falar").animates("boca") && anims.clip("parada").animates("palpebras"), "She talks and blinks");
+
+        for (String side : new String[]{"D", "E"}) {
+            int hand = mesh.bone("mao_" + side);
+            float way = "D".equals(side) ? -1.0F : 1.0F;
+            for (String finger : new String[]{"indicador", "medio", "anelar", "minimo"}) {
+                int root = mesh.bone(finger + "_" + side);
+                int end = mesh.bone(finger + "_ponta_" + side);
+                helper.assertTrue(root >= 0 && end >= 0 && mesh.bones.get(root).parent() == hand && mesh.bones.get(end).parent() == root,
+                        "The finger " + finger + "_" + side + " and its joints");
+                // its tip: the corner of the end furthest from the joint
+                var joint = mesh.bones.get(end);
+                var pivot = new org.joml.Vector3f(joint.px(), joint.py(), joint.pz());
+                var tip = new org.joml.Vector3f(pivot);
+                for (int k = 0; k < joint.quads().length; k += 5) {
+                    var c = new org.joml.Vector3f(joint.quads()[k], joint.quads()[k + 1], joint.quads()[k + 2]);
+                    if (c.distance(pivot) > tip.distance(pivot)) {
+                        tip = c;
+                    }
+                }
+                var wrist = new org.joml.Vector3f(mesh.bones.get(hand).px(), mesh.bones.get(hand).py(), mesh.bones.get(hand).pz());
+                var fist = mesh.pose();
+                fist.rotate(root, 0.0F, 0.0F, way * 1.4F);
+                fist.rotate(end, 0.0F, 0.0F, way * 1.5F);
+                var open = mesh.matrices(mesh.pose());
+                var shut = mesh.matrices(fist);
+                float before = open[end].transformPosition(new org.joml.Vector3f(tip)).distance(open[hand].transformPosition(new org.joml.Vector3f(wrist)));
+                float after = shut[end].transformPosition(new org.joml.Vector3f(tip)).distance(shut[hand].transformPosition(new org.joml.Vector3f(wrist)));
+                helper.assertTrue(after < before - 0.8F, finger + "_" + side + " closes toward the wrist: " + before + " to " + after);
+            }
+            helper.assertTrue(mesh.bones.get(mesh.bone("polegar_ponta_" + side)).parent() == mesh.bone("polegar_" + side)
+                    && mesh.bones.get(mesh.bone("polegar_" + side)).parent() == hand, "The thumb " + side);
+        }
+        helper.succeed();
+    }
+
+    /**
      * 1.74.0: the Little Angel is the armoured angel made in Blockbench: its meshes (148 joints with their rest turns, the
      * glowing quads), its animations (each attack's as long as the attack, the arrival as long as the descent), its 1024
      * textures (the glow only where the armour is painted), and how it holds itself: wings wrapped as it comes down and

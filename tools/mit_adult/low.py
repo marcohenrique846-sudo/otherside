@@ -7,12 +7,13 @@ Every sheet or tube has its own piece of the texture (a chart) painted by a func
 import base64
 import io
 import json
+import os
 import uuid
 
 import numpy as np
 from PIL import Image, ImageDraw
 
-SIZE = 2048
+SIZE = 4096
 PI = np.pi
 LIGHT = np.array([.42, .74, -.53])
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
@@ -378,22 +379,22 @@ def ident(text):
 
 
 def pack():
-    """Every chart into one texture, tallest first."""
-    x = y = row = 0
+    """Every chart into one texture, the tallest first, each as high up as it fits."""
     img = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))
+    sky = np.zeros(SIZE, int)  # how far down each column is taken
     for c in sorted(CHARTS, key=lambda c: (-c.img.size[1], -c.img.size[0])):
-        w, h = c.img.size
-        if x + w + 2 > SIZE:
-            x, y, row = 0, y + row, 0
-        if y + h + 2 > SIZE:
+        w, h = c.img.size[0] + 2, c.img.size[1] + 2
+        steps = np.concatenate([[0], np.nonzero(np.diff(sky))[0] + 1])
+        steps = np.unique(np.clip(np.concatenate([steps, steps - w]), 0, SIZE - w))
+        y, x = min((int(sky[x:x + w].max()), int(x)) for x in steps)
+        if y + h > SIZE:
             raise SystemExit('the texture is full')
         # a border of its own edge, so nothing of the neighbour shows
         for dx, dy in ((0, 0), (2, 2), (0, 2), (2, 0), (1, 0), (0, 1), (2, 1), (1, 2), (1, 1)):
             img.paste(c.img, (x + dx, y + dy))
         c.at = (x + 1, y + 1)
-        x += w + 2
-        row = max(row, h + 2)
-    print('texture filled to', y + row, 'of', SIZE)
+        sky[x:x + w] = y + h
+    print('texture filled to', sky.max(), 'of', SIZE)
     return img
 
 
@@ -403,7 +404,7 @@ def write(path, name, groups, animations, png=None):
     if png:
         img.save(png)
     buf = io.BytesIO()
-    img.save(buf, 'PNG', optimize=True)
+    img.save(buf, 'PNG', **(dict(compress_level=1) if os.environ.get('DRAFT') else dict(optimize=True)))
     res = 128
     k = res / SIZE
     elements, where = [], {}

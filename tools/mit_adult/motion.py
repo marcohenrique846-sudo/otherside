@@ -1,7 +1,7 @@
 """Her movements: standing, walking, hovering, speech. Poses are written whole; what the groups' own stance already turns is taken off."""
 import numpy as np
 
-from build import GROUPS
+from build import FINGERS, GROUPS
 
 T = 2 * np.pi
 HIP, KNEE, ANKLE = 31.0, 17.4, 4.4
@@ -40,6 +40,20 @@ def stance():
     return {g: np.array(r, float) for g, (_, _, r) in GROUPS.items()}
 
 
+def close(p, n, much, spread=0.0, only=None, thumb=None):
+    """Closes the fingers of a hand: 0 open, 1 a fist. much: a number, or one for each of index, middle, ring and little finger."""
+    s = 1 if n == 'D' else -1
+    much = np.broadcast_to(np.asarray(much, float), (4,))
+    for i, (g, m) in enumerate(zip(('indicador', 'medio', 'anelar', 'minimo'), much)):
+        if only is None or g in only:
+            p['%s_%s' % (g, n)] = np.array((s * spread * (i - 1.4) * -1, 0, -s * 82 * m))
+            p['%s_ponta_%s' % (g, n)] = np.array((0, 0, -s * 88 * m))
+    if only is None or 'polegar' in only:
+        m = much.mean() if thumb is None else thumb
+        p['polegar_%s' % n] = np.array((30 - 14 * m, 0, -s * (4 + 34 * m)))
+        p['polegar_ponta_%s' % n] = np.array((-14, 0, -s * (6 + 40 * m)))
+
+
 def wave(t, late=0.0, times=1):
     return np.sin(T * (t * times - late))
 
@@ -53,7 +67,12 @@ def still(t):
     p['antebraco_D'] += (1.4 + 1.4 * wave(t, .2), 0, 0)
     p['mao_D'] += (0, 0, 1.5 * wave(t, .27))
     p['braco_E'] += (.4 * wave(t, .06, 2), 0, 0)
+    for i, g in enumerate(('indicador', 'medio', 'anelar', 'minimo')):  # the hanging hand is never quite still
+        p[g + '_D'] += (0, 0, -3.0 - 3.0 * wave(t, .18 + .05 * i))
+        p[g + '_ponta_D'] += (0, 0, -4.0 - 4.0 * wave(t, .24 + .05 * i))
     p['saia'] += (.35 * wave(t, .15, 2), 0, .4 * wave(t, .2))
+    for s, n in ((1, 'D'), (-1, 'E')):
+        p['painel_' + n] += (.5 * wave(t, .24, 2), 0, s * (.5 + .5 * wave(t, .3)))
     p['roda'] += (1.0 * wave(t, .25, 2), 0, 2.0 * wave(t, .25))
     p['halo+'] = (0, .25 * wave(t, .1, 2), 0)
     p['estrelas+'] = (0, .7 * wave(t, .3), 0)
@@ -76,6 +95,8 @@ def walk(t):
         p['braco_' + n][:] = (15 * a, 0, 14 if s > 0 else -21)  # her left hand clear of the wheel
         p['antebraco_' + n][:] = (14 - 8 * np.cos(T * (u - .08)), 0, s * 2)
         p['mao_' + n][:] = (4 * np.sin(T * (u - .2)), 0, -s * 3)
+        close(p, n, np.array((.22, .27, .31, .35)) + .05 * np.sin(T * (u - .25)), thumb=.15)
+        p['painel_' + n][:] = (2.2 * wave(t, .3 + .25 * (s < 0)), 0, s * (1.2 + 1.2 * wave(t, .28, 2)))
     c = np.cos(T * t)
     p['quadril'][:] = (0, 4 * c, 2.2 * np.sin(T * t))
     p['tronco'][:] = (-2 + .8 * wave(t, .1, 2), -7 * c, -3.2 * np.sin(T * t))
@@ -100,10 +121,34 @@ def hover(t):
     p['braco_D'][:] = (-6 + 2 * wave(t, .1), 0, 34 + 2 * wave(t, .08))
     p['antebraco_D'][:] = (16 + 2 * wave(t, .18), 0, 6)
     p['mao_D'][:] = (0, 0, 12 + 4 * wave(t, .25))
+    close(p, 'D', np.array((.06, .12, .18, .24)) + .05 * wave(t, .32), 5, thumb=.05)
+    for s, n in ((1, 'D'), (-1, 'E')):
+        p['painel_' + n] += (1.6 * wave(t, .33), 0, s * (2 + 1.6 * wave(t, .37)))
     p['saia'][:] = (4.5 + 1.6 * wave(t, .27), 0, 1.0 * wave(t, .2))
     p['roda'][:] = (3 * wave(t, .3), 0, 4 * wave(t, .25))
     p['estrelas+'] = (0, 6 + .9 * wave(t, .4), 0)
     p['halo+'] = (0, .4 * wave(t, .2), 0)
+    return p
+
+
+def joints_test(t):
+    """Every joint in turn, to see it bend: not for the game."""
+    p = {g: np.zeros(3) for g in GROUPS}
+
+    def up(a, b):
+        return float(np.sin(np.pi * np.clip((t - a) / (b - a), 0, 1)) ** 2)
+    for s, n in ((1, 'D'), (-1, 'E')):
+        raised = float(np.interp(t, [0, .06, .62, .70, 1], [0, 1, 1, 0, 0]))
+        p['braco_' + n] = np.array((38 * raised, 0, s * (10 + 14 * raised)))
+        p['antebraco_' + n] = np.array((78 * raised, 0, 0))
+        p['mao_' + n] = np.array((0, 0, s * 30 * (up(.50, .56) - up(.56, .62))))
+        close(p, n, [max(up(.08 + .05 * i, .16 + .05 * i), up(.36, .50)) for i in range(4)], 4, thumb=max(up(.28, .36), up(.38, .50)))
+        a = up(.70, .85) if s > 0 else up(.82, .97)
+        p['coxa_' + n] = np.array((55.0 * a, 0, 0))
+        p['canela_' + n] = np.array((-85.0 * a, 0, 0))
+        p['pe_' + n] = np.array((25.0 * a, 0, 0))
+        p['painel_' + n] = np.array((14.0 * a, 0, s * 8 * a))
+    p['cabeca'] = np.array((0, 22 * (up(.62, .78) - up(.80, .96)), 0))
     return p
 
 
@@ -119,8 +164,9 @@ def animations():
     out[0][3]['palpebras'] = blink(5.0, (1.1, 3.7, 3.95))
     out[1][3]['palpebras'] = blink(1.2, (.55,))
     out[2][3]['palpebras'] = blink(4.0, (1.6,))
+    out.append(('testar_articulacoes', 10.0, 'loop', tracks(joints_test, 10.0, 80)))
     # speech, to lay over any of the others
     talk = [(.1, .22), (.34, .5), (.58, .66), (.8, 1.0), (1.1, 1.2), (1.32, 1.5)]
-    out.append(('falar', 2.0, 'loop', {'boca': {'position': [(0, IN)] + [k for a, b in talk for k in ((a, OUT), (b, IN))] + [(2.0, IN)]}, 'palpebras': blink(2.0, (1.6,)),
+    out.insert(3, ('falar', 2.0, 'loop', {'boca': {'position': [(0, IN)] + [k for a, b in talk for k in ((a, OUT), (b, IN))] + [(2.0, IN)]}, 'palpebras': blink(2.0, (1.6,)),
                                        'cabeca': {'rotation': [(0, (0, 0, 0)), (.5, (-2, 1.5, .8)), (1.1, (1, -1, -.5)), (2.0, (0, 0, 0))]}}))
     return out

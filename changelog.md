@@ -6,6 +6,13 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.90.7] - 2026-12-23
+
+### Alterado
+- Nada muda no jogo: a Mit mais velha foi refeita em cima do desenho (rosto, cabelo, corpo e roupa), ganhou dedos que dobram e já está no formato que o mod usa, pronta para virar personagem.
+
+---
+
 ## [1.90.6] - 2026-12-23
 
 ### Alterado
