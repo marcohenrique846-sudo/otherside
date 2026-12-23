@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""1.73.0: Mit's voice, spoken by Fish Audio from the lines in pt_br.json.
+"""1.73.0: Mit's voice, spoken by Fish Audio from the lines in pt_br.json (1.91.0: the older Mit's too, with a voice of her own).
 
 Needs the FISH_API_KEY environment variable (never written anywhere) and ffmpeg. For each line
-(dialogue.otherside.mit.<stage>.<n>) it asks the TTS for the voice below, turns the answer into a mono ogg under
-assets/otherside/sounds/voice/mit/, and writes their entries into sounds.json. A line already spoken with the same text is
+(dialogue.otherside.<who>.<stage>.<n>) it asks the TTS for that speaker's voice, turns the answer into a mono ogg under
+assets/otherside/sounds/voice/<who>/, and writes their entries into sounds.json. A line already spoken with the same text is
 kept (tools/mit_voice_lines.json remembers the texts), so only new or changed lines cost anything.
 
     python tools/mit_voice.py            # speaks what is missing or changed
@@ -18,16 +18,18 @@ import time
 import urllib.error
 import urllib.request
 
-VOICE = "570b3b9c665a451398cb2dfac081de6c"
+# who speaks: their voice, and the file that remembers what they have said
+SPEAKERS = {
+    "mit": ("570b3b9c665a451398cb2dfac081de6c", "mit_voice_lines.json"),
+    "mit_older": ("ff82d6154bbc4897b7571b067c6f99f4", "mit_older_voice_lines.json"),
+}
 MODEL = "s2.1-pro-free"  # the free model (the account has no paid API credit)
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "otherside")
-OUT = os.path.join(ASSETS, "sounds", "voice", "mit")
-MEMORY = os.path.join(ROOT, "tools", "mit_voice_lines.json")
-PREFIX = "dialogue.otherside.mit."
 
-def speak(text, key):
-    body = json.dumps({"text": text, "reference_id": VOICE, "format": "wav", "normalize": True,
+
+def speak(text, key, voice):
+    body = json.dumps({"text": text, "reference_id": voice, "format": "wav", "normalize": True,
                        "latency": "normal"}).encode("utf-8")
     request = urllib.request.Request("https://api.fish.audio/v1/tts", data=body, method="POST", headers={
         "Authorization": "Bearer " + key, "Content-Type": "application/json", "model": MODEL,
@@ -59,33 +61,39 @@ def to_ogg(wav, path):
         os.unlink(temp.name)
 
 
-def main():
-    force = "--force" in sys.argv
-    lang = json.load(open(os.path.join(ASSETS, "lang", "pt_br.json"), encoding="utf-8"))
-    lines = {k[len(PREFIX):].replace(".", "_"): v for k, v in lang.items() if k.startswith(PREFIX)}
-    memory = json.load(open(MEMORY, encoding="utf-8")) if os.path.exists(MEMORY) else {}
-    os.makedirs(OUT, exist_ok=True)
+def speaker(who, voice, memory_path, lang, sounds, force):
+    prefix = "dialogue.otherside.%s." % who
+    out = os.path.join(ASSETS, "sounds", "voice", who)
+    lines = {k[len(prefix):].replace(".", "_"): v for k, v in lang.items() if k.startswith(prefix)}
+    memory = json.load(open(memory_path, encoding="utf-8")) if os.path.exists(memory_path) else {}
+    os.makedirs(out, exist_ok=True)
     key = os.environ.get("FISH_API_KEY")
     for name, text in sorted(lines.items()):
-        path = os.path.join(OUT, name + ".ogg")
+        path = os.path.join(out, name + ".ogg")
         if not force and memory.get(name) == text and os.path.exists(path):
             continue
         if not key:
             sys.exit("Set the FISH_API_KEY environment variable first.")
-        to_ogg(speak(text, key), path)
+        to_ogg(speak(text, key, voice), path)
         memory[name] = text
-        json.dump(memory, open(MEMORY, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=2, sort_keys=True)
-        print("spoken", name, os.path.getsize(path), "bytes")
-    sounds_path = os.path.join(ASSETS, "sounds.json")
-    sounds = json.load(open(sounds_path, encoding="utf-8"))
-    for name in [k for k in sounds if k.startswith("voice.mit.")]:
+        json.dump(memory, open(memory_path, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=2, sort_keys=True)
+        print("spoken", who, name, os.path.getsize(path), "bytes", flush=True)
+    for name in [k for k in sounds if k.startswith("voice.%s." % who)]:
         del sounds[name]
     for name in sorted(lines):
-        sounds["voice.mit." + name] = {"sounds": [{"name": "otherside:voice/mit/" + name, "stream": True}]}
+        sounds["voice.%s.%s" % (who, name)] = {"sounds": [{"name": "otherside:voice/%s/%s" % (who, name), "stream": True}]}
+    print(who, "lines:", len(lines))
+
+
+def main():
+    lang = json.load(open(os.path.join(ASSETS, "lang", "pt_br.json"), encoding="utf-8"))
+    sounds_path = os.path.join(ASSETS, "sounds.json")
+    sounds = json.load(open(sounds_path, encoding="utf-8"))
+    for who, (voice, memory) in SPEAKERS.items():
+        speaker(who, voice, os.path.join(ROOT, "tools", memory), lang, sounds, "--force" in sys.argv)
     with open(sounds_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(sounds, f, ensure_ascii=False, indent=2)
         f.write("\n")
-    print("lines:", len(lines))
 
 
 if __name__ == "__main__":

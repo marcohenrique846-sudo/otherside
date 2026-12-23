@@ -1,0 +1,11 @@
+{
+  "type": "otherside:crystal_garden",
+  "generator": {
+    "type": "otherside:radiant_isle",
+    "isle": "crystal_garden",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "otherside:crystal_garden"
+    }
+  }
+}

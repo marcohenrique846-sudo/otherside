@@ -54,9 +54,9 @@ public final class IslandTravel {
         });
     }
 
-    /** Whether {@code place} is an island (everywhere the atlas goes but the Overworld). */
+    /** Whether {@code place} is an island (everywhere the atlas goes but the Overworld and the Hearthlands, a whole world too). */
     public static boolean isIsland(@Nullable StarAtlas.Place place) {
-        return place != null && place != StarAtlas.Place.OVERWORLD;
+        return place != null && place != StarAtlas.Place.OVERWORLD && place != StarAtlas.Place.HEARTHLANDS;
     }
 
     /** Where the atlas brings one on the island {@code place} (null: not an island). */
@@ -70,7 +70,8 @@ public final class IslandTravel {
             case SKY_SANCTUARY -> SkySanctuary.arrival();
             case FOUNTAIN_PLAZA -> FountainPlaza.arrival();
             case COLOSSUS_ISLE -> ColossusIsle.arrival();
-            case OVERWORLD -> null;
+            case CRYSTAL_GARDEN, STAR_OBSERVATORY -> RadiantIsles.arrival(place);
+            case OVERWORLD, HEARTHLANDS -> null;
         };
     }
 

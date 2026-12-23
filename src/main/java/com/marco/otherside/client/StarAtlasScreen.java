@@ -41,6 +41,8 @@ import java.util.List;
  * the book rises before the camera (eased, overshooting), its cover swings open about the spine (in perspective, the near
  * edge growing as it comes toward one), light and a little turning galaxy pour out of its pages, and the camera dives into
  * the page, the book swelling past the screen as the real galaxy shows; a click skips it.
+ * <p>1.91.0: a button opens the book's leaves ({@link AtlasPagesScreen}); the worlds only the Radiant Atlas knows show as dark
+ * shapes without a name in the Star Atlas; the Radiant Atlas opens with its own covers, of pearl and rose gold.
  * <p>1.73.0: the galaxy is seen from above ({@link AtlasView}): its spiral laid out below, the islands showing their tops.
  */
 public class StarAtlasScreen extends Screen {
@@ -134,9 +136,19 @@ public class StarAtlasScreen extends Screen {
     public static final int INTRO_DIVE = 23;
     public static final int INTRO = 38;
     private int intro;
+    /** 1.91.0: whether it is the Radiant Atlas that was opened. */
+    private final boolean radiant;
+    private final Button leavesButton;
 
     public StarAtlasScreen() {
-        super(Component.translatable("item.otherside.star_atlas"));
+        this(Minecraft.getInstance().player != null && StarAtlas.isRadiant(StarAtlas.held(Minecraft.getInstance().player)));
+    }
+
+    public StarAtlasScreen(boolean radiant) {
+        super(Component.translatable(radiant ? "item.otherside.radiant_atlas" : "item.otherside.star_atlas"));
+        this.radiant = radiant;
+        this.leavesButton = Button.builder(Component.translatable("atlas.otherside.leaves"),
+                b -> Minecraft.getInstance().setScreen(new AtlasPagesScreen(this, radiant))).bounds(0, 0, 100, 18).build();
         Minecraft mc = Minecraft.getInstance();
         this.here = mc.level != null ? Place.of(mc.level.dimension()) : null;
     }
@@ -156,6 +168,8 @@ public class StarAtlasScreen extends Screen {
         }
         this.unsealButton = null;
         this.cancelButton = null;
+        this.leavesButton.setPosition(this.width - 108, 7);
+        this.leavesButton.setFocused(false);
         if (this.panel != null) {
             this.addPanelButtons();
         }
@@ -163,7 +177,12 @@ public class StarAtlasScreen extends Screen {
 
     /** Opened for this player (the unsealed places are always open). */
     public static boolean isOpen(Place place) {
-        return !place.sealed || (StarAtlas.clientOpened & 1 << place.ordinal()) != 0;
+        return !place.sealed && !place.radiant || (StarAtlas.clientOpened & 1 << place.ordinal()) != 0;
+    }
+
+    /** 1.91.0: a world whose leaf is still stuck shut (only the Radiant Atlas shows it). */
+    private static boolean unknown(Place place) {
+        return place.radiant && !isOpen(place);
     }
 
     /** How many of the key that opens {@code place} the player carries. */
@@ -363,7 +382,7 @@ public class StarAtlasScreen extends Screen {
                 float a = k * Mth.TWO_PI / 90.0F;
                 float[] p = this.project(Mth.cos(a) * rad, pl.y, Mth.sin(a) * rad, f, dist);
                 if (p != null) {
-                    quad(buf, m, p[0], p[1], 1.6F * p[2], red(pl.color), green(pl.color), blue(pl.color), 0.22F * fade);
+                    quad(buf, m, p[0], p[1], 1.6F * p[2], red(pl.color), green(pl.color), blue(pl.color), (unknown(pl) ? 0.08F : 0.22F) * fade);
                 }
             }
         }
@@ -410,7 +429,7 @@ public class StarAtlasScreen extends Screen {
             RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
             RenderSystem.setShaderTexture(0, GLOW);
             buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            quad(buf, m, p[1], p[2], rad * (lit ? 4.2F : 3.0F), red(pl.color), green(pl.color), blue(pl.color), (lit ? 0.75F : 0.45F) * fade);
+            quad(buf, m, p[1], p[2], rad * (lit ? 4.2F : 3.0F), red(pl.color), green(pl.color), blue(pl.color), (lit ? 0.75F : 0.45F) * (unknown(pl) ? 0.35F : 1.0F) * fade);
             if (pl == this.here) {
                 // where one is: a ring pulsing round it
                 for (int k = 0; k < 40; k++) {
@@ -426,7 +445,7 @@ public class StarAtlasScreen extends Screen {
                     quad(buf, m, p[1] + Mth.cos(a) * rad * 2.0F, p[2] + Mth.sin(a) * rad * 0.55F, Math.max(2.0F, rad * 0.35F), 0.8F, 0.7F, 1.0F, 0.5F * fade);
                 }
             }
-            if (!isOpen(pl) || pl == this.unsealing) {
+            if (!isOpen(pl) && !pl.radiant || pl == this.unsealing) {
                 // the seal: a ring of gold bound round it, turning slowly (it rolls out and fades as it breaks)
                 float burst = pl == this.unsealing && this.unsealTicks >= 0
                         ? Mth.clamp((this.unsealTicks + partial - UNSEAL_TICKS / 2.0F) / 14.0F, 0.0F, 1.0F) : 0.0F;
@@ -440,7 +459,7 @@ public class StarAtlasScreen extends Screen {
             draw(buf);
             // its body
             RenderSystem.defaultBlendFunc();
-            float lightUp = isOpen(pl) ? 1.0F : 0.3F;
+            float lightUp = isOpen(pl) ? 1.0F : pl.radiant ? 0.1F : 0.3F;
             if (pl == this.unsealing && this.unsealTicks >= 0) {
                 float k = Mth.clamp((this.unsealTicks + partial - UNSEAL_TICKS / 2.0F) / 10.0F, 0.0F, 1.0F);
                 lightUp = Mth.lerp(k * k * (3.0F - 2.0F * k), 0.3F, 1.0F);
@@ -473,13 +492,13 @@ public class StarAtlasScreen extends Screen {
             boolean lit = pl == this.hovered;
             int alpha = (int) (fade * (lit ? 255 : 170)) << 24;
             if (alpha >>> 24 > 8) {
-                graphics.drawCenteredString(this.font, Component.translatable("atlas.otherside.place." + pl.id()), (int) p[1], (int) (p[2] + p[3] + 6),
+                graphics.drawCenteredString(this.font, Component.translatable(unknown(pl) ? "atlas.otherside.unknown" : "atlas.otherside.place." + pl.id()), (int) p[1], (int) (p[2] + p[3] + 6),
                         (lit ? 0xFFFFFF : pl.color & 0xFFFFFF) | alpha);
             }
         }
         for (float[] p : planets) {
             Place pl = Place.values()[(int) p[0]];
-            if (!isOpen(pl) || pl == this.unsealing) {
+            if (!isOpen(pl) && !pl.radiant || pl == this.unsealing) {
                 this.drawPadlock(graphics, pl, p[1], p[2], p[3], time, partial, fade);
             }
         }
@@ -489,6 +508,9 @@ public class StarAtlasScreen extends Screen {
         }
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 12, 0xE0D6FF);
         graphics.drawCenteredString(this.font, Component.translatable("atlas.otherside.hint"), this.width / 2, this.height - 16, 0x8A80A8);
+        if (this.leavesShown()) {
+            this.leavesButton.render(graphics, mouseX, mouseY, partial);
+        }
         if (this.panel != null) {
             // (on a layer above the names drawn so far, which would show through it)
             graphics.flush();
@@ -499,9 +521,12 @@ public class StarAtlasScreen extends Screen {
         }
         if (this.hovered != null && this.chosen == null && this.panel == null) {
             List<Component> lines = new ArrayList<>();
-            lines.add(Component.translatable("atlas.otherside.place." + this.hovered.id()).withColor(this.hovered.color));
-            lines.add(Component.translatable("atlas.otherside.place." + this.hovered.id() + ".desc").withColor(0xB8B0D0));
-            if (!isOpen(this.hovered)) {
+            String about = unknown(this.hovered) ? "atlas.otherside.unknown" : "atlas.otherside.place." + this.hovered.id();
+            lines.add(Component.translatable(about).withColor(this.hovered.color));
+            lines.add(Component.translatable(about + ".desc").withColor(0xB8B0D0));
+            if (unknown(this.hovered)) {
+                lines.add(Component.translatable("atlas.otherside.unknown.hint").withColor(0xFF9BE0));
+            } else if (!isOpen(this.hovered)) {
                 lines.add(Component.translatable("atlas.otherside.sealed", this.hovered.key().getDescription()).withColor(0xFFC04A));
             } else {
                 lines.add(this.hovered == this.here ? Component.translatable("atlas.otherside.here").withColor(0xFFE08A)
@@ -515,6 +540,10 @@ public class StarAtlasScreen extends Screen {
             int a = (int) (k * k * 255.0F);
             graphics.fill(0, 0, this.width, this.height, a << 24 | 0xEAF4FF);
         }
+    }
+
+    private boolean leavesShown() {
+        return this.intro >= INTRO && this.panel == null && this.chosen == null;
     }
 
     /**
@@ -664,6 +693,14 @@ public class StarAtlasScreen extends Screen {
     private void drawIntro(GuiGraphics graphics, float t, float time) {
         graphics.flush();
         Matrix4f m = graphics.pose().last().pose();
+        // its covers: navy and gold, or the Radiant Atlas's pearl and rose gold
+        int cover = this.radiant ? 0xE9DCEB : 0x1E2C5E;
+        int back = this.radiant ? 0xCDB4D6 : 0x18234A;
+        int trim = this.radiant ? 0xD98F8A : 0xE8B83A;
+        int paper = this.radiant ? 0xFBF5FA : 0xF2E8CC;
+        int edge = this.radiant ? 0xD8C6DC : 0xD8CBA8;
+        int inner = this.radiant ? 0xF4EAF6 : 0xEFE4C6;
+        int night0 = this.radiant ? 0x1C0E3A : 0x0B0E24;
         float h = this.height * 0.46F;
         float w = h * 0.74F;
         float rise = easeOutBack(Mth.clamp(t / INTRO_OPEN, 0.0F, 1.0F));
@@ -689,12 +726,12 @@ public class StarAtlasScreen extends Screen {
         BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         float hh = h / 2.0F;
         // the back cover and the pages' block (its edge a little darker)
-        this.rect(buf, m, spineX - 1.0F, cy - hh - 3.0F, spineX + w + 3.0F, cy + hh + 3.0F, ox, oy, zoom, 0x18234A, alpha);
-        this.rect(buf, m, spineX + 1.0F, cy - hh + 1.0F, spineX + w, cy + hh - 1.0F, ox, oy, zoom, 0xD8CBA8, alpha);
-        this.rect(buf, m, spineX + 1.0F, cy - hh + 1.0F, spineX + w - 3.0F, cy + hh - 1.0F, ox, oy, zoom, 0xF2E8CC, alpha);
+        this.rect(buf, m, spineX - 1.0F, cy - hh - 3.0F, spineX + w + 3.0F, cy + hh + 3.0F, ox, oy, zoom, back, alpha);
+        this.rect(buf, m, spineX + 1.0F, cy - hh + 1.0F, spineX + w, cy + hh - 1.0F, ox, oy, zoom, edge, alpha);
+        this.rect(buf, m, spineX + 1.0F, cy - hh + 1.0F, spineX + w - 3.0F, cy + hh - 1.0F, ox, oy, zoom, paper, alpha);
         // as it opens, the right page darkens into a night sky (its galaxy shows on it)
         float night = smooth((t - INTRO_OPEN - 4.0F) / 8.0F);
-        this.rect(buf, m, spineX + 6.0F, cy - hh + 6.0F, spineX + w - 8.0F, cy + hh - 6.0F, ox, oy, zoom, 0x0B0E24, night * alpha);
+        this.rect(buf, m, spineX + 6.0F, cy - hh + 6.0F, spineX + w - 8.0F, cy + hh - 6.0F, ox, oy, zoom, night0, night * alpha);
         // the front cover, swung about the spine by up to half a turn; its free edge comes toward one (grows) on the way
         float angle = open * Mth.PI;
         float near = 1.0F + Mth.sin(angle) * 0.32F;
@@ -709,14 +746,14 @@ public class StarAtlasScreen extends Screen {
         xs[3] = spineX;
         ys[3] = cy + hh + 3.0F;
         boolean outside = Mth.cos(angle) > 0.0F;
-        this.poly(buf, m, xs, ys, 0.0F, 0.0F, 1.0F, 1.0F, ox, oy, zoom, outside ? 0x1E2C5E : 0x18234A, alpha);
+        this.poly(buf, m, xs, ys, 0.0F, 0.0F, 1.0F, 1.0F, ox, oy, zoom, outside ? cover : back, alpha);
         if (outside) {
             // its gold frame
-            this.poly(buf, m, xs, ys, 0.08F, 0.06F, 0.92F, 0.94F, ox, oy, zoom, 0xE8B83A, alpha);
-            this.poly(buf, m, xs, ys, 0.11F, 0.085F, 0.89F, 0.915F, ox, oy, zoom, 0x1E2C5E, alpha);
+            this.poly(buf, m, xs, ys, 0.08F, 0.06F, 0.92F, 0.94F, ox, oy, zoom, trim, alpha);
+            this.poly(buf, m, xs, ys, 0.11F, 0.085F, 0.89F, 0.915F, ox, oy, zoom, cover, alpha);
         } else {
             // the inside: the first page, glued to the cover
-            this.poly(buf, m, xs, ys, 0.04F, 0.03F, 0.96F, 0.97F, ox, oy, zoom, 0xEFE4C6, alpha);
+            this.poly(buf, m, xs, ys, 0.04F, 0.03F, 0.96F, 0.97F, ox, oy, zoom, inner, alpha);
         }
         draw(buf);
 
@@ -733,13 +770,14 @@ public class StarAtlasScreen extends Screen {
         float[] star = this.bilinear(xs, ys, 0.5F, 0.42F);
         float[] sc = this.zoomed(star[0], star[1], ox, oy, zoom);
         if (outside) {
-            quad(buf, m, sc[0], sc[1], w * 0.55F * zoom * (0.9F + 0.1F * Mth.sin(time * 0.3F)), 1.0F, 0.8F, 0.35F, 0.8F * alpha);
+            quad(buf, m, sc[0], sc[1], w * 0.55F * zoom * (0.9F + 0.1F * Mth.sin(time * 0.3F)), this.radiant ? 0.4F : 1.0F, 0.8F,
+                    this.radiant ? 1.0F : 0.35F, 0.8F * alpha);
         }
         draw(buf);
         RenderSystem.setShaderTexture(0, STAR);
         buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         if (outside) {
-            quad(buf, m, sc[0], sc[1], w * 0.3F * zoom, 1.0F, 0.85F, 0.45F, alpha);
+            quad(buf, m, sc[0], sc[1], w * 0.3F * zoom, this.radiant ? 0.55F : 1.0F, this.radiant ? 0.95F : 0.85F, this.radiant ? 1.0F : 0.45F, alpha);
         }
         // the page's galaxy: two arms of stars winding out of a warm middle, turning
         float spin = time * 0.05F;
@@ -809,7 +847,14 @@ public class StarAtlasScreen extends Screen {
             }
             return true;
         }
+        if (this.leavesShown() && this.leavesButton.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
         if (button == 0 && this.hovered != null && this.chosen == null && this.unsealTicks < 0) {
+            if (unknown(this.hovered)) {
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6F, 1.0F));
+                return true;
+            }
             if (!isOpen(this.hovered)) {
                 this.openPanel(this.hovered);
                 return true;

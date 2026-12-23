@@ -32,6 +32,8 @@ import javax.annotation.Nullable;
  * Since 1.52.0 it knows only the Overworld and the Void Castle: the Nether, the End and the Spirit Dimension are reached the
  * old ways (portals, the Soul Force). 1.57.0 added the Sky Sanctuary (sealed: a Celestial Key opens it); 1.68.0 the Fountain
  * Plaza (open), and sealed the Void Castle (an Astral Key, from Mit, opens it).
+ * <p>1.91.0: the older Mit ({@link OlderMitQuest}) can make it the Radiant Atlas, whose {@link Place#radiant} worlds only show
+ * and open to one who carries it.
  */
 public final class StarAtlas {
 
@@ -63,7 +65,11 @@ public final class StarAtlas {
         /** 1.68.0: the market square round the giant fountain, where Mit waits; always open. */
         FOUNTAIN_PLAZA(FountainPlaza.LEVEL, -34.0F, -22.0F, 104.0F, 9.0F, 0x5FE0C8, null),
         /** 1.78.0: the great grey isle the colossus walks; always open. */
-        COLOSSUS_ISLE(ColossusIsle.LEVEL, -118.0F, -26.0F, 88.0F, 13.0F, 0xA9BDB0, null);
+        COLOSSUS_ISLE(ColossusIsle.LEVEL, -118.0F, -26.0F, 88.0F, 13.0F, 0xA9BDB0, null),
+        /** 1.91.0: the worlds on the leaves the older Mit had hidden: only with the Radiant Atlas. */
+        HEARTHLANDS(com.marco.otherside.hearth.Hearthlands.LEVEL, 150.0F, 6.0F, 62.0F, 11.0F, 0xC79BFF),
+        CRYSTAL_GARDEN(RadiantIsles.CRYSTAL_GARDEN, -10.0F, 22.0F, -112.0F, 10.0F, 0xFF9BE0),
+        STAR_OBSERVATORY(RadiantIsles.STAR_OBSERVATORY, 40.0F, -8.0F, 152.0F, 10.0F, 0x7FD8FF);
 
         public final ResourceKey<Level> dimension;
         public final float x;
@@ -73,11 +79,24 @@ public final class StarAtlas {
         public final int color;
         /** Sealed until the player opens it with its key. */
         public final boolean sealed;
+        /** 1.91.0: open only to one who carries the Radiant Atlas. */
+        public final boolean radiant;
         @Nullable
         private final java.util.function.Supplier<net.minecraft.world.item.Item> key;
 
         Place(ResourceKey<Level> dimension, float x, float y, float z, float size, int color,
               @Nullable java.util.function.Supplier<net.minecraft.world.item.Item> key) {
+            this(dimension, x, y, z, size, color, key, false);
+        }
+
+        /** One of the Radiant Atlas's worlds. */
+        Place(ResourceKey<Level> dimension, float x, float y, float z, float size, int color) {
+            this(dimension, x, y, z, size, color, null, true);
+        }
+
+        Place(ResourceKey<Level> dimension, float x, float y, float z, float size, int color,
+              @Nullable java.util.function.Supplier<net.minecraft.world.item.Item> key, boolean radiant) {
+            this.radiant = radiant;
             this.sealed = key != null;
             this.key = key;
             this.dimension = dimension;
@@ -113,6 +132,30 @@ public final class StarAtlas {
     private StarAtlas() {
     }
 
+    /** Whether {@code stack} is an atlas: the Star Atlas or, since 1.91.0, the Radiant Atlas. */
+    public static boolean isAtlas(net.minecraft.world.item.ItemStack stack) {
+        return stack.is(OtherSide.STAR_ATLAS.get()) || isRadiant(stack);
+    }
+
+    public static boolean isRadiant(net.minecraft.world.item.ItemStack stack) {
+        return stack.is(OtherSide.RADIANT_ATLAS.get());
+    }
+
+    /** Whether {@code player} carries the Radiant Atlas. */
+    public static boolean carriesRadiant(net.minecraft.world.entity.player.Player player) {
+        return player.getInventory().contains(StarAtlas::isRadiant);
+    }
+
+    /** The atlas in {@code player}'s hands (the main one first), or empty. */
+    public static net.minecraft.world.item.ItemStack held(net.minecraft.world.entity.player.Player player) {
+        for (InteractionHand hand : InteractionHand.values()) {
+            if (isAtlas(player.getItemInHand(hand))) {
+                return player.getItemInHand(hand);
+            }
+        }
+        return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
     public static void register(IEventBus modEventBus) {
         modEventBus.addListener((RegisterPayloadHandlersEvent event) -> {
             var registrar = event.registrar("1");
@@ -140,11 +183,12 @@ public final class StarAtlas {
         });
     }
 
-    /** The places {@code player} has opened (bits by ordinal; the unsealed ones are always open). */
+    /** The places {@code player} has opened (bits by ordinal; the unsealed ones are always open, the radiant ones with their atlas). */
     public static int opened(ServerPlayer player) {
         int mask = player.getPersistentData().getInt(OPENED);
+        boolean radiant = carriesRadiant(player);
         for (Place p : Place.values()) {
-            if (!p.sealed) {
+            if (p.radiant ? radiant : !p.sealed) {
                 mask |= 1 << p.ordinal();
             }
         }
@@ -195,9 +239,7 @@ public final class StarAtlas {
         if (!(context.player() instanceof ServerPlayer player) || p.place < 0 || p.place >= Place.values().length) {
             return;
         }
-        boolean holding = player.getItemInHand(InteractionHand.MAIN_HAND).is(OtherSide.STAR_ATLAS.get())
-                || player.getItemInHand(InteractionHand.OFF_HAND).is(OtherSide.STAR_ATLAS.get());
-        if (holding && !unseal(player, Place.values()[p.place])) {
+        if (!held(player).isEmpty() && !unseal(player, Place.values()[p.place])) {
             sync(player, -1);
         }
     }
@@ -206,9 +248,8 @@ public final class StarAtlas {
         if (!(context.player() instanceof ServerPlayer player) || p.place < 0 || p.place >= Place.values().length) {
             return;
         }
-        boolean holding = player.getItemInHand(InteractionHand.MAIN_HAND).is(OtherSide.STAR_ATLAS.get())
-                || player.getItemInHand(InteractionHand.OFF_HAND).is(OtherSide.STAR_ATLAS.get());
-        if (!holding || player.getCooldowns().isOnCooldown(OtherSide.STAR_ATLAS.get()) || player.isPassenger() || player.isVehicle()) {
+        net.minecraft.world.item.ItemStack atlas = held(player);
+        if (atlas.isEmpty() || player.getCooldowns().isOnCooldown(atlas.getItem()) || player.isPassenger() || player.isVehicle()) {
             return;
         }
         Place place = Place.values()[p.place];
@@ -217,6 +258,7 @@ public final class StarAtlas {
         }
         if (travel(player, place)) {
             player.getCooldowns().addCooldown(OtherSide.STAR_ATLAS.get(), COOLDOWN);
+            player.getCooldowns().addCooldown(OtherSide.RADIANT_ATLAS.get(), COOLDOWN);
             player.displayClientMessage(Component.translatable("atlas.otherside.place." + place.id()).withStyle(ChatFormatting.AQUA), true);
         }
     }
@@ -238,6 +280,11 @@ public final class StarAtlas {
                 return VoidCastle.travel(player);
             }
             VoidCastle.forgetReturn(player);
+        }
+        if (place == Place.HEARTHLANDS) {
+            // to the first village, as /ots hearthlands go
+            IslandTravel.remember(player);
+            return com.marco.otherside.hearth.Hearthlands.travel(player);
         }
         ServerLevel target = player.server.getLevel(place.dimension);
         if (target == null) {

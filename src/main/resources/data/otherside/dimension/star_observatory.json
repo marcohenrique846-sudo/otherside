@@ -1,0 +1,11 @@
+{
+  "type": "otherside:star_observatory",
+  "generator": {
+    "type": "otherside:radiant_isle",
+    "isle": "star_observatory",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "otherside:star_observatory"
+    }
+  }
+}

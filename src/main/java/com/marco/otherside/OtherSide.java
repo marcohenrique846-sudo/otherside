@@ -722,6 +722,14 @@ public class OtherSide {
                     .rarity(Rarity.EPIC)
                     .fireResistant())
     );
+    /** 1.91.0: the Star Atlas as the older Mit leaves it: three more worlds and the leaves she had hidden. */
+    public static final DeferredItem<com.marco.otherside.item.StarAtlasItem> RADIANT_ATLAS = ITEMS.register(
+            "radiant_atlas",
+            () -> new com.marco.otherside.item.StarAtlasItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC)
+                    .fireResistant())
+    );
 
     // Soul: dropped by every mob of the Spirit Dimension; 2 iron + 5 souls make the Otherside scissors
     public static final DeferredItem<Item> SOUL = ITEMS.register("soul", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)) {
@@ -1038,6 +1046,15 @@ public class OtherSide {
                     .clientTrackingRange(10)
                     .build("mit")
     );
+    /** 1.91.0: Mit grown up, hidden under the Fountain Island's park. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.MitOlderEntity>> MIT_OLDER = ENTITY_TYPES.register(
+            "mit_older",
+            () -> EntityType.Builder.<com.marco.otherside.entity.MitOlderEntity>of(com.marco.otherside.entity.MitOlderEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("mit_older")
+    );
     /** 1.68.0: the shopkeepers of the Fountain Plaza's stalls. */
     public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.PlazaMerchantEntity>> PLAZA_MERCHANT = ENTITY_TYPES.register(
             "plaza_merchant",
@@ -1292,6 +1309,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(PORTAL_KEY.get()),
                             () -> new net.minecraft.world.item.ItemStack(VOID_KEY.get()),
                             () -> new net.minecraft.world.item.ItemStack(STAR_ATLAS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(RADIANT_ATLAS.get()),
                             () -> new net.minecraft.world.item.ItemStack(ASTRAL_KEY.get()),
                             () -> new net.minecraft.world.item.ItemStack(CELESTIAL_KEY.get()),
                             () -> new net.minecraft.world.item.ItemStack(XRAY_MONOCLE.get()),
@@ -1455,6 +1473,8 @@ public class OtherSide {
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> net.minecraft.Util.backgroundExecutor()
                 .execute(() -> com.marco.otherside.colossus.ColossusParts.shape(0)));
         com.marco.otherside.world.MitQuest.register(modEventBus);
+        com.marco.otherside.world.OlderMitQuest.register(modEventBus);
+        com.marco.otherside.world.RadiantIsles.register(modEventBus);
         com.marco.otherside.world.VoidArena.register(modEventBus);
         com.marco.otherside.world.VoidKnights.register();
         com.marco.otherside.command.OtsCommand.register();
@@ -1499,6 +1519,7 @@ public class OtherSide {
         event.put(ISLAND_COLOSSUS.get(), com.marco.otherside.entity.ColossusEntity.createAttributes().build());
         event.put(TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.entity.TrainingDummyEntity.createAttributes().build());
         event.put(MIT.get(), com.marco.otherside.entity.MitEntity.createAttributes().build());
+        event.put(MIT_OLDER.get(), com.marco.otherside.entity.MitEntity.createAttributes().build());
         event.put(PLAZA_MERCHANT.get(), com.marco.otherside.entity.PlazaMerchantEntity.createAttributes().build());
         event.put(STONE_MIMIC.get(), com.marco.otherside.entity.StoneMimicEntity.createAttributes().build());
         event.put(SILHOUETTE.get(), com.marco.otherside.entity.SilhouetteEntity.createAttributes().build());

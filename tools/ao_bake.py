@@ -133,6 +133,42 @@ def samples(elements, placed, seed=1851, reach=8.0, ground=None):
     return out
 
 
+def samples_fast(elements, placed, seed=1851, reach=8.0):
+    """As samples (no ground), a whole face at a time: many times faster, its rays drawn in another order."""
+    bxs = boxes(elements)
+    rng = np.random.default_rng(seed)
+    out = []
+    for (i, face), (x0, y0, w, h) in placed.items():
+        e = elements[i]
+        f, t = e["from"], e["to"]
+        corner, du, dv, nrm, axes = FACES[face]
+        size = [abs(t[k] - f[k]) for k in range(3)]
+        _, _, o, m = bxs[i]
+        aa, bb = (v.ravel() for v in np.meshgrid((np.arange(w) + 0.5) / w, (np.arange(h) + 0.5) / h, indexing="ij"))
+        local = np.array(corner(f, t), float) + np.outer(aa * size[axes[0]], du) + np.outer(bb * size[axes[1]], dv)
+        p = (local - o) @ m.T + o
+        n = m @ np.array(nrm, float)
+        t1 = np.cross(n, [0, 1, 0] if abs(n[1]) < 0.9 else [1, 0, 0])
+        t1 /= np.linalg.norm(t1)
+        t2 = np.cross(n, t1)
+        r1, phi = rng.random((len(p), RAYS)), 2 * math.pi * rng.random((len(p), RAYS))
+        rr = np.sqrt(r1)
+        dirs = (rr * np.cos(phi))[..., None] * t1 + (rr * np.sin(phi))[..., None] * t2 + np.sqrt(1 - r1)[..., None] * n
+        start = p + n * 0.02
+        hit = np.zeros((len(p), RAYS), bool)
+        for lo, hi, bo, bm in bxs:
+            lp = ((start - bo) @ bm + bo)[:, None]
+            with np.errstate(divide="ignore", invalid="ignore"):
+                inv = 1.0 / (dirs @ bm)
+                a, b = (lo - lp) * inv, (hi - lp) * inv
+            tmin, tmax = np.fmax.reduce(np.minimum(a, b), axis=2), np.fmin.reduce(np.maximum(a, b), axis=2)
+            hit |= (tmax >= np.maximum(tmin, 0.0)) & (tmin < reach)
+        ao = 1.0 - hit.mean(axis=1)
+        for k in range(len(p)):
+            out.append((x0 + k // h, y0 + k % h, p[k], n, ao[k], i, face, aa[k], bb[k]))
+    return out
+
+
 def set_uvs(elements, placed):
     for (i, face), (x0, y0, w, h) in placed.items():
         f = elements[i]["faces"][face]

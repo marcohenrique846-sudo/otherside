@@ -1704,7 +1704,7 @@ public class OtherSideGameTests {
     public static void testOlderMitModelIsReady(GameTestHelper helper) {
         var mesh = com.marco.otherside.client.model.BlockbenchMesh.parse(new java.io.StringReader(readResource("/assets/otherside/mesh/mit_older.json")));
         var anims = com.marco.otherside.client.model.MeshAnimation.parse(new java.io.StringReader(readResource("/assets/otherside/mesh/mit_older_anim.json")));
-        helper.assertTrue(mesh.bones.size() == 46, "Every joint of the rig: " + mesh.bones.size());
+        helper.assertTrue(mesh.bones.size() == 45, "Every joint of the rig: " + mesh.bones.size());
         int quads = 0;
         int lit = 0;
         for (int i = 0; i < mesh.bones.size(); i++) {
@@ -1718,7 +1718,7 @@ public class OtherSideGameTests {
                 helper.assertTrue(u >= 0.0F && u <= 1.0F && v >= 0.0F && v <= 1.0F, bone.name() + " is painted within its texture: " + u + ", " + v);
             }
         }
-        helper.assertTrue(quads > 12000 && lit > 100 && lit < quads / 4, "Her meshes, and the halo and stars that shine: " + quads + ", " + lit);
+        helper.assertTrue(quads > 12000 && lit > 100 && lit < quads / 4, "Her meshes, and the halo that shines (1.91.0: no more stars): " + quads + ", " + lit);
 
         try (var in = OtherSide.class.getResourceAsStream("/assets/otherside/textures/entity/mit_older.png")) {
             var picture = javax.imageio.ImageIO.read(in);
@@ -1743,6 +1743,8 @@ public class OtherSideGameTests {
         for (String name : new String[]{"parada", "andar", "flutuar", "falar"}) {
             helper.assertTrue(anims.clip(name) != null && anims.clip(name).loop, "The animation " + name);
         }
+        var work = anims.clip("melhorar");
+        helper.assertTrue(work != null && !work.loop && work.animates("chave"), "She improves the atlas once through, with her key");
         helper.assertTrue(anims.clip("testar_articulacoes") == null, "The test of the joints stays in Blockbench");
         helper.assertTrue(anims.clip("falar").animates("boca") && anims.clip("parada").animates("palpebras"), "She talks and blinks");
 
@@ -4339,8 +4341,8 @@ public class OtherSideGameTests {
         helper.assertTrue(recipe, "The atlas can be crafted");
         // since 1.52.0 only the Overworld and the castle (and, since 1.57.0, the Sky Sanctuary): the other worlds are reached the old ways
         // (and, since 1.68.0, the Fountain Plaza)
-        // (and, since 1.78.0, the Colossus Isle)
-        helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.values().length == 5, "The Overworld and the four islands");
+        // (and, since 1.78.0, the Colossus Isle; since 1.91.0 three more in the Radiant Atlas)
+        helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.values().length == 8, "The Overworld, the four islands and the three hidden worlds");
         for (var gone : java.util.List.of(net.minecraft.world.level.Level.NETHER, net.minecraft.world.level.Level.END, com.marco.otherside.world.SpiritDimension.SPIRIT)) {
             helper.assertTrue(com.marco.otherside.world.StarAtlas.Place.of(gone) == null, "Not in the atlas any more: " + gone.location());
         }
@@ -7691,7 +7693,8 @@ public class OtherSideGameTests {
     /** 1.52.0: the Star Atlas is a 3D tome (its sky chart glowing) and the Surgery Table a ripperdoc's chair, both baked with shadows. */
     @GameTest(template = "empty3x3")
     public static void testStarAtlasAndSurgeryTableModels(GameTestHelper helper) {
-        checkBakedModel(helper, "item/star_atlas", "item/star_atlas", 4000, 15, 120);
+        checkBakedModel(helper, "item/star_atlas", "item/star_atlas", 20000, 200, 1200);
+        checkBakedModel(helper, "item/radiant_atlas", "item/radiant_atlas", 20000, 2000, 9000);
         checkBakedModel(helper, "block/surgery_table", "block/surgery_table", 2500, 30, 200);
         helper.succeed();
     }
@@ -8624,7 +8627,8 @@ public class OtherSideGameTests {
         for (var place : com.marco.otherside.world.StarAtlas.Place.values()) {
             boolean island = com.marco.otherside.world.IslandTravel.isIsland(place);
             helper.assertTrue(island == (com.marco.otherside.world.IslandTravel.arrival(place) != null), "An arrival on " + place);
-            helper.assertTrue(island == (place != com.marco.otherside.world.StarAtlas.Place.OVERWORLD), "The Overworld is no island");
+            helper.assertTrue(island == (place != com.marco.otherside.world.StarAtlas.Place.OVERWORLD
+                    && place != com.marco.otherside.world.StarAtlas.Place.HEARTHLANDS), "The Overworld and the Hearthlands are no islands");
         }
         var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
         helper.assertTrue(com.marco.otherside.world.IslandTravel.respawn(player) == null, "Dying in the Overworld changes nothing");
@@ -8676,6 +8680,187 @@ public class OtherSideGameTests {
             }
         }
         helper.assertTrue(com.marco.otherside.client.MitStarMotion.size(1.0F) <= 0.07F, "Small stars");
+        helper.succeed();
+    }
+
+    /**
+     * 1.91.0: the older Mit and the Radiant Atlas. Without an atlas she says to bring one; with it she asks for it, takes it and
+     * in the middle of her animation it becomes the Radiant Atlas in the same slot, never leaving the inventory; the hidden
+     * worlds open with it and close without it; then she only makes small talk. Every line of hers has its voice.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 400)
+    public static void testOlderMitMakesTheRadiantAtlas(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(11, 2, 8));
+        var other = mockPlayerAt(helper, new BlockPos(9, 2, 5));
+        var mit = helper.spawn(OtherSide.MIT_OLDER.get(), new BlockPos(8, 2, 8));
+        mit.settle(net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(8, 2, 8))));
+        var none = com.marco.otherside.world.OlderMitQuest.Stage.NO_ATLAS;
+        helper.assertTrue(com.marco.otherside.world.OlderMitQuest.talk(player, mit) == none, "No atlas yet");
+        helper.assertFalse(com.marco.otherside.world.OlderMitQuest.begin(player, mit), "Nothing to improve");
+        var hidden = com.marco.otherside.world.StarAtlas.Place.CRYSTAL_GARDEN;
+        ItemStack atlas = new ItemStack(OtherSide.STAR_ATLAS.get());
+        atlas.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Mine"));
+        player.getInventory().setItem(20, atlas);
+        helper.assertFalse(com.marco.otherside.world.StarAtlas.isOpen(player, hidden), "The Star Atlas does not know the hidden worlds");
+        helper.assertTrue(com.marco.otherside.world.OlderMitQuest.talk(player, mit) == com.marco.otherside.world.OlderMitQuest.Stage.OFFER, "She asks for it");
+        helper.assertTrue(com.marco.otherside.world.OlderMitQuest.begin(player, mit), "She takes it");
+        helper.assertTrue(mit.inRite() && mit.riteFor() == player.getId(), "She works on it");
+        helper.assertTrue(com.marco.otherside.world.OlderMitQuest.talk(other, mit) == null, "Busy, she hears no one else");
+        helper.runAfterDelay(com.marco.otherside.world.AtlasRite.CHANGE - 10, () -> helper.assertTrue(
+                player.getInventory().getItem(20).is(OtherSide.STAR_ATLAS.get()), "Not changed before the key has turned"));
+        helper.runAfterDelay(com.marco.otherside.world.AtlasRite.CHANGE + 5, () -> {
+            ItemStack now = player.getInventory().getItem(20);
+            helper.assertTrue(now.is(OtherSide.RADIANT_ATLAS.get()) && now.getHoverName().getString().equals("Mine"), "The Radiant Atlas, in its place: " + now);
+            for (var place : com.marco.otherside.world.StarAtlas.Place.values()) {
+                helper.assertTrue(!place.radiant || com.marco.otherside.world.StarAtlas.isOpen(player, place), "Open now: " + place);
+            }
+        });
+        helper.runAfterDelay(com.marco.otherside.world.AtlasRite.LENGTH + 5, () -> {
+            helper.assertFalse(mit.inRite(), "It is over");
+            helper.assertTrue(com.marco.otherside.world.OlderMitQuest.talk(player, mit) == com.marco.otherside.world.OlderMitQuest.Stage.CHAT, "Small talk");
+            player.getInventory().setItem(20, new ItemStack(OtherSide.STAR_ATLAS.get()));
+            helper.assertFalse(com.marco.otherside.world.StarAtlas.isOpen(player, hidden), "Closed without the Radiant Atlas");
+            // another one: briefly, and skipped it is done at once
+            helper.assertTrue(com.marco.otherside.world.OlderMitQuest.talk(player, mit) == com.marco.otherside.world.OlderMitQuest.Stage.AGAIN, "She remembers");
+            helper.assertTrue(com.marco.otherside.world.OlderMitQuest.begin(player, mit), "Again");
+            mit.skipRite(other);
+            helper.assertTrue(mit.inRite(), "No one else can skip it");
+            mit.skipRite(player);
+            helper.assertTrue(!mit.inRite() && player.getInventory().getItem(20).is(OtherSide.RADIANT_ATLAS.get()), "Skipped, it is done all the same");
+            helper.succeed();
+        });
+        String sounds = readResource("/assets/otherside/sounds.json");
+        for (var stage : com.marco.otherside.world.OlderMitQuest.Stage.values()) {
+            int lines = stage == com.marco.otherside.world.OlderMitQuest.Stage.CHAT ? com.marco.otherside.world.OlderMitQuest.CHATS : stage.lines;
+            for (int i = 0; i < lines; i++) {
+                var id = com.marco.otherside.world.OlderMitQuest.voice(com.marco.otherside.world.OlderMitQuest.PREFIX + stage.key() + "." + i);
+                helper.assertTrue(sounds.contains("\"" + id.getPath() + "\""), "A sound for " + id);
+                helper.assertTrue(OtherSide.class.getResource("/assets/otherside/sounds/voice/mit_older/" + stage.key() + "_" + i + ".ogg") != null,
+                        "Her voice for " + stage.key() + " " + i);
+            }
+        }
+    }
+
+    /**
+     * 1.91.0: her secret corner: a way in one can walk from the park, through the berries and down the stair to her, never
+     * lower than two blocks; and the book's way through her animation has no jumps, starting and ending with its owner.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testOlderMitsNookAndTheBooksWay(GameTestHelper helper) {
+        java.util.function.Function<BlockPos, net.minecraft.world.level.block.state.BlockState> at = com.marco.otherside.worldgen.plaza.PlazaPlan::at;
+        java.util.function.Predicate<BlockPos> clear = p -> {
+            var s = at.apply(p);
+            return s == null || s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
+        };
+        java.util.function.Predicate<BlockPos> stand = p -> clear.test(p) && clear.test(p.above()) && !clear.test(p.below());
+        BlockPos goal = com.marco.otherside.worldgen.plaza.PlazaNook.MIT;
+        helper.assertTrue(stand.test(goal), "She has room to stand on her dial");
+        BlockPos from = com.marco.otherside.worldgen.plaza.PlazaNook.DOOR;
+        while (!stand.test(from) && from.getY() < com.marco.otherside.worldgen.plaza.PlazaPlan.G + 8) {
+            from = from.above();
+        }
+        var seen = new java.util.HashSet<BlockPos>();
+        var queue = new java.util.ArrayDeque<BlockPos>();
+        queue.add(from);
+        seen.add(from);
+        boolean found = false;
+        while (!queue.isEmpty() && seen.size() < 6000 && !found) {
+            BlockPos p = queue.poll();
+            found = p.equals(goal);
+            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                for (int up = 1; up >= -1; up--) {
+                    BlockPos q = p.relative(d).above(up);
+                    if (q.closerThan(goal, 48.0D) && stand.test(q) && (up < 1 || clear.test(p.above(2))) && (up > -1 || clear.test(q.above(2))) && seen.add(q)) {
+                        queue.add(q);
+                    }
+                }
+            }
+        }
+        helper.assertTrue(found, "One can walk from the park down to her: " + seen.size() + " places reached from " + from);
+        // from the park one sees rock and berries, not the way in
+        BlockPos vines = new BlockPos(com.marco.otherside.worldgen.plaza.PlazaNook.ROCK_X + 5, com.marco.otherside.worldgen.plaza.PlazaPlan.G + 3,
+                com.marco.otherside.worldgen.plaza.PlazaNook.ROCK_Z);
+        helper.assertTrue(at.apply(vines) != null && at.apply(vines).is(net.minecraft.tags.BlockTags.CAVE_VINES), "Berries hang over it: " + at.apply(vines));
+
+        var before = com.marco.otherside.world.AtlasRite.book(com.marco.otherside.world.AtlasRite.TAKE + 0.001F, -9.0F, 36.0F, -86.0F);
+        helper.assertTrue(before.shown() && Math.abs(before.z() + 86.0F) < 0.5F, "It leaves its owner's hand: " + before);
+        for (float t = com.marco.otherside.world.AtlasRite.TAKE + 0.01F; t < com.marco.otherside.world.AtlasRite.HOME; t += 0.01F) {
+            var b = com.marco.otherside.world.AtlasRite.book(t, -9.0F, 36.0F, -86.0F);
+            double step = Math.sqrt(Math.pow(b.x() - before.x(), 2) + Math.pow(b.y() - before.y(), 2) + Math.pow(b.z() - before.z(), 2));
+            helper.assertTrue(b.shown() && step < 3.0D && Math.abs(b.open() - before.open()) < 0.05F && Math.abs(b.upright() - before.upright()) < 4.0F,
+                    "No jump at " + t + ": " + before + " -> " + b);
+            before = b;
+        }
+        helper.assertTrue(Math.abs(before.z() + 86.0F) < 4.0F, "And comes back to it: " + before);
+        for (String name : new String[]{"star_atlas", "radiant_atlas"}) {
+            var mesh = com.marco.otherside.client.model.BlockbenchMesh.parse(new java.io.StringReader(readResource("/assets/otherside/mesh/" + name + ".json")));
+            for (String bone : new String[]{"capa", "contracapa", "lombada", "folhas_E", "folhas_D", "folha_1", "folha_6"}) {
+                helper.assertTrue(mesh.bone(bone) >= 0, name + " opens at its " + bone);
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * 1.91.0: the Radiant Atlas's isles: one arrives on solid ground with room, facing a clear way; each has its chest, with
+     * loot, its great crystals or its telescope and dome; and every leaf of both atlases has its words in both languages.
+     */
+    @GameTest(template = "empty3x3")
+    public static void testRadiantIslesAndLeaves(GameTestHelper helper) {
+        var registries = helper.getLevel().getServer().reloadableRegistries();
+        for (var isle : com.marco.otherside.worldgen.radiant.RadiantPlan.Isle.values()) {
+            BlockPos arrival = com.marco.otherside.worldgen.radiant.RadiantPlan.arrival(isle);
+            int chests = 0;
+            int glass = 0;
+            int copper = 0;
+            int lights = 0;
+            int g = com.marco.otherside.worldgen.radiant.RadiantPlan.G;
+            for (int x = -56; x <= 58; x++) {
+                for (int z = -56; z <= 56; z++) {
+                    var column = com.marco.otherside.worldgen.radiant.RadiantPlan.column(isle, x, z, 0, 255);
+                    helper.assertTrue(column.length == 256 && column[0] == null && column[255] == null, "Within the world's height");
+                    for (int y = g - 60; y < 200; y++) {
+                        var s = column[y];
+                        if (s == null) {
+                            continue;
+                        }
+                        if (s.is(Blocks.CHEST)) {
+                            chests++;
+                            helper.assertTrue(column[y - 1] != null && column[y + 1] == null, "The chest stands on something and opens");
+                        }
+                        glass += s.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_BLOCKS) ? 1 : 0;
+                        copper += s.is(Blocks.WAXED_OXIDIZED_CUT_COPPER) ? 1 : 0;
+                        lights += s.getLightEmission() > 10 ? 1 : 0;
+                    }
+                }
+            }
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -5; dz <= 1; dz++) {
+                    var column = com.marco.otherside.worldgen.radiant.RadiantPlan.column(isle, arrival.getX() + dx, arrival.getZ() + dz, g, g + 4);
+                    helper.assertTrue(column[0] != null && column[1] == null && column[2] == null, isle + ": clear at the arrival " + dx + "," + dz);
+                }
+            }
+            helper.assertTrue(chests == 1, isle + " has its chest: " + chests);
+            helper.assertTrue(lights > 60, isle + " is lit: " + lights);
+            helper.assertTrue(isle == com.marco.otherside.worldgen.radiant.RadiantPlan.Isle.CRYSTAL_GARDEN ? glass > 1500 : copper > 200,
+                    isle + ": " + glass + " glass, " + copper + " copper");
+            helper.assertTrue(registries.getLootTable(isle.loot()) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "Its loot: " + isle);
+        }
+        for (String code : new String[]{"pt_br", "en_us"}) {
+            var words = com.google.gson.JsonParser.parseString(readResource("/assets/otherside/lang/" + code + ".json")).getAsJsonObject();
+            for (var leaf : com.marco.otherside.world.AtlasLeaf.values()) {
+                for (String part : new String[]{"title", "body", "note"}) {
+                    helper.assertTrue(words.has(leaf.key(part)), code + " " + leaf.key(part));
+                }
+            }
+            for (var place : com.marco.otherside.world.StarAtlas.Place.values()) {
+                helper.assertTrue(words.has("atlas.otherside.place." + place.id()) && words.has("atlas.otherside.place." + place.id() + ".desc"), code + " " + place);
+            }
+        }
+        var plain = com.marco.otherside.world.AtlasLeaf.of(false);
+        var radiant = com.marco.otherside.world.AtlasLeaf.of(true);
+        helper.assertTrue(plain.size() == 7 && radiant.size() == 12 && plain.contains(com.marco.otherside.world.AtlasLeaf.GLUED)
+                && !radiant.contains(com.marco.otherside.world.AtlasLeaf.GLUED), "More leaves in the Radiant Atlas: " + plain.size() + ", " + radiant.size());
         helper.succeed();
     }
 

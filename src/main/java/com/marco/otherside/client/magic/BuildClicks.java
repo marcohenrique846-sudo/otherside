@@ -241,7 +241,7 @@ public final class BuildClicks {
     public static void onRenderStage(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level == null || mc.screen != null && !(mc.screen instanceof BuildModeScreen)
-                || preview.isEmpty() || !active()) {
+                || preview.isEmpty() || !active() || mc.options.hideGui || com.marco.otherside.client.cutscene.AtlasRiteCutscene.isActive()) {
             return;
         }
         Vec3 camera = event.getCamera().getPosition();

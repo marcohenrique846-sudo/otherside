@@ -141,7 +141,11 @@ entre as contas do Claude.
   `blockbench/mit_older.bbmodel`), feita por `tools/mit_adult/build.py`; refazer também apaga edições à mão.
 - Desde a 1.90.8 ela repousa em **pose T** (`GROUPS` em `build.py`; a postura da folha é `STANCE`, vista na animação `parada`) e as texturas são
   desenhadas por `tools/mit_adult/ink.py` (o ouro e as peças rígidas por `gold.py`), não mais projetadas da folha. Cada dedo tem dois ossos. Vai para o
-  mod por `tools/mit_adult_export.js` (com ela aberta no Blockbench): `mesh/mit_older*.json`. Ainda não é uma entidade; desenhe com `entityCutout`.
+  mod por `tools/mit_adult_export.js` (com ela aberta no Blockbench): `mesh/mit_older*.json`. Desenhe com `entityCutout` (no mundo, `GlowRenderTypes.glowingOneSided`): nunca sem culling.
+- Desde a 1.91.0 a Mit mais velha está no jogo: entidade `mit_older`, na gruta `worldgen/plaza/PlazaNook` (ilha da fonte, dimensão `fountain_grotto`); conversa em
+  `world/OlderMitQuest`, tempos do rito em `world/AtlasRite` (mudou a animação `melhorar`? mude os dois), câmera em `client/cutscene/AtlasRiteCutscene`. Os dois Atlas saem de
+  `tools/star_atlas_model.py`; os mundos `Place.radiant` só abrem com o **Atlas Radiante**; ilhas em `worldgen/radiant/`; folhas em `world/AtlasLeaf`; dados e textos (inclusive as
+  falas dela) em `tools/radiant_191_assets.py`, e depois `python tools/mit_voice.py` (duas vozes, `SPEAKERS`). Demo: `-PcutsceneDemo=radiant`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

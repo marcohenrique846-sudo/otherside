@@ -2,6 +2,7 @@ package com.marco.otherside.world;
 
 import com.marco.otherside.OtherSide;
 import com.marco.otherside.entity.MitEntity;
+import com.marco.otherside.entity.MitOlderEntity;
 import com.marco.otherside.entity.PlazaMerchantEntity;
 import com.marco.otherside.worldgen.plaza.PlazaGenerator;
 import com.marco.otherside.worldgen.plaza.PlazaPlan;
@@ -31,7 +32,7 @@ import java.util.List;
  */
 public final class FountainPlaza {
 
-    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "fountain_cyber")); // (renamed when the island changes, so worlds that saw it get it whole: 1.69.0 fountain_island, 1.72.0 fountain_castle, 1.73.0 fountain_keep, 1.76.0 fountain_lake, 1.77.0 fountain_arcana, 1.83.0 fountain_neon, 1.84.0 fountain_metro, 1.85.0 fountain_cyber)
+    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "fountain_grotto")); // (renamed when the island changes, so worlds that saw it get it whole: 1.69.0 fountain_island, 1.72.0 fountain_castle, 1.73.0 fountain_keep, 1.76.0 fountain_lake, 1.77.0 fountain_arcana, 1.83.0 fountain_neon, 1.84.0 fountain_metro, 1.85.0 fountain_cyber, 1.91.0 fountain_grotto)
     public static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS = DeferredRegister.create(Registries.CHUNK_GENERATOR, OtherSide.MODID);
 
     static {
@@ -164,6 +165,34 @@ public final class FountainPlaza {
     public static void tick(ServerLevel level) {
         populate(level);
         populateCity(level);
+        populateNook(level);
+    }
+
+    /** Where the older Mit stands: on the dial of her grotto ({@link com.marco.otherside.worldgen.plaza.PlazaNook}). */
+    public static Vec3 olderMitHome() {
+        return Vec3.atBottomCenterOf(com.marco.otherside.worldgen.plaza.PlazaNook.MIT);
+    }
+
+    /** 1.91.0: puts the older Mit in her grotto if she is not there. */
+    public static void populateNook(ServerLevel level) {
+        BlockPos pos = com.marco.otherside.worldgen.plaza.PlazaNook.MIT;
+        if (!loaded(level, pos)) {
+            return;
+        }
+        List<MitOlderEntity> here = level.getEntitiesOfClass(MitOlderEntity.class, new AABB(pos).inflate(32.0D));
+        Vec3 at = olderMitHome();
+        if (here.isEmpty()) {
+            MitOlderEntity mit = OtherSide.MIT_OLDER.get().create(level);
+            if (mit != null) {
+                mit.settle(at);
+                level.addFreshEntity(mit);
+            }
+            return;
+        }
+        for (int i = 1; i < here.size(); i++) {
+            here.get(i).discard();
+        }
+        here.get(0).setHome(at);
     }
 
     /** Puts Mit and the shopkeepers where they belong if they are not there. Kept public for the tests and the demo. */
@@ -171,7 +200,8 @@ public final class FountainPlaza {
         BlockPos mitPos = PlazaPlan.MIT;
         if (loaded(level, mitPos)) {
             lightMit(level);
-            List<MitEntity> mits = level.getEntitiesOfClass(MitEntity.class, new AABB(mitPos).inflate(64.0D));
+            List<MitEntity> mits = level.getEntitiesOfClass(MitEntity.class, new AABB(mitPos).inflate(64.0D),
+                    m -> !(m instanceof MitOlderEntity));
             if (mits.isEmpty()) {
                 MitEntity mit = OtherSide.MIT.get().create(level);
                 if (mit != null) {

@@ -4,7 +4,7 @@
  * MCP's risky_eval):
  *   eval(require('fs').readFileSync('F:/Mod/otherside-template-1.21.1/tools/mit_adult_export.js', 'utf8'))
  * Writes, under src/main/resources/assets/otherside: mesh/mit_older.json (bones with their rest, a T pose, quads, and "glow" quads: the
- * halo and the stars), mesh/mit_older_anim.json (every animation but the test of the joints, 20 frames a second) and
+ * halo), mesh/mit_older_anim.json (every animation but the test of the joints, 20 frames a second) and
  * textures/entity/mit_older.png (half the size of the one in Blockbench).
  * Her sheets have one side each (the inside is a sheet of its own): draw her with a render type that culls and cuts out
  * (RenderType.entityCutout). A finger closes by its Z turn alone: <finger>_D and <finger>_ponta_D toward -Z, those of _E
@@ -50,7 +50,7 @@
         }
         const at = addBone(el.parent), b = bones[at];
         const turn = new THREE.Euler(el.rotation[0] * RAD, el.rotation[1] * RAD, el.rotation[2] * RAD, 'ZYX');
-        const glows = el.parent.name === 'halo' || el.parent.name === 'estrelas';
+        const glows = el.parent.name === 'halo';
         let first = true;
         for (const fk in el.faces) {
             const f = el.faces[fk];

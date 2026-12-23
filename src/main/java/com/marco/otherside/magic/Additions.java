@@ -143,6 +143,7 @@ public final class Additions {
             Map.entry("reinforced_tendons", "1.42.0"),
             Map.entry("void_key", "1.44.0"),
             Map.entry("star_atlas", "1.49.0"),
+            Map.entry("radiant_atlas", "1.91.0"),
             Map.entry("celestial_key", "1.57.0"),
             Map.entry("astral_key", "1.68.0"),
             Map.entry("seraph_wing", "1.58.0"));
@@ -248,7 +249,7 @@ public final class Additions {
             Map.entry("item:void_key", List.of("1.44.0", "1.45.0", "1.46.0", "1.47.0", "1.48.0", "1.49.0")),
             Map.entry("creature:silhouette", List.of("1.47.0", "1.48.0", "1.57.0", "1.68.0")),
             Map.entry("creature:void_knight", List.of("1.48.0")),
-            Map.entry("item:star_atlas", List.of("1.49.0", "1.52.0", "1.57.0", "1.68.0", "1.69.0", "1.76.0", "1.77.0", "1.78.0")),
+            Map.entry("item:star_atlas", List.of("1.49.0", "1.52.0", "1.57.0", "1.68.0", "1.69.0", "1.76.0", "1.77.0", "1.78.0", "1.91.0")),
             Map.entry("item:celestial_key", List.of("1.57.0", "1.68.0")),
             Map.entry("item:seraph_wing", List.of("1.58.0", "1.62.0", "1.75.0", "1.77.0")),
             Map.entry("item:astral_key", List.of("1.68.0")),
@@ -277,10 +278,12 @@ public final class Additions {
             Map.entry("item:glowing_violet_crystal", List.of("1.88.0")),
             Map.entry("item:lilac_bell", List.of("1.88.0")),
             Map.entry("item:star_lily", List.of("1.88.0")),
-            Map.entry("item:aura_bloom", List.of("1.88.0")));
+            Map.entry("item:aura_bloom", List.of("1.88.0")),
+            Map.entry("item:radiant_atlas", List.of("1.91.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
+            Map.entry("1.91.0", "2026-12-23"),
             Map.entry("1.77.0", "2026-11-30"),
             Map.entry("1.78.0", "2026-12-01"),
             Map.entry("1.79.0", "2026-12-01"),

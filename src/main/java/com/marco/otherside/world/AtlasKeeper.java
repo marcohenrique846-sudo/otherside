@@ -62,7 +62,7 @@ public final class AtlasKeeper {
     }
 
     private static boolean atlas(ItemStack stack) {
-        return stack.is(OtherSide.STAR_ATLAS.get());
+        return StarAtlas.isAtlas(stack);
     }
 
     /** Tells the player why nothing happened. */

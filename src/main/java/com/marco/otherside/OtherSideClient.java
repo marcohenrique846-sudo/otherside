@@ -333,6 +333,18 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PortalCutscene::onRenderHand);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PortalCutscene::onRenderGuiLayer);
         com.marco.otherside.world.VoidArena.clientLock = com.marco.otherside.client.cutscene.LockCutscene::start;
+        // 1.91.0: the older Mit improving the Star Atlas, watched
+        com.marco.otherside.world.AtlasRite.client = com.marco.otherside.client.cutscene.AtlasRiteCutscene::onRiteTick;
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AtlasRiteCutscene::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AtlasRiteCutscene::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AtlasRiteCutscene::onComputeFov);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AtlasRiteCutscene::onKey);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AtlasRiteCutscene::onMovementInput);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AtlasRiteCutscene::onInteractionKey);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AtlasRiteCutscene::onPlayerTurn);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AtlasRiteCutscene::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AtlasRiteCutscene::onRenderGuiLayer);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AtlasRiteCutscene::onRenderPlayer);
         com.marco.otherside.world.VoidArena.clientHud = com.marco.otherside.client.SilhouetteHud::receive;
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.LockCutscene::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.LockCutscene::onCameraAngles);
@@ -358,6 +370,7 @@ public class OtherSideClient {
         // 1.49.0: the Star Atlas's galaxy
         com.marco.otherside.world.StarAtlas.clientOpen = () -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.marco.otherside.client.StarAtlasScreen());
         com.marco.otherside.world.MitQuest.clientTalk = talk -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.marco.otherside.client.MitDialogueScreen(talk));
+        com.marco.otherside.world.OlderMitQuest.clientSay = say -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.marco.otherside.client.MitDialogueScreen(say));
         com.marco.otherside.world.StarAtlas.clientUnsealed = i -> {
             if (net.minecraft.client.Minecraft.getInstance().screen instanceof com.marco.otherside.client.StarAtlasScreen atlas) {
                 atlas.onUnsealed(i);
@@ -509,6 +522,9 @@ public class OtherSideClient {
         if (com.marco.otherside.client.cutscene.HearthDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.HearthDemo::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.RadiantDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.RadiantDemo::onClientTick);
+        }
         if (com.marco.otherside.client.cutscene.PlazaDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.PlazaDemo::onClientTick);
         }
@@ -586,6 +602,7 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.CONJURED_BLOCK.get(), ConjuredBlockRenderer::new);
         event.registerEntityRenderer(OtherSide.TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.client.renderer.TrainingDummyRenderer::new);
         event.registerEntityRenderer(OtherSide.MIT.get(), com.marco.otherside.client.renderer.MitRenderer::new);
+        event.registerEntityRenderer(OtherSide.MIT_OLDER.get(), com.marco.otherside.client.renderer.MitOlderRenderer::new);
         event.registerEntityRenderer(OtherSide.PLAZA_MERCHANT.get(), com.marco.otherside.client.renderer.PlazaMerchantRenderer::new);
         event.registerEntityRenderer(OtherSide.HEARTH_VILLAGER.get(), com.marco.otherside.client.renderer.HearthVillagerRenderer::new);
         event.registerEntityRenderer(OtherSide.HEARTH_GUARD.get(), c -> new com.marco.otherside.client.renderer.HearthFolkRenderer<>(c, "hearth_guard"));
@@ -610,6 +627,7 @@ public class OtherSideClient {
         event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.AngelDeathCutscene.LAYER, com.marco.otherside.client.cutscene.AngelDeathCutscene::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.LockCutscene.LAYER, com.marco.otherside.client.cutscene.LockCutscene::render);
+        event.registerAboveAll(com.marco.otherside.client.cutscene.AtlasRiteCutscene.LAYER, com.marco.otherside.client.cutscene.AtlasRiteCutscene::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.PortalCutscene.LAYER, com.marco.otherside.client.cutscene.PortalCutscene::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.ArrivalCutscene.LAYER, com.marco.otherside.client.cutscene.ArrivalCutscene::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.IslandIntro.LAYER, com.marco.otherside.client.cutscene.IslandIntro::render);

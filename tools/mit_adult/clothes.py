@@ -68,7 +68,8 @@ def blouse(b):
     b.below(top, '#292736')
 
     def bones(q):
-        b.shape(q(0, [(107, 279), (115, 280.6), (124, 280), (133, 280.6), (141, 283), (150.2, 289), (150.2, 294), (141, 292.6), (133, 294.8), (125, 296.6), (117, 298), (109, 299)]), '#1A1824')
+        b.shape(q(0, [(106, 272), (109.6, 281), (116, 286.6), (124, 289), (132.6, 288.4), (140, 285), (145.6, 280.6), (150.2, 279), (150.2, 289), (144, 290.6), (136, 294), (126, 295.6), (116, 294.6), (108, 290), (104, 284)]), '#1E1C29')
+        b.shape(q(0, [(113, 268), (117.6, 263.6), (124, 262.6), (130.6, 265.4), (133.6, 270.6), (130.6, 275.4), (123.6, 276.8), (116.6, 274.4)]), '#322F40', soft=70)
         b.line(q(0, [(122.4, 257.6), (121.4, 268), (121.2, 280), (123.4, 289), (126.4, 297), (127.2, 312), (127, 327)]), .20, '#403E50', n=70)
         b.line(q(0, [(121.4, 258), (120.3, 268), (120, 280), (122.4, 290), (125.2, 297), (126, 312), (125.8, 327)]), .05, '#5B586C', n=70)
         b.line(q(0, [(113, 262), (117, 259.8), (122.6, 258.6), (130, 260.6), (136, 263.4), (142, 266.8)]), .05, '#4A4759', (.2, 1, 1, .3))
@@ -826,31 +827,8 @@ def halo():
         branch([(s * 2.05, -2.9), (s * 2.65, -3.85)], [.19, .06])
 
 
-def stars():
-    """Soft four-pointed lights: two crossed pictures each, the drawing's own."""
-    n = 128
-    x, y = np.abs(np.meshgrid((np.arange(n) + .5) / n * 34 - 17, (np.arange(n) + .5) / n * 34 - 17))
-    long, wide = np.maximum(x, y), np.minimum(x, y)
-    out = np.where(long < 13.2, 2.0 + 4.4 * np.exp(-(long / 4.6) ** 1.7), 2.0 * np.sqrt(np.clip(1 - ((long - 13.2) / 1.6) ** 2, 0, 1)))
-    out[long > 14.8] = 0
-    t = np.clip(1 - wide / np.maximum(out, 1e-6), 0, 1) * np.clip(1.25 - long / 15, 0, 1)
-    ramp = np.array([(62, 176, 208), (84, 206, 236), (104, 224, 250), (150, 240, 255)], float)
-    step = np.digitize(t, (.16, .42, .80))
-    c = Chart(n, n)
-    c.img = Image.fromarray(np.dstack([ramp[step], np.where(wide < out, 255, 0)]).astype(np.uint8), 'RGBA')
-    CHARTS.append(c)
-    for i, (p, s) in enumerate((((-6.7, 59.4, 3.0), 1.15), ((-6.05, 55.05, 5.0), 1.7), ((11.75, 48.05, 5.0), 1.7))):
-        m = Mesh('Estrela %d' % (i + 1), 'estrelas')
-        for e in (arr(1, 0, 0), arr(0, 0, 1)):
-            v = [np.array(p) + e * s * sx + arr(0, s * sy, 0) for sx, sy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
-            for f in ((0, 1, 2, 3), (3, 2, 1, 0)):
-                o = m.add(v)
-                uv = [(0, 0), (n, 0), (n, n), (0, n)]
-                m.f.append((tuple(t + o for t in f), c, [uv[t] for t in f]))
-
-
 def clothes(part=''):
-    for f in (corset, jacket, sleeves, skirt, panels, legs, key, wheel, halo, stars):
+    for f in (corset, jacket, sleeves, skirt, panels, legs, key, wheel, halo):
         if not part or f.__name__ in part:
             f()
 

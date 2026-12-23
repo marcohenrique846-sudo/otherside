@@ -69,6 +69,27 @@ public final class AtlasIslandModels {
                 stone = 0x84878A;
                 stone2 = 0x5E6164;
             }
+            case HEARTHLANDS -> {
+                grass = 0x9CC24E;
+                grass2 = 0x8AB044;
+                dirt = 0x80603C;
+                stone = 0x949088;
+                stone2 = 0x76726C;
+            }
+            case CRYSTAL_GARDEN -> {
+                grass = 0x6E9A4E;
+                grass2 = 0x5E8A46;
+                dirt = 0xDCD8CE;
+                stone = 0x9A72D0;
+                stone2 = 0x7C56B4;
+            }
+            case STAR_OBSERVATORY -> {
+                grass = 0x4F7F5E;
+                grass2 = 0x446F54;
+                dirt = 0x5E4C40;
+                stone = 0x5A5E6C;
+                stone2 = 0x42454F;
+            }
             default -> {
                 grass = 0x5DBB4A;
                 grass2 = 0x4FA63E;
@@ -212,6 +233,82 @@ public final class AtlasIslandModels {
                     box(out, t[0], 1, t[1], t[0], 4, t[1], 0xA8A49A);
                     out.add(new Block(t[0], 5, t[1], 0x3A3F4A));
                     out.add(new Block(t[0], 6, t[1], 0xE8B83A));
+                }
+            }
+            case HEARTHLANDS -> {
+                // a village: three houses under warm roofs and a tower, a path, violet birches round them
+                for (int z = -5; z <= 6; z++) {
+                    out.add(new Block(z < 0 ? 0 : z / 4, 0, z, 0xC8B07A));
+                }
+                int[][] houses = {{-4, -3, 0xB5523A}, {2, -2, 0x8A5A34}, {-4, 2, 0x5F6FA8}};
+                for (int[] b : houses) {
+                    box(out, b[0], 1, b[1], b[0] + 2, 2, b[1] + 2, 0xE4D8BE);
+                    out.add(new Block(b[0] + 1, 1, b[1] + 2, 0x6B4526));
+                    out.add(new Block(b[0], 2, b[1] + 2, 0xFFD98A));
+                    box(out, b[0], 3, b[1], b[0] + 2, 3, b[1] + 2, b[2]);
+                    box(out, b[0] + 1, 4, b[1], b[0] + 1, 4, b[1] + 2, b[2]);
+                }
+                box(out, 3, 1, 3, 4, 5, 4, 0xA8A298);
+                box(out, 3, 6, 3, 4, 6, 4, 0xB5523A);
+                out.add(new Block(3, 7, 3, 0xFFD98A));
+                for (int[] t : new int[][]{{-1, -6}, {6, 0}, {-6, 0}, {1, 5}, {5, -4}}) {
+                    box(out, t[0], 1, t[1], t[0], 3, t[1], 0xEDE8E4);
+                    box(out, t[0] - 1, 4, t[1], t[0] + 1, 5, t[1], 0xB48CF0);
+                    box(out, t[0], 4, t[1] - 1, t[0], 5, t[1] + 1, 0xA27AE4);
+                    out.add(new Block(t[0], 6, t[1], 0xC8A6FA));
+                }
+            }
+            case CRYSTAL_GARDEN -> {
+                // the sheaf: a tall crystal and those leaning out of its foot, lit down the core; blossom and floating isles
+                box(out, -1, 1, -1, 1, 8, 1, 0xB58CFF);
+                box(out, 0, 9, -1, 0, 10, 1, 0xCDB0FF);
+                box(out, -1, 9, 0, 1, 10, 0, 0xCDB0FF);
+                box(out, 0, 11, 0, 0, 12, 0, 0xF2E6FF);
+                for (int[] c : new int[][]{{1, 0, 0x8FE4FF}, {-1, 0, 0xFFA6E4}, {0, 1, 0x8FE4FF}, {0, -1, 0xFFA6E4}}) {
+                    for (int k = 0; k < 6; k++) {
+                        int far = 2 + k / 2;
+                        box(out, c[0] * far, 1 + k, c[1] * far, c[0] * far + Math.abs(c[1]), 1 + k, c[1] * far + Math.abs(c[0]), k == 5 ? 0xFFFFFF : c[2]);
+                    }
+                }
+                for (int[] t : new int[][]{{-5, -3}, {4, 4}, {-4, 4}, {5, -3}}) {
+                    out.add(new Block(t[0], 1, t[1], 0x6B3A44));
+                    box(out, t[0] - 1, 2, t[1], t[0] + 1, 3, t[1], 0xF6BCD6);
+                    box(out, t[0], 2, t[1] - 1, t[0], 3, t[1] + 1, 0xF0A8C8);
+                }
+                for (int[] i : new int[][]{{-7, 6, -2}, {7, 8, 2}}) {
+                    box(out, i[0], i[1], i[2], i[0] + 1, i[1], i[2] + 1, 0x6E9A4E);
+                    out.add(new Block(i[0], i[1] - 1, i[2], 0x9A72D0));
+                    box(out, i[0], i[1] + 1, i[2], i[0], i[1] + 2, i[2], 0x8FE4FF);
+                }
+            }
+            case STAR_OBSERVATORY -> {
+                // the round hall, its copper dome, the telescope out of the slit, the orrery and the pines
+                for (int x = -4; x <= 4; x++) {
+                    for (int z = -5; z <= 3; z++) {
+                        float d = Mth.sqrt(x * x + (z + 1) * (z + 1));
+                        if (d < 4.3F) {
+                            box(out, x, 1, z, x, 3, z, d > 3.3F && (x + z & 1) == 0 ? 0xF0ECE4 : 0xCFC8BE);
+                        }
+                        for (int up = 0; up <= 4; up++) {
+                            float dome = Mth.sqrt(d * d + up * up);
+                            if (dome < 4.3F && dome > 2.9F && !(x == 0 && z > -1)) {
+                                out.add(new Block(x, 4 + up, z, Math.abs(x) == Math.abs(z + 1) || x == 0 ? 0xC87850 : 0x58A08C));
+                            }
+                        }
+                    }
+                }
+                box(out, 0, 1, 3, 0, 2, 3, 0x4A3222);
+                for (int k = 0; k < 8; k++) {
+                    out.add(new Block(0, 4 + k * 3 / 4, k - 1, k == 7 ? 0x9AF0FF : k % 3 == 2 ? 0xE8A060 : 0xF6F4EE));
+                }
+                box(out, -5, 1, 4, -5, 2, 4, 0x58A08C);
+                out.add(new Block(-5, 3, 4, 0xFFE08A));
+                out.add(new Block(-6, 3, 4, 0x4F7FE0));
+                out.add(new Block(-5, 4, 5, 0xE07A5A));
+                for (int[] t : new int[][]{{5, 3}, {6, -2}, {-6, -2}, {3, 5}, {-2, 6}}) {
+                    box(out, t[0], 1, t[1], t[0], 5, t[1], 0x2F5A48);
+                    box(out, t[0] - 1, 2, t[1], t[0] + 1, 2, t[1], 0x376652);
+                    box(out, t[0], 2, t[1] - 1, t[0], 2, t[1] + 1, 0x376652);
                 }
             }
             default -> {

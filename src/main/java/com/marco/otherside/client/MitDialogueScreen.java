@@ -31,6 +31,12 @@ public class MitDialogueScreen extends Screen {
 
     private final int entityId;
     private final List<String> lines;
+    /** The sound of a line, by its lang key. */
+    private final java.util.function.Function<String, net.minecraft.resources.ResourceLocation> voices;
+    /** What happens when she has said it all (not when the screen is just closed). */
+    private final Runnable after;
+    /** 1.91.0: the older Mit is taller, and her panel is violet and gold. */
+    private final boolean older;
     private int line;
     private int ticks;
     /** Ticks since the line began. */
@@ -45,6 +51,24 @@ public class MitDialogueScreen extends Screen {
         super(Component.translatable("entity.otherside.mit"));
         this.entityId = talk.entity();
         this.lines = talk.lines();
+        this.voices = MitQuest::voice;
+        this.after = () -> {
+        };
+        this.older = false;
+    }
+
+    /** 1.91.0: the older Mit's lines; when she has asked for the atlas, the end of them lets her take it. */
+    public MitDialogueScreen(com.marco.otherside.world.OlderMitQuest.Say say) {
+        super(Component.translatable("entity.otherside.mit_older"));
+        this.entityId = say.entity();
+        this.lines = say.lines();
+        this.voices = com.marco.otherside.world.OlderMitQuest::voice;
+        this.after = () -> {
+            if (say.stageOf().asks()) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.marco.otherside.world.OlderMitQuest.Ready(say.entity(), false));
+            }
+        };
+        this.older = true;
     }
 
     @Nullable
@@ -85,7 +109,7 @@ public class MitDialogueScreen extends Screen {
     private void say() {
         this.hush();
         this.voiced = this.line;
-        this.voice = new SimpleSoundInstance(MitQuest.voice(this.lines.get(this.line)), SoundSource.VOICE, 1.0F, 1.0F,
+        this.voice = new SimpleSoundInstance(this.voices.apply(this.lines.get(this.line)), SoundSource.VOICE, 1.0F, 1.0F,
                 SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0.0D, 0.0D, 0.0D, true);
         Minecraft.getInstance().getSoundManager().play(this.voice);
     }
@@ -111,6 +135,7 @@ public class MitDialogueScreen extends Screen {
         }
         if (this.line + 1 >= this.lines.size()) {
             this.onClose();
+            this.after.run();
             return;
         }
         this.line++;
@@ -151,10 +176,10 @@ public class MitDialogueScreen extends Screen {
         int alpha = (int) (Mth.clamp(k * 1.5F, 0.0F, 1.0F) * 235.0F) << 24;
 
         // the panel: a pale blue edge, deep blue inside, a lighter band at the top
-        graphics.fill(x - 2, y - 2, x + w + 2, y + PANEL_H + 2, alpha | 0x9FD8FF);
-        graphics.fill(x - 1, y - 1, x + w + 1, y + PANEL_H + 1, alpha | 0x24345A);
-        graphics.fill(x, y, x + w, y + PANEL_H, alpha | 0x10182C);
-        graphics.fill(x, y, x + w, y + 2, alpha | 0x2C4472);
+        graphics.fill(x - 2, y - 2, x + w + 2, y + PANEL_H + 2, alpha | (this.older ? 0xE8C27A : 0x9FD8FF));
+        graphics.fill(x - 1, y - 1, x + w + 1, y + PANEL_H + 1, alpha | (this.older ? 0x3A2A5E : 0x24345A));
+        graphics.fill(x, y, x + w, y + PANEL_H, alpha | (this.older ? 0x181230 : 0x10182C));
+        graphics.fill(x, y, x + w, y + 2, alpha | (this.older ? 0x54408A : 0x2C4472));
 
         // the portrait
         int px = x + 6;
@@ -165,15 +190,15 @@ public class MitDialogueScreen extends Screen {
         MitEntity mit = this.mit();
         if (mit != null && k > 0.3F) {
             // close on her head and shoulders (she floats: her chest is about 1.4 above her feet)
-            InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, px, py, px + pw, py + ph, 50, 0.55F, mouseX, mouseY, mit);
+            InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, px, py, px + pw, py + ph, this.older ? 58 : 50, this.older ? 0.62F : 0.55F, mouseX, mouseY, mit);
         }
         graphics.renderOutline(px, py, pw, ph, alpha | 0x5E86C2);
 
         // the name tag
-        Component name = Component.translatable("entity.otherside.mit");
+        Component name = this.title;
         int nw = this.font.width(name) + 12;
-        graphics.fill(px + pw + 8, y - 8, px + pw + 8 + nw, y + 6, alpha | 0x3D6FB8);
-        graphics.fill(px + pw + 9, y - 7, px + pw + 7 + nw, y + 5, alpha | 0x5B8FD9);
+        graphics.fill(px + pw + 8, y - 8, px + pw + 8 + nw, y + 6, alpha | (this.older ? 0x7A5BB8 : 0x3D6FB8));
+        graphics.fill(px + pw + 9, y - 7, px + pw + 7 + nw, y + 5, alpha | (this.older ? 0x9A7AD9 : 0x5B8FD9));
         graphics.drawString(this.font, name, px + pw + 14, y - 4, 0xFFFFFF, true);
 
         // the line, typed out

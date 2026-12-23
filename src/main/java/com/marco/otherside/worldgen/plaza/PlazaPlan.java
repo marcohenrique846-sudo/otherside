@@ -39,6 +39,7 @@ import java.util.List;
  * <li>The park: low rolling hills full of trees (oak, birch, cherry and great dark oaks), bushes and flowers; four lit paths
  * leave the square: south to the arrival, north to the bell tower, east and west to round lookouts near the island's edge.</li>
  * <li>1.76.0: the great lake ({@link PlazaLake}) filling the north-east quarter, with the castle there on an islet.</li>
+ * <li>1.91.0: a mossy boulder west of the square hides the way down to the older Mit's grotto ({@link PlazaNook}).</li>
  * <li>1.77.0: the old well at the south-west and the mage's room under the lake ({@link PlazaWizard}).</li>
  * </ul>
  */
@@ -239,6 +240,7 @@ public final class PlazaPlan {
                 * smooth(2.0D, 12.0D, PlazaLake.clearance(x, z))
                 * smooth(1.0D, 7.0D, PlazaLake.pierClearance(x, z))
                 * smooth(5.0D, 12.0D, r(x - PlazaWizard.WELL_X, z - PlazaWizard.WELL_Z))
+                * smooth(6.5D, 13.0D, r(x - PlazaNook.ROCK_X, z - PlazaNook.ROCK_Z))
                 * (1.0D - smooth(e - 14.0D, e - 3.0D, r));
         int drop = r > e - 3.0D ? (int) Math.round((r - (e - 3.0D)) * 0.8D) : 0;
         return G + (int) Math.round(hill * w) - drop;
@@ -308,6 +310,9 @@ public final class PlazaPlan {
         int h = y - G;
         BlockState s;
         if ((s = PlazaWizard.at(x, y, z)) != null) {
+            return s;
+        }
+        if ((s = PlazaNook.at(x, y, z)) != null) {
             return s;
         }
         if ((s = PlazaCastle.at(x, y, z)) != null) {
@@ -876,6 +881,7 @@ public final class PlazaPlan {
                 || r(x - ARRIVAL.getX(), z - ARRIVAL.getZ()) < 9.0D || PlazaCastle.clearance(x, z) < 5.0D
                 || PlazaLake.clearance(x, z) < 6.0D || PlazaLake.pierClearance(x, z) < 5.0D
                 || Math.abs(x + z) <= 9 && x > 0 && x < 50
+                || r(x - PlazaNook.ROCK_X, z - PlazaNook.ROCK_Z) < 9.0D
                 || r(x - PlazaWizard.WELL_X, z - PlazaWizard.WELL_Z) < 10.0D) {
             return null;
         }
@@ -1031,9 +1037,13 @@ public final class PlazaPlan {
     /** Puts the loot of one of the plan's chests ({@link PlazaWizard#lootAt}) in the block entity it will get. */
     private static void loot(ChunkAccess chunk, int x, int y, int z) {
         var table = PlazaWizard.lootAt(x, y, z);
-        if (table == null) {
-            return;
+        if (table != null) {
+            chest(chunk, x, y, z, table);
         }
+    }
+
+    /** Gives the chest at (x, y, z) of a chunk being made its loot. */
+    public static void chest(ChunkAccess chunk, int x, int y, int z, net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> table) {
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
         tag.putString("id", "minecraft:chest");
         tag.putInt("x", x);

@@ -63,7 +63,6 @@ GROUPS = {
     'coxa_E': ('quadril', (-2.4, 31, .1), (0, 0, 0)),
     'canela_E': ('coxa_E', (-2.6, 17.4, 0), (0, 0, 0)),
     'pe_E': ('canela_E', (-2.35, 4.4, .2), (0, 0, 0)),
-    'estrelas': ('raiz', (0, 36, 0), (0, 0, 0)),
 }
 
 # how Marco's sheet shows her: what differs from the rest

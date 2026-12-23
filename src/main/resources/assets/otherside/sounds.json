@@ -1255,6 +1255,49 @@
       }
     ]
   },
+  "colossus.step": {
+    "subtitle": "subtitles.otherside.colossus.step",
+    "sounds": [
+      {
+        "name": "otherside:colossus/step1",
+        "attenuation_distance": 42
+      },
+      {
+        "name": "otherside:colossus/step2",
+        "attenuation_distance": 42
+      },
+      {
+        "name": "otherside:colossus/step3",
+        "attenuation_distance": 42
+      }
+    ]
+  },
+  "colossus.breath": {
+    "subtitle": "subtitles.otherside.colossus.breath",
+    "sounds": [
+      {
+        "name": "otherside:colossus/breath",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "rebirth.flesh": {
+    "sounds": [
+      "otherside:rebirth/flesh1",
+      "otherside:rebirth/flesh2",
+      "otherside:rebirth/flesh3"
+    ]
+  },
+  "rebirth.snap": {
+    "sounds": [
+      "otherside:rebirth/snap"
+    ]
+  },
+  "rebirth.heart": {
+    "sounds": [
+      "otherside:rebirth/heart"
+    ]
+  },
   "voice.mit.again_angel_0": {
     "sounds": [
       {
@@ -1415,47 +1458,132 @@
       }
     ]
   },
-  "colossus.step": {
-    "subtitle": "subtitles.otherside.colossus.step",
+  "voice.mit_older.again_0": {
     "sounds": [
       {
-        "name": "otherside:colossus/step1",
-        "attenuation_distance": 42
-      },
-      {
-        "name": "otherside:colossus/step2",
-        "attenuation_distance": 42
-      },
-      {
-        "name": "otherside:colossus/step3",
-        "attenuation_distance": 42
+        "name": "otherside:voice/mit_older/again_0",
+        "stream": true
       }
     ]
   },
-  "colossus.breath": {
-    "subtitle": "subtitles.otherside.colossus.breath",
+  "voice.mit_older.chat_0": {
     "sounds": [
       {
-        "name": "otherside:colossus/breath",
-        "attenuation_distance": 40
+        "name": "otherside:voice/mit_older/chat_0",
+        "stream": true
       }
     ]
   },
-  "rebirth.flesh": {
+  "voice.mit_older.chat_1": {
     "sounds": [
-      "otherside:rebirth/flesh1",
-      "otherside:rebirth/flesh2",
-      "otherside:rebirth/flesh3"
+      {
+        "name": "otherside:voice/mit_older/chat_1",
+        "stream": true
+      }
     ]
   },
-  "rebirth.snap": {
+  "voice.mit_older.chat_2": {
     "sounds": [
-      "otherside:rebirth/snap"
+      {
+        "name": "otherside:voice/mit_older/chat_2",
+        "stream": true
+      }
     ]
   },
-  "rebirth.heart": {
+  "voice.mit_older.chat_3": {
     "sounds": [
-      "otherside:rebirth/heart"
+      {
+        "name": "otherside:voice/mit_older/chat_3",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit_older.chat_4": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit_older/chat_4",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit_older.done_0": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit_older/done_0",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit_older.done_1": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit_older/done_1",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit_older.done_2": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit_older/done_2",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit_older.no_atlas_0": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit_older/no_atlas_0",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit_older.no_atlas_1": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit_older/no_atlas_1",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit_older.no_atlas_2": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit_older/no_atlas_2",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit_older.offer_0": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit_older/offer_0",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit_older.offer_1": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit_older/offer_1",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit_older.offer_2": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit_older/offer_2",
+        "stream": true
+      }
+    ]
+  },
+  "voice.mit_older.offer_3": {
+    "sounds": [
+      {
+        "name": "otherside:voice/mit_older/offer_3",
+        "stream": true
+      }
     ]
   }
 }

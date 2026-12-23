@@ -638,6 +638,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
+    '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
     '1.76.0': '2026-11-30',
     '1.75.0': '2026-11-30',
@@ -819,6 +820,13 @@ DATA[(I, 'aura_bloom')] = (
     'Flor ciano de pontas luminosas, só do Bosque de Bétulas Violeta.',
     'A cyan flower with glowing tips, found only in the Violet Birch Forest.',
     [('1.88.0', 'Chegou com o Bosque de Bétulas Violeta mais rico.', 'Came with the richer Violet Birch Forest.')])
+
+DATA[(I, 'radiant_atlas')] = (
+    'O Atlas Estelar melhorado pela Mit mais velha, escondida na ilha da fonte. Abre também as Terras do Lar, o Jardim de Cristal e o Observatório das Estrelas, e mostra as folhas que estavam coladas.',
+    "The Star Atlas improved by the older Mit, hidden on the fountain's island. It also opens the Hearthlands, the Crystal Garden and the Star Observatory, and shows the leaves that were stuck shut.",
+    [('1.91.0', 'Chegou com a Mit mais velha.', 'Came with the older Mit.')])
+DATA[(I, 'star_atlas')][2].append(('1.91.0', 'Ganhou um modelo novo e folhas para ler. Alguém na ilha da fonte sabe transformá-lo no Atlas Radiante.',
+                                   "Got a new model and leaves to read. Someone on the fountain's island knows how to turn it into the Radiant Atlas."))
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

@@ -101,6 +101,8 @@ public class IslandLoadingScreen extends ReceivingLevelScreen {
             case VOID_CASTLE -> new int[]{0xFF05020E, 0xFF261248};
             case SKY_SANCTUARY -> new int[]{0xFF14102A, 0xFF7A5424};
             case COLOSSUS_ISLE -> new int[]{0xFF1A2022, 0xFF6E7A78};
+            case CRYSTAL_GARDEN -> new int[]{0xFF1E1040, 0xFFB0608C};
+            case STAR_OBSERVATORY -> new int[]{0xFF03051A, 0xFF1C2C62};
             default -> new int[]{0xFF020A16, 0xFF0C3440};
         };
     }
@@ -183,6 +185,49 @@ public class IslandLoadingScreen extends ReceivingLevelScreen {
                     float flap = 0.6F + 0.4F * Mth.sin(t * 7.0F + i);
                     glow(buf, m, x - 2.5F, y - flap, 3.0F, 0.9F, 0xE8ECEA, 0.7F);
                     glow(buf, m, x + 2.5F, y - flap, 3.0F, 0.9F, 0xE8ECEA, 0.7F);
+                }
+            }
+            case CRYSTAL_GARDEN -> {
+                // shafts of coloured light leaning across, and motes and petals adrift
+                for (int i = 0; i < 16; i++) {
+                    float x = (seed(i, 5) * 1.3F - 0.15F) * w + Mth.sin(t * 0.3F + i) * 14.0F;
+                    float half = 8.0F + seed(i, 6) * 26.0F;
+                    float lean = h * 0.35F;
+                    int c = i % 3 == 0 ? 0x8FE4FF : i % 3 == 1 ? 0xFFA6E4 : 0xB58CFF;
+                    float a = 0.10F + 0.06F * Mth.sin(t * 0.8F + i * 1.9F);
+                    vertex(buf, m, x - half, h, a, c);
+                    vertex(buf, m, x + half, h, a, c);
+                    vertex(buf, m, x + half + lean, 0.0F, 0.0F, c);
+                    vertex(buf, m, x - half, h, a, c);
+                    vertex(buf, m, x + half + lean, 0.0F, 0.0F, c);
+                    vertex(buf, m, x - half + lean, 0.0F, 0.0F, c);
+                }
+                for (int i = 0; i < 50; i++) {
+                    float fall = Mth.frac(seed(i, 7) + t * (0.03F + seed(i, 8) * 0.05F));
+                    float x = seed(i, 9) * w + Mth.sin(t * 0.9F + i) * 18.0F;
+                    glow(buf, m, x, h * (fall * 1.1F - 0.05F), 3.0F, 2.0F, i % 2 == 0 ? 0xFFC4EA : 0xC8F2FF, 0.7F * Mth.sin(fall * Mth.PI));
+                }
+            }
+            case STAR_OBSERVATORY -> {
+                // the sky's wheel: arcs of starlight round the pole, over the island, and a falling star now and then
+                for (int i = 0; i < 46; i++) {
+                    float r = h * (0.18F + seed(i, 5) * 1.1F);
+                    float a0 = seed(i, 6) * Mth.TWO_PI + t * 0.06F;
+                    float sweep = 0.35F + seed(i, 7) * 0.5F;
+                    int c = i % 4 == 0 ? 0xFFE0A8 : 0xBCD8FF;
+                    for (int k = 0; k < 14; k++) {
+                        float a = a0 + sweep * k / 14.0F;
+                        glow(buf, m, cx + Mth.cos(a) * r, h * 0.05F + Mth.sin(a) * r, 2.2F, 1.6F, c, 0.30F * k / 14.0F);
+                    }
+                }
+                for (int i = 0; i < 3; i++) {
+                    float k = Mth.frac(t * 0.14F + i * 0.37F) * 3.0F;
+                    if (k < 1.0F) {
+                        for (int n = 0; n < 16; n++) {
+                            float at = k - n * 0.012F;
+                            glow(buf, m, w * (0.15F + 0.3F * i + at * 0.35F), h * (0.05F + at * 0.4F), 3.5F, 2.0F, 0xF4FAFF, 0.8F * (1.0F - n / 16.0F) * (1.0F - k));
+                        }
+                    }
                 }
             }
             default -> {

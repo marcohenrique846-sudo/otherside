@@ -6,6 +6,26 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.91.0] - 2026-12-23
+
+### Adicionado
+- **Mit mais velha**: agora ela está no jogo, num canto secreto da ilha da fonte. Procure uma pedra grande coberta de musgo a oeste da praça e passe pelos frutos que brilham.
+- **Voz da Mit mais velha**: 16 falas gravadas, com voz própria.
+- **Atlas Radiante**: leve o seu Atlas Estelar até ela e converse. Ela pega o livro, abre no ar e gira a chave dentro dele, numa cutscene de 13 segundos (Espaço pula). O livro volta para o mesmo lugar do seu inventário, em madrepérola, ouro rosado e cristal.
+- **Três mundos novos**, que só o Atlas Radiante abre:
+  - **Terras do Lar**: o mundo das vilas que crescem, antes só acessível por comando.
+  - **Jardim de Cristal**: uma ilha de fim de tarde com cristais do tamanho de torres, cerejeiras, um lago e ilhotas soltas no ar.
+  - **Observatório das Estrelas**: uma ilha sempre à noite, com uma luneta gigante sob uma cúpula de cobre, biblioteca e planetário.
+- **Folhas do Atlas**: o botão "Ler as folhas" abre o livro, com uma folha para cada mundo e um recado da Mit na margem. O Atlas Estelar tem 7 folhas (a última está colada e dá uma pista); o Radiante tem 12.
+
+### Alterado
+- **Atlas Estelar** com modelo novo: capa azul-marinho e ouro com um planeta de anéis.
+- Na galáxia, os mundos escondidos aparecem como sombras com "???" para quem ainda tem o Atlas Estelar.
+- A Mit mais velha teve o busto refeito e perdeu as estrelas em volta.
+- A ilha da fonte foi gerada de novo por causa do canto secreto: o que estava em baús ou construído na ilha antiga não vem junto.
+
+---
+
 ## [1.90.8] - 2026-12-23
 
 ### Alterado

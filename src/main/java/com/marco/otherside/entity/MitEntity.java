@@ -77,6 +77,11 @@ public class MitEntity extends PathfinderMob {
         this.listener = player.getUUID();
     }
 
+    /** Whether stars twinkle out of her (not out of the older one). */
+    protected boolean twinkles() {
+        return true;
+    }
+
     public void setHome(Vec3 home) {
         this.home = home;
     }
@@ -85,7 +90,7 @@ public class MitEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         int t = this.entityData.get(TALK);
-        if (this.level().isClientSide && this.random.nextInt(3) == 0) {
+        if (this.level().isClientSide && this.twinkles() && this.random.nextInt(3) == 0) {
             // 1.71.0: cyan stars twinkle out of her, drifting away and up
             double a = this.random.nextDouble() * Math.PI * 2.0D;
             double r = 0.2D + this.random.nextDouble() * 0.3D;

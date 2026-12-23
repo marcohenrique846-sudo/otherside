@@ -197,7 +197,7 @@ public final class ArrivalCutscene {
         if (place == StarAtlas.Place.SKY_SANCTUARY) {
             return new double[]{SanctuaryPlan.ARENA.getX() + 0.5D, SanctuaryPlan.ARENA.getZ() + 0.5D};
         }
-        return place == StarAtlas.Place.FOUNTAIN_PLAZA || place == StarAtlas.Place.COLOSSUS_ISLE ? new double[]{0.5D, 0.5D}
+        return place == StarAtlas.Place.FOUNTAIN_PLAZA || place == StarAtlas.Place.COLOSSUS_ISLE || place != null && place.radiant ? new double[]{0.5D, 0.5D}
                 : new double[]{CastlePlan.MOUNT_X, CastlePlan.MOUNT_Z};
     }
 
