@@ -1,9 +1,9 @@
-"""Her clothes, cut on the figure of body.py: blouse with a cravat, laced corset, star-gold bolero, fitted shorts, a starry
-overskirt open in front in two layers, odd stockings, high boots, gloves and bell sleeves; the great key and the halo."""
+"""Her clothes, cut on the figure of body.py: blouse with a cravat cut away at the shoulders, a waistcoat, laced corset, fitted shorts, a starry
+overskirt open in front in two layers, odd stockings, high boots, short gloves, the arms bare; the great key and the halo."""
 import numpy as np
 
-from body import ARM_X, BLACK, BLUE, DEEP, GLOW, GOLD, SIDES, SKIN, WHITE, angles, arm, around, leg, torso
-from low import PI, Mesh, arr, catmull, gem, ring, sheet, slab, star, tube, unit
+from body import ARM_X, BLACK, BLUE, DEEP, GLOW, GOLD, SIDES, SKIN, WHITE, angles, around, leg, skin, torso
+from low import LIGHT, PI, Mesh, arr, catmull, gem, ring, sheet, slab, star, tube, unit
 
 G, G2 = GOLD[1], GOLD[2]
 
@@ -13,6 +13,14 @@ def down(*v):
 
 
 # ------------------------------------------------------------------ the trunk
+
+def under_arm(a, neck, side, bottom, rows, off):
+    """Round the trunk from an edge that runs from the neck down under the arms."""
+    x = np.abs(np.sin(a))
+    top = neck - (neck - side) * np.interp(x, [.25, .92], [0, 1]) ** .8
+    h = np.linspace(0, 1, rows)
+    return np.array([[torso([t + (bottom - t) * k], np.array([z]), off)[0, 0] for z, t in zip(a, top)] for k in h])
+
 
 def blouse():
     def paint(p):
@@ -25,8 +33,12 @@ def blouse():
         for y in (46.0, 44.9, 43.8, 42.7, 41.7):
             p.dot(p.u(0), p.v(y), .17, G2)
             p.dot(p.u(0) - .0006, p.v(y + .04), .11, GOLD[0])
-    ys = down(49.3, 48.4, 47.4, 45.6, 43.9, 42.3, 40.6)
-    sheet('Blusa', 'tronco', torso(ys, angles(16), .06), paint, WHITE[1], density=18)
+    # cut away at the shoulders: high at the neck, under the arms at the sides
+    a = angles(24)
+    v = under_arm(a, 49.35, 46.35, 40.6, 8, .10)
+    sheet('Blusa', 'tronco', v, paint, WHITE[1], density=18)
+    edge = np.vstack([v[0], v[0, :1]])
+    Mesh('Blusa debrum', 'tronco').solid(tube(edge, .10, sides=4, up=unit((edge - [0, 0, 0]) * [1, 0, 1])), GOLD)
     # the standing collar, its edge gold, a black choker over it
     ring3 = np.stack([around(angles(10), r, r * .95, r, cz=z, y=y, square=1) for y, r, z in ((50.7, 1.55, .2), (50.0, 1.48, .25), (49.1, 1.72, .3))])
 
@@ -70,43 +82,36 @@ def corset():
     sheet('Espartilho', 'tronco', v, paint, BLACK[1], density=20)
 
 
-def bolero():
-    """The cropped jacket: open in front, pointed lapels, gold edges."""
-    ys = down(49.0, 48.4, 47.4, 45.6, 43.9, 42.2, 41.2)
-    turn = np.linspace(0, 1, 13)
-    rows, inner = [], []
-    for i, y in enumerate(ys):
-        a0 = np.interp(y, [41.2, 43.9, 47, 49], [1.02, .86, .62, .62])
+def vest():
+    """A fitted blue waistcoat, open on the pleats, under the arms; its back a great star."""
+    turn = np.linspace(0, 1, 17)
+    rows = []
+    for k in np.linspace(0, 1, 6):
+        a0 = np.interp(k, [0, .45, 1], [.98, .66, .34])
         a = a0 + (2 * PI - 2 * a0) * turn
-        rows.append(torso([y], a, .42 + .10 * (i > 4))[0])
-        inner.append(torso([y], a, .26)[0])
-    rows, inner = np.array(rows), np.array(inner)
-    dip = np.abs(turn - .5) * 2
-    for r in (rows, inner):
-        r[-1, :, 1] -= .9 * dip ** 3 - .1
+        side = np.abs(np.sin(a))
+        top = np.where(np.cos(a) > 0, 47.0 - .5 * side, 47.4 - .9 * side)
+        rows.append([torso([t + (41.3 - t) * k], np.array([z]), .24 + .06 * k)[0, 0] for z, t in zip(a, top)])
+    rows = np.array(rows)
 
     def paint(p):
-        for y0, y1, c in ((41.9, 41.62, '#FFFFFF'), (41.42, 40, G)):
-            p.band(y0, y1, c)
-        for s0, s1 in ((0, .012), (.988, 1)):
-            p.rect(s0, 0, s1, 1, G)
-        for u in (.09, .91):
-            p.star(u, .82, .5, G)
-        p.star(.5, .55, 1.3, G, 8, .45)
-        p.star(.5, .55, .8, WHITE[1])
-    sheet('Bolero', 'tronco', rows, paint, BLUE[1], closed=False, density=16, orient=(0, 45, 0))
-    m = sheet('Bolero forro', 'tronco', inner, None, DEEP[1], closed=False, density=2, orient=(0, 45, 0))
-    m.f = [(f[::-1], c, uv[::-1]) for f, c, uv in m.f]
-    for s in (1, -1):  # lapels, white with a gold rim
-        z = [(s * 1.05, 49.1, -1.9), (s * 2.9, 48.35, -2.45), (s * 3.75, 45.9, -3.0), (s * 2.95, 44.3, -3.72), (s * 2.0, 46.6, -3.1)]
-        q = np.array(z)
-        Mesh('Lapela aro', 'tronco').solid(slab([q[0], q[1], q[2], q[3]], (s * .3, .1, -1), .14), GOLD)
-        c = q[:4].mean(0)
-        Mesh('Lapela', 'tronco').solid(slab(c + (q[:4] - c) * .84 + [0, 0, -.12], (s * .3, .1, -1), .16), WHITE)
-        # a shoulder star with chains
-        Mesh('Ombro estrela', 'braco_' + ('D' if s > 0 else 'E')).solid(star((s * 5.9, 47.9, -2.35), (s * .35, .35, -1), .75, 4, .4), GOLD)
-    path = catmull([(3.4, 46.2, -3.25), (2.3, 44.9, -3.85), (.9, 45.0, -3.95), (.1, 46.1, -3.7)], 9)
-    Mesh('Corrente', 'tronco').solid(tube(path, .07, sides=4), GOLD)
+        p.rect(0, 0, 1, .05, G)
+        p.rect(0, .90, 1, .93, '#FFFFFF')
+        p.rect(0, .955, 1, 1, G)
+        for u0, u1 in ((0, .012), (.988, 1)):
+            p.rect(u0, 0, u1, 1, G)
+        for u in (.13, .25, .75, .87):
+            p.line([(u, .05), (u + (.5 - u) * .10, .9)], .10, DEEP[1])
+        for u in (.075, .925):
+            p.star(u, .62, .62, G)
+        p.star(.5, .45, 1.5, G, 8, .45)
+        p.star(.5, .45, .9, WHITE[1])
+    sheet('Colete', 'tronco', rows, paint, BLUE[1], closed=False, density=18, orient=(0, 44, 0))
+    edge = np.vstack([rows[::-1, 0], rows[0, 1:-1], rows[:, -1]])
+    Mesh('Colete debrum', 'tronco').solid(tube(edge, .12, sides=4, up=unit(edge * [1, 0, 1])), GOLD)
+    q = catmull([(3.0, 45.6, -3.35), (2.0, 44.5, -3.95), (.9, 44.7, -3.95), (.1, 45.9, -3.65)], 9)
+    Mesh('Corrente', 'tronco').solid(tube(q, .07, sides=4), GOLD)
+    Mesh('Corrente estrela', 'tronco').solid(star((3.0, 45.6, -3.42), (.45, .1, -1), .55, 4, .42), GOLD)
 
 
 def shorts():
@@ -336,47 +341,18 @@ def boots():
 
 # ------------------------------------------------------------------ arms
 
+def bare(n):
+    """One clean edge between light and shade down the arm."""
+    d = float(n @ LIGHT)
+    return 0 if d > .92 else 1 if d > -.06 else 2
+
+
 def arms():
     for n, s in SIDES:
         g, h = 'braco_' + n, 'antebraco_' + n
         x = s * ARM_X
-        Mesh('Braco', g).solid(tube([(x, 47, 0), (x, 42, 0), (x, 39.6, 0), (x, 38.2, 0)], [1.3, 1.12, .96, .92], sides=8), SKIN)
-        Mesh('Antebraco', h).solid(tube([(x, 39.8, 0), (x, 38.2, 0), (x, 36, 0), (x, 30.4, 0)], [.9, .97, 1.0, .66], sides=8), SKIN)
-        # the puffed sleeve, gathered in folds
-        rows = [(48.5, .9, -.5), (47.9, 1.95, -.2), (46.6, 2.55, .1), (44.9, 2.6, .15), (43.3, 2.1, .05), (42.6, 1.5, 0), (42.0, 1.5, 0), (41.0, 1.95, 0)]
-        a = angles(16)
-        v = np.array([around(a, r, r, r, s * (ARM_X + c), 0, y, 1) for y, r, c in rows])
-        for i in (2, 3, 4):
-            v[i] = v[i].mean(0) + (v[i] - v[i].mean(0)) * np.where(np.arange(16) % 2 == 0, 1.05, .95)[:, None] * [1, 0, 1] + (v[i] - v[i].mean(0)) * [0, 1, 0]
-
-        def puff(p):
-            p.band(42.65, 41.95, BLACK[1])
-            p.band(42.65, 42.5, G)
-            p.band(42.1, 41.95, G)
-            p.band(41.95, 40.9, WHITE[1])
-            p.band(41.25, 40.9, BLUE[1])
-            for k in range(8):
-                p.star(p.u(-PI + (k + .5) * PI / 4), p.v(44.6), .42, WHITE[0])
-        sheet('Manga bufante', g, v, puff, BLUE[1], density=14, caps=(BLUE, DEEP))
-        # the bell sleeve below the elbow, tied, with a deep starry hem
-        a = angles(14)
-        rows = [(38.9, 1.22), (38.2, 1.22), (36.6, 1.45), (34.2, 2.0), (31.9, 2.9)]
-        v = np.array([around(a, r, r, r * 1.15, x, .0, y, 1) for y, r in rows])
-        v[-1, :, 1] += -1.0 * np.cos(a + PI) - np.where(np.arange(14) % 2 == 0, .35, 0)
-
-        def bell(p):
-            p.band(39, 38.55, BLACK[1])
-            p.band(38.55, 38.3, G)
-            p.rect(0, .70, 1, .74, '#FFFFFF')
-            p.rect(0, .74, 1, .93, DEEP[1])
-            p.rect(0, .93, 1, 1, G)
-            for k in range(9):
-                p.star((k + .5) / 9, .835, .36, '#FFFFFF')
-        sheet('Manga sino', h, v, bell, BLUE[1], density=14)
-        w = v[1:] - (v[1:] - v[1:].mean(1, keepdims=True)) * .06
-        m = sheet('Manga sino forro', h, w, None, DEEP[2], density=3)
-        m.f = [(f[::-1], c, uv[::-1]) for f, c, uv in m.f]
-        Mesh('Manga pedra', h).solid(star((x, 38.55, -1.35), (0, 0, -1), .62, 4, .45), GOLD)
+        Mesh('Braco', g).solid(tube([(x - s * 2.6, 47.75, .1), (x - s * 1.5, 47.55, .05), (x - s * .75, 47.15, 0), (x - s * .22, 46.45, 0), (x, 45.4, 0), (x, 42.5, 0), (x, 39.8, 0), (x, 38.3, 0)], [.75, 1.05, 1.28, 1.40, 1.36, 1.14, .97, .82], sides=12), SKIN, level=bare)
+        Mesh('Antebraco', h).solid(tube([(x, 39.8, 0), (x, 38.2, 0), (x, 36, 0), (x, 33, 0), (x, 30.4, 0)], [.86, .97, 1.0, .82, .64], sides=12), SKIN, level=bare)
         hand(n, s, x)
 
 
@@ -444,5 +420,5 @@ def stars():
 
 
 def outfit():
-    for f in (blouse, corset, bolero, shorts, belts, skirt, legs, boots, arms, key, halo, stars):
+    for f in (skin, blouse, vest, corset, shorts, belts, skirt, legs, boots, arms, key, halo, stars):
         f()

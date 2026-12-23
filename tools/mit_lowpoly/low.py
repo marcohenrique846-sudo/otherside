@@ -101,7 +101,8 @@ class Mesh:
         f = oriented(v, f, orient)
         n = self.add(v)
         for x in f:
-            c = swatch(colors, level(normal(v[list(x)])))
+            p = v[list(x)]
+            c = swatch(colors(p.mean(0)) if callable(colors) else colors, level(normal(p)))
             self.f.append((tuple(i + n for i in x), c, [(2, 2), (6, 2), (6, 6), (2, 6)][:len(x)]))
         return self
 
@@ -427,7 +428,7 @@ def write(path, name, groups, animations, png=None):
         an = {}
         for g, chans in tracks.items():
             keys = [{'channel': ch, 'data_points': [dict(zip('xyz', ['%.3f' % (c + 0.0) for c in v]))], 'uuid': ident('%s/%s/%s/%s' % (a, g, ch, t)), 'time': round(t, 4), 'color': -1,
-                     'interpolation': 'catmullrom'} for ch, ks in chans.items() for t, v in ks]
+                     'interpolation': 'step' if g in ('palpebras', 'boca') else 'catmullrom'} for ch, ks in chans.items() for t, v in ks]
             an[ident('group/' + g)] = {'name': g, 'type': 'bone', 'rotation_global': False, 'quaternion_interpolation': False, 'keyframes': keys}
         anims.append({'uuid': ident('anim/' + a), 'name': a, 'loop': loop, 'override': False, 'length': length, 'snapping': 24, 'selected': False, 'anim_time_update': '', 'blend_weight': '',
                       'start_delay': '', 'loop_delay': '', 'animators': an})

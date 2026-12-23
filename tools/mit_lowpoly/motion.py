@@ -75,7 +75,7 @@ def walk(t):
         p['canela_' + n][:] = (knee, 0, s * 1)
         p['pe_' + n][:] = (foot, 0, s * 2)
         a = -np.cos(T * (u - .03))
-        p['braco_' + n][:] = (17 * a, 0, s * 10)
+        p['braco_' + n][:] = (17 * a, 0, s * 13)
         p['antebraco_' + n][:] = (14 - 9 * np.cos(T * (u - .08)), 0, s * 2)
         p['mao_' + n][:] = (4 * np.sin(T * (u - .2)), 0, -s * 3)
         p['mecha_' + n][:] = (2.5 * wave(t, .15, 2), 0, 1.5 * wave(t, .1))
@@ -115,9 +115,23 @@ def hover(t):
     return p
 
 
+OUT, IN = (0, 0, -.52), (0, 0, 0)
+
+
+def blink(length, times):
+    return {'position': [(0, IN)] + [k for t in times for k in ((t, OUT), (t + .13, IN))] + [(length, IN)]}
+
+
 def animations():
     out = [('parada', 5.0, 'loop', tracks(still, 5.0, 16)), ('andar', 1.2, 'loop', tracks(walk, 1.2, 16, True)), ('flutuar', 4.0, 'loop', tracks(hover, 4.0, 12))]
     # the halo's turn ends where it began, a twelfth further on: the same figure
     halo = out[2][3]['halo']['rotation']
     halo[:] = [(0, (0, 0, 0)), (4.0, (0, 0, 90))]
+    out[0][3]['palpebras'] = blink(5.0, (1.1, 3.7, 3.95))
+    out[1][3]['palpebras'] = blink(1.2, (.55,))
+    out[2][3]['palpebras'] = blink(4.0, (1.6,))
+    # speech, to lay over any of the others
+    talk = [(.1, .22), (.34, .5), (.58, .66), (.8, 1.0), (1.1, 1.2), (1.32, 1.5)]
+    out.append(('falar', 2.0, 'loop', {'boca': {'position': [(0, IN)] + [k for a, b in talk for k in ((a, OUT), (b, IN))] + [(2.0, IN)]}, 'palpebras': blink(2.0, (1.6,)),
+                                       'cabeca': {'rotation': [(0, (0, 0, 0)), (.5, (-2, 1.5, .8)), (1.1, (1, -1, -.5)), (2.0, (0, 0, 0))]}}))
     return out

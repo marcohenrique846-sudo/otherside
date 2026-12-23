@@ -18,6 +18,8 @@ GROUPS = {
     'tronco': ('quadril', (0, 37.5, 0), (0, 0, -4)),
     'pescoco': ('tronco', (0, 48.8, .3), (0, 0, 1)),
     'cabeca': ('pescoco', (0, 50.8, .2), (0, 0, 1.5)),
+    'palpebras': ('cabeca', (0, 53.75, -3), (0, 0, 0)),
+    'boca': ('cabeca', (0, 51.7, -3), (0, 0, 0)),
     'mecha_D': ('cabeca', (2.6, 57, -1.2), (0, 0, 0)),
     'mecha_E': ('cabeca', (-2.6, 57, -1.2), (0, 0, 0)),
     'cabelo_tras': ('cabeca', (0, 56, 2), (0, 0, 0)),

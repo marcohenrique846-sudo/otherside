@@ -6,6 +6,13 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.90.4] - 2026-12-22
+
+### Alterado
+- Nada muda no jogo: a Mit mais velha (Blockbench) ganhou rosto e cabelo novos e uma roupa sem mangas.
+
+---
+
 ## [1.90.3] - 2026-12-22
 
 ### Alterado
