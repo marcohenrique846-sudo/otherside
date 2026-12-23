@@ -13,9 +13,10 @@ Z = [('raiz', None, (0, 0, 0), (0, .20, 0)), ('quadril', 'raiz', (0, 0, .93), (0
 for s, n in ((1, '.E'), (-1, '.D')):
     Z += [('ombro' + n, 'peito', (.025 * s, .010, 1.355), (.150 * s, .010, 1.332)), ('braco' + n, 'ombro' + n, (.150 * s, .010, 1.332), (.312 * s, .004, 1.135)),
           ('antebraco' + n, 'braco' + n, (.312 * s, .004, 1.135), (.440 * s, -.028, .938)), ('mao' + n, 'antebraco' + n, (.440 * s, -.028, .938), (.500 * s, -.050, .840)),
-          ('coxa' + n, 'quadril', (.080 * s, .005, .90), (.075 * s, -.008, .50)), ('perna' + n, 'coxa' + n, (.075 * s, -.008, .50), (.069 * s, .022, .09)),
+          ('coxa' + n, 'quadril', (.090 * s, .005, .90), (.075 * s, -.008, .50)), ('perna' + n, 'coxa' + n, (.075 * s, -.008, .50), (.069 * s, .022, .09)),
           ('pe' + n, 'perna' + n, (.069 * s, .022, .09), (.090 * s, -.120, .03)),
           ('saia1' + n, 'quadril', (.150 * s, .030, 1.0), (.215 * s, .060, .72)), ('saia2' + n, 'saia1' + n, (.215 * s, .060, .72), (.275 * s, .090, .40))]
+Z = [(n, up, grown(a, n), grown(b, n)) for n, up, a, b in Z]
 SEG = {n: (np.array(a, float), np.array(b, float)) for n, _, a, b in Z}
 
 
@@ -67,6 +68,8 @@ def build(parts):
         m = ob.modifiers.new('Esqueleto', 'ARMATURE')
         m.object = rig
     floating(rig)
+    rig.animation_data.action.use_fake_user = True
+    standing(rig)
     return rig
 
 
@@ -92,6 +95,26 @@ POSE = {
     'chave': ((0, 0, 0), (0, 2.0, 1.5), .45), 'estrelas': ((0, 0, 0), (0, 1.5, 2.0), .20)}
 TWIST = {'antebraco.E': -25, 'mao.E': -55}  # turned about their own length, to offer the palm
 LOOP = 120
+# 1.90.2: the stance of the drawing she was proportioned after: walking, her right leg crossing before the left, the weight on it
+STANCE = {
+    'quadril': (0, 4, 5), 'coluna': (1, -3, -3), 'peito': (-2, -3, -4), 'pescoco': (2, 1, 0), 'cabeca': (2, 2, 3),
+    'cabelo1': (-3, -2, 0), 'cabelo2': (-4, -3, 0), 'aureola': (0, 0, 0),
+    'ombro.E': (0, 3, 0), 'braco.E': (7, 11, 0), 'antebraco.E': (-15, 3, 0), 'mao.E': (-4, 7, 0),
+    'ombro.D': (0, -3, 0), 'braco.D': (6, -11, 0), 'antebraco.D': (-13, -4, 0), 'mao.D': (-4, -8, 0),
+    'coxa.E': (6, -3, 0), 'perna.E': (12, 3, 0), 'pe.E': (-6, 0, 6), 'coxa.D': (-15, -5.5, 0), 'perna.D': (11, 1, 0), 'pe.D': (5, 0, -3),
+    'saia1.T': (4, 0, 0), 'saia2.T': (5, 0, 0), 'saia1.E': (2, -4, 0), 'saia2.E': (3, -5, 0), 'saia1.D': (2, 3, 0), 'saia2.D': (4, 5, 0)}
+
+
+def standing(rig):
+    act = bpy.data.actions.new('Pose andando')
+    act.use_fake_user = True
+    rig.animation_data.action = act
+    for b in rig.pose.bones:
+        b.location = (0, 0, 0)
+        b.rotation_quaternion = turn(rig, b.name, *STANCE.get(b.name, (0, 0, 0)))
+        b.keyframe_insert('rotation_quaternion', frame=1)
+        b.keyframe_insert('location', frame=1)
+    bpy.context.scene.frame_set(1)
 
 
 def floating(rig):

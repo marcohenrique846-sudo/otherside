@@ -12,10 +12,10 @@ def bust(z, a, x, y):
 
 
 TORSO = Loft([
-    (0.80, 0, .006, .140, .078, .098, 2.2), (0.84, 0, .006, .152, .086, .110, 2.2), (0.90, 0, .005, .157, .091, .114, 2.2),
-    (0.97, 0, .002, .143, .089, .097, 2.15), (1.03, 0, 0, .118, .079, .076, 2.1), (1.07, 0, -.002, .109, .075, .068, 2.1),
-    (1.12, 0, -.002, .113, .078, .070, 2.1), (1.17, 0, -.002, .124, .086, .076, 2.15), (1.235, 0, 0, .137, .092, .086, 2.2),
-    (1.30, 0, .004, .147, .080, .088, 2.3), (1.345, 0, .008, .138, .064, .078, 2.2), (1.375, 0, .014, .094, .050, .062, 2.0),
+    (0.80, 0, .006, .164, .082, .104, 2.15), (0.84, 0, .006, .175, .089, .116, 2.15), (0.89, 0, .005, .176, .092, .119, 2.15),
+    (0.95, 0, .003, .160, .090, .106, 2.1), (1.01, 0, 0, .127, .080, .080, 2.05), (1.06, 0, -.002, .100, .072, .066, 2.05),
+    (1.10, 0, -.002, .096, .072, .064, 2.05), (1.16, 0, -.002, .110, .082, .072, 2.1), (1.235, 0, 0, .130, .091, .084, 2.2),
+    (1.30, 0, .004, .140, .080, .086, 2.3), (1.345, 0, .008, .130, .064, .076, 2.2), (1.375, 0, .014, .094, .050, .062, 2.0),
     (1.395, 0, .016, .062, .045, .052, 2), (1.43, 0, .012, .047, .045, .047, 2)], bust)
 
 
@@ -149,10 +149,10 @@ LEG = {}
 
 def limbs():
     for s in (1, -1):
-        ARM[s] = Limb([(.108 * s, .012, 1.350), (.158 * s, .010, 1.326), (.236 * s, .008, 1.232), (.312 * s, .004, 1.135), (.378 * s, -.010, 1.036), (.440 * s, -.028, .938)],
+        ARM[s] = Limb([(.100 * s, .012, 1.350), (.150 * s, .010, 1.326), (.232 * s, .008, 1.232), (.312 * s, .004, 1.135), (.378 * s, -.010, 1.036), (.440 * s, -.028, .938)],
                       [(.034, .040), (.042, .044), (.037, .039), (.030, .032), (.031, .031), (.0205, .024)], arr(0, -1, 0))
-        LEG[s] = Limb([(.080 * s, .006, .930), (.080 * s, .002, .84), (.079 * s, -.004, .69), (.075 * s, -.008, .50), (.073 * s, .008, .36), (.070 * s, .020, .21), (.069 * s, .022, .09)],
-                      [(.078, .088), (.078, .086), (.068, .074), (.0485, .051), (.0495, .053), (.036, .040), (.030, .034)], arr(0, -1, 0))
+        LEG[s] = Limb([(.090 * s, .006, .930), (.090 * s, .002, .84), (.084 * s, -.004, .69), (.075 * s, -.008, .50), (.072 * s, .010, .36), (.069 * s, .021, .21), (.069 * s, .022, .09)],
+                      [(.086, .092), (.088, .093), (.077, .082), (.0500, .053), (.0520, .057), (.0355, .040), (.0290, .033)], arr(0, -1, 0))
 
 
 def leg_s(s, z):
@@ -219,7 +219,7 @@ def blouse(M, white, black, gold, cyan, lace, line_w, W):
     neck = Loft([(1.36, 0, .012, .0425, .041, .043, 2), (1.42, 0, .012, .0425, .041, .043, 2), (1.47, 0, .008, .0415, .041, .043, 2), (1.5, 0, .008, .0415, .041, .043, 2)])
     band('Gargantilha', neck, 1.4515, .012, black, .0022, .0006, bones=('pescoco',), outline=.0007)
     c = neck.at(1.4505, 0, .004)
-    join('Gargantilha estrela', [star_piece(c, (0, -1, .1), .0135, 4, .36, .30)], gold, bones=('pescoco',), outline=.0007, flip=None, smooth_shade=False)
+    join('Gargantilha estrela', [star_piece(c, (0, -1, .1), .0105, 4, .36, .30)], gold, bones=('pescoco',), outline=.0007, flip=None, smooth_shade=False)
     join('Gargantilha gema', [gem_piece(c + arr(0, -.0035, 0), (0, -1, 0), .0036)], cyan, bones=('pescoco',), outline=0, flip=None)
     # the black bow under the collar, a gold and cyan brooch in its knot
     at = TORSO.at(1.372, 0, .013)
@@ -288,7 +288,7 @@ def corset(M, black, leather, white, gold, silver, cyan, lace, line_w):
 def coat(M, blue, navy, white, black, leather, gold, silver, cyan, lace, line_w, skin):
     T = ('peito', 'coluna')
     edge = lambda z: np.interp(z, [1.05, 1.12, 1.20, 1.28, 1.34, 1.39], [1.18, .98, .82, .74, .66, .52])
-    zs = np.linspace(1.075, 1.388, 44)
+    zs = np.linspace(1.138, 1.388, 40)
 
     def body(off, z0=0):
         rows = []
@@ -296,7 +296,7 @@ def coat(M, blue, navy, white, black, leather, gold, silver, cyan, lace, line_w,
             e = edge(z)
             a = np.linspace(e, 2 * PI - e, 110)
             zz = z - (.022 * np.exp(-((a - PI) / .8) ** 2) if z == zs[0] else 0)
-            rows.append(TORSO.at(zz, a, off + .004 * smooth(1.18, 1.08, z)))
+            rows.append(TORSO.at(zz, a, off + .005 * smooth(1.20, 1.14, z)))
         return np.array(rows)
     outer, inner = body(.0165), body(.0125)
     sheet('Casaco', outer, blue, bones=T, outline=.0012, flip=None)
@@ -305,11 +305,11 @@ def coat(M, blue, navy, white, black, leather, gold, silver, cyan, lace, line_w,
     for s, col_ in ((1, 0), (-1, -1)):
         w = outer[:, col_]
         join('Casaco debrum' + side_name(s), [tube_piece(w, .0042, n=60, seg=8, rn=.0036)], white, bones=T, outline=.0007, flip=None)
-        q = [(z, (edge(z) + .085) * s) for z in np.linspace(1.085, 1.378, 14)]
+        q = [(z, (edge(z) + .085) * s) for z in np.linspace(1.146, 1.378, 12)]
         join('Casaco fio' + side_name(s), [strap_piece(TORSO, q, .0028, .0018, .0168 + .001, 60, 2, 6)], gold, bones=T, outline=.0003, flip=None)
     join('Casaco barra', [tube_piece(outer[0], .0042, n=140, seg=8, rn=.0036)], white, bones=T, outline=.0007, flip=None)
     # seams in the back
-    join('Casaco costuras', [strap_piece(TORSO, [(z, PI + s * (.42 + .5 * (z - 1.08))) for z in np.linspace(1.09, 1.37, 10)], .0014, .0012, .0168, 50, 2, 6) for s in (1, -1)], navy, bones=T, outline=0, flip=None)
+    join('Casaco costuras', [strap_piece(TORSO, [(z, PI + s * (.42 + .5 * (z - 1.08))) for z in np.linspace(1.15, 1.37, 10)], .0014, .0012, .0168, 50, 2, 6) for s in (1, -1)], navy, bones=T, outline=0, flip=None)
     # a wide collar lying open over the shoulders, coming to a point on each side of the chest
     a = np.linspace(.50, 2 * PI - .50, 160)
     w = np.minimum(a, 2 * PI - a)
@@ -337,7 +337,7 @@ def coat(M, blue, navy, white, black, leather, gold, silver, cyan, lace, line_w,
             v = np.clip((ss - .06) / .40, 0, 1)
             tie = np.exp(-((v - .56) / .055) ** 2)
             hill = np.sin(v * PI) ** .60 * (1 - .22 * v)
-            return .004 + .031 * hill * (1 - .34 * tie) + .0034 * np.cos(aa * 15) * np.sin(v * PI) ** .5 * (np.exp(-((v - .56) / .22) ** 2) + .4) * (1 - .8 * tie)
+            return .004 + .026 * hill * (1 - .34 * tie) + .0034 * np.cos(aa * 15) * np.sin(v * PI) ** .5 * (np.exp(-((v - .56) / .22) ** 2) + .4) * (1 - .8 * tie)
         sheet('Manga' + nm, A.skin(.06, .46, 90, 180, puff), blue, closed=True, bones=up, outline=.0012, flip=None)
         w = .06 + .40 * .56
         ring_ = lambda t: np.full(np.shape(t), float(puff(np.array(w), np.array(0.0))) + .0022)
@@ -378,12 +378,12 @@ def coat(M, blue, navy, white, black, leather, gold, silver, cyan, lace, line_w,
         back = (1 - np.cos(a)) / 2  # 0 before, 1 behind
         hem = .60 - .27 * smooth(.25, 1, back) if not short else .84 - .10 * smooth(.25, 1, back)
         z = 1.030 + (hem - 1.030) * v
-        rx = pchip([0, .12, .3, .65, 1, 1.2], [.122, .150, .183, .232, .285, .312], v.ravel()).reshape(v.shape)
+        rx = pchip([0, .12, .3, .65, 1, 1.2], [.126, .160, .196, .242, .290, .316], v.ravel()).reshape(v.shape)
         rb = pchip([0, .12, .3, .65, 1, 1.2], [.086, .118, .152, .205, .285, .320], v.ravel()).reshape(v.shape)
         rf = pchip([0, .12, .3, .65, 1, 1.2], [.086, .100, .108, .120, .135, .140], v.ravel()).reshape(v.shape)
         if short:
             q = 1 + .10 * v
-            rx, rb, rf = (.140 + .078 * v ** .55) * q, (.102 + .092 * v ** .55) * q, (.100 + .044 * v ** .55) * q
+            rx, rb, rf = (.146 + .092 * v ** .55) * q, (.104 + .098 * v ** .55) * q, (.102 + .044 * v ** .55) * q
         fold = np.cos(a * (13 if not short else 21) + .6 * np.sin(a * 3) + 1.2 * v) * (.004 + (.020 if not short else .012) * v) * smooth(0, .12, v)
         fold = fold + .006 * v * np.cos(a * 29 + 2)
         x = np.sin(a) * (rx + off + fold)
@@ -421,8 +421,7 @@ def lower(M, black, leather, stock, white, gold, silver, cyan, lace, line_w):
     a = np.linspace(-PI, PI, 120, endpoint=False)
     z = np.linspace(.838, 1.03, 30)
     sheet('Short', np.array([TORSO.at(np.full(120, k), a, .003) for k in z]), black, closed=True, bones=('quadril', 'coxa.E', 'coxa.D'), outline=0, flip=None)['ghost'] = 1
-    # two rows of small gold buttons and the seams of the flap between them
-    join('Short botoes', [ball_piece(TORSO.at(k, s * .42, .0045), .0052, 14, (1, .5, 1)) for k in (.925, .898, .871) for s in (1, -1)], gold, bones=('quadril',), outline=.0005, flip=None)
+    # the seams of the flap
     join('Short costuras', [strap_piece(TORSO, [(k, s * (.30 + .5 * (.95 - k))) for k in np.linspace(.945, .850, 6)], .0014, .0012, .003, 24, 2, 6) for s in (1, -1)], leather, bones=('quadril',), outline=0, flip=None)
     for s in (1, -1):
         L, nm = LEG[s], side_name(s)

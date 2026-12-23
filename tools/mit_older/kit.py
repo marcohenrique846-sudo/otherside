@@ -510,6 +510,39 @@ def outline_all():
         s.show_in_editmode = False
 
 
+# ---------------------------------------------------------------- her proportions
+
+RISE = .118  # 1.90.2: how much higher the hips stand than the clothes were first cut for
+SMALL = .955  # and how much smaller the head
+
+
+def tall(z):
+    """1.90.2: the legs drawn out (all of it between ankle and hip), what is above only lifted: some seven and a half heads tall."""
+    return pchip([-1, .10, .40, .70, .86, 3], [-1, .10, .40 + RISE * .40, .70 + RISE * .82, .86 + RISE, 3 + RISE], np.asarray(z, float).ravel()).reshape(np.shape(z))
+
+
+def grown(p, name=''):
+    """Where a point of the first cut goes on the taller body; the key and the stars are only lifted, whole."""
+    p = np.array(p, dtype=float)
+    if name.startswith(('Chave', 'chave', 'Estrelas', 'estrelas')) and not name.startswith('Chaves'):
+        p[..., 2] += RISE * .8
+        return p
+    if name.startswith(('Rosto', 'Orelha', 'Cabelo', 'Aureola', 'cabelo', 'aureola')):
+        c = arr(0, .006, 1.462)
+        p = c + (p - c) * SMALL
+    p[..., 2] = tall(p[..., 2])
+    return p
+
+
+def grow_all():
+    for ob, _, _ in PARTS:
+        me = ob.data
+        co = np.empty(len(me.vertices) * 3)
+        me.vertices.foreach_get('co', co)
+        me.vertices.foreach_set('co', grown(co.reshape(-1, 3), ob.name).ravel().astype(np.float32))
+        me.update()
+
+
 # ---------------------------------------------------------------- creases
 
 def paint_creases(light, reach=0.10, rays=28):

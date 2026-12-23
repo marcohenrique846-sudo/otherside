@@ -44,6 +44,7 @@ if WHAT in ('body', 'all') and os.path.exists(os.path.join(HERE, 'outfit.py')):
     outfit.OUT_DIR[0] = OUT
     outfit.build(M, INK)
 
+kit.grow_all()
 import time
 T = time.time()
 paint_creases(np.array(lamp.location), rays=int(os.environ.get('RAYS', 28)))
@@ -77,9 +78,9 @@ scene.render.resolution_x, scene.render.resolution_y = 1200, 1800
 cam = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera'))
 scene.collection.objects.link(cam)
 scene.camera = cam
-cam.location = (-1.15, -5.6, 1.40)
-cam.data.lens = 90
-cam.rotation_euler = (Vector((0, 0, 1.13)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+cam.location = (-.95, -6.1, 1.20)
+cam.data.lens = 100
+cam.rotation_euler = (Vector((0, 0, .96)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
 bpy.ops.wm.save_as_mainfile(filepath=OUT, compress=True)
 for shot in SHOTS:
     name, rest = shot.split('=')

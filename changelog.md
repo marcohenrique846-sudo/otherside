@@ -6,6 +6,13 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.90.2] - 2026-12-22
+
+### Alterado
+- Nada muda no jogo: só o modelo da Mit mais velha, no Blender, ganhou um corpo novo.
+
+---
+
 ## [1.90.1] - 2026-12-22
 
 ### Corrigido

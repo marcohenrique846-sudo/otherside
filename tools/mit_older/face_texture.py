@@ -75,55 +75,52 @@ def eye(img, side):
     """One eye; drawn as her left (+x), mirrored for the other."""
     def m(pts):
         p = np.array(pts, float)
-        p[:, 0] = (p[:, 0] - .037) * 1.20 + .0395
-        p[:, 1] = (p[:, 1] - .0915) * (1.16 - .10 * np.clip((p[:, 1] - .0915) / .012, 0, 1)) + .0905
         p[:, 0] = p[:, 0] * side
         return p
-    # the opening: inner corner, the lid's arch, the outer corner lifted, the lower lid
-    upper = curve([(.0185, .0885), (.0225, .0985), (.0320, .1050), (.0430, .1050), (.0520, .0990), (.0560, .0925)])
-    lower = curve([(.0560, .0925), (.0515, .0835), (.0420, .0785), (.0300, .0785), (.0220, .0825), (.0185, .0885)])
+    # 1.90.2: large round eyes: a tall opening, the iris reaching from the lid to the lower line
+    upper = curve([(.0168, .0815), (.0186, .0930), (.0262, .1040), (.0385, .1085), (.0508, .1050), (.0592, .0965), (.0622, .0880)])
+    lower = curve([(.0622, .0880), (.0598, .0792), (.0520, .0736), (.0400, .0718), (.0272, .0732), (.0194, .0768), (.0168, .0815)])
     opening = shape(m(np.vstack([upper, lower])))
     lay(img, opening, '#F7F6FF')
-    white = Image.new('RGB', img.size, rgb('#F7F6FF'))
-    # the iris: gold, deep under the lid and bright below, a dark ring, an upright pupil
-    cx, cy, rx, ry = .0365, .0915, .0112, .0148
+    cx, cy, rx, ry = .0392, .0902, .0150, .0190
+    ball = lambda kx, ky, dx=0, dy=0: shape(m(ellipse(cx + dx, cy + dy, rx * kx, ry * ky)))
     iris = Image.new('RGB', img.size, rgb('#F7F6FF'))
-    lay(iris, shape(m(ellipse(cx, cy, rx, ry))), '#5A2E12')
-    lay(iris, shape(m(ellipse(cx, cy, rx * .915, ry * .93))), gradient([(0, '#8A4A12'), (.35, '#D98E1C'), (.62, '#FFC93A'), (1, '#FFF2A0')], cy + ry, cy - ry))
-    lay(iris, shape(m(ellipse(cx, cy + .0010, rx * .66, ry * .70))), gradient([(0, '#7A3C0E'), (.5, '#C67A14'), (1, '#FFD452')], cy + ry * .7, cy - ry * .7), .0006, .75)
-    for k in range(26):
+    lay(iris, ball(1, 1), '#4E2710')
+    lay(iris, ball(.925, .94), gradient([(0, '#7E4210'), (.38, '#CF851A'), (.66, '#FFC636'), (1, '#FFF3A6')], cy + ry, cy - ry))
+    lay(iris, ball(.68, .70, 0, .001), gradient([(0, '#6E360D'), (.5, '#C07412'), (1, '#FFD250')], cy + ry * .7, cy - ry * .7), .0007, .75)
+    for k in range(30):
         # little rays round the pupil
-        a = k / 26 * 2 * np.pi
-        r0, r1 = .50, .80 + .08 * (k % 3)
-        lay(iris, stroke([(cx + np.cos(a) * rx * r0, cy + np.sin(a) * ry * r0), (cx + np.cos(a) * rx * r1, cy + np.sin(a) * ry * r1)], [.0006, .0001]) if side > 0 else
-            stroke(m([(cx + np.cos(a) * rx * r0, cy + np.sin(a) * ry * r0), (cx + np.cos(a) * rx * r1, cy + np.sin(a) * ry * r1)]), [.0006, .0001]),
-            '#FFF0A8' if np.sin(a) < 0 else '#A85C10', .0001, .65)
-    lay(iris, shape(m(ellipse(cx, cy + .0002, rx * .36, ry * .46))), '#2A1208')
-    # a cyan breath of her magic at the bottom of the iris
-    lay(iris, ImageChops.subtract(shape(m(ellipse(cx, cy, rx * .86, ry * .88))), shape(m(ellipse(cx, cy + .0035, rx * .95, ry * .90)))), '#FFFBDD', .0003, .9)
-    lay(iris, shape(m(ellipse(cx - .0030 * side, cy + .0062, .0030, .0036, .3))), '#FFFFFF')
-    lay(iris, shape(m(ellipse(cx + .0044 * side, cy - .0058, .0015, .0018))), '#FFFFFF')
-    lay(iris, shape(m(ellipse(cx + .0008 * side, cy - .0088, .0008, .0008))), '#CFFBFF')
-    img.paste(iris, (0, 0), ImageChops.multiply(opening, shape(m(ellipse(cx, cy, rx, ry)))))
+        q = k / 30 * 2 * np.pi
+        r0, r1 = .50, .80 + .07 * (k % 3)
+        lay(iris, stroke(m([(cx + np.cos(q) * rx * r0, cy + np.sin(q) * ry * r0), (cx + np.cos(q) * rx * r1, cy + np.sin(q) * ry * r1)]), [.0007, .0001]),
+            '#FFF0A8' if np.sin(q) < 0 else '#A05A10', .0001, .6)
+    lay(iris, ball(.36, .43, 0, .0004), '#251007')
+    lay(iris, ImageChops.subtract(ball(.87, .89), ball(.96, .92, 0, .0042)), '#FFFBDD', .0004, .9)
+    lay(iris, shape(m(ellipse(cx - .0052 * side, cy + .0072, .0040, .0050, .3))), '#FFFFFF')
+    lay(iris, shape(m(ellipse(cx + .0062 * side, cy - .0068, .0021, .0026))), '#FFFFFF')
+    lay(iris, shape(m(ellipse(cx + .0012 * side, cy - .0118, .0010, .0010))), '#CFFBFF')
+    img.paste(iris, (0, 0), ImageChops.multiply(opening, ball(1, 1)))
     # the lid's shadow on it
-    drop = shape(m(np.vstack([upper + [0, .002], (upper - [0, .0052])[::-1]])))
-    lay(img, ImageChops.multiply(opening, drop.filter(ImageFilter.GaussianBlur(.0004 * W / WIDE))), Image.composite(Image.eval(img, lambda v: int(v * .72)), img, opening), 0, .85)
-    # the lashes: a thick lid line with a wing, three lashes, a fold over it, a thin lower line
+    drop = shape(m(np.vstack([upper + [0, .002], (upper - [0, .0062])[::-1]])))
+    lay(img, ImageChops.multiply(opening, drop.filter(ImageFilter.GaussianBlur(.0005 * W / WIDE))), Image.composite(Image.eval(img, lambda v: int(v * .72)), img, opening), 0, .85)
+    # the lashes: a heavy arch over the eye, long ones swept out at its corner, a few short ones below
     ink = '#1B1726'
-    lay(img, stroke(m([(.0172, .0868), (.0222, .0990), (.0320, .1062), (.0435, .1063), (.0535, .1005), (.0608, .0945)]), [.0008, .0022, .0032, .0040, .0050, .0006]), ink)
-    lay(img, stroke(m([(.0530, .0985), (.0585, .0975), (.0640, .0985)]), [.0040, .0024, .0002]), ink)
-    lay(img, stroke(m([(.0500, .1040), (.0560, .1055), (.0608, .1085)]), [.0032, .0020, .0002]), ink)
-    lay(img, stroke(m([(.0545, .0960), (.0572, .0905), (.0578, .0865)]), [.0030, .0016, .0003]), ink)
-    lay(img, stroke(m([(.0565, .0862), (.0520, .0815), (.0440, .0783), (.0360, .0773)]), [.0016, .0013, .0008, .0001]), '#3A2A3C')
-    lay(img, stroke(m([(.0535, .0828), (.0568, .0806)]), [.0011, .0002]), '#3A2A3C')
-    lay(img, stroke(m([(.0245, .1062), (.0330, .1120), (.0440, .1126), (.0545, .1078)]), [.0002, .0009, .0010, .0002]), '#B2736F')
-    # the brow: slender, calm, a little stern
-    lay(img, stroke(m([(.0165, .1195), (.0270, .1245), (.0420, .1275), (.0585, .1215)]), [.0016, .0030, .0026, .0004]), '#8B8CB4')
+    lay(img, stroke(m([(.0160, .0790), (.0176, .0925), (.0256, .1052), (.0385, .1105), (.0516, .1068), (.0606, .0975), (.0634, .0880)]), [.0006, .0030, .0052, .0056, .0050, .0040, .0010]), ink)
+    for pts, w in (([(.0555, .1030), (.0640, .1032), (.0722, .1000)], .0044), ([(.0600, .0965), (.0660, .0955), (.0702, .0928)], .0034), ([(.0490, .1085), (.0565, .1118), (.0628, .1122)], .0030),
+                   ([(.0205, .0975), (.0178, .1008), (.0165, .1040)], .0018), ([(.0172, .0900), (.0150, .0922), (.0140, .0945)], .0014)):
+        lay(img, stroke(m(pts), [w, w * .6, .0002]), ink)
+    lay(img, stroke(m([(.0628, .0862), (.0600, .0785), (.0520, .0730), (.0420, .0712), (.0330, .0716)]), [.0014, .0018, .0014, .0008, .0001]), '#2E2032')
+    for pts, w in (([(.0600, .0790), (.0640, .0768), (.0668, .0762)], .0018), ([(.0560, .0752), (.0592, .0722), (.0615, .0712)], .0016), ([(.0505, .0728), (.0525, .0700), (.0542, .0690)], .0012),
+                   ([(.0235, .0742), (.0222, .0722)], .0007)):
+        lay(img, stroke(m(pts), [w, w * .6, .0001]), '#2E2032')
+    lay(img, stroke(m([(.0205, .1050), (.0310, .1140), (.0440, .1160), (.0560, .1112)]), [.0002, .0009, .0010, .0002]), '#B2736F')
+    # the brow: thin, high, arched
+    lay(img, stroke(m([(.0195, .1290), (.0320, .1342), (.0470, .1348), (.0620, .1275)]), [.0008, .0017, .0016, .0002]), '#8B8CB4')
     # warmth on the cheek
-    lay(img, shape(m(ellipse(.0480, .0655, .0125, .0060))), '#F59A95', .0045, .42)
+    lay(img, shape(m(ellipse(.0500, .0610, .0125, .0055))), '#F59A95', .0045, .42)
     for k in range(3):
         x = .0435 + k * .0045
-        lay(img, stroke(m([(x, .0632), (x + .0022, .0672)]), [.0002, .0007]), '#EE8078', .0002, .55)
+        lay(img, stroke(m([(x, .0590), (x + .0022, .0630)]), [.0002, .0007]), '#EE8078', .0002, .55)
 
 
 def main(out, mouth='calm'):
