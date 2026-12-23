@@ -139,7 +139,8 @@ entre as contas do Claude.
   (como refazer: `LOGS.md`, 1.90.1); refazer apaga edições à mão.
 - Desde a 1.90.5 a versão que vale é a do **Blockbench**, feita pela folha de cinco vistas do Marco: `F:/Mod/assets/MitMaisVelha.bbmodel` (cópia em
   `blockbench/mit_older.bbmodel`), feita por `tools/mit_adult/build.py`; refazer também apaga edições à mão.
-- Desde a 1.90.7 ela é pintada pela própria folha (`tools/mit_adult/sheet`, projetada por `tracing.py`), tem dedos com dois ossos cada e vai para o
+- Desde a 1.90.8 ela repousa em **pose T** (`GROUPS` em `build.py`; a postura da folha é `STANCE`, vista na animação `parada`) e as texturas são
+  desenhadas por `tools/mit_adult/ink.py` (o ouro e as peças rígidas por `gold.py`), não mais projetadas da folha. Cada dedo tem dois ossos. Vai para o
   mod por `tools/mit_adult_export.js` (com ela aberta no Blockbench): `mesh/mit_older*.json`. Ainda não é uma entidade; desenhe com `entityCutout`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,

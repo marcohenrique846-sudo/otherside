@@ -6,6 +6,13 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.90.8] - 2026-12-23
+
+### Alterado
+- Nada muda no jogo: a Mit mais velha (Blockbench) foi corrigida: chave reta, cabelo fechado no topo, mãos refeitas com volume, texturas novas e mais nítidas, e agora ela fica em pose T.
+
+---
+
 ## [1.90.7] - 2026-12-23
 
 ### Alterado

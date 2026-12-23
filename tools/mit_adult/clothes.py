@@ -1,41 +1,170 @@
-"""What she wears in Marco's sheet, each piece shaped after the outlines measured in his views and coloured from them (tracing.py): blouse and
+"""What she wears in Marco's sheet, each piece shaped after the outlines measured in his views and drawn anew in clean lines (ink.py): blouse and
 laced corset, short blue jacket with puffed sleeves, black skirt, the two long panels with their fringe, stockings, boots; the golden wheel, the great
 key, the halo and the stars."""
 import numpy as np
 from PIL import Image
 
-import tracing as drawing
 from cel import metal, ramp, sheet, solid
+from gold import Gold
 from figure import LEG, SIDES, SKIN, angles, around, leg, section, torso
-from low import CHARTS, PI, Chart, Mesh, arr, catmull, gem, grid, lerp_rows, normal, oriented, tube, unit
+from low import CHARTS, PI, Chart, Mesh, arr, catmull, gem, grid, lerp_rows, tube, unit
 
-BLUE, DARK = '#A9C8F0', '#2A2836'
+BLUE, DARK = '#AFCDF4', '#282634'
 BLACK = ('#3A3949', '#2A2836', '#1C1A27', '#13111C')
-GEM = ('#B4F6FF', '#34C6E8', '#1290BE', '#0C6C9C')
-GOLD = ('#FFE79A', '#E3AE45', '#B47C26', '#7E5318')
 ICE = ('#E9FAFF', '#B5E6FA', '#7FC4E8', '#5596C4')
+WHITE = ('#FFFFFF', '#F1F4FD', '#CDD7EF', '#A9B8DC')
 ARM_X, ARM_Z = 5.0, 1.3
+H = lambda y: (702 - y) / 10  # noqa: E731  (a height from a place down the sheet)
 
 
-def box(x0, y0, x1, y1):
-    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+def both(b, f):
+    """Draws a thing on one side and mirrored on the other: f(where), where(view, places)."""
+    for m in (False, True):
+        f(lambda v, q, m=m: b.see(v, q, m))
 
 
-# her left arm and hand, where they stand before the body
-HAND_0 = [(178, 374), (176, 350), (180, 336), (183, 322), (230, 322), (230, 376)]
-ARM_2 = [(690, 226), (668, 227), (662, 229), (663, 243), (666, 258), (675, 272), (678, 282), (689, 289), (687, 299), (676, 319), (690, 335), (760, 335), (760, 226)]
+def belt(b):
+    """A black belt with a silver buckle."""
+    y = 702 - 10 * b.y
+    b.wash((y > 326.6) & (y < 335.6), '#2E2C3A')
+    for q, h, c in ((327.2, .8, '#55536A'), (329.8, .5, '#3F3D4E'), (332.4, .5, '#3F3D4E'), (335.2, 1.1, '#121019')):
+        b.wash(np.abs(y - q) < h / 2, c)
+    for q in (-150, -120, -92, -64, 64, 92, 120, 150):
+        b.dot(b.ay([(q, H(331.4))])[0], .11, '#9A97AE')
+    r = b.see(0, [(144.2, 328.6), (155.8, 328.6), (155.8, 335), (144.2, 335), (144.2, 328.6)])
+    for w, c in ((.30, '#121019'), (.17, '#F4F3FA')):
+        for i in range(4):
+            b.line(r[i:i + 2], w, c)
+    b.line(r[2:4], .06, '#A8A6BC')
+    b.line(b.see(0, [(150, 328.8), (150, 334)]), .10, '#D5D3E3')
+
+
+def blouse(b):
+    """The white blouse with its bow, the laced corset, the belt with a silver buckle."""
+    y = 702 - 10 * b.y
+    b.wash(1 - np.clip((y - 246) / 14, 0, 1), '#FDFAFC')
+    b.c[..., :3] = np.where((y < 246)[..., None], [253, 250, 252], [246, 244, 251])
+    neck = np.vstack([b.ay([(-180, H(221)), (-60, H(222))]), b.see(0, [(134, 223.5), (142, 225.6), (150, 226.3), (158, 225.6), (166, 223.5)]), b.ay([(60, H(222)), (180, H(221))])])
+    white = b.c.copy()
+    b.c[..., :3] = [253, 232, 222]
+    keep = b.c.copy()
+    keep[..., 3] = 0
+    b.below(neck, '#000000')
+    m = 1 - b.c[..., :1] / 253
+    b.c[..., :3] = keep[..., :3] * (1 - m) + white[..., :3] * m
+    b.line(b.see(0, [(127, 220), (134, 223.5), (142, 225.6), (150, 226.3), (158, 225.6), (166, 223.5), (173, 220)]), .07, '#D8C3CC')
+
+    def cloth(q):
+        b.line(q(0, [(113, 252), (119, 249.6), (126, 248.6), (133, 249.8), (138.6, 252.4)]), .17, '#D6D4E6', (.2, 1, 1, .5, .1))
+        b.line(q(0, [(118, 239), (124, 235.4), (131, 232.6)]), .07, '#D9D5DF', (.2, 1, .3))
+        b.line(q(0, [(121, 241.4), (127, 238), (133, 236)]), .05, '#E3DFE8', (.2, 1, .3))
+        b.line(q(0, [(148.6, 262), (143, 256), (139, 255)]), .08, '#DDDAE9', (.3, 1, .1))
+        b.shape(q(0, [(150, 244), (147.4, 252), (146.2, 262), (150, 270)]), '#F0EDF6')
+    both(b, cloth)
+    # ---- the corset: two cups, bones, a darker fold beneath
+    edge = [(149.7, 285), (148, 279), (147, 272), (145.6, 268.2), (142, 265.4), (136, 262), (129.6, 259.2), (122.6, 257.2), (116.4, 258.4), (111.4, 261.6)]
+    right, left = b.see(0, edge), b.see(0, edge, True)
+    top = np.vstack([b.ay([(-180, H(262)), (-100, H(264.6))]), right[::-1], left, b.ay([(100, H(264.6)), (180, H(262))])])
+    b.below(top, '#292736')
+
+    def bones(q):
+        b.shape(q(0, [(107, 279), (115, 280.6), (124, 280), (133, 280.6), (141, 283), (150.2, 289), (150.2, 294), (141, 292.6), (133, 294.8), (125, 296.6), (117, 298), (109, 299)]), '#1A1824')
+        b.line(q(0, [(122.4, 257.6), (121.4, 268), (121.2, 280), (123.4, 289), (126.4, 297), (127.2, 312), (127, 327)]), .20, '#403E50', n=70)
+        b.line(q(0, [(121.4, 258), (120.3, 268), (120, 280), (122.4, 290), (125.2, 297), (126, 312), (125.8, 327)]), .05, '#5B586C', n=70)
+        b.line(q(0, [(113, 262), (117, 259.8), (122.6, 258.6), (130, 260.6), (136, 263.4), (142, 266.8)]), .05, '#4A4759', (.2, 1, 1, .3))
+        b.shape(q(0, [(141.6, 292), (150.2, 293), (150.2, 327), (141.6, 327)]), '#1C1A27')
+        b.line(q(0, [(141.6, 291), (141.6, 327)]), .06, '#3A3849')
+        for o in (296.4, 305.6, 314.8):  # eyelets
+            b.dot(q(0, [(142.7, o)])[0], .10, '#6B687C')
+    both(b, bones)
+    b.wash((y > 298) & (np.abs(b.a) > 62), '#211F2C')
+    for t, c in ((286.6, '#B9B7C9'), (296.4, '#F4F2FA'), (305.6, '#F4F2FA'), (314.8, '#F4F2FA'), (323.2, '#F4F2FA')):
+        for m in (False, True):
+            b.line(b.see(0, [(142.8, t - 3), (150, t), (157.2, t + 3)], m), .17, '#14121C', n=16)
+        for m in (False, True):
+            b.line(b.see(0, [(142.8, t - 3), (150, t), (157.2, t + 3)], m), .105, c, n=16)
+        b.dot(b.see(0, [(150, t)])[0], .11, c, .09)
+
+    def bows(q):
+        # the two little ones at the top of the lacing
+        b.shape(q(0, [(148.2, 268), (142.6, 263.6), (137.2, 265.4), (138.4, 270.6), (142.8, 272.4)]), '#12101A')
+        b.shape(q(0, [(147.2, 268.2), (142.4, 264.8), (138.2, 266.2), (139.2, 270), (142.6, 271.4)]), '#F6F4FB')
+        b.shape(q(0, [(146.6, 270), (142, 271), (138.6, 276.6), (141.2, 276.2), (142.2, 278.4), (145.4, 273)]), '#F0EEF8')
+        b.shape(q(0, [(146.8, 268.6), (142.6, 267), (141.6, 268.6), (143, 270)]), '#C9C6DA')
+        # the black one at her neck, white between its edges
+        b.shape(q(0, [(149.4, 235.6), (145.6, 230.8), (131.2, 234.6), (136.2, 243.4), (142.2, 241.8)]), '#262333')
+        b.shape(q(0, [(145.4, 233.4), (144.4, 233), (134.8, 235.8), (138.2, 241.4), (142, 240)]), '#FBF9FD')
+        b.shape(q(0, [(145, 234), (139, 236), (138.6, 241.2), (142, 240)]), '#E0DDEC')
+        b.shape(q(0, [(149.6, 235), (146.2, 235.4), (143.2, 243), (139.8, 253.6), (141.6, 255.4), (143.4, 254.2), (145.8, 246)]), '#2B2838')
+        b.line(q(0, [(147, 237.4), (144.6, 243.6), (141.8, 253)]), .05, '#5A566C', (.4, 1, .3))
+    both(b, bows)
+    c = b.see(0, [(150, 235.6)])[0]
+    b.dot(c, .19, '#1B1926', .24)
+    b.dot(c - (.05 * b.k, .07 * b.k), .07, '#5A566C', .09)
+    belt(b)
+    b.wash(y > 335.6, '#22202D')
 
 
 def corset():
-    solid('Colo', 'tronco', tube([(0, 47.9, .6), (0, 48.35, .6), (0, 48.6, .6), (0, 48.8, .6)], [2.5, 1.98, 1.56, 1.3], [1.6, 1.62, 1.45, 1.2], sides=14, up=(0, 0, -1)), ('#FBE9E0', '#F8E1D7', '#F0CFC4', '#E2B7AE'))
+    solid('Colo', 'tronco', tube([(0, 47.9, .6), (0, 48.35, .6), (0, 48.6, .6), (0, 48.8, .6)], [2.5, 1.98, 1.56, 1.3], [1.6, 1.62, 1.45, 1.2], sides=14, up=(0, 0, -1)), ('#FDE8DE', '#FDE8DE', '#F6D3C9', '#E8BDB2'))
     ys = [48.65, 48.4, 48.0, 47.5, 46.9, 46.2, 45.4, 44.7, 44.0, 43.3, 42.6, 41.8, 41.0, 40.3, 39.4, 38.4, 37.4, 36.4, 35.4]
-    sheet('Espartilho', 'tronco', torso(ys, angles(40)), None, DARK, density=38, shade=0,
-          traced=dict(kind='corset', views=(0, 2, 4), thin=3, skip={0: [HAND_0, box(60, 318, 117.5, 346), box(182.5, 318, 240, 346)], 2: [box(626, 200, 800, 322), box(638.5, 200, 800, 720), box(570, 345, 800, 720)], 4: [box(1040, 222, 1344, 317.5), box(1040, 300, 1172, 420), box(1228, 300, 1344, 420)]}))
+    sheet('Espartilho', 'tronco', torso(ys, angles(40)), None, DARK, density=44, shade=0, ink=blouse)
 
 
 #          y   edge x  edge z  half  back
 JACKET = [(48.3, 2.5, -1.05, 2.66, 2.38), (48.02, 2.8, -1.35, 3.7, 2.62), (47.66, 3.12, -1.70, 4.45, 2.88), (47.3, 3.3, -1.95, 4.98, 3.05), (46.9, 3.55, -2.15, 5.12, 3.2), (46.2, 3.85, -2.45, 5.12, 3.38), (45.4, 4.12, -2.7, 4.98, 3.5), (44.4, 4.32, -2.8, 4.82, 3.55),
           (43.2, 4.32, -2.8, 4.74, 3.55), (42.0, 4.15, -2.8, 4.68, 3.5), (40.6, 3.85, -2.75, 4.62, 3.42), (39.4, 3.6, -2.75, 4.6, 3.36), (38.4, 3.5, -2.75, 4.6, 3.32)]
+
+
+def coat(b):
+    """The jacket: a white and grey-blue border round its opening and its neck, a seam down the back, shade under the arms."""
+    from ink import ground
+    y = 702 - 10 * b.y
+    b.c[..., :3] = ground(y, [(218, (182, 209, 246)), (262, (173, 203, 243)), (286, (156, 186, 235)), (312, (143, 173, 228))])
+    side = lambda q, c, a=1.0, fade=None, soft=80: both(b, lambda at: b.shape(at(4, q), c, a, fade, soft))  # noqa: E731
+    # under the arms, seen from behind and from the side
+    side([(1154, 262), (1159, 270), (1163, 282), (1168, 292), (1176, 298), (1168, 298), (1164, 304), (1168, 322), (1140, 322), (1140, 270)], '#7898D2', soft=110)
+    side([(1150, 248), (1156, 262), (1160, 248), (1161, 256), (1157, 268), (1151, 270)], '#86A5DB')
+    side([(1176, 291), (1186, 294.6), (1195.6, 295), (1195.6, 299), (1184, 298.6)], '#86A5DB')
+    side([(1160, 272), (1172, 281), (1184, 286), (1195.6, 288), (1195.6, 291), (1180, 289), (1168, 284)], '#93B4E6', .8)
+    for m in (False, True):
+        at = lambda q, m=m: b.see(2, q, m)  # noqa: E731
+        b.shape(at([(655, 330), (653, 300), (655, 276), (660, 263), (666, 260), (672, 266), (680, 279), (690, 290), (697, 304), (700, 330)]), '#6F90CC', soft=90)
+        b.shape(at([(674, 330), (673, 300), (674, 278), (680, 282), (690, 293), (696, 306), (698, 330)]), '#7F9FD8', soft=90)
+        b.line(at([(671, 268), (671.6, 284), (673.4, 316)]), .06, '#5674B0', (.2, 1, 1))
+        b.line(at([(664, 232), (663, 243), (661, 255)]), .07, '#7C96C9', (.2, 1, .3))
+        b.line(at([(674, 240), (680, 236.6), (685, 235)]), .05, '#8BA6D8', (.1, 1, .1))
+    for m in (False, True):  # pale over the shoulder, before the sleeve
+        at = lambda q, m=m: b.see(0, q, m)  # noqa: E731
+        b.shape(at([(97, 229), (101, 224), (112, 220), (120, 218), (117, 232), (112, 246), (108, 256), (106.4, 246), (104, 237)]), '#DCE8FA', soft=60)
+        b.line(at([(112, 226), (109, 236), (107.6, 248)]), .06, '#A3B7DF', (.1, 1, .2))
+    # the hem
+    b.wash((y > 313) & (y < 314), '#6786C2')
+    b.wash(y > 316.4, '#A9C4EF')
+    b.line(b.see(4, [(1195.3, 224), (1195.3, 260), (1195.3, 317)]), .075, '#7087B8')
+    b.line(b.see(4, [(1194.5, 231), (1194.5, 317)]), .035, '#C6DBF8')
+    # the border: by how far a place is from the opening, round the corner at the neck
+    p = b.p
+    n = np.vstack([np.zeros((1, b.w)), np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=-1), 0)])  # measured on the cloth itself
+    n = n / np.interp(p[..., 2], [-2.5, 0, 2.2, 3.2], [1, 1, 1.1, 1.3])
+    f = np.hstack([np.zeros((b.h, 1)), np.cumsum(np.linalg.norm(np.diff(p, axis=1), axis=-1), 1)])
+    f = np.minimum(f, f[:, -1:] - f) * np.interp(y, [222, 236, 262, 300, 318], [1, .92, 1.25, 1.35, 1.2])
+    k = 1.4
+    d = np.where((f < k) & (n < k), k - np.hypot(np.clip(k - f, 0, None), np.clip(k - n, 0, None)), np.minimum(f, n))
+    e = .5 / b.k
+    for a, z, c in ((.94, 1.01, '#7088BC'), (-1, .95, '#EDF3FD'), (.36, .66, '#A3B7DF'), (.33, .37, '#8399C8'), (.65, .69, '#8399C8'), (-1, .33, '#FBFCFF')):
+        b.wash(np.clip((d - a) / e + .5, 0, 1) * np.clip((z - d) / e + .5, 0, 1), c)
+
+
+def pleats(b):
+    """The frill: gathered at the edge of the jacket, loose outside."""
+    n = 9
+    for i in range(n):
+        v = (i + .5) / n
+        b.shape(b.uv([(0, v - .012), (.55, v - .004), (1, v + .02), (1, v + .052), (.5, v + .018)]), '#D3DAF0')
+        b.line(b.uv([(0, v - .012), (.5, v - .004), (.92, v + .018)]), .045, '#A9B6DA', (1, .8, .1))
+    b.shape(b.uv([(0, 0), (.10, 0), (.10, 1), (0, 1)]), '#C3CDE8')
+    b.shape(b.uv([(.94, 0), (1, 0), (1, 1), (.94, 1)]), '#FFFFFF')
 
 
 def jacket():
@@ -47,8 +176,7 @@ def jacket():
         return np.vstack([side, side[-2::-1] * [-1, 1, 1]])
     ys = [r[0] for r in JACKET]
     p = np.array([row(y) for y in ys])
-    way = dict(kind='cloth', views=(0, 2, 4), thin=3, skip={0: [HAND_0, box(20, 215, 98, 400), box(203, 215, 300, 400)], 2: [ARM_2], 4: [box(1040, 200, 1150, 420), box(1240.5, 200, 1344, 420)]})
-    sheet('Jaqueta', 'tronco', p, None, BLUE, closed=False, density=38, out=(0, 43, 0), shade=0, traced=way)
+    sheet('Jaqueta', 'tronco', p, None, BLUE, closed=False, density=42, out=(0, 43, 0), shade=0, ink=coat)
     q = np.array([row(y, -.10) for y in ys])
     sheet('Jaqueta dentro', 'tronco', q, None, '#7C9FD4', closed=False, density=3, out=(0, 43, 0), inside=True, shade=0)
     # the white frill that stands out from its front edges
@@ -56,9 +184,9 @@ def jacket():
         rows = []
         for y in np.linspace(47.2, 39.1, 28):
             e = row(y)[0]
-            wide = np.interp(y, [39.1, 39.8, 43.5, 45.4, 46.4, 47.2], [.15, .60, .90, .70, .30, .05]) * (1 + .13 * np.sin(y * 7.5))
+            wide = np.interp(y, [39.1, 39.8, 43.5, 45.4, 46.4, 47.2], [.12, .44, .62, .52, .24, .05]) * (1 + .13 * np.sin(y * 7.5))
             rows.append([(s * (e[0] - .52 * wide * k ** 1.4 + .05), y, e[2] - wide * k) for k in (0, .35, .7, 1)])
-        sheet('Babado', 'tronco', np.array(rows), lambda p: [p.rect(0, v, 1, v + .010, '#C6CCE4') for v in np.arange(.03, 1, .104)], '#EDF0FB', closed=False, density=24, out=(0, 43, 0), shade=.12)
+        sheet('Babado', 'tronco', np.array(rows), None, '#F8F9FE', closed=False, density=40, out=(0, 43, 0), shade=.12, ink=pleats)
     # its cloth has a thickness along the edges
     m = Mesh('Jaqueta borda', 'tronco')
     for a, b in ((p[:, 0], q[:, 0]), (p[:, -1], q[:, -1]), (p[-1], q[-1])):
@@ -74,84 +202,203 @@ def rounds(x, rows, n, s, flat=1.0):
     return np.array([around(a, r, r * flat, r * flat, x + s * c, ARM_Z, y, 1) for y, r, c in rows])
 
 
+def worn(s):
+    """Painters for the pieces of an arm. Angles go round it with + outward (0 its front), heights as it hangs."""
+    LIT, SOFT, SHADE, DEEP = '#B3D0F5', '#A0C0EE', '#86A6DE', '#718FCB'
+
+    def on(b, q):
+        return b.ay([(-s * a, y) for a, y in q])
+
+    def tint(b, stops):
+        """Cel shade by the angle: (from, to, colour), with a soft step of a few degrees."""
+        o = -s * b.a
+        for a, z, c in stops:
+            d = np.abs((o - (a + z) / 2 + 180) % 360 - 180)
+            b.wash(np.clip(((z - a) / 2 - d) / 2.5 + .5, 0, 1), c)
+
+    def upper(b):
+        y = b.y
+        b.wash(np.ones_like(y), LIT)
+        tint(b, [(-165, -58, SOFT), (-140, -78, SHADE)])
+        cuff, strap = (y < 43.7) & (y > 42.62), (y <= 42.66) & (y >= 41.56)
+        b.shape(on(b, [(-150, 45.6), (-128, 44.6), (-96, 43.6), (-66, 44.8), (-74, 43.4), (-60, 42.6), (-160, 42.6)]), DEEP, .8, soft=60)
+        for q, w in (([(-52, 45.9), (-34, 45.1), (-22, 44.5)], .075), ([(-34, 44.3), (-12, 44.0), (8, 43.5)], .06), ([(28, 45.4), (46, 44.9), (60, 44.2)], .055), ([(62, 46.2), (84, 45.8), (100, 45.2)], .05), ([(96, 44.4), (120, 44.0), (140, 43.4)], .06),
+                     ([(150, 45.8), (170, 45.0), (188, 44.2)], .07), ([(6, 46.3), (18, 45.9), (26, 45.2)], .05)):
+            b.line(on(b, q), w, '#7E99D0', (.1, 1, .7, .1))
+        b.shape(on(b, [(-50, 45.8), (-32, 45.0), (-24, 44.4), (-40, 43.9), (-58, 44.6)]), '#9DBCEC')
+        b.wash(np.clip((np.abs(y - 47.0) < .035).astype(float), 0, 1), '#7088BC')  # where it is set in
+        b.wash(cuff & (y < 43.06), '#C9DEFA')
+        b.wash(cuff & (np.abs(y - 43.08) < .03), '#7E99D0')
+        b.wash(cuff & (y < 42.76), '#7F9AD0')
+        # the strap and its slider
+        b.wash(strap, '#2A2736')
+        b.wash(strap & (np.abs(y - 42.1) < .27), '#3A3547')
+        b.wash(strap & (np.abs(np.abs(y - 42.1) - .30) < .03), '#17151F')
+        for a in (-20, 4):
+            b.line(on(b, [(a, 42.60), (a, 41.64)]), .17, '#F2F4FC')
+            b.line(on(b, [(a + 4, 42.60), (a + 4, 41.64)]), .05, '#9AA0BE')
+        for h in (42.58, 41.66):
+            b.line(on(b, [(-20, h), (4, h)]), .10, '#DDE1F1')
+        # the puff
+        puff = y < 41.56
+        b.wash(puff, LIT)
+        for k, a in enumerate(range(-180, 180, 40)):
+            t = 6 * np.sin(k * 2.3)
+            b.shape(on(b, [(a - 5, 41.5), (a + 5, 41.5), (a + 15 + t, 40.4), (a + 19 + t, 39.4), (a + 8 + t, 38.5), (a + 2 + t, 39.6)]), SOFT, soft=50)
+            b.line(on(b, [(a, 41.5), (a + 7 + t / 2, 40.8), (a + 9 + t, 40.0)]), .07, '#7E99D0', (1, .7, .1))
+        b.shape(on(b, [(-150, 41.4), (-126, 40.6), (-104, 41.2), (-84, 40.3), (-62, 41.0), (-52, 39.6), (-60, 38.4), (-158, 38.4)]), SHADE, .9)
+        wave = 39.62 + .16 * np.sin(np.radians(b.a) * 5 + 1) + .10 * np.sin(np.radians(b.a) * 9)
+        b.wash(np.clip((wave - y) * b.k + .5, 0, 1) * puff, '#7F9FD9', .9)
+
+    def flare(b):
+        b.wash(np.ones_like(b.y), '#CFE1FA')
+        for i in range(14):
+            u = i / 14
+            b.shape(b.uv([(u, 0), (u + .012, 0), (u + .035, 1), (u - .002, 1)]), '#9DB9E8')
+        b.wash(b.v > .72, '#FFFFFF')
+        b.wash((b.v > .68) & (b.v < .73), '#8CA4D4')
+
+    def lower(b):
+        y = b.y
+        b.wash(np.ones_like(y), '#BAD5F7')
+        tint(b, [(-170, -34, '#9FBEEC'), (-160, -62, '#83A3DC'), (-140, -96, '#7492CE')])
+        b.wash(y > 39.06, '#7F9FD9')
+        b.wash((y > 38.42) & (y < 39.06), '#23212E')
+        b.wash((y > 38.26) & (y < 38.44), '#E6EEFB')
+        b.wash((y > 38.2) & (y < 38.28), '#8CA4D4')
+        b.line(on(b, [(120, 38.0), (118, 36.6), (122, 35.2)]), .06, '#8AA6DA', (.3, 1, 1))
+        b.line(on(b, [(40, 37.7), (52, 37.2), (58, 36.4)]), .05, '#93AFE2', (.1, 1, .1))
+        # a star of frost
+        c = on(b, [(18, 36.62)])[0]
+        for i in range(6):
+            d = np.array([np.cos(i * PI / 3 + .5), np.sin(i * PI / 3 + .5)])
+            p = np.array([-d[1], d[0]])
+            b.line([c, c + d * .52 * b.k], .13, '#F7FBFF', (1, .8, .3), n=12)
+            for w in (1, -1):
+                b.line([c + d * .28 * b.k, c + (d * .44 + p * w * .17) * b.k], .075, '#F7FBFF', n=8)
+        b.dot(c, .13, '#FFFFFF')
+        b.wash(y < 35.10, '#FFFFFF')
+        b.wash((y < 35.10) & (-s * b.a < -40) & (-s * b.a > -165), '#D3DFF6')
+        b.wash(np.abs(y - 35.12) < .03, '#7E99D0')
+
+    def glove(b):
+        y = b.y
+        b.wash(np.ones_like(y), '#2C2A38')
+        tint(b, [(-170, -40, '#23212D'), (-150, -80, '#1A1823')])
+        b.line(on(b, [(74, 34.9), (72, 33.4), (76, 31.7)]), .06, '#403D50', (.4, 1, 1))
+        if s > 0:
+            return
+        # two little cogs joined by a rod
+        def cog(a, h, r):
+            c = on(b, [(a, h)])[0]
+            t = np.linspace(0, 2 * PI, 49)
+            q = r * (1 + .17 * np.sign(np.sin(t * 6)))
+            b.line(c + np.stack([np.cos(t) * q, np.sin(t) * q], -1) * b.k, .085, '#F1F1FA', n=130)
+            b.circle(c, r * .42, .06, '#D9DAEA')
+            b.dot(c, .055, '#F1F1FA')
+            return c
+        p, q = cog(26, 33.95, .40), cog(22, 32.80, .27)
+        d = (q - p) / np.linalg.norm(q - p)
+        b.line([p + d * .47 * b.k, q - d * .33 * b.k], .09, '#F1F1FA', n=6)
+
+    def palm(b):
+        y = b.y
+        b.wash(np.ones_like(y), '#2D2B39')
+        tint(b, [(-150, -30, '#211F2B')])
+        for a in (68, 90, 112):  # the seams over the back of the hand
+            b.line(on(b, [(90 + (a - 90) * .5, 31.2), (90 + (a - 90) * .9, 30.4), (a, 29.6)]), .05, '#4A475B', (.2, 1, 1))
+        b.line(on(b, [(-120, 30.9), (-95, 30.5), (-62, 30.7)]), .05, '#131119', (.2, 1, .2))
+        b.line(on(b, [(-118, 30.2), (-90, 29.95), (-60, 30.1)]), .05, '#131119', (.2, 1, .2))
+        b.wash((y < 31.72) & (y > 31.62), '#3F3C4F')
+    return dict(upper=upper, flare=flare, lower=lower, glove=glove, palm=palm)
+
+
 def sleeves():
     for n, s in SIDES:
         g, h, x = 'braco_' + n, 'antebraco_' + n, s * ARM_X
-        way = dict(kind='sleeve', views=(0, 4) if s > 0 else (0, 2, 4), mirror=False, thin=2, least=.22 if s > 0 else .06, sharp=12, rows=True,
-                   skip={0: [box(102, 200, 199, 400)], 2: [[(570, 200), (662, 229), (663, 243), (666, 258), (675, 272), (678, 282), (689, 289), (687, 299), (676, 319), (570, 330)]], 4: [box(1150.5, 200, 1239, 420)]})
-        solid('Braco', g, tube([(x, 46, ARM_Z), (x, 42, ARM_Z), (x, 38.4, ARM_Z)], [.8, 1.0, 1.1], sides=10), ('#C4DEFB', '#A3C6F2', '#7FA6DC', '#6187C2'))
-        v = rounds(x, [(47.92, .34, -.95), (47.7, .92, -.62), (47.0, 1.16, -.22), (46.2, 1.30, -.03), (45.4, 1.42, 0), (44.5, 1.55, 0), (43.6, 1.70, 0), (43.05, 1.78, 0), (42.72, 1.74, 0), (42.62, 1.52, 0), (41.62, 1.50, 0),
-                       (41.5, 1.68, 0), (41.1, 1.95, .03), (40.5, 2.06, .06), (39.9, 1.98, .05), (39.3, 1.72, .02), (38.9, 1.40, 0), (38.6, .85, 0)], 16, s)
+        paint = worn(s)
+        solid('Braco', g, tube([(x, 46, ARM_Z), (x, 42, ARM_Z), (x, 38.4, ARM_Z)], [.8, 1.0, 1.1], sides=10), ('#A0C0EE', '#86A6DE', '#7F9FD9', '#718FCB'))
+        v = rounds(x, [(47.98, .02, -.80), (47.92, .34, -.80), (47.7, .92, -.52), (47.0, 1.16, -.20), (46.2, 1.30, -.03), (45.4, 1.42, 0), (44.5, 1.55, 0), (43.6, 1.70, 0), (43.05, 1.78, 0), (42.72, 1.74, 0), (42.62, 1.52, 0), (41.62, 1.50, 0),
+                       (41.5, 1.68, 0), (41.1, 1.95, .03), (40.5, 2.06, .06), (39.9, 1.98, .05), (39.3, 1.72, .02), (38.9, 1.40, 0), (38.6, .85, 0)], 20, s)
         # gathered cloth is not round
-        k = np.arange(16)
+        k = np.arange(20)
         c = arr(x, 0, ARM_Z)
-        for i, d in ((4, .02), (5, .05), (6, .06), (12, .04), (13, .07), (14, .06)):
+        for i, d in ((5, .015), (6, .03), (7, .04), (8, .04), (13, .03), (14, .05), (15, .045)):
             v[i] = c * [1, 0, 1] + (v[i] - c) * (1 + d * np.where((k + i) % 2 == 0, 1, -1))[:, None] ** np.array([1, 0, 1])
-        sheet('Manga', g, v, None, BLUE, density=36, shade=0, traced=way)
-        # the flare of points over the elbow (on the bent arm it lies under the fold)
+        sheet('Manga', g, v, None, BLUE, density=42, shade=0, ink=paint['upper'])
+        # the flare of points over the elbow
         m = 14
         rows = rounds(x, [(40.1, 1.80, .04), (39.6, 1.98, .06), (39.35, 2.18, .08)], m, s)
         q = np.arange(m)
-        tip = np.where(q % 3 == 0, 1.0 + (.10 if s > 0 else .05), np.where(q % 3 == 1, .95, .90))
-        rows[-1] = c * [1, 0, 1] + (rows[-1] - c * [1, 0, 1]) * tip[:, None] ** np.array([1, 0, 1]) + np.where(q % 3 == 0, .20 if s > 0 else .05, -.10)[:, None] * [0, 1, 0]
-        for side in (False, True) if s > 0 else ():
-            sheet('Manga barra', g, rows - (unit((rows - c) * [1, 0, 1]) * .04 if side else 0), lambda p: p.rect(0, .80, 1, 1, '#F2F6FE'), '#BFD8F8' if not side else '#8AAEE2', density=30, inside=side, shade=.17 if not side else 0,
-                  traced=None if side else dict(way, wash=.75))
-        sheet('Manga justa', h, rounds(x, [(39.05, 1.30, 0), (38.85, 1.44, 0), (38.42, 1.44, 0), (38.35, 1.30, 0), (37.3, 1.30, 0), (36.0, 1.25, 0), (34.72, 1.26, 0)], 14, s), None, BLUE, density=36, shade=0, traced=way)
-        low = dict(way, kind='dark', skip={0: [box(100, 200, 180, 400), HAND_0 if s > 0 else box(0, 0, 1, 1)], 2: [box(570, 200, 664, 400)], 4: [box(1165, 200, 1239, 420)]})
-        sheet('Luva cano', h, rounds(x, [(34.95, 1.10, 0), (34.0, 1.06, 0), (33.0, .94, 0), (32.2, .86, 0), (31.7, .84, 0)], 12, s), None, '#211F2C', density=36, shade=0, traced=low)
-        solid('Manga boca', h, (np.vstack([rounds(x, [(34.72, 1.26, 0)], 14, s)[0], rounds(x, [(34.8, 1.05, 0)], 14, s)[0]]), [(i, (i + 1) % 14, 14 + (i + 1) % 14, 14 + i) for i in range(14)]), ('#FFFFFF', '#EEF2FC', '#C6D4EE', '#9DB4DA'), None)
-        hand(n, s, x)
+        tip = np.where(q % 2 == 0, 1.08, .93)
+        rows[-1] = c * [1, 0, 1] + (rows[-1] - c * [1, 0, 1]) * tip[:, None] ** np.array([1, 0, 1]) + np.where(q % 2 == 0, -.22, .10)[:, None] * [0, 1, 0]
+        for side in (False, True):
+            sheet('Manga barra', g, rows - (unit((rows - c) * [1, 0, 1]) * .05 if side else 0), None, '#CFE1FA' if not side else '#8AAEE2', density=36 if not side else 6, inside=side, shade=0, ink=None if side else paint['flare'])
+        sheet('Manga justa', h, rounds(x, [(40.24, .02, 0), (40.1, .55, 0), (39.75, .96, 0), (39.3, 1.20, 0), (38.9, 1.30, 0), (38.24, 1.32, 0), (38.18, 1.36, 0), (37.3, 1.32, 0), (36.0, 1.26, 0), (35.1, 1.26, 0), (34.72, 1.30, 0)], 18, s), None, BLUE, density=42,
+              shade=0, ink=paint['lower'])
+        sheet('Luva cano', h, rounds(x, [(34.95, 1.12, 0), (34.0, 1.06, 0), (33.0, .95, 0), (32.3, .87, 0), (31.86, .85, 0)], 16, s), None, '#2C2A38', density=44, shade=0, ink=paint['glove'])
+        solid('Manga boca', h, (np.vstack([rounds(x, [(34.72, 1.30, 0)], 18, s)[0], rounds(x, [(34.85, 1.05, 0)], 18, s)[0]]), [(i, (i + 1) % 18, 18 + (i + 1) % 18, 18 + i) for i in range(18)]), WHITE, None)
+        hand(n, s, x, paint)
 
 
-def placed(group, v):
-    """Places where she stands -> the group's own, before its stance turns it."""
-    from build import stance_of
-    turn, moved = stance_of(group)
-    return (np.asarray(v, float) - moved) @ turn
+def skin_of(s, back, nail=None):
+    """A finger's skin: rosier toward the palm, a crease at the joint; nail: how long the piece is, where it carries one."""
+    def draw(b):
+        o = -s * b.a
+        b.wash(np.ones_like(o), '#FCE7DD')
+        d = np.abs((o - back + 180) % 360 - 180)
+        b.wash(np.clip((d - 112) / 4 + .5, 0, 1), '#F4CFC5')
+        b.wash(np.clip((d - 150) / 4 + .5, 0, 1), '#EFC0B6', .6)
+        top, long = b.heights[0], b.heights[0] - b.heights[-1]
+        if nail:
+            c = b.ay([(-s * back, top - long * .82)])[0]
+            b.dot(c, .155, '#E3A79E', .235)
+            b.dot(c, .13, '#FFE9E4', .21)
+            b.dot(c - (0, .07 * b.k), .10, '#FFF8F5', .10)
+        else:
+            b.line(b.ay([(-s * (back - 45), top - long * .80), (-s * back, top - long * .81), (-s * (back + 45), top - long * .80)]), .035, '#E6B2A8', (.1, 1, .1))
+    return draw
 
 
-def palm(g, rows):
-    """A glove lofted through ovals: (middle, long half axis, short half axis)."""
-    a = np.linspace(0, 2 * PI, 12, endpoint=False)
-    v = np.array([arr(*c) + np.cos(a)[:, None] * arr(*u) + np.sin(a)[:, None] * arr(*w) for c, u, w in rows])
-    v = placed(g, v.reshape(-1, 3))
-    k = len(rows)
-    ends = placed(g, [rows[0][0], rows[-1][0]])
-    solid('Luva', g, (np.vstack([v, ends]), grid(k, 12, True) + [(i, (i + 1) % 12, k * 12) for i in range(12)] + [((k - 1) * 12 + i, (k - 1) * 12 + (i + 1) % 12, k * 12 + 1) for i in range(12)]), BLACK)
-
-
-def digits(n):
+def digits(n, s, x):
     """The fingers, built hanging straight; round at every joint, so that they bend without a gap."""
-    from build import FINGERS, GROUPS
-    for (m, name), (a, b, c, r) in FINGERS.items():
-        if m != n:
-            continue
+    from build import FINGERS, GROUPS, THUMB
+    k = angles(12)
+
+    def rod(at, rows):
+        return np.array([around(k, r * .96, r, r, at[0], at[2], at[1] + y, 1) for y, r in rows])
+    for name, (one, two, r) in dict({q: (f[1], f[2], f[3]) for q, f in FINGERS.items()}, polegar=THUMB[1:]).items():
         g = '%s_%s' % (name, n)
-        h = g.replace('_', '_ponta_')
-        o, p = np.array(GROUPS[g][1]), np.array(GROUPS[h][1])
-        k, l = o[1] - p[1], float(np.linalg.norm(np.array(c) - b))
-        solid('Dedo', g, tube([o + [0, r * .35, 0], o + [0, r * .2, 0], o, p + [0, k * .3, 0], p, p - [0, r * .5, 0], p - [0, r * .85, 0]], [r * .5, r * .85, r * 1.0, r, r * .97, r * .84, r * .45], sides=8), SKIN)
-        solid('Dedo ponta', h, tube([p + [0, r * .8, 0], p + [0, r * .5, 0], p, p - [0, l * .55, 0], p - [0, l * .82, 0], p - [0, l * .95, 0], p - [0, l, 0]], [r * .45, r * .8, r * .96, r * .92, r * .76, r * .5, r * .2], sides=8), SKIN)
-        if n == 'D' or name == 'polegar':  # the glove ends over the first bone
-            solid('Dedo luva', g, tube([o + [0, r * .8, 0], o + [0, r * .4, 0], o, o - [0, k * (.28 if name != 'polegar' else .42), 0]], [r * .6, r * 1.02, r * 1.16, r * 1.13], sides=8), BLACK)
+        o, p = np.array(GROUPS[g][1]), np.array(GROUPS[g.replace('_', '_ponta_')][1])
+        back = 90 if name != 'polegar' else 60
+        sheet('Dedo', g, rod(o, [(r * .3, r * .02), (r * .2, r * .7), (-r * .2, r * .97), (-one * .5, r * .94), (-one, r * .97), (-one - r * .45, r * .84), (-one - r * .8, r * .5), (-one - r * .93, r * .02)]), None, SKIN[1], density=40, shade=0, ink=skin_of(s, back))
+        sheet('Dedo ponta', g.replace('_', '_ponta_'), rod(p, [(r * .93, r * .02), (r * .8, r * .5), (r * .45, r * .84), (0, r * .965), (-two * .5, r * .93), (-two * .76, r * .84), (-two * .92, r * .58), (-two * .99, r * .26), (-two, r * .02)]), None, SKIN[1], density=48,
+              shade=0, ink=skin_of(s, back, True))
+        cut = .40 if name != 'polegar' else .52  # the glove ends over the first bone
+
+        def finger(b):
+            b.wash(np.ones_like(b.y), '#2D2B39')
+            d = np.abs((-s * b.a - back + 180) % 360 - 180)
+            b.wash(np.clip((d - 100) / 4 + .5, 0, 1), '#211F2B')
+            b.wash(b.v > .84, '#46435A')
+        sheet('Dedo luva', g, rod(o, [(r * 1.12, r * .02), (r * .98, r * .55), (r * .5, r * 1.02), (0, r * 1.17), (-one * cut, r * 1.14), (-one * cut - .02, r * .90)]), None, '#2D2B39', density=36, shade=0, ink=finger)
 
 
-def hand(n, s, x):
-    """Placed as the sheet shows them; half gloves with a small blue stone on the back."""
-    g, z = 'mao_' + n, ARM_Z
-    solid('Pulseira', g, tube([(x, 32.02, z), (x, 31.88, z)], [.92, .92], sides=12), ('#D8BE7A', '#B49A5C', '#8E7644', '#6B5832'))
-    digits(n)
-    if s < 0:  # a loose fist on the hip, the thumb behind
-        palm(g, [((-6.66, 35.72, .50), (-.22, -.66, .26), (-.62, .20, -.42)), ((-6.36, 35.45, -.08), (-.24, -.80, .28), (-.62, .20, -.42)), ((-5.98, 35.15, -.80), (-.33, -1.12, .30), (-.56, .18, -.40)),
-                 ((-5.65, 34.85, -1.60), (-.42, -1.45, .30), (-.46, .15, -.36)), ((-5.32, 34.60, -2.10), (-.46, -1.60, .30), (-.40, .12, -.34)), ((-5.12, 34.52, -2.36), (-.44, -1.52, .30), (-.32, .08, -.26))])
-        stone, out = (-6.62, 35.68, -.70), (-.80, .25, -.55)
-    else:  # hanging, its back to the front and the thumb toward her
-        palm(g, [((7.72, 31.95, -1.08), (.82, .12, 0), (0, 0, .78)), ((7.85, 31.0, -1.10), (.88, .12, 0), (0, 0, .66)), ((8.05, 30.0, -1.15), (1.0, .12, 0), (0, 0, .58)), ((8.25, 29.0, -1.20), (1.08, .12, 0), (0, 0, .54)),
-                 ((8.40, 28.2, -1.22), (1.04, .12, 0), (0, 0, .48)), ((8.45, 27.85, -1.22), (.92, .10, 0), (0, 0, .36))])
-        return
-    turn = placed(g, [stone, arr(*stone) + unit(out)])
-    solid('Luva pedra', g, gem(tuple(turn[0]), tuple(turn[1] - turn[0]), .27, .35, 8), ('#CDEBFA', '#8CC6E6', '#5B9CC8', '#3E78A4'))
+def hand(n, s, x, paint):
+    """A half glove: the ball of the wrist, a palm with its thickness, the mount of the thumb, a blue stone on the back."""
+    g, z, w = 'mao_' + n, ARM_Z, 31.9
+    solid('Pulseira', 'antebraco_' + n, tube([(x, w + .12, z), (x, w + .10, z), (x, w - .04, z), (x, w - .06, z)], [.76, .94, .94, .76], sides=20), ('#F6E3A6', '#D9BC72', '#A98A4C', '#7B6233'), light=metal)
+    a = angles(20)
+    rows = [(.56, .02, .02, 0), (.50, .32, .30, 0), (.32, .62, .58, 0), (.02, .82, .74, 0), (-.35, .82, .64, .01), (-.85, .92, .57, .03), (-1.45, 1.00, .52, .02), (-1.95, 1.00, .47, .01), (-2.25, .93, .42, 0), (-2.42, .78, .33, 0), (-2.50, .45, .18, 0), (-2.51, .02, .02, 0)]
+    v = np.array([around(a, hx, hz, hz, x, z - mid, w + y, .84) for y, hz, hx, mid in rows])
+    v[:, :, 0] -= s * (np.exp(-((v[:, :, 1] - (w - 1.5)) / .7) ** 2) * .06)  # a little hollow
+    sheet('Luva', g, v, None, '#2D2B39', density=44, shade=0, ink=paint['palm'])
+    from build import GROUPS
+    o = np.array(GROUPS['polegar_' + n][1])
+    solid('Luva polegar', g, tube([(x - s * .10, w - .38, z - .30), (x - s * .12, w - .62, z - .50), o + [0, .06, .02], o + [0, -.10, -.09], o + [0, -.18, -.15]], [.20, .40, .39, .32, .05], sides=10, up=(1, 0, 0)), ('#302E3C', '#2D2B39', '#24222E', '#1D1B26'))
+    digits(n, s, x)
+    solid('Luva pedra', g, gem((x + s * .56, w - 1.12, z), (s, .04, 0), .29, .34, 8), ('#E4F6FE', '#9AD3EE', '#5FA6D2', '#3E7CAB'))
+    solid('Luva pedra', g, tube([(x + s * .50, w - 1.12, z), (x + s * .59, w - 1.12, z)], [.38, .35], sides=12, up=(0, 1, 0)), ('#F6E3A6', '#D9BC72', '#A98A4C', '#7B6233'), light=metal)
 
 
 # ------------------------------------------------------------------ skirt and panels
@@ -161,8 +408,58 @@ SKIRT = [(37.4, 3.95, -4.55, 2.6), (36.6, 4.15, -4.72, 2.65), (35.6, 4.42, -4.88
          (25.9, 6.80, -6.22, 4.75), (24.6, 7.05, -6.42, 4.95), (23.6, 7.25, -6.6, 5.1), (22.4, 7.45, -6.8, 5.25)]
 
 
+def pleated(b):
+    """The black skirt: twelve pleats, a white line, a white frill; pearls and a pale strap hang from the belt."""
+    from ink import ground
+    y = 702 - 10 * b.y
+    b.c[..., :3] = ground(y, [(330, (42, 40, 53)), (400, (38, 36, 48)), (458, (43, 41, 54))])
+    ay = lambda q: b.ay([(a, H(v)) for a, v in q])  # noqa: E731
+    for k in range(12):
+        a = -165 + 30 * k
+        b.shape(ay([(a + .4, 366), (a + 1.4, 372), (a + 5.4, 462), (a - 4.6, 462), (a - .6, 380)]), '#17151F')
+        b.line(ay([(a + 1.4, 376), (a + 3.4, 420), (a + 5.6, 461)]), .06, '#45425A', (.1, .7, 1))
+        b.shape(ay([(a + 13, 392), (a + 16, 461), (a + 9, 461)]), '#2F2C3C')
+        # the white line, a small step at each pleat, darker cloth under it
+        p, q = a + 4.6, a + 25.6
+        b.shape(ay([(p, 447.4), (q, 446.2), (q, 460), (p, 460)]), '#201E2A')
+        b.line(ay([(p, 444.6), (q, 443.2)]), .30, '#F5F4FB', n=6)
+        b.line(ay([(p, 446.3), (q, 444.9)]), .05, '#A9A7C2', n=6)
+        b.line(ay([(q - .2, 446.6), (p + 30.2 - .2, 446.0)]), .26, '#C4C4DC', n=6)
+    # the frill
+    m = y > 459.6
+    b.wash(m, '#F9F9FE')
+    for i in range(48):
+        a = -180 + 7.5 * i + 1.1 * np.sin(i * 2.1)
+        t = 1.2 * np.sin(i * 1.3)
+        b.shape(ay([(a, 460), (a + 1.9, 460), (a + 3.0 + t, 480), (a - .3 + t, 480)]), '#CDD2EA', soft=0)
+        b.line(ay([(a + 1.9, 460), (a + 3.0 + t, 479)]), .045, '#A5ABCF', (1, .6, .1), n=8)
+    b.wash(np.abs(y - 460) < .7, '#8F93B8')
+    b.wash((y > 460.6) & (y < 462.4), '#D9DCEF')
+    a = np.linspace(-180, 180, 48 * 8 + 1)
+    b.below(ay(np.stack([a, 476.6 - 2.3 * np.abs(np.sin(np.radians(a * 24)))], -1)))
+
+
+def hung(b):
+    """What hangs over the front of the skirt."""
+    belt(b)
+    pale, line = '#B9B9D6', '#7D7C9C'
+    for q in ([(105, 341), (127, 351), (150, 361), (166, 368), (182, 375)], [(196, 344), (180, 349), (165, 355), (150, 361.4)]):
+        b.line(b.see(0, q), .36, line)
+        b.line(b.see(0, q), .27, pale)
+        b.line(b.see(0, q) - (0, .06 * b.k), .07, '#E6E6F4')
+    for q in ([(145.6, 336.6), (140, 345), (134, 356), (133, 358)], [(154.4, 336.6), (159, 344), (163.4, 355), (164.4, 357)]):
+        b.beads(b.see(0, q), .235, .115, '#D9DAEA', '#FFFFFF')
+    b.beads(b.see(0, [(103, 357), (109, 364), (117, 372), (123, 376.6), (131, 372), (139, 366.4), (147, 363.6)]), .33, .175, '#DDDEEE', '#FFFFFF')
+    b.beads(b.see(0, [(196, 366), (186, 373), (177, 376.4), (168, 372), (160, 366.4), (152.4, 363.4)]), .33, .175, '#DDDEEE', '#FFFFFF')
+    c = b.see(0, [(150, 361.6)])[0]
+    b.dot(c, .30, '#6F6E8E')
+    b.dot(c, .235, '#E9E9F6')
+    b.dot(c, .13, '#59B9DC')
+    b.dot(c - (.04 * b.k, .05 * b.k), .05, '#D8F6FF')
+
+
 def skirt():
-    a = angles(60)
+    a = angles(72)
 
     def cloth(off=0.0, rows=SKIRT):
         v = []
@@ -171,13 +468,12 @@ def skirt():
             w = np.cos(a * 12) * deep + deep * .6
             v.append(section(a, x + off, f - off, b + off, y) * (1 + w)[:, None] ** np.array([1, 0, 1]))
         return np.array(v)
-    def plain(c, q):  # the belt has one buckle only
-        side = np.abs((np.arange(c.shape[1]) + .5) / c.shape[1] - .5) > .17
-        c[(q[..., 1] > 36.3) & side[None], :3] = [42, 40, 54]
-        return c
-    way = dict(kind='dark', views=(0,), fold=1.02 / (2 * PI), thin=2, skip={0: [HAND_0, box(60, 318, 119, 338), box(181, 318, 240, 338), box(166, 356, 236, 442), box(182, 440, 236, 456)]}, cut=lambda q, v: v > .9, after=plain)
-    sheet('Saia', 'saia', cloth(), None, DARK, density=36, shade=0, traced=way)
-    sheet('Saia dentro', 'saia', cloth(-.10), None, '#16141E', density=30, inside=True, shade=0, traced=dict(way, tone=(.5, .5, .56)))
+
+    def within(b):
+        pleated(b)
+        b.c[..., :3] *= [.62, .62, .72]
+    sheet('Saia', 'saia', cloth(), None, DARK, density=42, shade=0, ink=lambda b: (pleated(b), hung(b)))
+    sheet('Saia dentro', 'saia', cloth(-.10), None, '#16141E', density=20, inside=True, shade=0, ink=within)
     # fitted shorts beneath
     sheet('Short', 'quadril', torso([36.8, 35, 33, 31.5, 30.0], angles(16), -.25), None, '#201E2A', density=3)
     solid('Short fundo', 'quadril', tube([(0, 30.9, 2.4), (0, 29.7, 1.4), (0, 29.5, 0), (0, 29.8, -1.6), (0, 30.8, -2.9)], [2.3, 2.1, 2.0, 2.0, 2.0], .9, sides=6, up=(0, 1, 0)), BLACK)
@@ -187,7 +483,7 @@ def cloak(t, k):
     """A place on her right panel: t from its front edge (0) to the slit behind (1), k from the waist down to the end of the fringe."""
     t, k = np.broadcast_arrays(np.asarray(t, float), np.asarray(k, float))
     n = 60
-    top = catmull([(3.98, 36.9, -1.15), (4.12, 36.9, .5), (3.35, 36.9, 2.2), (1.8, 36.9, 2.75), (.10, 36.9, 2.9)], n)
+    top = catmull([(4.12, 36.9, -1.2), (4.30, 36.9, .5), (3.52, 36.9, 2.3), (1.9, 36.9, 2.88), (.10, 36.9, 3.02)], n)
     end = catmull([(10.35, 3.6, -1.0), (13.75, 4.3, 1.3), (14.0, 5.9, 4.6), (11.6, 7.5, 8.3), (7.4, 8.9, 10.8), (2.85, 9.5, 11.7)], n)
 
     def on(c):
@@ -199,35 +495,63 @@ def cloak(t, k):
     return v + w * (.20 * k ** 2 * np.sin(t * PI * 9 + .4))[..., None]
 
 
+def hanging(ts, ks, tassels, tone=(1, 1, 1), folds=(), waist=(), ends=((.826, .838, .866, .897, .921, .957), (.852, .864, .893, .926, .950, .974))):
+    """Painter of a long blue cloth: folds that open downward, a white line, a white fringe with its slits. Places: (across, down) 0..1."""
+    def paint(b):
+        from ink import ground
+        at = lambda q: np.stack([np.interp([t for t, _ in q], ts, b.us) * b.w, np.interp([k for _, k in q], ks, b.vs) * b.h], -1)  # noqa: E731
+        t, k = np.interp(b.u, b.us, ts), np.interp(b.v, b.vs, ks)
+        b.c[..., :3] = ground(k, [(0, (139, 174, 224)), (.35, (129, 165, 219)), (.86, (119, 155, 212))])
+        for c, top, w, lean in folds:
+            x = lambda q, side: c + lean * (q - top) + side * w * ((q - top) / (1 - top)) ** 1.15 / 2  # noqa: E731,B023
+            qs = np.linspace(top, .95, 9)
+            b.shape(at([(x(q, -1), q) for q in qs] + [(x(q, 1), q) for q in qs[::-1]]), '#5F83C3')
+            b.line(at([(x(q, -1) - .010 - .012 * q, q) for q in np.linspace(top + .08, .95, 9)]), .10, '#6C90CE', (.1, .8, 1))
+        for c, long, w in waist:  # gathered at the belt
+            b.shape(at([(c - w * .5, 0), (c + w * .5, 0), (c + w * .35 + long * .02, long * .45), (c + long * .05, long)]), '#6489C9')
+            b.line(at([(c + w * .9, 0), (c + w * .9 + long * .04, long * .7)]), .06, '#7094D2', (1, .7, .1))
+        l0, l1, f0, h0, h1, s0 = [np.interp(t, [0, 1], [p, q]) for p, q in zip(*ends)]
+        soft = lambda x: np.clip(x * b.h / b.k * 9 + .5, 0, 1)  # noqa: E731
+        b.wash(soft(k - l1), '#6386C6', .75)
+        b.wash(soft(k - l0) * soft(l1 - k), '#F3F6FF')
+        b.wash(soft(k - f0), '#E9ECFA')
+        u = t * tassels
+        near = np.abs(u - np.round(u))
+        fr = k > f0
+        b.wash(fr & (u % 1 > .62) & (u % 1 < .90), '#CBD2EE')
+        b.wash(fr & (k > s0 - .006) & (k < s0), '#A9B3DC')
+        b.wash(fr & (k < f0 + .006), '#A9B8E2')
+        hole = (near < .17) & (((k > h0) & (k < h1)) | (k > s0))
+        b.c[..., 3] = np.where(hole, 0, b.c[..., 3])
+        b.c[..., :3] *= tone
+    return paint
+
+
+FOLDS = ((.10, .60, .050, .02), (.20, .66, .075, .03), (.36, .44, .090, .04), (.47, .74, .030, .02), (.57, .50, .085, .03), (.68, .70, .028, .02), (.78, .46, .080, .02), (.88, .72, .030, .01), (.95, .62, .045, .01))
+WAIST = ((.14, .16, .030), (.30, .25, .034), (.43, .14, .026), (.56, .27, .040), (.68, .19, .034), (.80, .24, .040), (.91, .13, .030))
+
+
 def panels():
     """From the hips to the slit at the middle of the back, lowest at their front corners; a white fringe with open slits."""
-    t = np.linspace(0, 1, 27)
-    ks = np.concatenate([np.linspace(0, .86, 10), [.93, 1]])
+    t = np.linspace(0, 1, 31)
+    ks = np.concatenate([np.linspace(0, .86, 11), [.93, 1]])
     for n, s in SIDES:
         out = cloak(t[None], ks[:, None]) * [s, 1, 1]
-        way = dict(kind='blue', views=(2, 4), thin=2, sharp=6, cut=lambda q, v: v > .86, skip={2: [box(570, 200, 700, 336), box(570, 330, 657.5, 720), box(570, 325, 692, 352)], 4: [box(1040, 200, 1344, 345), [(1190, 400), (1201, 400), (1214.5, 484), (1175.5, 484)]]})
-        sheet('Painel ' + n, 'painel_' + n, out, None, '#7FA3DA', closed=False, density=34, out=(0, 20, 0), shade=0, traced=way)
+        sheet('Painel ' + n, 'painel_' + n, out, None, '#7FA3DA', closed=False, density=40, out=(0, 20, 0), shade=0, ink=hanging(t, ks, 40, folds=FOLDS, waist=WAIST))
         low = out - unit((out - arr(0, 0, .5)) * [1, 0, 1]) * .08
         up = low + (np.interp(t, [0, .12, .45, 1], [0, 0, 1.5, 2.5])[None] * ks[:, None] ** 2)[..., None] * [0, 1, 0]  # seen from the front its far hem hangs higher
-        sheet('Painel dentro ' + n, 'painel_' + n, up, None, '#6E95CD', closed=False, density=34, out=(0, 20, 0), inside=True, shade=0, traced=dict(way, at=low, tone=(.84, .87, .93)))
+        sheet('Painel dentro ' + n, 'painel_' + n, up, None, '#6E95CD', closed=False, density=30, out=(0, 20, 0), inside=True, shade=0, ink=hanging(t, ks, 40, (.84, .87, .93), FOLDS[:9:2]))
         # the dark strap that crosses its top
-        p = cloak(np.linspace(0, .72, 12), np.linspace(.110, .080, 12)) * [s, 1, 1]
+        p = cloak(np.linspace(0, 1, 16), np.linspace(.110, .060, 16)) * [s, 1, 1]
         solid('Correia', 'painel_' + n, tube(p + unit((p - arr(0, 0, .5)) * [1, 0, 1]) * .05, .08, .19, sides=6, up=(0, 1, 0)), BLACK)
     # from the front the cloth closes between her legs; from behind the slit stays open
+    ks = np.linspace(.35, 1, 8)
     v = []
-    for k in np.linspace(.35, 1, 8):
+    for k in ks:
         p = cloak(1.0, k)
         v.append([(x * p[0] * 1.04, p[1] + 2.5 * k ** 2, p[2] + .03) for x in np.linspace(-1, 1, 5)])
-
-    def hem(c, q):
-        x, d = q[..., 0], ((np.arange(c.shape[0]) + .5) / c.shape[0] * .65 + .35)[:, None] * np.ones(c.shape[1])
-        c[..., :3] = np.where((np.abs(x) % 1.3 < .10)[..., None], [94, 131, 190], [104, 142, 199])
-        c[(d > .872) & (d < .888), :3] = [214, 224, 246]
-        c[d > .905, :3] = [198, 206, 232]
-        slit = np.abs((x / .46) % 1 - .5) < .22
-        c[..., 3] = np.where(slit & ((d > .966) | (d > .922) & (d < .944)), 0, 255)
-        return c
-    sheet('Painel meio', 'saia', np.array(v), None, '#6E95CD', closed=False, density=34, out=(0, 20, 40), shade=0, traced=dict(kind='blue', views=(0,), wash=0, after=hem))
+    e = (.852, .864, .893, .926, .950, .974)
+    sheet('Painel meio', 'saia', np.array(v), None, '#6E95CD', closed=False, density=36, out=(0, 20, 40), shade=0, ink=hanging(np.linspace(0, 1, 5), ks, 7, (.80, .84, .92), ((.5, .5, .10, 0),), ends=(e, e)))
 
 
 # ------------------------------------------------------------------ legs
@@ -240,21 +564,108 @@ def knee(rows, start, way):
     return np.vstack([rows, caps]) if way < 0 else np.vstack([caps[::-1], rows])
 
 
+def dressed(s):
+    """Painters for a leg: skin, the band of the stocking (two and a lace on her left leg), the laced boot."""
+    def side(b, stops):
+        for a, z, c, k in stops:  # + outward
+            d = np.abs((-s * b.a - (a + z) / 2 + 180) % 360 - 180)
+            b.wash(np.clip(((z - a) / 2 - d) / 3 + .5, 0, 1), c, k)
+
+    def thigh(b):
+        y = 702 - 10 * b.y
+        b.wash(np.ones_like(y), '#FCE7DC')
+        side(b, [(-150, -48, '#F5CFC3', 1)])
+        b.wash(np.clip((y - 468) / 1.5, 0, 1) * np.clip((478.5 - y) / 1.5, 0, 1), '#F0C4B9', .55)  # in the shade of the frill
+        top = 489 if s > 0 else 497
+        for a, z in ((489, 499),) if s > 0 else ((480, 489), (497, 506)):
+            b.wash((y > a - 1.4) & (y <= a), '#FFF6F0')
+        sock = y > top
+        b.wash(sock, '#4B4249')
+        d = np.abs(b.a)
+        b.wash(sock & (d > 44), '#3E363F')
+        b.wash(sock & (d > 72), '#332C36')
+        b.wash(sock & (np.abs(np.abs(b.a) - 180) < 60), '#443B43')
+        b.shape(b.ay([(-46, H(528)), (-24, H(531)), (0, H(531.6)), (24, H(531)), (46, H(528)), (30, H(536)), (8, H(540.5)), (-8, H(540.5)), (-30, H(536))]), '#393139')
+        b.line(b.ay([(-22, H(534.6)), (0, H(537)), (22, H(534.6))]), .06, '#5B5059', (.1, 1, .1))
+        for a, z in ((489, 499),) if s > 0 else ((480, 489), (497, 506)):
+            m = (y > a) & (y < z)
+            b.wash(m, '#262431')
+            b.wash(m & (y < a + 1.1), '#3F3C4E')
+            b.wash(m & (y > z - 1.3), '#15131C')
+        if s > 0:
+            return
+        q = lambda pts: b.see(0, pts)  # noqa: E731
+        c = '#F8F7FC'
+        b.shape(q([(173, 479), (179.6, 486.6), (173, 495), (166.4, 486.6)]), c)  # the lace between the two bands
+        b.shape(q([(173, 482), (177, 486.6), (173, 491.4), (169, 486.6)]), '#262431')
+        b.shape(q([(173, 484), (175.2, 486.6), (173, 489.2), (170.8, 486.6)]), c)
+        for m in (-1, 1):
+            b.line(q([(173 + m * 6.4, 480.6), (173 + m * 4, 483.4)]), .10, c)
+            b.line(q([(173 + m * 6.4, 492.4), (173 + m * 3.4, 489.4)]), .10, c)
+            b.line(q([(173 - m * 4.4, 492.6), (173 + m * 3.6, 501.6)]), .12, c)
+            b.line(q([(173 - m * 3.6, 501.6), (173 + m * 3.2, 508)]), .12, c)
+            b.shape(q([(173, 505.6), (173 + m * 2.6, 507), (173 + m * 5, 516.4), (173 + m * 2.2, 514.6), (173, 516.2)]), c)
+        b.shape(q([(173, 494), (176, 497.4), (173, 501), (170, 497.4)]), c)
+        b.dot(q([(173, 506.4)])[0], .15, '#8ED3EC')
+
+    def boot(b):
+        y = 702 - 10 * b.y
+        b.wash(np.ones_like(y), '#2E2C39')
+        side(b, [(-160, -58, '#23212D', 1), (-140, -88, '#1B1923', 1)])
+        d = np.abs(b.a)
+        dip = np.interp(d, [0, 26, 27, 180], [5, 5, 0, 0])
+        b.wash(y < 566.6 + dip, '#4B4249')
+        b.wash((y < 566.6 + dip) & (d > 44), '#3E363F')
+        b.wash((y < 566.6 + dip) & (d > 72), '#332C36')
+        b.wash((y < 566.6 + dip) & (d > 120), '#443B43')
+        for a, z, c in ((566.6, 576, '#1C1A25'), (576, 584.4, '#3D3A49'), (584.4, 592, '#1C1A25')):
+            b.wash((y >= a + dip) & (y < z + dip * .8), c)
+        b.wash(np.abs(y - 576 - dip) < .5, '#5A566A')
+        q = lambda pts: b.ay([(a, H(v)) for a, v in pts])  # noqa: E731
+        b.shape(q([(-17, 584), (17, 584), (17, 640), (-17, 640)]), '#16141D')
+        for m in (-1, 1):  # the eyelet strips, the laces crossed between them
+            b.shape(q([(m * 16, 583), (m * 36, 583), (m * 36, 634), (m * 28, 643), (m * 16, 641)]), '#3B3948')
+            b.line(q([(m * 36.6, 584), (m * 36.6, 634), (m * 28, 643.6)]), .05, '#191720')
+            b.line(q([(m * 16, 584), (m * 16, 641)]), .05, '#5A576B')
+        for i, v in enumerate((588, 597, 606, 615, 624, 633)):
+            for m in (-1, 1):
+                b.dot(q([(m * 24, v)])[0], .115, '#8A879C')
+                b.dot(q([(m * 24, v)])[0], .055, '#100E16')
+                if v < 633:
+                    b.line(q([(m * 23, v), (-m * 23, v + 9)]), .15, '#0F0D15', n=6)
+                    b.line(q([(m * 23, v), (-m * 23, v + 9)]), .09, '#77748A', n=6)
+        for m in (-1, 1):
+            b.line(q([(0, 588), (m * 12, 584.4), (m * 17, 588), (m * 8, 590.4), (0, 588)]), .09, '#8E8BA2')
+            b.line(q([(0, 588), (m * 7, 594), (m * 9, 599)]), .08, '#8E8BA2')
+        b.wash(np.abs(y - 649.6) < .4, '#17151E')
+        b.line(q([(180, 594), (180, 648)]), .05, '#17151E')
+        b.wash(y > 655, '#24222E')
+
+    def shoe(b):
+        p = b.p
+        x, y, z = np.abs(p[..., 0] - s * 2.27), p[..., 1], p[..., 2]
+        b.wash(np.ones_like(y), '#262430')
+        e = lambda v: np.clip(v * b.k * .7 + .5, 0, 1)  # noqa: E731
+        b.wash(e(.92 - x), '#3A3846')
+        b.wash(e(z + 1.55), '#2B2936')
+        b.wash(e(-z - 3.75) * e(1.02 - x), '#444250')
+        b.wash(e(.05 - np.abs(z + 3.72)) * (y > 1.4), '#13111A')
+        b.wash(e(.52 - np.abs(z + 2.45)) * e(1.22 - x), '#17151E')  # the strap under the bars
+        low = y - np.interp(z, [-.9, .2], [.72, 1.15])
+        b.wash(e(.03 - np.abs(low - .42)), '#4A4759')
+        b.wash(e(.20 - low), '#15131B')
+        b.wash(e(.04 - np.abs(z - .55)) * (y > 1.62) * (y < 4.6), '#16141D')
+    return thigh, boot, shoe
+
+
 def legs():
-    drawing_skin = (251, 228, 218)
-    way = dict(kind='leg', views=(0, 4), mirror=False, thin=2, least=.28, sharp=4, rows=True)
     for n, s in SIDES:
         g, h, f = 'coxa_' + n, 'canela_' + n, 'pe_' + n
-        a = angles(20)
-        mine = box(150, 440, 240, 720) if s > 0 else box(60, 440, 150, 720)
-        behind = box(1040, 440, 1195, 720) if s > 0 else box(1195, 440, 1344, 720)
-        over = dict(way, skip={0: [box(60, 300, 260, 474.5), mine], 4: [box(1040, 300, 1344, 480), behind]})
-
-        def bare(c, q):  # what the skirt always covers in the sheet
-            c[q[..., 1] > 22.2, :3] = drawing_skin
-            return c
-        sheet('Perna', g, knee(leg([31, 29, 27, 25, 23.6, 22.5, 21.6, 20.6, 19.4, 18.4, 17.4, 17.0], a, s), ((16.3, .92), (15.85, .74), (15.6, .42), (15.52, .03)), -1), None, SKIN[1], density=36, shade=0, traced=dict(over, after=bare))
-        sheet('Bota', h, knee(leg([17.8, 17.2, 16.2, 15.2, 14.2, 13.4, 12.4, 11.2, 9.8, 8.4, 7.0, 5.8, 4.4], a, s, -.02), ((18.5, .92), (18.95, .74), (19.2, .42), (19.28, .03)), 1), None, '#373642', density=36, shade=0, traced=dict(over, kind='boot'))
+        a = angles(24)
+        thigh, boot, shoe = dressed(s)
+        sheet('Perna', g, knee(leg([31, 29, 27, 25, 23.6, 22.5, 21.6, 20.6, 19.4, 18.4, 17.4, 17.0], a, s), ((16.3, .92), (15.85, .74), (15.6, .42), (15.52, .03)), -1), None, SKIN[1], density=42, shade=0, ink=thigh)
+        sheet('Bota', h, knee(leg([17.8, 17.2, 16.2, 15.2, 14.2, 13.4, 12.4, 11.2, 9.8, 8.4, 7.0, 5.8, 4.4], a, s, -.02), ((18.5, .92), (18.95, .74), (19.2, .42), (19.28, .03)), 1), None, '#2E2C39', density=42, shade=0, ink=boot)
+        sheet('Short perna', g, leg([31.2, 29.5, 28, 26.6, 25.6, 25.45], a, s, .07), None, '#23212E', density=8, shade=0, ink=lambda b: b.wash(b.v > .86, '#3A3748'))
         # the shoe: heel to toe, square in front; two silver bars; a grey sole with its heel
         x = s * 2.27
         rows = [(2.16, .95, 3.2), (1.9, 1.16, 4.3), (1.35, 1.25, 5.3), (.2, 1.27, 5.55), (-.9, 1.27, 5.35), (-1.6, 1.29, 4.7), (-2.3, 1.33, 4.05), (-3.2, 1.38, 3.45), (-4.2, 1.38, 3.1), (-4.85, 1.30, 2.75), (-5.12, 1.10, 2.1)]
@@ -265,7 +676,10 @@ def legs():
         k, m = len(rows), 8
         v = np.array(v, float)
         v = np.concatenate([v[:1].mean(1, keepdims=True) + (v[:1] - v[:1].mean(1, keepdims=True)) * .03, v, v[-1:].mean(1, keepdims=True) + (v[-1:] - v[-1:].mean(1, keepdims=True)) * .03])  # closed at heel and toe
-        sheet('Sapato', f, v, None, '#2F2D39', density=36, shade=0, traced=dict(kind='leg', views=(0, 2, 4), thin=2, least=.05, sharp=4, skip={0: [mine, box(60, 693, 240, 720)], 2: [box(655, 300, 800, 720), box(570, 300, 800, 655), box(570, 692, 800, 720)], 4: [behind, box(1040, 688, 1344, 720)]}))
+        sheet('Sapato', f, v, None, '#2F2D39', density=42, shade=0, ink=shoe)
+        for z in (-2.20, -2.70):
+            y1 = float(np.interp(-z, [2.3, 3.2], [4.05, 3.45])) + (.09 if z > -2.3 else .05)
+            solid('Fivela', f, tube([(x - .80, y1 - .02, z), (x - .70, y1, z), (x + .70, y1, z), (x + .80, y1 - .02, z)], [.09, .14, .14, .09], sides=6, up=(0, 1, 0)), ('#FFFFFF', '#E3E4F0', '#A9AAC4', '#77789A'), light=metal)
         v = []
         for z, w, _ in rows:
             w, z = w + .07, z * 1.015
@@ -278,171 +692,103 @@ def legs():
               ('#9496AE', '#7A7C95', '#5E6078', '#484A5F'), smooth=False)
 
 
-# ------------------------------------------------------------------ gold, taken from the drawing as it is
+# ------------------------------------------------------------------ gold
 
-class Cast:
-    """Pieces drawn on a plate of the sheet: places are (x, y) in the pixels of a view and a height over the plate; world() sets them up."""
-
-    def __init__(self, name, group, view, frame, world):
-        self.m, self.world = Mesh(name, group), world
-        x0, y0, x1, y1 = frame
-        a = drawing.image(view)
-        k, left = drawing.K, drawing.VIEWS[view][0]
-        i0, j0 = int((x0 - left) * k), int((y0 - drawing.TOP) * k)
-        q = a[max(j0, 0):int((y1 - drawing.TOP) * k), i0:int((x1 - left) * k)]
-        self.o = (i0 / k + left, max(j0, 0) / k + drawing.TOP)
-        ok = drawing.worn(drawing.accepts('metal', q), 1)
-        c = Chart(q.shape[1], q.shape[0])
-        c.img = Image.fromarray(np.clip(drawing.fill(q, ok), 0, 255).astype(np.uint8), 'RGB').convert('RGBA')
-        CHARTS.append(c)
-        self.c = c
-        self.n = unit(world(np.array([[x0, y0, 1.0]]))[0] - world(np.array([[x0, y0, 0.0]]))[0])
-
-    def add(self, v, f, seen=None, orient='volume', rim=GOLD, flat=.30):
-        v = np.asarray(v, float).reshape(-1, 3)
-        w = self.world(v)
-        seen = v if seen is None else np.asarray(seen, float).reshape(-1, 3)
-        k = self.m.add(w)
-        side = ramp(tuple(rim))
-        for x in oriented(w, f, orient):
-            nn = normal(w[list(x)])
-            if abs(nn @ self.n) > flat:
-                uv = [(float(np.clip((seen[i][0] - self.o[0]) * drawing.K, .5, self.c.img.size[0] - .5)), float(np.clip((seen[i][1] - self.o[1]) * drawing.K, .5, self.c.img.size[1] - .5))) for i in x]
-                self.m.f.append((tuple(i + k for i in x), self.c, uv))
-            else:
-                g = float(metal(nn))
-                self.m.f.append((tuple(i + k for i in x), side, [((g + .4) / 1.7 * 96, 1.5 + 3 * (j // 2 % 2)) for j in range(len(x))]))
-
-    def hoop(self, cx, cy, inner, outer, thick, seg, dips=(), dip=.17):
-        """A ring, rounded over: inner and outer are (across, down). dips: places where its outer edge gives way to an eye."""
-        a = np.linspace(0, 2 * PI, seg, endpoint=False) + PI / seg
-        prof = [(0, -.5), (0, .5), (.28, 1), (.72, 1), (1, .5), (1, -.5), (.72, -1), (.28, -1)]
-        (ax, ay), (bx, by) = inner, outer
-        far = np.ones(seg)
-        for x, y in dips:
-            u = np.angle(np.exp(1j * (a - np.arctan2(y - cy, x - cx))))
-            far -= dip * np.exp(-(u / .155) ** 4)
-
-        def spot(t, d, r):
-            return cx + np.cos(t) * (ax + (bx * d - ax) * r), cy + np.sin(t) * (ay + (by * d - ay) * r)
-        v = [(*spot(t, d, r), z * thick) for t, d in zip(a, far) for r, z in prof]
-        see = [(*spot(t, d, np.clip(r, .04, .95)), 0) for t, d in zip(a, far) for r, z in prof]
-        n = len(prof)
-        self.add(v, [(i * n + k, i * n + (k + 1) % n, ((i + 1) % seg) * n + (k + 1) % n, ((i + 1) % seg) * n + k) for i in range(seg) for k in range(n)], see)
-
-    def rod(self, p, q, r, z, sides=8):
-        p, q = np.array([*p, 0.0]), np.array([*q, 0.0])
-        d = unit(q - p)
-        s = np.array([-d[1], d[0], 0])
-        a = np.linspace(0, 2 * PI, sides, endpoint=False) + PI / sides
-        v = [c + s * np.cos(t) * r + np.array([0, 0, np.sin(t) * z]) for c in (p, q) for t in a]
-        see = [c + s * np.cos(t) * r * .86 for c in (p, q) for t in a]
-        self.add(v, grid(2, sides, True), see, orient=None if sides < 3 else 'volume')
-
-    def turned(self, line, rows, sides=12, deep=1.0):
-        """Turned on a lathe along line = (start, end) of the view: rows (how far along 0..1, half width)."""
-        p, q = np.array([*line[0], 0.0]), np.array([*line[1], 0.0])
-        s = unit(np.array([-(q - p)[1], (q - p)[0], 0]))
-        a = np.linspace(0, 2 * PI, sides, endpoint=False)
-        v = [p + (q - p) * t + s * np.cos(b) * r + np.array([0, 0, np.sin(b) * r / 10 * deep]) for t, r in rows for b in a]
-        see = [p + (q - p) * t + s * np.cos(b) * r * (.52 if abs(np.cos(b)) > .95 else .84) for t, r in rows for b in a]
-        n, k = len(rows), len(v)
-        v += [p + (q - p) * rows[0][0], p + (q - p) * rows[-1][0]]
-        see += v[-2:]
-        self.add(v, grid(n, sides, True) + [(j, (j + 1) % sides, k) for j in range(sides)] + [((n - 1) * sides + j, (n - 1) * sides + (j + 1) % sides, k + 1) for j in range(sides)], see, flat=-1)
-
-    def stud(self, base, tip, r, z):
-        """A small faceted point on the rim."""
-        b, t = np.array([*base, 0.0]), np.array([*tip, 0.0])
-        d = unit(t - b)
-        s = np.array([-d[1], d[0], 0]) * r
-        m = b + (t - b) * .55
-        v = [b - s * .55, b + s * .55, m + s, t, m - s, m + [0, 0, z], m - [0, 0, z]]
-        self.add(v, [(i, (i + 1) % 5, 5) for i in range(5)] + [(i, (i + 1) % 5, 6) for i in range(5)])
-
-    def stone(self, cx, cy, rx, ry, z):
-        a = np.linspace(0, 2 * PI, 16, endpoint=False)
-        for w in (1, -1):
-            v = [(cx + np.cos(t) * rx * r, cy + np.sin(t) * ry * r, w * z * h) for r, h in ((1, .55), (.72, .9), (.35, 1.05)) for t in a] + [(cx, cy, w * z * 1.1)]
-            self.add(v, grid(3, 16, True) + [(32 + j, 32 + (j + 1) % 16, 48) for j in range(16)], orient=None, flat=0)
-            if normal(self.world(np.array([v[0], v[1], v[17]]))) @ self.n * w < 0:
-                n = 48 + 16
-                self.m.f[-n:] = [(f[::-1], c, uv[::-1]) for f, c, uv in self.m.f[-n:]]
+RIM = lambda a, b, z: [(a, .30 * z, .30), (a, .62 * z, .62), (a + (b - a) * .10, .80 * z, .97), (a + (b - a) * .22, .74 * z, .80), (a + (b - a) * .26, .58 * z, .16), (a + (b - a) * .32, .58 * z, .16),  # noqa: E731
+                       (a + (b - a) * .38, .84 * z, .56), (a + (b - a) * .54, z, .76), (a + (b - a) * .72, .98 * z, .60), (a + (b - a) * .88, .78 * z, .44), (b, .42 * z, .26)]
+EYE = lambda a, b, z: [(a, .40 * z, .18), (a, .80 * z, .30), (a + (b - a) * .16, z, .90), (a + (b - a) * .45, z, .70), (a + (b - a) * .80, .80 * z, .50), (b, .40 * z, .28)]  # noqa: E731
 
 
 def key():
-    """Over her right shoulder to her left calf; the plate is the back view."""
-    def shaft_x(y):
-        return -9.0 + (y - 25.6) * .7145
+    """Over her right shoulder to her left calf: one stiff piece, its flat side a little turned from her back."""
+    out = unit(arr(.28, -.034, 1))
+    c = arr(1105.2, 445.7)
+    o = arr((c[0] - 1195.3) / 10, (702 - c[1]) / 10, 8.72)
+    k = Gold('Chave', 'chave', o, arr(1, 0, 0), out, 1.03)
+    tip = arr(1326.5, 135.6)
+    e = arr(tip[0] - c[0], c[1] - tip[1]) / 10 / [k.x[0], 1]
+    d, whole = unit(e), float(np.linalg.norm(e)) / k.k
+    s = arr(d[1], -d[0])  # to the right of it
+    way = np.arctan2(d[1], d[0])
 
-    def world(v):
-        x, y = (v[:, 0] - 1195.3) / 10, (702 - v[:, 1]) / 10
-        turn = np.clip((33 - y) / 4, 0, 1)  # only the wheel is turned aside
-        return np.stack([x, y, 8.55 - .166 * (y - 25.6) - .28 * (x - shaft_x(y)) * turn + v[:, 2]], -1)
-    k = Cast('Chave', 'chave', 4, (1041, 124, 1340, 516), world)
+    r0, r1 = 3.95, 5.35
+    eyes = [way + PI * .25 + i * PI / 2 for i in range(4)]
+    k.hoop(0, 0, RIM(r0 - .30, r1, .62), 72, [(a, .19, .86) for a in eyes])
+    for a in eyes:
+        k.hoop(np.cos(a) * 5.22, np.sin(a) * 5.22, EYE(.66, 1.36, .50), 28)
+    for i in (1, 2, 3):
+        k.horn(0, 0, way + i * PI / 2, 4.9, 6.45, .36, .66, .34, .46)
+    for i in range(4):
+        a = way + i * PI / 2
+        q = arr(np.cos(a), np.sin(a))
+        k.lathe(q * 1.5, q * 3.85, [(0, .56, -.12), (.10, .50, 0), (.86, .47, 0), (1, .62, -.14)], 12, flat=.8)
+    k.hoop(0, 0, EYE(1.36, 1.90, .60), 36)
+    k.stone(0, 0, 1.44, .50)
 
-    def at(x, y):  # places of the enlargement the wheel was measured in
-        return 1040 + x / 4.6, 300 + y / 4.6
-    cx, cy = at(300, 670)
-    eyes = [at(*p) for p in ((270, 428), (75, 698), (337, 900), (532, 635))]
-    k.hoop(cx, cy, (37.5, 39.5), (51.5, 54.5), .78, 56, eyes)
-    k.hoop(cx, cy, (35.5, 37.5), (39, 41), .5, 40)
-    for p in eyes:
-        k.hoop(*p, (6.9, 7.1), (13.6, 13.8), .60, 18)
-    for b, t in (((112, 535), (62, 482)), ((160, 862), (116, 912)), ((503, 812), (548, 852))):
-        k.stud(at(*b), at(*t), 5.4, .5)
-    for a, b in (((165, 565), (238, 620)), ((205, 822), (262, 735)), ((440, 765), (368, 712)), ((408, 545), (350, 610))):
-        k.rod(at(*a), at(*b), 4.6, .42)
-    k.hoop(cx, cy, (14, 14), (18.6, 18.6), .66, 24)
-    k.stone(cx, cy, 14.6, 14.6, .55)
+    # the shaft from the rim to the ball at its end, with its collars
+    rows = [(4.95, 1.18, -.10), (5.30, 1.20, 0), (5.36, 1.06, -.30), (5.52, 1.06, -.30), (5.58, 1.22, .06), (6.35, 1.20, 0), (6.45, 1.06, -.34), (6.62, 1.05, -.34), (6.70, 1.16, .05), (7.40, 1.14, 0), (7.48, .99, -.30), (7.60, .98, -.24), (7.66, 1.03, .06), (7.95, 1.02, 0), (8.05, .93, -.10),
+            (12, .95, 0), (18.5, .97, 0), (22.6, .97, 0), (22.66, .98, -.28), (22.76, 1.13, .10), (23.10, 1.13, 0), (23.18, 1.00, -.28), (24.6, 1.04, 0), (25.35, 1.08, 0), (25.42, 1.20, .06), (25.80, 1.20, 0), (25.88, 1.03, -.34), (26.06, 1.03, -.34),
+            (26.14, 1.07, .03), (30, 1.08, 0), (34.2, 1.08, 0), (34.28, 1.00, -.36), (34.44, 1.00, -.36), (34.52, 1.17, .06), (34.95, 1.16, 0), (35.35, 1.02, 0), (35.68, .74, 0), (35.84, .46, -.22), (35.98, .44, -.20), (36.12, .56, 0), (36.45, .68, .05), (36.80, .62, .05), (37.05, .38, .05), (37.14, .03, 0)]
+    f = whole / 36.45
+    k.lathe(d * 0, d * whole, [(t * f / whole, r, g) for t, r, g in rows], 20)
+    k.thread(d * 23.25 * f, d * 25.32 * f, 1.05, .075, .85, .4)
+    k.thread(d * 23.25 * f, d * 25.32 * f, 1.05, .075, -.85, 3.4)
 
-    # the shaft, from the wheel's rim to the ball at its tip
-    p, q = np.array(at(440, 470)), np.array([1040 + 1318 / 4.6, 120 + 72 / 4.6])
+    # the bit: its own measures are along the shaft (from its lower edge) and away from it
+    base = 26.30 * f
+    boxes = [(0, 1.0, .6, 10.35), (1.0, 3.45, .6, 6.95), (2.55, 3.45, 2.95, 9.35), (3.45, 4.35, .6, 5.35), (4.35, 5.05, .6, 8.05), (5.05, 6.55, .6, 5.35), (6.55, 7.45, .6, 6.75)]
+    hole = (1.55, 6.45, 2.75, 3.55)
+    cut = []
+    for a, b, p, q in boxes:  # round the slot
+        if b <= hole[0] or a >= hole[1]:
+            cut.append((a, b, p, q))
+            continue
+        a1, b1 = max(a, hole[0]), min(b, hole[1])
+        cut += [z for z in ((a, a1, p, q), (b1, b, p, q), (a1, b1, p, min(q, hole[2])), (a1, b1, max(p, hole[3]), q)) if z[1] > z[0] + 1e-6 and z[3] > z[2] + 1e-6]
 
-    def bit(t, n):  # the bit's own measures: along the shaft, across it
-        return 1040 + (.58 * t + .81 * n) / 4.6, 120 + (-.81 * t + .58 * n) / 4.6
-    d = unit(np.array([.58, -.81]))
-    whole = (q - p) @ d
-
-    def along(x, y, top):
-        return float((np.array([1040 + x / 4.6, top + y / 4.6]) - p) @ d / whole)
-    rows = [(0, 11.5), (along(470, 440, 300), 11.8), (along(492, 408, 300), 10.6), (along(505, 385, 300), 11.6), (along(520, 365, 300), 11.6), (along(530, 350, 300), 9.6), (along(700, 130, 300), 9.4), (along(905, 668, 120), 9.6),
-            (along(908, 655, 120), 11.2), (along(925, 628, 120), 11.2), (along(932, 618, 120), 9.8), (along(985, 545, 120), 10.4), (along(1000, 520, 120), 11.8), (along(1012, 503, 120), 11.6), (along(1018, 494, 120), 9.9),
-            (along(1040, 462, 120), 10.6), (along(1245, 172, 120), 10.8), (along(1262, 146, 120), 11.6), (along(1275, 128, 120), 11.8), (along(1290, 106, 120), 9.5), (along(1300, 95, 120), 5.0), (along(1303, 92, 120), 4.6),
-            (along(1309, 84, 120), 6.0), (along(1318, 72, 120), 6.4), (along(1327, 60, 120), 5.0), (along(1332, 53, 120), 1.5)]
-    end = p + (q - p)
-    k.turned((p, end), rows)
-    for t0, t1, n0, n1 in ((214, 551, 1001, 1100), (516, 551, 785, 1001), (440, 516, 837, 966), (414, 440, 793, 966), (378, 414, 916, 966), (327, 378, 784, 966), (268, 327, 869, 966), (214, 268, 782, 966), (214, 288, 966, 1001)):
-        v = [(*bit(t, n), z) for z in (-.36, .36) for t, n in ((t0, n0), (t1, n0), (t1, n1), (t0, n1))]
-        see = [(*bit(np.clip(t, t0 + 4, t1 - 4), np.clip(n, n0 + 4, n1 - 4)), 0) for _ in (0, 1) for t, n in ((t0, n0), (t1, n0), (t1, n1), (t0, n1))]
-        k.add(v, [(0, 1, 2, 3), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)], see)
+    def draw(g, at, m):
+        line = lambda pts, w, c: g.line([at(p) for p in pts], fill=c, width=max(int(w * m), 1))  # noqa: E731
+        for a, b, p, q in boxes:
+            g.rectangle([*at((a, p)), *at((b, q))], fill='#D19A32')
+        g.rectangle([*at((-1, 5.6)), *at((9, 11))], fill='#CB922D')
+        full = lambda x, y: any(a < x < b and p < y < q for a, b, p, q in cut)  # noqa: E731
+        h = .05  # bright along its lower edges, dark along the upper ones
+        for x in np.arange(-.2, 7.8, h):
+            for y in np.arange(.4, 10.6, h):
+                if not full(x, y):
+                    continue
+                c = '#FFE08C' if not full(x - .15, y) else '#F3C65A' if not full(x, y + .13) else '#8F5E18' if not full(x + .13, y) else '#A9721F' if not full(x, y - .13) else None
+                if c:
+                    g.rectangle([*at((x - h / 2, y - h / 2)), *at((x + h / 2, y + h / 2))], fill=c)
+        line([(.16, 1.42), (7.3, 1.42)], .09, '#F6CE66')
+        line([(.16, 1.60), (7.3, 1.60)], .06, '#9A691C')
+        line([(.16, 1.78), (7.3, 1.78)], .07, '#F6CE66')
+        line([(5.7, 1.0), (5.7, 2.62)], .08, '#F6CE66')
+        line([(5.62, 3.7), (5.62, 5.25)], .08, '#F6CE66')
+        for p in ((.5, 9.9), (.5, 8.9)):
+            x, y = at(p)
+            g.ellipse([x - .09 * m, y - .09 * m, x + .09 * m, y + .09 * m], fill='#8F5E18')
+    k.plate(cut, lambda t, n: d * (base + t) - s * n, .34, draw, (-.1, .5, 7.6, 10.5), 26)
 
 
 def wheel():
-    """The little wheel at her left hip, as the second view shows it from the front."""
+    """The little wheel at her left hip, turned halfway to her side."""
     t = np.radians(45)
-    right, n = arr(-np.cos(t), 0, np.sin(t)), arr(-np.sin(t), 0, -np.cos(t))
-    o = arr(-4.78, 29.95, -4.35)
-
-    def world(v):
-        return o + right * ((v[:, :1] - 425.8) / 9.4) + arr(0, -1, 0) * ((v[:, 1:2] - 404.2) / 10) + n * v[:, 2:3]
-    k = Cast('Roda', 'roda', 1, (384, 362, 466, 446), world)
-    cx, cy = 425.0, 404.3
-    eyes = ((421.1, 374.6), (396.6, 405.3), (452.6, 402.0), (428.7, 432.2))
-    k.hoop(cx, cy, (22.0, 21.8), (27.6, 27.9), .30, 48, eyes, .10)
-    k.hoop(cx, cy, (21.4, 21.2), (23.6, 23.4), .20, 40)
-    for x, y in eyes:
-        k.hoop(x, y, (3.9, 3.6), (7.4, 7.1), .27, 16)
-    for a in ((397.9, 383.4), (445.1, 378.1), (451.9, 424.9), (405.1, 429.1)):
-        d = unit(np.array(a) - (cx, cy))
-        o2 = np.array((cx, cy))
-        far = np.linalg.norm(np.array(a) - o2)
-        k.turned((o2 + d * 25, o2 + d * (far + 3.2)), [(0, 2.0), ((far - 28.0) / (far - 21.8), 1.9), ((far - 26.4) / (far - 21.8), 2.9), ((far - 23.6) / (far - 21.8), 2.7), (1, 1.0)], 8)
-    for x, y, r in ((-87, -82, 2.1), (78, -92, 2.1), (93, 78, 2.1), (-72, 78, 2.1), (-9, -112, 1.0), (10, 108, 1.0)):
-        d = unit(np.array([x, y], float))
-        k.rod(np.array((cx, cy)) + d * 9.8, np.array((cx, cy)) + d * 22.2, r, .14, 6)
-    k.hoop(cx, cy, (7.9, 7.9), (10.8, 10.8), .27, 20)
-    k.stone(cx, cy, 8.3, 8.3, .25)
+    k = Gold('Roda', 'roda', arr(-4.72, 29.95, -4.42), arr(-np.cos(t), 0, np.sin(t)), arr(-np.sin(t), 0, -np.cos(t)))
+    eyes = [np.radians(q) for q in (97, 7, -83, 187)]
+    k.hoop(0, 0, RIM(2.02, 2.80, .27), 60, [(a, .19, .42) for a in eyes], .08)
+    for a in eyes:
+        k.hoop(np.cos(a) * 2.84, np.sin(a) * 2.84, EYE(.36, .74, .25), 22)
+    for a in eyes:
+        a += PI / 4
+        d = arr(np.cos(a), np.sin(a))
+        k.lathe(d * 2.6, d * 3.62, [(0, .17, -.1), (.30, .17, -.1), (.36, .28, 0), (.60, .30, .05), (.66, .19, -.15), (.72, .19, -.1), (.80, .25, .05), (.94, .20, .05), (1, .03, 0)], 10)
+        k.lathe(d * .95, d * 2.12, [(0, .25, -.1), (.12, .21, 0), (.85, .20, 0), (1, .27, -.1)], 8, flat=.8)
+    for a in (eyes[0], eyes[2]):
+        d = arr(np.cos(a), np.sin(a))
+        k.lathe(d * .95, d * 2.12, [(0, .09, 0), (1, .09, 0)], 6, bright=.1)
+    k.hoop(0, 0, EYE(.76, 1.09, .27), 28)
+    k.stone(0, 0, .81, .24)
 
 
 def halo():

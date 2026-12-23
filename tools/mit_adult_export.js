@@ -3,7 +3,7 @@
  * Angel uses (tools/angel_export_174.js; read by client/model/BlockbenchMesh and MeshAnimation). Run inside Blockbench (the
  * MCP's risky_eval):
  *   eval(require('fs').readFileSync('F:/Mod/otherside-template-1.21.1/tools/mit_adult_export.js', 'utf8'))
- * Writes, under src/main/resources/assets/otherside: mesh/mit_older.json (bones with their stance, quads, and "glow" quads: the
+ * Writes, under src/main/resources/assets/otherside: mesh/mit_older.json (bones with their rest, a T pose, quads, and "glow" quads: the
  * halo and the stars), mesh/mit_older_anim.json (every animation but the test of the joints, 20 frames a second) and
  * textures/entity/mit_older.png (half the size of the one in Blockbench).
  * Her sheets have one side each (the inside is a sheet of its own): draw her with a render type that culls and cuts out

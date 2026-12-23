@@ -1746,6 +1746,17 @@ public class OtherSideGameTests {
         helper.assertTrue(anims.clip("testar_articulacoes") == null, "The test of the joints stays in Blockbench");
         helper.assertTrue(anims.clip("falar").animates("boca") && anims.clip("parada").animates("palpebras"), "She talks and blinks");
 
+        // unposed she stands in a T: arms straight out, level with the shoulders
+        var rest = mesh.matrices(mesh.pose());
+        for (String side : new String[]{"D", "E"}) {
+            var shoulder = mesh.bones.get(mesh.bone("braco_" + side));
+            int wrist = mesh.bone("mao_" + side);
+            var end = mesh.bones.get(wrist);
+            var place = rest[wrist].transformPosition(new org.joml.Vector3f(end.px(), end.py(), end.pz()));
+            helper.assertTrue(Math.abs(place.y - shoulder.py()) < 0.05F && Math.abs(place.x) > 19.0F && place.x * shoulder.px() > 0.0F,
+                    "Her arm is stretched out at rest: " + side + " " + place);
+        }
+
         for (String side : new String[]{"D", "E"}) {
             int hand = mesh.bone("mao_" + side);
             float way = "D".equals(side) ? -1.0F : 1.0F;
@@ -9160,9 +9171,12 @@ public class OtherSideGameTests {
         helper.assertTrue(inventory.countItem(atlas) == 1, "Thrown some other way, it comes back");
         // dying: it waits, and comes back with the new body
         inventory.setItem(5, new ItemStack(net.minecraft.world.item.Items.DIRT));
+        // (players of other tests come in at the world's spawn too: what they dropped there is not this one's)
+        var around = player.getBoundingBox().inflate(8.0D);
+        var before = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around, e -> e.getItem().is(atlas));
         player.die(helper.getLevel().damageSources().genericKill());
-        var lying = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                player.getBoundingBox().inflate(8.0D), e -> e.getItem().is(atlas));
+        var lying = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around,
+                e -> e.getItem().is(atlas) && !before.contains(e));
         helper.assertTrue(lying.isEmpty() && inventory.countItem(atlas) == 0, "It does not fall where one dies");
         var again = helper.makeMockServerPlayerInLevel();
         com.marco.otherside.world.AtlasKeeper.restore(player, again);
@@ -9199,6 +9213,9 @@ public class OtherSideGameTests {
         }
         com.marco.otherside.world.AtlasKeeper.holdForTest(player, false);
         helper.assertTrue(player.drop(false), "Off the islands it drops as ever");
+        // nothing left lying about for the other tests
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(3.0D),
+                e -> e.getItem().is(atlas)).forEach(net.minecraft.world.entity.Entity::discard);
         helper.succeed();
     }
 

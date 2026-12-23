@@ -1,7 +1,7 @@
-"""Her movements: standing, walking, hovering, speech. Poses are written whole; what the groups' own stance already turns is taken off."""
+"""Her movements: standing, walking, hovering, speech. Poses are written whole; what the groups' own rest (the T pose) already turns is taken off."""
 import numpy as np
 
-from build import FINGERS, GROUPS
+from build import GROUPS, STANCE
 
 T = 2 * np.pi
 HIP, KNEE, ANKLE = 31.0, 17.4, 4.4
@@ -37,7 +37,7 @@ def tracks(pose, length, n, plant=False):
 
 
 def stance():
-    return {g: np.array(r, float) for g, (_, _, r) in GROUPS.items()}
+    return {g: np.array(STANCE.get(g, r), float) for g, (_, _, r) in GROUPS.items()}
 
 
 def close(p, n, much, spread=0.0, only=None, thumb=None):
@@ -50,7 +50,7 @@ def close(p, n, much, spread=0.0, only=None, thumb=None):
             p['%s_ponta_%s' % (g, n)] = np.array((0, 0, -s * 88 * m))
     if only is None or 'polegar' in only:
         m = much.mean() if thumb is None else thumb
-        p['polegar_%s' % n] = np.array((30 - 14 * m, 0, -s * (4 + 34 * m)))
+        p['polegar_%s' % n] = np.array((38 - 16 * m, 0, -s * (4 + 34 * m)))
         p['polegar_ponta_%s' % n] = np.array((-14, 0, -s * (6 + 40 * m)))
 
 
