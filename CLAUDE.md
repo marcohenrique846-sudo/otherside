@@ -137,6 +137,8 @@ entre as contas do Claude.
   desenho do jogo e marque pelo alfa (como `SpiritRoots.PACK_MARK`).
 - A **Mit mais velha** (Blender, estilo anime, fora do jogo) é `F:/Mod/assets/MitMaisVelha.blend`, feita por `tools/mit_older/build.py`
   (como refazer: `LOGS.md`, 1.90.1); refazer apaga edições à mão.
+- Desde a 1.90.3 a versão que vale é a low poly do **Blockbench**: `F:/Mod/assets/MitMaisVelha.bbmodel` (cópia em
+  `blockbench/mit_older.bbmodel`), feita por `tools/mit_lowpoly/build.py`; refazer também apaga edições à mão.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

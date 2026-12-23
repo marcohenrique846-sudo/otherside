@@ -6,6 +6,13 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.90.3] - 2026-12-22
+
+### Alterado
+- Nada muda no jogo: a Mit mais velha foi refeita do zero no Blockbench, em low poly, com corpo, olhos e roupas novos.
+
+---
+
 ## [1.90.2] - 2026-12-22
 
 ### Alterado
