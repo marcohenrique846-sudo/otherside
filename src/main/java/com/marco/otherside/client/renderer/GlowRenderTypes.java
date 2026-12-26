@@ -59,6 +59,23 @@ public final class GlowRenderTypes extends RenderType {
      */
     public static final int PACK_MARK = 0xFEFFFFFF;
 
+    /** 1.92.0: water running over a body: lit as things are, and hiding nothing behind it (the sea is drawn after it). */
+    private static final Function<ResourceLocation, RenderType> FILM = Util.memoize(texture -> create("otherside_film",
+            DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true,
+            CompositeState.builder()
+                    .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setLightmapState(LIGHTMAP)
+                    .setOverlayState(OVERLAY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .createCompositeState(false)));
+
+    public static RenderType film(ResourceLocation texture) {
+        return FILM.apply(texture);
+    }
+
     private GlowRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbling, boolean sort,
                             Runnable setup, Runnable clear) {
         super(name, format, mode, size, crumbling, sort, setup, clear);

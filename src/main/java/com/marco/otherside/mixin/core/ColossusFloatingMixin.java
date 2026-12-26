@@ -34,5 +34,9 @@ public abstract class ColossusFloatingMixin {
                 this.player.position().add(0.0D, this.player.getBbHeight() + 0.15D, 0.0D), 3.0D) != null)) {
             this.clientIsFloating = false;
         }
+        // 1.92.0: nor is standing on a whale
+        if (this.clientIsFloating && com.marco.otherside.whale.WhaleBack.on(this.player) != null) {
+            this.clientIsFloating = false;
+        }
     }
 }

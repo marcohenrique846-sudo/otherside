@@ -11323,6 +11323,117 @@ public class OtherSideGameTests {
         });
     }
 
+    /** 1.92.0: the whale's back is solid, and what stands on it goes along with her as she moves and turns. */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testWhaleIsWalkedOn(GameTestHelper helper) {
+        var whale = helper.spawnWithNoFreeWill(OtherSide.HUMPBACK_WHALE.get(), new BlockPos(8, 2, 8));
+        whale.setNoGravity(true);
+        whale.head(45.0F);
+        Vec3 start = whale.position();
+        var pose = whale.settled();
+        Vec3 back = pose.at(com.marco.otherside.whale.WhalePose.TRUNK, 2.0D, 15.0D, -5.0D);
+        helper.assertTrue(Math.abs(back.y - start.y - 15.0D * com.marco.otherside.whale.WhalePose.UNIT) < 0.2D, "Her back is where it should be: " + back);
+        var pig = EntityType.PIG.create(helper.getLevel());
+        pig.setNoAi(false);
+        pig.goalSelector.removeAllGoals(g -> true);
+        pig.moveTo(back.x, back.y + 1.0D, back.z, 0.0F, 0.0F);
+        helper.getLevel().addFreshEntity(pig);
+        Vec3 tail = pose.at(com.marco.otherside.whale.WhalePose.REAR, 0.0D, 14.0D, 22.0D);
+        var item = new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(), tail.x, tail.y + 0.6D, tail.z, new ItemStack(net.minecraft.world.item.Items.COD), 0.0D, 0.0D, 0.0D);
+        helper.getLevel().addFreshEntity(item);
+        var on = new org.joml.Vector3d[2];
+        helper.runAfterDelay(30, () -> {
+            var now = whale.settled();
+            on[0] = now.in(com.marco.otherside.whale.WhalePose.TRUNK, pig.position());
+            on[1] = now.in(com.marco.otherside.whale.WhalePose.TRUNK, item.position());
+            helper.assertTrue(pig.onGround() && Math.abs(on[0].y - 15.0D) < 1.5D, "The pig stands on her back: " + on[0]);
+            helper.assertTrue(Math.abs(on[1].y - 14.0D) < 2.0D, "The item lies on her: " + on[1]);
+            helper.assertTrue(com.marco.otherside.whale.WhaleBack.on(pig) == whale, "She knows it");
+            helper.assertTrue(com.marco.otherside.whale.WhaleBack.shapes(helper.getLevel(), pig, pig.getBoundingBox().move(0.0D, -0.5D, 0.0D)).size() > 0, "Solid");
+            helper.assertTrue(com.marco.otherside.whale.WhaleBack.shapes(helper.getLevel(), pig, pig.getBoundingBox().move(0.0D, 3.0D, 0.0D)).isEmpty(), "Not over her");
+        });
+        for (int i = 0; i < 40; i++) {
+            int n = i;
+            helper.runAfterDelay(32 + i, () -> {
+                whale.swimTo(start.add(0.03D * n, 0.02D * n, -0.02D * n), 45.0F + n * 0.8F);
+            });
+        }
+        helper.runAfterDelay(76, () -> {
+            var now = whale.settled();
+            var after = now.in(com.marco.otherside.whale.WhalePose.TRUNK, pig.position());
+            helper.assertTrue(whale.position().distanceTo(start) > 1.2D, "She has gone some way");
+            helper.assertTrue(after.distance(on[0]) < 1.5D, "The pig went along: from " + on[0] + " to " + after);
+            var thing = now.in(com.marco.otherside.whale.WhalePose.TRUNK, item.position());
+            helper.assertTrue(thing.distance(on[1]) < 2.0D, "The item too: from " + on[1] + " to " + thing);
+            whale.discard();
+            pig.discard();
+            item.discard();
+        });
+        helper.runAfterDelay(78, () -> {
+            helper.assertTrue(com.marco.otherside.whale.WhaleBack.shapes(helper.getLevel(), null, new net.minecraft.world.phys.AABB(start, start.add(0.0D, 4.0D, 0.0D)).inflate(2.0D)).isEmpty(),
+                    "Nothing solid is left of her");
+            helper.succeed();
+        });
+    }
+
+    /** 1.92.0: she comes up, lies with her back out of the water and breathes; and she goes down again. */
+    @GameTest(template = "flat17", timeoutTicks = 700)
+    public static void testWhaleComesUp(GameTestHelper helper) {
+        for (BlockPos p : BlockPos.betweenClosed(1, 2, 1, 15, 9, 15)) {
+            boolean wall = p.getX() == 1 || p.getX() == 15 || p.getZ() == 1 || p.getZ() == 15;
+            helper.setBlock(p, wall ? net.minecraft.world.level.block.Blocks.GLASS : p.getY() < 9 ? net.minecraft.world.level.block.Blocks.WATER
+                    : net.minecraft.world.level.block.Blocks.AIR);
+        }
+        var whale = helper.spawn(OtherSide.HUMPBACK_WHALE.get(), new BlockPos(8, 3, 8));
+        whale.head(45.0F);
+        Vec3 middle = whale.position();
+        whale.go(com.marco.otherside.whale.HumpbackWhaleEntity.RISE);
+        double surface = helper.absolutePos(new BlockPos(8, 8, 8)).getY() + 8.0D / 9.0D;
+        // (kept in the middle of the pool)
+        helper.onEachTick(() -> whale.setPos(middle.x, whale.getY(), middle.z));
+        helper.runAfterDelay(330, () -> {
+            helper.assertTrue(whale.getMode() == com.marco.otherside.whale.HumpbackWhaleEntity.SURFACE, "At the surface: " + whale.getMode() + " at " + (whale.getY() - surface));
+            double back = whale.settled().at(com.marco.otherside.whale.WhalePose.TRUNK, 0.0D, 15.0D, 0.0D).y - surface;
+            helper.assertTrue(back > 0.15D && back < 0.8D, "Her back is out of the water: " + back);
+            helper.assertTrue(whale.getBreaths() > 0, "She has breathed");
+            helper.assertTrue(Math.abs(whale.getPitch(1.0F)) < 4.0F, "Level: " + whale.getPitch(1.0F));
+            whale.go(com.marco.otherside.whale.HumpbackWhaleEntity.DIVE);
+        });
+        helper.runAfterDelay(420, () -> {
+            helper.assertTrue(whale.settled().at(com.marco.otherside.whale.WhalePose.TRUNK, 0.0D, 15.0D, 0.0D).y < surface - 0.4D, "Under again");
+            whale.discard();
+            helper.succeed();
+        });
+    }
+
+    /** 1.92.0: the whale spawns in every ocean (the Spirit Dimension has the Overworld's), only in deep water, and is seen by all there. */
+    @GameTest(template = "flat17")
+    public static void testWhaleSpawnsAndFiles(GameTestHelper helper) {
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        for (var biome : List.of(net.minecraft.world.level.biome.Biomes.OCEAN, net.minecraft.world.level.biome.Biomes.DEEP_OCEAN,
+                net.minecraft.world.level.biome.Biomes.WARM_OCEAN, net.minecraft.world.level.biome.Biomes.DEEP_COLD_OCEAN)) {
+            helper.assertTrue(biomes.getHolderOrThrow(biome).value().getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.WATER_CREATURE).unwrap().stream()
+                    .anyMatch(s -> s.type == OtherSide.HUMPBACK_WHALE.get()), "Whales in " + biome.location());
+        }
+        helper.assertFalse(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS).value().getMobSettings()
+                .getMobs(net.minecraft.world.entity.MobCategory.WATER_CREATURE).unwrap().stream().anyMatch(s -> s.type == OtherSide.HUMPBACK_WHALE.get()), "Not on land");
+        helper.assertFalse(com.marco.otherside.whale.HumpbackWhaleEntity.checkWhaleSpawnRules(OtherSide.HUMPBACK_WHALE.get(), helper.getLevel(),
+                net.minecraft.world.entity.MobSpawnType.NATURAL, helper.absolutePos(new BlockPos(8, 2, 8)), helper.getLevel().random), "Not without deep water");
+        var whale = helper.spawnWithNoFreeWill(OtherSide.HUMPBACK_WHALE.get(), new BlockPos(8, 2, 8));
+        helper.assertTrue(SpiritDimension.isSpiritGhost(whale) && !SpiritDimension.isSpiritCreature(whale), "A ghost there, but one anyone sees");
+        helper.assertTrue(whale.getParts().length > 0, "She can be struck all along her");
+        float hp = whale.getHealth();
+        whale.getParts()[0].hurt(whale.damageSources().generic(), 10.0F);
+        helper.assertTrue(whale.getHealth() < hp, "And feels it");
+        whale.discard();
+        for (String file : new String[]{"textures/entity/humpback_whale.png", "textures/entity/whale_water.png", "sounds/whale/song1.ogg", "sounds/whale/song2.ogg",
+                "sounds/whale/song3.ogg", "sounds/whale/blow1.ogg", "sounds/whale/blow2.ogg", "sounds/whale/surface.ogg", "sounds/whale/hurt.ogg",
+                "particles/whale_mist.json", "models/item/humpback_whale_spawn_egg.json"}) {
+            helper.assertTrue(OtherSide.class.getResource("/assets/otherside/" + file) != null, "Missing " + file);
+        }
+        helper.succeed();
+    }
+
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */
     private static final class AssetGeneratorSpots {
         static final int[] HOUSE_CHEST = {3, 1, 8};

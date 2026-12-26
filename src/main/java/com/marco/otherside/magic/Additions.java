@@ -29,6 +29,7 @@ public final class Additions {
             Map.entry("bone_nightmare", "1.18.0"),
             Map.entry("little_angel", "1.34.0"),
             Map.entry("island_colossus", "1.78.0"),
+            Map.entry("humpback_whale", "1.92.0"),
             Map.entry("stone_mimic", "1.40.2"),
             Map.entry("silhouette", "1.47.0"),
             Map.entry("void_knight", "1.48.0"));
@@ -279,10 +280,12 @@ public final class Additions {
             Map.entry("item:lilac_bell", List.of("1.88.0")),
             Map.entry("item:star_lily", List.of("1.88.0")),
             Map.entry("item:aura_bloom", List.of("1.88.0")),
-            Map.entry("item:radiant_atlas", List.of("1.91.0")));
+            Map.entry("item:radiant_atlas", List.of("1.91.0")),
+            Map.entry("creature:humpback_whale", List.of("1.92.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
+            Map.entry("1.92.0", "2026-12-26"),
             Map.entry("1.91.0", "2026-12-23"),
             Map.entry("1.77.0", "2026-11-30"),
             Map.entry("1.78.0", "2026-12-01"),

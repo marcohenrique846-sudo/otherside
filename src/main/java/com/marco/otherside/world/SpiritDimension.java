@@ -67,7 +67,9 @@ public final class SpiritDimension {
     public static boolean isSpiritCreature(net.minecraft.world.entity.Entity entity) {
         return (entity instanceof net.minecraft.world.entity.animal.Animal || entity instanceof net.minecraft.world.entity.animal.WaterAnimal
                 || entity instanceof net.minecraft.world.entity.ambient.AmbientCreature)
-                && !(entity instanceof com.marco.otherside.entity.CompanionEntity);
+                && !(entity instanceof com.marco.otherside.entity.CompanionEntity)
+                // (1.92.0: nor the whale, seen by all: one may stand on her)
+                && !(entity instanceof com.marco.otherside.whale.HumpbackWhaleEntity);
     }
 
     /**

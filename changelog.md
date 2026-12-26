@@ -6,6 +6,18 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.92.0] - 2026-12-26
+
+### Adicionado
+- **Baleia-jubarte**: uma baleia de 17 blocos que nada devagar pelos oceanos fundos do mundo normal, das Terras do Lar e da **Dimensão Espiritual**, onde ela aparece como um fantasma azul-esverdeado que todos conseguem ver.
+- **Dá para andar em cima dela**: as costas são sólidas da cabeça à cauda, e quem está em cima vai junto enquanto ela nada e vira, inclusive no meio de um pulo; a visão gira junto com ela. Com alguém nas costas, ela fica na superfície. Se apanhar, mergulha.
+- **Ela sobe para respirar**: ergue a cabeça para fora da água e deita na superfície. A água espirra ao longo do corpo conforme ele sai, escorre pelas costas e pelos lados e pinga até secar, com espuma e ondas em volta e um rastro atrás. De tempos em tempos ela solta o jato pelo respiradouro.
+- **Mergulho** com a cauda para fora da água.
+- Sons próprios: canto (ela abre a boca), respiração, água ao emergir e dor.
+- Ovo gerador e entrada no bestiário.
+
+---
+
 ## [1.91.1] - 2026-12-23
 
 ### Alterado

@@ -1713,5 +1713,41 @@
         "stream": true
       }
     ]
+  },
+  "whale.song": {
+    "subtitle": "subtitles.otherside.whale.song",
+    "sounds": [
+      {
+        "name": "otherside:whale/song1",
+        "stream": true
+      },
+      {
+        "name": "otherside:whale/song2",
+        "stream": true
+      },
+      {
+        "name": "otherside:whale/song3",
+        "stream": true
+      }
+    ]
+  },
+  "whale.blow": {
+    "subtitle": "subtitles.otherside.whale.blow",
+    "sounds": [
+      "otherside:whale/blow1",
+      "otherside:whale/blow2"
+    ]
+  },
+  "whale.surface": {
+    "subtitle": "subtitles.otherside.whale.surface",
+    "sounds": [
+      "otherside:whale/surface"
+    ]
+  },
+  "whale.hurt": {
+    "subtitle": "subtitles.otherside.whale.hurt",
+    "sounds": [
+      "otherside:whale/hurt"
+    ]
   }
 }

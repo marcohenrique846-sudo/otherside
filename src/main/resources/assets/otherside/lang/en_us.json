@@ -1558,6 +1558,12 @@
   "atlas.otherside.leaf.letter.title": "To whoever came this far",
   "atlas.otherside.leaf.letter.body": "I wrote this book so as not to forget the places. Later I understood that it is the places that do not forget us. If one day you tire of travelling, leave the Atlas with someone who is still afraid of the dark. That is how it came to me.",
   "atlas.otherside.leaf.letter.note": "With love, Mit. The one of now and the one of before.",
+  "entity.otherside.humpback_whale": "Humpback Whale",
+  "item.otherside.humpback_whale_spawn_egg": "Humpback Whale Spawn Egg",
+  "subtitles.otherside.whale.song": "Whale sings",
+  "subtitles.otherside.whale.blow": "Whale blows",
+  "subtitles.otherside.whale.surface": "Whale surfaces",
+  "subtitles.otherside.whale.hurt": "Whale hurts",
   "about.otherside.creature.dune_guardian": "The mod's first boss: a sandstone colossus asleep in the Dune Sanctuary, in the desert. It wakes when a Dune Core is placed on the altar and fights with boulders, sandstorms and Sand Servants.",
   "history.otherside.creature.dune_guardian.1.1.0": "Came as the boss of a small sandstone temple, summoned at the Dune Altar.",
   "history.otherside.creature.dune_guardian.1.2.0": "Remade from scratch: the Dune Sanctuary with a sealed vault, a new model, boulders, Call of the Sands and a rematch with a Dune Core.",
@@ -1994,5 +2000,7 @@
   "about.otherside.item.aura_bloom": "A cyan flower with glowing tips, found only in the Violet Birch Forest.",
   "history.otherside.item.aura_bloom.1.88.0": "Came with the richer Violet Birch Forest.",
   "about.otherside.item.radiant_atlas": "The Star Atlas improved by the older Mit, hidden on the fountain's island. It also opens the Hearthlands, the Crystal Garden and the Star Observatory, and shows the leaves that were stuck shut.",
-  "history.otherside.item.radiant_atlas.1.91.0": "Came with the older Mit."
+  "history.otherside.item.radiant_atlas.1.91.0": "Came with the older Mit.",
+  "about.otherside.creature.humpback_whale": "A humpback whale 17 blocks long that cruises the oceans, those of the Spirit Dimension too. Now and then she comes up, water running off her, blows her spout and sings. She is gentle: you can climb on her back and walk about; while someone is up there she stays at the surface. Hurt her and she dives.",
+  "history.otherside.creature.humpback_whale.1.92.0": "Came to the oceans."
 }

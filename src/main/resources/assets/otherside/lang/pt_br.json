@@ -1558,6 +1558,12 @@
   "atlas.otherside.leaf.letter.title": "Para quem chegou até aqui",
   "atlas.otherside.leaf.letter.body": "Escrevi este livro para não esquecer os lugares. Depois entendi que os lugares é que não se esquecem da gente. Se um dia você cansar de viajar, deixe o Atlas com alguém que ainda tenha medo do escuro. Foi assim que ele chegou até mim.",
   "atlas.otherside.leaf.letter.note": "Com carinho, Mit. A de agora e a de antes.",
+  "entity.otherside.humpback_whale": "Baleia-jubarte",
+  "item.otherside.humpback_whale_spawn_egg": "Ovo Gerador de Baleia-jubarte",
+  "subtitles.otherside.whale.song": "Baleia canta",
+  "subtitles.otherside.whale.blow": "Baleia respira",
+  "subtitles.otherside.whale.surface": "Baleia emerge",
+  "subtitles.otherside.whale.hurt": "Baleia se machuca",
   "about.otherside.creature.dune_guardian": "O primeiro chefe do mod: um colosso de arenito que dorme no Santuário das Dunas, no deserto. Desperta quando um Núcleo das Dunas é posto no altar e luta com rochas, tempestades de areia e Servos das Areias.",
   "history.otherside.creature.dune_guardian.1.1.0": "Chegou como chefe de um pequeno templo de arenito, invocado no Altar das Dunas.",
   "history.otherside.creature.dune_guardian.1.2.0": "Refeito por inteiro: Santuário das Dunas com cofre selado, modelo novo, rochas, Chamado das Areias e revanche com um Núcleo das Dunas.",
@@ -1994,5 +2000,7 @@
   "about.otherside.item.aura_bloom": "Flor ciano de pontas luminosas, só do Bosque de Bétulas Violeta.",
   "history.otherside.item.aura_bloom.1.88.0": "Chegou com o Bosque de Bétulas Violeta mais rico.",
   "about.otherside.item.radiant_atlas": "O Atlas Estelar melhorado pela Mit mais velha, escondida na ilha da fonte. Abre também as Terras do Lar, o Jardim de Cristal e o Observatório das Estrelas, e mostra as folhas que estavam coladas.",
-  "history.otherside.item.radiant_atlas.1.91.0": "Chegou com a Mit mais velha."
+  "history.otherside.item.radiant_atlas.1.91.0": "Chegou com a Mit mais velha.",
+  "about.otherside.creature.humpback_whale": "Uma baleia-jubarte de 17 blocos que cruza os oceanos, inclusive os da Dimensão Espiritual. De tempos em tempos ela sobe, com a água escorrendo pelo corpo, respira pelo esguicho e canta. É mansa: dá para subir nas costas dela e andar; enquanto houver alguém em cima, ela fica na superfície. Se for ferida, mergulha.",
+  "history.otherside.creature.humpback_whale.1.92.0": "Chegou aos oceanos."
 }

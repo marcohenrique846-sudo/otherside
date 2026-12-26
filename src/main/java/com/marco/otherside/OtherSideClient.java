@@ -113,6 +113,9 @@ public class OtherSideClient {
         modEventBus.addListener(com.marco.otherside.client.SoulWindClient::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.WaterEffects::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.LeafEffects::registerParticles);
+        modEventBus.addListener(com.marco.otherside.client.WhaleEffects::registerParticles);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.WhaleEffects::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.WhaleEffects::onFrame);
         modEventBus.addListener(com.marco.otherside.client.WindClient::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.VoidWindParticle::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.MitStarParticle::registerParticles);
@@ -522,6 +525,9 @@ public class OtherSideClient {
         if (com.marco.otherside.client.cutscene.HearthDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.HearthDemo::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.WhaleDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.WhaleDemo::onClientTick);
+        }
         if (com.marco.otherside.client.cutscene.RadiantDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.RadiantDemo::onClientTick);
         }
@@ -587,6 +593,7 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.ANCIENT_BLADE.get(), AncientBladeRenderer::new);
         event.registerEntityRenderer(OtherSide.BLADE_FAMILIAR.get(), BladeFamiliarRenderer::new);
         event.registerEntityRenderer(OtherSide.BUTTERFLY.get(), ButterflyRenderer::new);
+        event.registerEntityRenderer(OtherSide.HUMPBACK_WHALE.get(), com.marco.otherside.client.renderer.HumpbackWhaleRenderer::new);
         event.registerEntityRenderer(OtherSide.FAIRY_ENTITY.get(), FairyRenderer::new);
         event.registerEntityRenderer(OtherSide.STONE_SENTINEL.get(), StoneSentinelRenderer::new);
         event.registerEntityRenderer(OtherSide.RED_BAT.get(), RedBatRenderer::create);
@@ -676,6 +683,7 @@ public class OtherSideClient {
         event.registerLayerDefinition(AgentDroneModel.LAYER_LOCATION, AgentDroneModel::createBodyLayer);
         event.registerLayerDefinition(AncientBladeModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
         event.registerLayerDefinition(BladeFamiliarModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.HumpbackWhaleModel.LAYER_LOCATION, com.marco.otherside.client.model.HumpbackWhaleModel::createBodyLayer);
         event.registerLayerDefinition(ButterflyModel.LAYER_LOCATION, ButterflyModel::createBodyLayer);
         event.registerLayerDefinition(PortalGuardianModel.LAYER_LOCATION, PortalGuardianModel::createBodyLayer);
         event.registerLayerDefinition(BatWingsModel.LAYER_LOCATION, BatWingsModel::createLayer);

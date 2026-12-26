@@ -76,6 +76,18 @@ public final class WaterEffects {
     private WaterEffects() {
     }
 
+    static SpriteSet ripples() {
+        return ripples;
+    }
+
+    static SpriteSet foam() {
+        return foam;
+    }
+
+    static SpriteSet drops() {
+        return drops;
+    }
+
     public static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(WaterParticles.RIPPLE.get(), set -> {
             ripples = set;
@@ -314,7 +326,8 @@ public final class WaterEffects {
     private static void wakes(Minecraft mc, ClientLevel level, RandomSource random, float amount) {
         for (net.minecraft.world.entity.Entity entity : level.getEntities((net.minecraft.world.entity.Entity) null,
                 mc.player.getBoundingBox().inflate(FALL_RANGE), e -> e instanceof LivingEntity || e instanceof net.minecraft.world.entity.vehicle.Boat)) {
-            if (entity.isSpectator() || entity.isInvisible() && !(entity instanceof net.minecraft.world.entity.vehicle.Boat)
+            // (1.92.0: a whale has her own, WhaleEffects)
+            if (entity instanceof com.marco.otherside.whale.HumpbackWhaleEntity || entity.isSpectator() || entity.isInvisible() && !(entity instanceof net.minecraft.world.entity.vehicle.Boat)
                     || entity instanceof LivingEntity && entity.getVehicle() != null) {
                 continue;
             }

@@ -28,6 +28,9 @@ public final class WaterParticles {
     /** A cyan star twinkling out of Mit (1.71.0, {@code client.MitStarParticle}): sent with a speed, it drifts that way. */
     public static final Supplier<SimpleParticleType> MIT_STAR = PARTICLES.register("mit_star", () -> new SimpleParticleType(true));
 
+    /** The mist of a whale's breath (1.92.0, {@code client.WhaleEffects}). */
+    public static final Supplier<SimpleParticleType> WHALE_MIST = PARTICLES.register("whale_mist", () -> new SimpleParticleType(true));
+
     private WaterParticles() {
     }
 
