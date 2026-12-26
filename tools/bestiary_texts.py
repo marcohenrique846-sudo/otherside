@@ -638,6 +638,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 
 # The date of each update (from the changelog and LOGS)
 DATES = {
+    '1.93.0': '2026-12-26',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -833,6 +834,11 @@ DATA[(C, 'humpback_whale')] = (
     'Uma baleia-jubarte de 17 blocos que cruza os oceanos, inclusive os da Dimensão Espiritual. De tempos em tempos ela sobe, com a água escorrendo pelo corpo, respira pelo esguicho e canta. É mansa: dá para subir nas costas dela e andar; enquanto houver alguém em cima, ela fica na superfície. Se for ferida, mergulha.',
     'A humpback whale 17 blocks long that cruises the oceans, those of the Spirit Dimension too. Now and then she comes up, water running off her, blows her spout and sings. She is gentle: you can climb on her back and walk about; while someone is up there she stays at the surface. Hurt her and she dives.',
     [('1.92.0', 'Chegou aos oceanos.', 'Came to the oceans.')])
+
+DATA[(C, 'tiger')] = (
+    'O tigre das selvas das Terras do Lar. Ronda, descansa deitado e caça animais: chega agachado, dispara e salta. Se você se aproximar, ele avisa com um rugido; afaste-se. Quem insiste em ficar perto, ou o machuca, vira presa.',
+    "The tiger of the Hearthlands' jungles. It prowls, lies down to rest and hunts animals: it creeps up, breaks into a run and pounces. Come near and it warns you with a roar; back away. Whoever stays near all the same, or hurts it, becomes its prey.",
+    [('1.93.0', 'Chegou às selvas das Terras do Lar.', "Came to the Hearthlands' jungles.")])
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

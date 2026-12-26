@@ -342,7 +342,7 @@ public final class WhaleEffects {
 
         @Override
         public ParticleRenderType getRenderType() {
-            return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+            return WaterSheet.TYPE;
         }
     }
 }

@@ -1749,5 +1749,33 @@
     "sounds": [
       "otherside:whale/hurt"
     ]
+  },
+  "tiger.roar": {
+    "subtitle": "subtitles.otherside.tiger.roar",
+    "sounds": [
+      "otherside:tiger/roar1",
+      "otherside:tiger/roar2"
+    ]
+  },
+  "tiger.growl": {
+    "subtitle": "subtitles.otherside.tiger.growl",
+    "sounds": [
+      "otherside:tiger/growl1",
+      "otherside:tiger/growl2",
+      "otherside:tiger/growl3"
+    ]
+  },
+  "tiger.hurt": {
+    "subtitle": "subtitles.otherside.tiger.hurt",
+    "sounds": [
+      "otherside:tiger/hurt1",
+      "otherside:tiger/hurt2"
+    ]
+  },
+  "tiger.death": {
+    "subtitle": "subtitles.otherside.tiger.death",
+    "sounds": [
+      "otherside:tiger/death"
+    ]
   }
 }

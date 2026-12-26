@@ -279,3 +279,12 @@ tasks.register('generateAssets', JavaExec) {
     mainClass = 'com.marco.otherside.tools.AssetGenerator'
     args project.projectDir.absolutePath
 }
+
+// 1.93.0: the trees of the Hearthlands as cells in build/trees, drawn by tools/tree_report.py
+tasks.register('treeReport', JavaExec) {
+    group = 'otherside'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.marco.otherside.tools.TreeReport'
+    args project.projectDir.absolutePath
+}

@@ -525,6 +525,9 @@ public class OtherSideClient {
         if (com.marco.otherside.client.cutscene.HearthDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.HearthDemo::onClientTick);
         }
+        if (com.marco.otherside.client.cutscene.WildsDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.WildsDemo::onClientTick);
+        }
         if (com.marco.otherside.client.cutscene.WhaleDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.WhaleDemo::onClientTick);
         }
@@ -593,6 +596,7 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.ANCIENT_BLADE.get(), AncientBladeRenderer::new);
         event.registerEntityRenderer(OtherSide.BLADE_FAMILIAR.get(), BladeFamiliarRenderer::new);
         event.registerEntityRenderer(OtherSide.BUTTERFLY.get(), ButterflyRenderer::new);
+        event.registerEntityRenderer(OtherSide.TIGER.get(), com.marco.otherside.client.renderer.TigerRenderer::new);
         event.registerEntityRenderer(OtherSide.HUMPBACK_WHALE.get(), com.marco.otherside.client.renderer.HumpbackWhaleRenderer::new);
         event.registerEntityRenderer(OtherSide.FAIRY_ENTITY.get(), FairyRenderer::new);
         event.registerEntityRenderer(OtherSide.STONE_SENTINEL.get(), StoneSentinelRenderer::new);
@@ -683,6 +687,7 @@ public class OtherSideClient {
         event.registerLayerDefinition(AgentDroneModel.LAYER_LOCATION, AgentDroneModel::createBodyLayer);
         event.registerLayerDefinition(AncientBladeModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
         event.registerLayerDefinition(BladeFamiliarModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.TigerModel.LAYER_LOCATION, com.marco.otherside.client.model.TigerModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.HumpbackWhaleModel.LAYER_LOCATION, com.marco.otherside.client.model.HumpbackWhaleModel::createBodyLayer);
         event.registerLayerDefinition(ButterflyModel.LAYER_LOCATION, ButterflyModel::createBodyLayer);
         event.registerLayerDefinition(PortalGuardianModel.LAYER_LOCATION, PortalGuardianModel::createBodyLayer);

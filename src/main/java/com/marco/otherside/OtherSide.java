@@ -510,6 +510,31 @@ public class OtherSide {
             () -> new DeferredSpawnEggItem(HUMPBACK_WHALE, 0x42648A, 0xD3DDE1, new Item.Properties())
     );
 
+    // 1.93.0: the tiger of the Hearthlands' jungles
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.TigerEntity>> TIGER = ENTITY_TYPES.register(
+            "tiger",
+            () -> EntityType.Builder.of(com.marco.otherside.entity.TigerEntity::new, MobCategory.CREATURE)
+                    .sized(0.98F, 1.4F)
+                    .eyeHeight(1.25F)
+                    .clientTrackingRange(10)
+                    .build("tiger")
+    );
+
+    public static final DeferredItem<Item> TIGER_SPAWN_EGG = ITEMS.register(
+            "tiger_spawn_egg",
+            () -> new DeferredSpawnEggItem(TIGER, 0xD47C26, 0x211815, new Item.Properties())
+    );
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIGER_ROAR = tigerSound("roar");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIGER_GROWL = tigerSound("growl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIGER_HURT = tigerSound("hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIGER_DEATH = tigerSound("death");
+
+    private static DeferredHolder<SoundEvent, SoundEvent> tigerSound(String name) {
+        return SOUND_EVENTS.register("tiger." + name,
+                () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "tiger." + name)));
+    }
+
     public static final DeferredHolder<SoundEvent, SoundEvent> WHALE_SONG = whaleSound("song");
     public static final DeferredHolder<SoundEvent, SoundEvent> WHALE_BLOW = whaleSound("blow");
     public static final DeferredHolder<SoundEvent, SoundEvent> WHALE_HURT = whaleSound("hurt");
@@ -1405,6 +1430,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(FLESH_RAT_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(HUMPBACK_WHALE_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(TIGER_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(RED_BAT_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(STONE_MIMIC_SPAWN_EGG.get()))),
                     // technology: solar energy, cables, machines
@@ -1539,6 +1565,7 @@ public class OtherSide {
         event.put(BLADE_FAMILIAR.get(), BladeFamiliarEntity.createAttributes().build());
         event.put(BUTTERFLY.get(), ButterflyEntity.createAttributes().build());
         event.put(HUMPBACK_WHALE.get(), com.marco.otherside.whale.HumpbackWhaleEntity.createAttributes().build());
+        event.put(TIGER.get(), com.marco.otherside.entity.TigerEntity.createAttributes().build());
         event.put(FAIRY_ENTITY.get(), FairyEntity.createAttributes().build());
         event.put(STONE_SENTINEL.get(), StoneSentinelEntity.createAttributes().build());
         event.put(RED_BAT.get(), net.minecraft.world.entity.ambient.Bat.createAttributes().build());
@@ -1562,6 +1589,8 @@ public class OtherSide {
                 ButterflyEntity::checkSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(HUMPBACK_WHALE.get(), SpawnPlacementTypes.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.marco.otherside.whale.HumpbackWhaleEntity::checkWhaleSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(TIGER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.marco.otherside.entity.TigerEntity::checkTigerSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(RED_BAT.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 RedBatEntity::checkRedBatSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(STONE_MIMIC.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -1585,6 +1614,7 @@ public class OtherSide {
             event.accept(ANCIENT_BLADE_SPAWN_EGG);
             event.accept(BUTTERFLY_SPAWN_EGG);
             event.accept(HUMPBACK_WHALE_SPAWN_EGG);
+            event.accept(TIGER_SPAWN_EGG);
             event.accept(STONE_SENTINEL_SPAWN_EGG);
             event.accept(RED_BAT_SPAWN_EGG);
             event.accept(BONE_NIGHTMARE_SPAWN_EGG);

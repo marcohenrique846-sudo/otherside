@@ -148,6 +148,9 @@ entre as contas do Claude.
   falas dela) em `tools/radiant_191_assets.py`, e depois `python tools/mit_voice.py` (`SPEAKERS`; desde a 1.91.1 a mais velha fala pt_br e en_us, cada um com a sua voz). Demo: `-PcutsceneDemo=radiant`.
 - Desde a 1.92.0 há a **baleia-jubarte** (`whale/`; `blockbench/humpback_whale.bbmodel`, feita por `tools/whale_192_model.py` e `.js`): `WhalePose` diz onde cada peça
   dela está (desenho, colisão e efeitos; mude junto com o modelo), `WhaleBack` torna as costas sólidas e leva quem está em cima. Assets: `tools/whale_192_assets.py`. Demo: `-PcutsceneDemo=whale`.
+- Desde a 1.93.0: as árvores das Terras do Lar são de `hearth/tree/` (`ConfiguredFeatureMixin` troca as vanilla e as violeta só lá; confira com `./gradlew treeReport` e
+  `python tools/tree_report.py`); o **tigre** é `entity/TigerEntity` (`blockbench/tiger.bbmodel`, feito por `tools/tiger_193_model.py` e `.js`), só na selva de lá
+  ("outro mundo", para o Marco, são as Terras do Lar). Partícula deitada na água usa `client/WaterSheet` (não grava profundidade), senão tremeluz. Demos: `tiger`, `trees`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

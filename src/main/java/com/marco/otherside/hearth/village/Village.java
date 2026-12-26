@@ -933,51 +933,149 @@ public final class Village {
                 break;
             }
         }
-        for (int y = ground + 1; y <= ground + 32; y++) {
+        List<BlockPos> gone = new ArrayList<>();
+        for (int y = ground + 1; y <= ground + 44; y++) {
             BlockPos p = new BlockPos(x, y, z);
             BlockState st = level.getBlockState(p);
             if (st.is(BlockTags.LOGS) || st.is(BlockTags.LEAVES) || st.is(Blocks.VINE) || st.is(Blocks.BEE_NEST)
                     || st.is(Blocks.COCOA) || st.is(Blocks.MUSHROOM_STEM) || st.is(Blocks.BROWN_MUSHROOM_BLOCK) || st.is(Blocks.RED_MUSHROOM_BLOCK)) {
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                gone.add(p);
                 felled = true;
             }
         }
+        prune(level, gone);
         return felled;
     }
 
-    /**
-     * 1.88.0: fells a whole wild tree from a log of its trunk: its logs and its own (not placed) leaves, vines and nests,
-     * as far as twelve blocks round and forty up. A log that has a placed block (planks, a building) beside it is kept.
-     */
-    static boolean fellTree(ServerLevel level, BlockPos start) {
+    /** What stands of itself in a tree: its wood, and the stems and caps of great mushrooms. */
+    private static boolean woody(BlockState st) {
+        return st.is(BlockTags.LOGS) || st.is(Blocks.MUSHROOM_STEM) || st.is(Blocks.BROWN_MUSHROOM_BLOCK) || st.is(Blocks.RED_MUSHROOM_BLOCK);
+    }
+
+    private static boolean wildLeaf(BlockState st) {
+        return st.is(BlockTags.LEAVES) && !(st.hasProperty(BlockStateProperties.PERSISTENT) && st.getValue(BlockStateProperties.PERSISTENT));
+    }
+
+    /** The wood joined to a block of it (corners too), as far as a tree reaches from there. */
+    private static java.util.Set<BlockPos> joined(ServerLevel level, BlockPos start) {
         java.util.ArrayDeque<BlockPos> open = new java.util.ArrayDeque<>();
-        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        java.util.Set<BlockPos> wood = new java.util.LinkedHashSet<>();
         open.add(start);
-        seen.add(start);
-        int removed = 0;
-        while (!open.isEmpty() && removed < 4000) {
+        wood.add(start);
+        while (!open.isEmpty() && wood.size() < 4000) {
             BlockPos p = open.poll();
-            BlockState st = level.getBlockState(p);
-            boolean log = st.is(BlockTags.LOGS);
-            boolean leaf = st.is(BlockTags.LEAVES) && !(st.hasProperty(BlockStateProperties.PERSISTENT) && st.getValue(BlockStateProperties.PERSISTENT));
-            if (!log && !leaf && !st.is(Blocks.VINE) && !st.is(Blocks.BEE_NEST) && !st.is(Blocks.COCOA)) {
-                continue;
-            }
-            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
-            removed++;
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dy = -1; dy <= 1; dy++) {
-                    for (int dz = -1; dz <= 1; dz++) {
-                        BlockPos n = p.offset(dx, dy, dz);
-                        if (Math.abs(n.getX() - start.getX()) <= 12 && Math.abs(n.getZ() - start.getZ()) <= 12
-                                && n.getY() >= start.getY() - 1 && n.getY() <= start.getY() + 40 && seen.add(n)) {
-                            open.add(n);
-                        }
-                    }
+            for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 1, 1))) {
+                if (Math.abs(q.getX() - start.getX()) <= 16 && Math.abs(q.getZ() - start.getZ()) <= 16 && Math.abs(q.getY() - start.getY()) <= 44
+                        && !wood.contains(q) && woody(level.getBlockState(q))) {
+                    BlockPos n = q.immutable();
+                    wood.add(n);
+                    open.add(n);
                 }
             }
         }
-        return removed > 0;
+        return wood;
+    }
+
+    /**
+     * 1.88.0: fells a whole wild tree from a log of its trunk. 1.93.0: all the wood joined to it, and then what that leaves
+     * hanging ({@link #prune}); the trees whose crowns only touch it stand.
+     */
+    public static boolean fellTree(ServerLevel level, BlockPos start) {
+        java.util.Set<BlockPos> wood = joined(level, start);
+        wood.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
+        prune(level, wood);
+        return true;
+    }
+
+    /**
+     * 1.93.0: takes away what hangs in the air once {@code gone} is: boughs joined to no trunk, leaves with no wood behind
+     * them, and the vines, nests, cocoa and snow that were on them.
+     */
+    static void prune(ServerLevel level, java.util.Collection<BlockPos> gone) {
+        java.util.ArrayDeque<BlockPos> open = new java.util.ArrayDeque<>(gone);
+        java.util.Set<BlockPos> stands = new java.util.HashSet<>();
+        while (!open.isEmpty()) {
+            BlockPos p = open.poll();
+            for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 1, 1))) {
+                BlockState st = level.getBlockState(q);
+                if (st.isAir()) {
+                    continue;
+                }
+                if (woody(st)) {
+                    if (stands.contains(q)) {
+                        continue;
+                    }
+                    java.util.Set<BlockPos> bough = new java.util.HashSet<>();
+                    if (stands(level, q.immutable(), stands, bough)) {
+                        stands.addAll(bough);
+                    } else {
+                        bough.forEach(b -> level.setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16));
+                        open.addAll(bough);
+                    }
+                    continue;
+                }
+                if (q.distManhattan(p) != 1) {
+                    continue;
+                }
+                boolean falls = wildLeaf(st) ? !held(level, q, st)
+                        : st.is(Blocks.VINE) || st.is(Blocks.COCOA) ? !st.canSurvive(level, q)
+                        : st.is(Blocks.SNOW) ? q.getY() > p.getY()
+                        : st.is(Blocks.BEE_NEST) && java.util.Arrays.stream(net.minecraft.core.Direction.values()).noneMatch(d -> woody(level.getBlockState(q.relative(d))));
+                if (falls) {
+                    level.setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 16);
+                    open.add(q.immutable());
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether the wood joined to {@code start} stands on something; {@code seen}: what of it was looked at (all of it when it
+     * does not). The lowest first, so that it goes down the trunk to the ground and looks no further.
+     */
+    private static boolean stands(ServerLevel level, BlockPos start, java.util.Set<BlockPos> known, java.util.Set<BlockPos> seen) {
+        java.util.PriorityQueue<BlockPos> open = new java.util.PriorityQueue<>(java.util.Comparator.comparingInt(BlockPos::getY));
+        open.add(start);
+        seen.add(start);
+        while (!open.isEmpty()) {
+            BlockPos p = open.poll();
+            if (seen.size() > 1500 || known.contains(p) || onSomething(level, p)) {
+                return true;
+            }
+            for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 1, 1))) {
+                if (!seen.contains(q) && woody(level.getBlockState(q))) {
+                    BlockPos n = q.immutable();
+                    seen.add(n);
+                    open.add(n);
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether a piece of wood rests on, or is built against, something that is no part of a tree. */
+    private static boolean onSomething(ServerLevel level, BlockPos wood) {
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            BlockState st = level.getBlockState(wood.relative(d));
+            if (!st.isAir() && !st.canBeReplaced() && !woody(st) && !st.is(BlockTags.LEAVES) && !st.is(Blocks.COCOA) && !st.is(Blocks.BEE_NEST) && !plant(st)
+                    && !st.is(Blocks.SNOW)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether a leaf is still joined to wood: each has beside it one that is a step nearer to it (or the wood itself). */
+    private static boolean held(ServerLevel level, BlockPos at, BlockState leaf) {
+        int far = leaf.hasProperty(BlockStateProperties.DISTANCE) ? leaf.getValue(BlockStateProperties.DISTANCE) : 7;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            BlockState st = level.getBlockState(at.relative(d));
+            if (st.is(BlockTags.LOGS) || st.is(BlockTags.LEAVES) && st.hasProperty(BlockStateProperties.DISTANCE) && st.getValue(BlockStateProperties.DISTANCE) < far) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether the village will put anything at {@code (x, z)} (relative): its plaza, roads, lots or wall, and a margin. */
@@ -1267,7 +1365,7 @@ public final class Village {
     /** The top of the ground at a column: past plants, leaves, logs, snow and lamp posts. Water counts as ground. */
     public static int groundY(ServerLevel level, int x, int z) {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
-        int stop = Math.max(level.getMinBuildHeight(), y - 30);
+        int stop = Math.max(level.getMinBuildHeight(), y - 44);
         while (y > stop) {
             BlockState s = level.getBlockState(new BlockPos(x, y, z));
             if (!s.getFluidState().isEmpty()) {

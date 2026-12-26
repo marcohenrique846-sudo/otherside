@@ -1564,6 +1564,12 @@
   "subtitles.otherside.whale.blow": "Whale blows",
   "subtitles.otherside.whale.surface": "Whale surfaces",
   "subtitles.otherside.whale.hurt": "Whale hurts",
+  "entity.otherside.tiger": "Tiger",
+  "item.otherside.tiger_spawn_egg": "Tiger Spawn Egg",
+  "subtitles.otherside.tiger.roar": "Tiger roars",
+  "subtitles.otherside.tiger.growl": "Tiger growls",
+  "subtitles.otherside.tiger.hurt": "Tiger hurts",
+  "subtitles.otherside.tiger.death": "Tiger dies",
   "about.otherside.creature.dune_guardian": "The mod's first boss: a sandstone colossus asleep in the Dune Sanctuary, in the desert. It wakes when a Dune Core is placed on the altar and fights with boulders, sandstorms and Sand Servants.",
   "history.otherside.creature.dune_guardian.1.1.0": "Came as the boss of a small sandstone temple, summoned at the Dune Altar.",
   "history.otherside.creature.dune_guardian.1.2.0": "Remade from scratch: the Dune Sanctuary with a sealed vault, a new model, boulders, Call of the Sands and a rematch with a Dune Core.",
@@ -2002,5 +2008,7 @@
   "about.otherside.item.radiant_atlas": "The Star Atlas improved by the older Mit, hidden on the fountain's island. It also opens the Hearthlands, the Crystal Garden and the Star Observatory, and shows the leaves that were stuck shut.",
   "history.otherside.item.radiant_atlas.1.91.0": "Came with the older Mit.",
   "about.otherside.creature.humpback_whale": "A humpback whale 17 blocks long that cruises the oceans, those of the Spirit Dimension too. Now and then she comes up, water running off her, blows her spout and sings. She is gentle: you can climb on her back and walk about; while someone is up there she stays at the surface. Hurt her and she dives.",
-  "history.otherside.creature.humpback_whale.1.92.0": "Came to the oceans."
+  "history.otherside.creature.humpback_whale.1.92.0": "Came to the oceans.",
+  "about.otherside.creature.tiger": "The tiger of the Hearthlands' jungles. It prowls, lies down to rest and hunts animals: it creeps up, breaks into a run and pounces. Come near and it warns you with a roar; back away. Whoever stays near all the same, or hurts it, becomes its prey.",
+  "history.otherside.creature.tiger.1.93.0": "Came to the Hearthlands' jungles."
 }

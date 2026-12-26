@@ -6,6 +6,25 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.93.0] - 2026-12-26
+
+### Adicionado
+- **Tigre**: vive nas selvas das **Terras do Lar**.
+  - Ronda a selva e às vezes se deita para descansar.
+  - **Caça animais**: chega agachado, dispara e dá o bote. Depois de comer, fica um bom tempo sem caçar.
+  - **Avisa antes de atacar**: se você chegar perto, ele para, ruge e fica encarando você. Afaste-se. Quem continua perto, chega perto demais ou o machuca vira presa.
+  - Sons próprios (rugido, rosnado, dor e morte), ovo gerador e entrada no bestiário.
+- **Árvores novas nas Terras do Lar**: todas foram refeitas, em 20 formas. Os troncos têm raízes e galhos de verdade, as copas são feitas de várias nuvens de folhas, e não há duas iguais. Valem para as **bétulas violeta** (jovens, adultas e antigas), carvalho, bétula, pinheiros, selva, acácia, carvalho-escuro, cerejeira, azaleia e mangue, gigantes incluídas. Mudas plantadas lá também crescem assim.
+
+### Corrigido
+- **Copas flutuando perto das vilas**: quando uma vila das Terras do Lar abre espaço na mata, não sobram mais pedaços de árvore no ar.
+- **Efeitos de água piscando**: a espuma e as ondas em volta da baleia e na superfície da água não tremeluzem mais em listras.
+
+### Observações
+- As árvores novas aparecem em áreas ainda não exploradas das Terras do Lar; as que já existem no seu mundo continuam como estão. O mundo normal e a Dimensão Espiritual não mudam.
+
+---
+
 ## [1.92.0] - 2026-12-26
 
 ### Adicionado

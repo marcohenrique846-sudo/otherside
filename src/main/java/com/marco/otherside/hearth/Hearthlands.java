@@ -155,7 +155,8 @@ public final class Hearthlands {
         Villages.prepareNear(target, site.getX(), site.getZ());
         BlockPos spot = new BlockPos(site.getX(), 0, site.getZ() + 74);
         target.getChunk(spot.getX() >> 4, spot.getZ() >> 4);
-        BlockPos top = target.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spot);
+        // (the ground, not the bough of a tree over it)
+        BlockPos top = spot.atY(com.marco.otherside.hearth.village.Village.groundY(target, spot.getX(), spot.getZ()) + 1);
         Vec3 dest = Vec3.atBottomCenterOf(top);
         ServerLevel from = player.serverLevel();
         from.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.0D, player.getZ(), 30, 0.4D, 0.9D, 0.4D, 0.0D);

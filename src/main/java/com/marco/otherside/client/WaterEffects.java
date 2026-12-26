@@ -635,13 +635,18 @@ public final class WaterEffects {
 
         @Override
         public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
-            this.renderRotatedQuad(buffer, camera, UP, partialTicks);
-            this.renderRotatedQuad(buffer, camera, DOWN, partialTicks);
+            // a little higher the farther off it is: there the water's own surface would show through it in stripes
+            net.minecraft.world.phys.Vec3 eye = camera.getPosition();
+            float x = (float) (Mth.lerp(partialTicks, this.xo, this.x) - eye.x);
+            float y = (float) (Mth.lerp(partialTicks, this.yo, this.y) - eye.y);
+            float z = (float) (Mth.lerp(partialTicks, this.zo, this.z) - eye.z);
+            float lift = Math.min(0.08F, Mth.sqrt(x * x + y * y + z * z) * 0.0015F);
+            this.renderRotatedQuad(buffer, y + lift >= 0.0F ? DOWN : UP, x, y + lift, z, partialTicks);
         }
 
         @Override
         public ParticleRenderType getRenderType() {
-            return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+            return WaterSheet.TYPE;
         }
     }
 
@@ -790,7 +795,7 @@ public final class WaterEffects {
 
         @Override
         public ParticleRenderType getRenderType() {
-            return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+            return WaterSheet.TYPE;
         }
     }
 }

@@ -11434,6 +11434,188 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /** 1.93.0: every tree of the game's comes up as one of the Hearthlands' kinds, the violet birches too; only there. */
+    @GameTest(template = "empty3x3")
+    public static void testHearthTreesKnowTheirKinds(GameTestHelper helper) {
+        var features = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE);
+        java.util.Map<String, com.marco.otherside.hearth.tree.HearthTree> kinds = java.util.Map.ofEntries(
+                java.util.Map.entry("oak", com.marco.otherside.hearth.tree.HearthTree.OAK), java.util.Map.entry("oak_bees_005", com.marco.otherside.hearth.tree.HearthTree.OAK),
+                java.util.Map.entry("fancy_oak", com.marco.otherside.hearth.tree.HearthTree.GREAT_OAK), java.util.Map.entry("swamp_oak", com.marco.otherside.hearth.tree.HearthTree.SWAMP_OAK),
+                java.util.Map.entry("azalea_tree", com.marco.otherside.hearth.tree.HearthTree.AZALEA), java.util.Map.entry("birch", com.marco.otherside.hearth.tree.HearthTree.BIRCH),
+                java.util.Map.entry("super_birch_bees", com.marco.otherside.hearth.tree.HearthTree.TALL_BIRCH), java.util.Map.entry("spruce", com.marco.otherside.hearth.tree.HearthTree.SPRUCE),
+                java.util.Map.entry("pine", com.marco.otherside.hearth.tree.HearthTree.PINE), java.util.Map.entry("mega_spruce", com.marco.otherside.hearth.tree.HearthTree.GREAT_SPRUCE),
+                java.util.Map.entry("mega_pine", com.marco.otherside.hearth.tree.HearthTree.GREAT_PINE), java.util.Map.entry("jungle_tree", com.marco.otherside.hearth.tree.HearthTree.JUNGLE),
+                java.util.Map.entry("mega_jungle_tree", com.marco.otherside.hearth.tree.HearthTree.GREAT_JUNGLE), java.util.Map.entry("jungle_bush", com.marco.otherside.hearth.tree.HearthTree.BUSH),
+                java.util.Map.entry("acacia", com.marco.otherside.hearth.tree.HearthTree.ACACIA), java.util.Map.entry("dark_oak", com.marco.otherside.hearth.tree.HearthTree.DARK_OAK),
+                java.util.Map.entry("cherry", com.marco.otherside.hearth.tree.HearthTree.CHERRY), java.util.Map.entry("mangrove", com.marco.otherside.hearth.tree.HearthTree.MANGROVE),
+                java.util.Map.entry("tall_mangrove", com.marco.otherside.hearth.tree.HearthTree.MANGROVE),
+                java.util.Map.entry("otherside:violet_birch", com.marco.otherside.hearth.tree.HearthTree.VIOLET), java.util.Map.entry("otherside:violet_birch_giant", com.marco.otherside.hearth.tree.HearthTree.GREAT_VIOLET),
+                java.util.Map.entry("otherside:violet_birch_young", com.marco.otherside.hearth.tree.HearthTree.YOUNG_VIOLET), java.util.Map.entry("otherside:violet_bush", com.marco.otherside.hearth.tree.HearthTree.BUSH));
+        kinds.forEach((name, kind) -> {
+            var feature = features.get(net.minecraft.resources.ResourceLocation.parse(name));
+            helper.assertTrue(feature != null && feature.config() instanceof net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration, "A tree: " + name);
+            for (int i = 0; i < 12; i++) {
+                var found = com.marco.otherside.hearth.tree.HearthTrees.kind((net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration) feature.config(),
+                        net.minecraft.util.RandomSource.create(i * 31L), BlockPos.ZERO);
+                helper.assertTrue(found == kind, name + " is a " + kind + ", not a " + found);
+            }
+        });
+        helper.assertTrue(new java.util.HashSet<>(kinds.values()).size() == com.marco.otherside.hearth.tree.HearthTree.values().length, "Each kind has its tree");
+        helper.assertFalse(com.marco.otherside.hearth.tree.HearthTrees.here(helper.getLevel()), "Only in the Hearthlands");
+        helper.succeed();
+    }
+
+    /** 1.93.0: each kind grows: its trunk on the ground, within reach of the chunks round it, and no leaf that would wither. */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testHearthTreesGrow(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var features = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE);
+        // (up in the air, over the other tests)
+        BlockPos foot = helper.absolutePos(new BlockPos(8, 1, 8)).above(90);
+        String[] names = {"oak", "fancy_oak", "swamp_oak", "azalea_tree", "birch", "super_birch_bees", "spruce", "pine", "mega_spruce", "mega_pine", "jungle_tree",
+                "mega_jungle_tree", "jungle_bush", "acacia", "dark_oak", "cherry", "mangrove", "otherside:violet_birch", "otherside:violet_birch_giant", "otherside:violet_birch_young"};
+        for (int n = 0; n < names.length; n++) {
+            var config = (net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration) features.get(net.minecraft.resources.ResourceLocation.parse(names[n])).config();
+            var random = net.minecraft.util.RandomSource.create(400L + n);
+            var kind = com.marco.otherside.hearth.tree.HearthTrees.kind(config, random, foot);
+            BlockPos.betweenClosed(foot.offset(-6, -4, -6), foot.offset(6, -1, 6)).forEach(p -> level.setBlock(p, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2));
+            helper.assertTrue(com.marco.otherside.hearth.tree.HearthTrees.grow(level, kind, config, random, foot), "Grows: " + kind);
+            helper.assertFalse(kind.apart > 0 && com.marco.otherside.hearth.tree.HearthTrees.grow(level, kind, config, random, foot.offset(1, 0, 0)), "Not one inside another: " + kind);
+            int logs = 0;
+            int leaves = 0;
+            String wrong = null;
+            for (BlockPos p : BlockPos.betweenClosed(foot.offset(-18, -6, -18), foot.offset(18, 48, 18))) {
+                BlockState state = level.getBlockState(p);
+                if (state.is(net.minecraft.tags.BlockTags.LOGS)) {
+                    logs++;
+                } else if (state.is(net.minecraft.tags.BlockTags.LEAVES)) {
+                    leaves++;
+                    int far = state.getValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE);
+                    boolean held = false;
+                    for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                        BlockState next = level.getBlockState(p.relative(side));
+                        held |= far == 1 ? next.is(net.minecraft.tags.BlockTags.LOGS)
+                                : next.is(net.minecraft.tags.BlockTags.LEAVES) && next.getValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE) == far - 1;
+                    }
+                    if (far > 6 || !held) {
+                        wrong = p.subtract(foot) + " at " + far;
+                    }
+                }
+                if (!state.isAir() && !state.is(net.minecraft.tags.BlockTags.DIRT) && Math.max(Math.abs(p.getX() - foot.getX()), Math.abs(p.getZ() - foot.getZ())) > 16) {
+                    wrong = "too far out: " + p.subtract(foot) + " " + state;
+                }
+            }
+            helper.assertTrue(wrong == null, kind + ": " + wrong);
+            // (a mangrove's trunk leans, over arches of roots)
+            boolean mangrove = kind == com.marco.otherside.hearth.tree.HearthTree.MANGROVE;
+            helper.assertTrue(mangrove ? BlockPos.betweenClosedStream(foot.offset(-2, 4, -2), foot.offset(2, 4, 2)).anyMatch(p -> level.getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS))
+                    : level.getBlockState(foot).is(net.minecraft.tags.BlockTags.LOGS), "On its trunk: " + kind);
+            helper.assertTrue(logs >= kind.least && leaves > 20, kind + ": " + logs + " logs, " + leaves + " leaves");
+            BlockPos.betweenClosed(foot.offset(-18, -6, -18), foot.offset(18, 48, 18)).forEach(p -> {
+                if (!level.getBlockState(p).isAir()) {
+                    level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            });
+        }
+        helper.succeed();
+    }
+
+    /** 1.93.0: a village fells a tree whole, with nothing of it left in the air, and lets one beside it stand. */
+    @GameTest(template = "flat17", timeoutTicks = 200)
+    public static void testVillagesFellWholeTrees(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var features = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE);
+        BlockPos foot = helper.absolutePos(new BlockPos(8, 1, 8)).above(150);
+        BlockPos other = foot.offset(22, 0, 0);
+        for (BlockPos at : new BlockPos[]{foot, other}) {
+            BlockPos.betweenClosed(at.offset(-6, -4, -6), at.offset(6, -1, 6)).forEach(p -> level.setBlock(p, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2));
+        }
+        String[] names = {"fancy_oak", "swamp_oak", "mega_spruce", "mega_jungle_tree", "dark_oak", "otherside:violet_birch_giant"};
+        for (int n = 0; n < names.length; n++) {
+            var config = (net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration) features.get(net.minecraft.resources.ResourceLocation.parse(names[n])).config();
+            var birch = (net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration) features.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("birch")).config();
+            var random = net.minecraft.util.RandomSource.create(70L + n);
+            helper.assertTrue(com.marco.otherside.hearth.tree.HearthTrees.grow(level, com.marco.otherside.hearth.tree.HearthTree.BIRCH, birch, random, other), "The birch grows");
+            helper.assertTrue(com.marco.otherside.hearth.tree.HearthTrees.grow(level, com.marco.otherside.hearth.tree.HearthTrees.kind(config, random, foot), config, random, foot), "Grows: " + names[n]);
+            com.marco.otherside.hearth.village.Village.fellTree(level, foot.above(2));
+            int birchLogs = 0;
+            for (BlockPos p : BlockPos.betweenClosed(foot.offset(-18, 0, -18), foot.offset(30, 48, 18))) {
+                BlockState state = level.getBlockState(p);
+                boolean ofTheBirch = state.is(net.minecraft.world.level.block.Blocks.BIRCH_LOG) || state.is(net.minecraft.world.level.block.Blocks.BIRCH_WOOD) || state.is(net.minecraft.world.level.block.Blocks.BIRCH_LEAVES);
+                helper.assertTrue(state.isAir() || ofTheBirch, "Left of " + names[n] + " at " + p.subtract(foot) + ": " + state);
+                birchLogs += ofTheBirch && state.is(net.minecraft.tags.BlockTags.LOGS) ? 1 : 0;
+            }
+            helper.assertTrue(birchLogs >= 10, "The birch stands whole: " + birchLogs);
+            com.marco.otherside.hearth.village.Village.fellTree(level, other.above(2));
+        }
+        BlockPos.betweenClosed(foot.offset(-6, -4, -6), foot.offset(28, 48, 6)).forEach(p -> level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16));
+        helper.succeed();
+    }
+
+    /** 1.93.0: the tiger comes only to the jungles of the Hearthlands, and has all that goes with it. */
+    @GameTest(template = "flat17")
+    public static void testTigerBelongsToTheJungle(GameTestHelper helper) {
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        for (var biome : java.util.List.of(net.minecraft.world.level.biome.Biomes.JUNGLE, net.minecraft.world.level.biome.Biomes.SPARSE_JUNGLE, net.minecraft.world.level.biome.Biomes.BAMBOO_JUNGLE,
+                net.minecraft.world.level.biome.Biomes.FOREST, net.minecraft.world.level.biome.Biomes.SAVANNA)) {
+            boolean jungle = biome.location().getPath().contains("jungle");
+            helper.assertTrue(jungle == biomes.getOrThrow(biome).getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.CREATURE).unwrap().stream()
+                    .anyMatch(s -> s.type == OtherSide.TIGER.get()), "Tigers in " + biome.location());
+        }
+        BlockPos at = helper.absolutePos(new BlockPos(4, 2, 4));
+        helper.setBlock(new BlockPos(4, 1, 4), net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
+        for (var reason : new net.minecraft.world.entity.MobSpawnType[]{net.minecraft.world.entity.MobSpawnType.NATURAL, net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION}) {
+            helper.assertFalse(com.marco.otherside.entity.TigerEntity.checkTigerSpawnRules(OtherSide.TIGER.get(), helper.getLevel(), reason, at, helper.getLevel().random), "Not in the Overworld");
+        }
+        helper.assertTrue(com.marco.otherside.entity.TigerEntity.checkTigerSpawnRules(OtherSide.TIGER.get(), helper.getLevel(), net.minecraft.world.entity.MobSpawnType.SPAWN_EGG, at,
+                helper.getLevel().random), "But an egg works anywhere");
+        for (String file : new String[]{"textures/entity/tiger.png", "sounds/tiger/roar1.ogg", "sounds/tiger/roar2.ogg", "sounds/tiger/growl1.ogg", "sounds/tiger/growl2.ogg",
+                "sounds/tiger/growl3.ogg", "sounds/tiger/hurt1.ogg", "sounds/tiger/hurt2.ogg", "sounds/tiger/death.ogg", "models/item/tiger_spawn_egg.json"}) {
+            helper.assertTrue(OtherSide.class.getResource("/assets/otherside/" + file) != null, "Missing " + file);
+        }
+        helper.succeed();
+    }
+
+    /** 1.93.0: a hungry tiger creeps up on an animal, pounces and brings it down; then it has had enough. */
+    @GameTest(template = "flat17", timeoutTicks = 500)
+    public static void testTigerHunts(GameTestHelper helper) {
+        var tiger = helper.spawn(OtherSide.TIGER.get(), new BlockPos(2, 2, 2));
+        var pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(13, 2, 13));
+        helper.assertFalse(tiger.preysOn(pig), "Not hungry yet");
+        tiger.hungry();
+        tiger.setTarget(pig);
+        java.util.Set<Byte> modes = new java.util.HashSet<>();
+        helper.onEachTick(() -> modes.add(tiger.getMode()));
+        helper.succeedWhen(() -> {
+            helper.assertFalse(pig.isAlive(), "The pig is still alive");
+            helper.assertTrue(modes.contains(com.marco.otherside.entity.TigerEntity.STALK) && modes.contains(com.marco.otherside.entity.TigerEntity.POUNCE), "It crept and pounced: " + modes);
+            helper.assertFalse(tiger.preysOn(helper.spawnWithNoFreeWill(EntityType.CHICKEN, new BlockPos(8, 2, 8))), "It has eaten");
+        });
+    }
+
+    /** 1.93.0: a player who comes near is warned with a roar first, and hunted only if they stay (or come too near). */
+    @GameTest(template = "flat17", timeoutTicks = 300)
+    public static void testTigerWarnsBeforeItAttacks(GameTestHelper helper) {
+        var tiger = helper.spawn(OtherSide.TIGER.get(), new BlockPos(3, 2, 8));
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        BlockPos at = helper.absolutePos(new BlockPos(10, 2, 8));
+        player.teleportTo(at.getX() + 0.5D, at.getY() - 1.0D, at.getZ() + 0.5D);
+        int[] roared = {-1};
+        helper.onEachTick(() -> {
+            if (tiger.getMode() == com.marco.otherside.entity.TigerEntity.ROAR && roared[0] < 0) {
+                roared[0] = (int) helper.getTick();
+                helper.assertTrue(tiger.getTarget() == null, "The warning comes first");
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(roared[0] >= 0, "It has not roared");
+            helper.assertTrue(tiger.getTarget() == player, "Whoever stays is hunted");
+            helper.assertTrue(helper.getTick() - roared[0] >= com.marco.otherside.entity.TigerEntity.ROAR_TICKS, "But is given time to go");
+            player.discard();
+        });
+    }
+
     /** Spots inside the generated structures (kept in sync with AssetGenerator, which lives in the test sources). */
     private static final class AssetGeneratorSpots {
         static final int[] HOUSE_CHEST = {3, 1, 8};

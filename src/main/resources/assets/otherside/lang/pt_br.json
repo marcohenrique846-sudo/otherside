@@ -1564,6 +1564,12 @@
   "subtitles.otherside.whale.blow": "Baleia respira",
   "subtitles.otherside.whale.surface": "Baleia emerge",
   "subtitles.otherside.whale.hurt": "Baleia se machuca",
+  "entity.otherside.tiger": "Tigre",
+  "item.otherside.tiger_spawn_egg": "Ovo Gerador de Tigre",
+  "subtitles.otherside.tiger.roar": "Tigre ruge",
+  "subtitles.otherside.tiger.growl": "Tigre rosna",
+  "subtitles.otherside.tiger.hurt": "Tigre se machuca",
+  "subtitles.otherside.tiger.death": "Tigre morre",
   "about.otherside.creature.dune_guardian": "O primeiro chefe do mod: um colosso de arenito que dorme no Santuário das Dunas, no deserto. Desperta quando um Núcleo das Dunas é posto no altar e luta com rochas, tempestades de areia e Servos das Areias.",
   "history.otherside.creature.dune_guardian.1.1.0": "Chegou como chefe de um pequeno templo de arenito, invocado no Altar das Dunas.",
   "history.otherside.creature.dune_guardian.1.2.0": "Refeito por inteiro: Santuário das Dunas com cofre selado, modelo novo, rochas, Chamado das Areias e revanche com um Núcleo das Dunas.",
@@ -2002,5 +2008,7 @@
   "about.otherside.item.radiant_atlas": "O Atlas Estelar melhorado pela Mit mais velha, escondida na ilha da fonte. Abre também as Terras do Lar, o Jardim de Cristal e o Observatório das Estrelas, e mostra as folhas que estavam coladas.",
   "history.otherside.item.radiant_atlas.1.91.0": "Chegou com a Mit mais velha.",
   "about.otherside.creature.humpback_whale": "Uma baleia-jubarte de 17 blocos que cruza os oceanos, inclusive os da Dimensão Espiritual. De tempos em tempos ela sobe, com a água escorrendo pelo corpo, respira pelo esguicho e canta. É mansa: dá para subir nas costas dela e andar; enquanto houver alguém em cima, ela fica na superfície. Se for ferida, mergulha.",
-  "history.otherside.creature.humpback_whale.1.92.0": "Chegou aos oceanos."
+  "history.otherside.creature.humpback_whale.1.92.0": "Chegou aos oceanos.",
+  "about.otherside.creature.tiger": "O tigre das selvas das Terras do Lar. Ronda, descansa deitado e caça animais: chega agachado, dispara e salta. Se você se aproximar, ele avisa com um rugido; afaste-se. Quem insiste em ficar perto, ou o machuca, vira presa.",
+  "history.otherside.creature.tiger.1.93.0": "Chegou às selvas das Terras do Lar."
 }
