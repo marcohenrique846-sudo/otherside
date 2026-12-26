@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "otherside:block/clockwork/reduction_gear"
+    },
+    "facing=east": {
+      "model": "otherside:block/clockwork/reduction_gear",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "otherside:block/clockwork/reduction_gear",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "otherside:block/clockwork/reduction_gear",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "otherside:block/clockwork/reduction_gear",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "otherside:block/clockwork/reduction_gear",
+      "x": 90
+    }
+  }
+}

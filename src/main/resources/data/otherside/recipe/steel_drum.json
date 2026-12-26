@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PCP",
+    "CSC",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "C": {
+      "item": "otherside:steel_plate"
+    },
+    "S": {
+      "item": "otherside:steel_spring"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "otherside:steel_drum"
+  }
+}

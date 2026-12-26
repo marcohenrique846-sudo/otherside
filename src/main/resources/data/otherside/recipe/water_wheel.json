@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "LPL",
+    "PXP",
+    "LPL"
+  ],
+  "key": {
+    "L": {
+      "tag": "minecraft:wooden_slabs"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "X": {
+      "item": "otherside:shaft"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "otherside:water_wheel"
+  }
+}

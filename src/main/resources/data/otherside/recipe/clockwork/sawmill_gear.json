@@ -1,0 +1,12 @@
+{
+  "type": "otherside:clockwork",
+  "machine": "sawmill",
+  "ingredient": {
+    "tag": "minecraft:planks"
+  },
+  "count": 1,
+  "result": {
+    "id": "otherside:wooden_gear",
+    "count": 1
+  }
+}

@@ -1478,7 +1478,9 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(BATTERY_PACK.get()),
                             com.marco.otherside.energy.BatteryPackItem::full,
                             () -> new net.minecraft.world.item.ItemStack(EFFICIENCY_CHIP.get()),
-                            () -> new net.minecraft.world.item.ItemStack(CREATIVE_CHIP.get())))))).build());
+                            () -> new net.minecraft.world.item.ItemStack(CREATIVE_CHIP.get()))),
+                    // 1.94.0: the clockwork
+                    new com.marco.otherside.item.SectionMarkerItem.Section("clockwork", com.marco.otherside.clockwork.Clockwork.tab())))).build());
 
     public OtherSide(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener(this::commonSetup);
@@ -1495,6 +1497,7 @@ public class OtherSide {
         CREATIVE_MODE_TABS.register(modEventBus);
         DATA_COMPONENTS.register(modEventBus);
         com.marco.otherside.energy.Energy.register(modEventBus);
+        com.marco.otherside.clockwork.Clockwork.register(modEventBus);
         Accessories.register(modEventBus);
         com.marco.otherside.magic.Magic.register(modEventBus);
         com.marco.otherside.magic.Bestiary.register(modEventBus);
@@ -1546,6 +1549,7 @@ public class OtherSide {
         modEventBus.addListener(this::addCreative);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        modContainer.registerConfig(ModConfig.Type.SERVER, com.marco.otherside.clockwork.ClockConfig.SPEC, com.marco.otherside.clockwork.ClockConfig.FILE);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

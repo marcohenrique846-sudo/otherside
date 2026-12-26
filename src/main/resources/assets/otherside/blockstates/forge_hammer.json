@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "otherside:block/clockwork/forge_hammer"
+    },
+    "facing=east": {
+      "model": "otherside:block/clockwork/forge_hammer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "otherside:block/clockwork/forge_hammer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "otherside:block/clockwork/forge_hammer",
+      "y": 270
+    }
+  }
+}

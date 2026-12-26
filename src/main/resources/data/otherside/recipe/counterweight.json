@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PGP",
+    "LXL",
+    "P P"
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "G": {
+      "item": "otherside:wooden_gear"
+    },
+    "L": {
+      "item": "minecraft:chain"
+    },
+    "X": {
+      "item": "otherside:shaft"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "otherside:counterweight"
+  }
+}

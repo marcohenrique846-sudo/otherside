@@ -1,0 +1,12 @@
+{
+  "type": "otherside:clockwork",
+  "machine": "grinder",
+  "ingredient": {
+    "tag": "c:ores/gold"
+  },
+  "count": 1,
+  "result": {
+    "id": "otherside:gold_dust",
+    "count": 3
+  }
+}

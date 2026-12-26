@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " P ",
+    "PGP",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "otherside:steel_plate"
+    },
+    "G": {
+      "item": "otherside:wooden_gear"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "otherside:steel_gear"
+  }
+}

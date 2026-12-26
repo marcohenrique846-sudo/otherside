@@ -16,6 +16,7 @@ layout(r8ui) uniform writeonly uimage3D voxelImg;
 
 out vec2 texcoord;
 out vec4 glcolor;
+out vec3 straight; // where it is before the map is squeezed
 
 void main() {
     texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
@@ -57,6 +58,7 @@ void main() {
     }
 #endif
     vec4 clip = gl_ProjectionMatrix * vp;
+    straight = clip.xyz;
     clip.xyz = distortShadow(clip.xyz);
     gl_Position = clip;
 }

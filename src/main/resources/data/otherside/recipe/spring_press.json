@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "SPS",
+    "GXG",
+    "SCS"
+  ],
+  "key": {
+    "S": {
+      "item": "otherside:steel_plate"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "G": {
+      "item": "otherside:steel_gear"
+    },
+    "X": {
+      "item": "otherside:shaft"
+    },
+    "C": {
+      "item": "minecraft:copper_block"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "otherside:spring_press"
+  }
+}

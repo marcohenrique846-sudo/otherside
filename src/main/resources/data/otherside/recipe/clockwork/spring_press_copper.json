@@ -1,0 +1,12 @@
+{
+  "type": "otherside:clockwork",
+  "machine": "spring_press",
+  "ingredient": {
+    "item": "otherside:copper_plate"
+  },
+  "count": 2,
+  "result": {
+    "id": "otherside:copper_spring",
+    "count": 1
+  }
+}

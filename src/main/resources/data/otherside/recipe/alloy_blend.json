@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "otherside:iron_dust"
+    },
+    {
+      "item": "otherside:iron_dust"
+    },
+    {
+      "item": "otherside:copper_dust"
+    },
+    {
+      "item": "otherside:gold_dust"
+    },
+    {
+      "item": "minecraft:redstone"
+    }
+  ],
+  "result": {
+    "count": 2,
+    "id": "otherside:alloy_blend"
+  }
+}

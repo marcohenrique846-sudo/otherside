@@ -2,6 +2,19 @@
   "replace": false,
   "values": [
     "otherside:sap_log",
-    "otherside:soul_altar"
+    "otherside:soul_altar",
+    "otherside:hand_crank",
+    "otherside:water_wheel",
+    "otherside:windmill",
+    "otherside:counterweight",
+    "otherside:shaft",
+    "otherside:gearbox",
+    "otherside:reduction_gear",
+    "otherside:drum_stand",
+    "otherside:escapement",
+    "otherside:cam_cylinder",
+    "otherside:conveyor",
+    "otherside:sawmill",
+    "otherside:strap_loom"
   ]
 }

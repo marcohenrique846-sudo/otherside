@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "otherside:block/clockwork/wood",
+    "saw": "otherside:block/clockwork/saw"
+  },
+  "elements": [
+    {
+      "from": [
+        7.9,
+        1.5,
+        1.5
+      ],
+      "to": [
+        8.1,
+        14.5,
+        14.5
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#saw"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#saw"
+        }
+      }
+    }
+  ]
+}

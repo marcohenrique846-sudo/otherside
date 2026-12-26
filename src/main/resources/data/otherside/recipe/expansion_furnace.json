@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "CPC",
+    "CFC",
+    "SGS"
+  ],
+  "key": {
+    "C": {
+      "item": "otherside:copper_plate"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "F": {
+      "item": "minecraft:furnace"
+    },
+    "S": {
+      "item": "otherside:steel_plate"
+    },
+    "G": {
+      "item": "otherside:steel_gear"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "otherside:expansion_furnace"
+  }
+}

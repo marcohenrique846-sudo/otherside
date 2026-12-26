@@ -15,12 +15,12 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /**
  * The banners over the sections of the mod's creative tab (see {@link SectionMarkerItem}): each section's first row is
- * a picture across the whole row (the Spirit Dimension's night for the main part, a circuit board for technology) with
+ * a picture across the whole row (the Spirit Dimension's night for the main part, a circuit board for technology, gears for the clockwork) with
  * its name on a dark plate at the left. The invisible markers under them show no tooltip and cannot be clicked.
  */
 public final class CreativeSections {
 
-    public static final String[] IDS = {"otherside", "tech"};
+    public static final String[] IDS = {"otherside", "tech", "clockwork"};
 
     private CreativeSections() {
     }
@@ -51,7 +51,7 @@ public final class CreativeSections {
             Component name = Component.translatable("creative.otherside.section." + IDS[section]);
             int tw = font.width(name);
             g.fill(x + 2, y + 2, x + tw + 10, y + 16, 0xD0101826);
-            g.renderOutline(x + 2, y + 2, tw + 8, 14, section == 1 ? 0xFF2EE6FF : 0xFFB070F0);
+            g.renderOutline(x + 2, y + 2, tw + 8, 14, section == 2 ? 0xFFE0B050 : section == 1 ? 0xFF2EE6FF : 0xFFB070F0);
             g.drawString(font, name, x + 6, y + 5, 0xFFFFFFFF, true);
             g.pose().popPose();
         }

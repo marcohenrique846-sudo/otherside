@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "otherside:block/clockwork/mechanical_arm"
+    },
+    "facing=east": {
+      "model": "otherside:block/clockwork/mechanical_arm",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "otherside:block/clockwork/mechanical_arm",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "otherside:block/clockwork/mechanical_arm",
+      "y": 270
+    }
+  }
+}

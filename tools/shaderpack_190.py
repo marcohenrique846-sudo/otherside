@@ -65,7 +65,10 @@ KINDS = [
 MOD = {
     10020: "otherside:arcane_keyhole",
     10021: "otherside:dune_altar",
-    10023: "otherside:soul_altar otherside:arcane_door otherside:druid_arcane_door otherside:sap_log:sap=false",
+    10023: "otherside:soul_altar otherside:arcane_door otherside:druid_arcane_door otherside:sap_log:sap=false "
+           "otherside:hand_crank otherside:water_wheel otherside:windmill otherside:counterweight otherside:shaft otherside:gearbox otherside:reduction_gear "
+           "otherside:drum_stand otherside:escapement otherside:cam_cylinder otherside:conveyor otherside:sawmill otherside:strap_loom "
+           "otherside:grinder",
     10024: "otherside:celestial_arcane_door",
     10026: "otherside:item_cable",
     10027: "otherside:violet_crystal",
@@ -74,6 +77,7 @@ MOD = {
     10035: "otherside:electric_furnace:lit=false otherside:furnace_cooler otherside:surgery_table otherside:map_tracker "
            "otherside:saf_shutter otherside:server:burnt=true otherside:cable",
     10036: "otherside:glowing_violet_crystal",
+    10037: "otherside:clutch otherside:mechanical_arm otherside:end_bell otherside:spring_press otherside:forge_hammer otherside:expansion_furnace",
 }
 
 
@@ -116,7 +120,7 @@ def blocks():
     for k, names in MOD.items():
         lists.setdefault(k, []).extend(names.split())
     notes = {k: note for k, note, _ in KINDS}
-    notes.update({10035: "the mod's machines", 10036: "glowing crystal"})
+    notes.update({10035: "the mod's machines", 10036: "glowing crystal", 10037: "the clockwork's metal"})
     out = [text, "", "# 1.90.0: what each block is made of (PBR, lib/material.glsl), written by tools/shaderpack_190.py."]
     for k in sorted(lists):
         out.append(f"# {notes[k]}")

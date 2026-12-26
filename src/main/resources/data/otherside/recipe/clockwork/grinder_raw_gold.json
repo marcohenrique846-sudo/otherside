@@ -1,0 +1,12 @@
+{
+  "type": "otherside:clockwork",
+  "machine": "grinder",
+  "ingredient": {
+    "item": "minecraft:raw_gold"
+  },
+  "count": 1,
+  "result": {
+    "id": "otherside:gold_dust",
+    "count": 2
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "values": [
+    "#c:plates/iron",
+    "#c:plates/copper",
+    "#c:plates/steel",
+    "otherside:alloy_plate"
+  ]
+}

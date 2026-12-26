@@ -1,0 +1,225 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "otherside:block/clockwork/wood",
+    "brass": "otherside:block/clockwork/brass",
+    "iron": "otherside:block/clockwork/iron",
+    "steel": "otherside:block/clockwork/steel"
+  },
+  "elements": [
+    {
+      "from": [
+        6.4,
+        12,
+        6.4
+      ],
+      "to": [
+        9.6,
+        28,
+        9.6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.4,
+            0.0,
+            9.6,
+            16.0
+          ],
+          "texture": "#steel"
+        },
+        "south": {
+          "uv": [
+            6.4,
+            0.0,
+            9.6,
+            16.0
+          ],
+          "texture": "#steel"
+        },
+        "west": {
+          "uv": [
+            6.4,
+            0.0,
+            9.6,
+            16.0
+          ],
+          "texture": "#steel"
+        },
+        "east": {
+          "uv": [
+            6.4,
+            0.0,
+            9.6,
+            16.0
+          ],
+          "texture": "#steel"
+        },
+        "up": {
+          "uv": [
+            6.4,
+            6.4,
+            9.6,
+            9.6
+          ],
+          "texture": "#brass"
+        },
+        "down": {
+          "uv": [
+            6.4,
+            6.4,
+            9.6,
+            9.6
+          ],
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "from": [
+        6.4,
+        12,
+        6.4
+      ],
+      "to": [
+        9.6,
+        28,
+        9.6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.4,
+            0.0,
+            9.6,
+            16.0
+          ],
+          "texture": "#steel"
+        },
+        "south": {
+          "uv": [
+            6.4,
+            0.0,
+            9.6,
+            16.0
+          ],
+          "texture": "#steel"
+        },
+        "west": {
+          "uv": [
+            6.4,
+            0.0,
+            9.6,
+            16.0
+          ],
+          "texture": "#steel"
+        },
+        "east": {
+          "uv": [
+            6.4,
+            0.0,
+            9.6,
+            16.0
+          ],
+          "texture": "#steel"
+        },
+        "up": {
+          "uv": [
+            6.4,
+            6.4,
+            9.6,
+            9.6
+          ],
+          "texture": "#brass"
+        },
+        "down": {
+          "uv": [
+            6.4,
+            6.4,
+            9.6,
+            9.6
+          ],
+          "texture": "#brass"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        3,
+        26,
+        7
+      ],
+      "to": [
+        13,
+        27.5,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            4.5,
+            13,
+            6.0
+          ],
+          "texture": "#iron"
+        },
+        "south": {
+          "uv": [
+            3,
+            4.5,
+            13,
+            6.0
+          ],
+          "texture": "#iron"
+        },
+        "west": {
+          "uv": [
+            7,
+            4.5,
+            9,
+            6.0
+          ],
+          "texture": "#iron"
+        },
+        "east": {
+          "uv": [
+            7,
+            4.5,
+            9,
+            6.0
+          ],
+          "texture": "#iron"
+        },
+        "up": {
+          "uv": [
+            3,
+            7,
+            13,
+            9
+          ],
+          "texture": "#iron"
+        },
+        "down": {
+          "uv": [
+            3,
+            7,
+            13,
+            9
+          ],
+          "texture": "#iron"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "axis=z,powered=false": {
+      "model": "otherside:block/clockwork/clutch"
+    },
+    "axis=z,powered=true": {
+      "model": "otherside:block/clockwork/clutch_on"
+    },
+    "axis=x,powered=false": {
+      "model": "otherside:block/clockwork/clutch",
+      "y": 90
+    },
+    "axis=x,powered=true": {
+      "model": "otherside:block/clockwork/clutch_on",
+      "y": 90
+    },
+    "axis=y,powered=false": {
+      "model": "otherside:block/clockwork/clutch",
+      "x": 90
+    },
+    "axis=y,powered=true": {
+      "model": "otherside:block/clockwork/clutch_on",
+      "x": 90
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "otherside:block/clockwork/wood",
+    "brass": "otherside:block/clockwork/brass"
+  },
+  "elements": [
+    {
+      "from": [
+        7.2,
+        11.6,
+        7.2
+      ],
+      "to": [
+        8.8,
+        13.4,
+        8.8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7.2,
+            2.6,
+            8.8,
+            4.4
+          ],
+          "texture": "#brass"
+        },
+        "south": {
+          "uv": [
+            7.2,
+            2.6,
+            8.8,
+            4.4
+          ],
+          "texture": "#brass"
+        },
+        "west": {
+          "uv": [
+            7.2,
+            2.6,
+            8.8,
+            4.4
+          ],
+          "texture": "#brass"
+        },
+        "east": {
+          "uv": [
+            7.2,
+            2.6,
+            8.8,
+            4.4
+          ],
+          "texture": "#brass"
+        },
+        "up": {
+          "uv": [
+            7.2,
+            7.2,
+            8.8,
+            8.8
+          ],
+          "texture": "#brass"
+        },
+        "down": {
+          "uv": [
+            7.2,
+            7.2,
+            8.8,
+            8.8
+          ],
+          "texture": "#brass"
+        }
+      }
+    }
+  ]
+}

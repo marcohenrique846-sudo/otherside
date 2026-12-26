@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "otherside:block/clockwork/shaft"
+    },
+    "axis=x": {
+      "model": "otherside:block/clockwork/shaft",
+      "y": 90
+    },
+    "axis=y": {
+      "model": "otherside:block/clockwork/shaft",
+      "x": 90
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " C ",
+    "GXG",
+    "CPC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:smooth_stone"
+    },
+    "G": {
+      "item": "otherside:wooden_gear"
+    },
+    "X": {
+      "item": "otherside:shaft"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "otherside:grinder"
+  }
+}

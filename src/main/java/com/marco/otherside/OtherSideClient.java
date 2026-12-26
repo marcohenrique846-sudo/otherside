@@ -107,6 +107,7 @@ public class OtherSideClient {
             event.register(com.marco.otherside.energy.Energy.ELECTRIC_FURNACE_MENU.get(), com.marco.otherside.client.energy.ElectricFurnaceScreen::new);
             event.register(com.marco.otherside.computer.Computers.COMPUTER_MENU.get(), com.marco.otherside.client.computer.ComputerCaseScreen::new);
         });
+        com.marco.otherside.client.clockwork.ClockClient.register(modEventBus);
         // The Spirit Dimension's grey biomes
         modEventBus.addListener(com.marco.otherside.client.SpiritColors::register);
         modEventBus.addListener(this::registerShaders);
@@ -527,6 +528,9 @@ public class OtherSideClient {
         }
         if (com.marco.otherside.client.cutscene.WildsDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.WildsDemo::onClientTick);
+        }
+        if (com.marco.otherside.client.cutscene.ClockDemo.enabled()) {
+            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.ClockDemo::onClientTick);
         }
         if (com.marco.otherside.client.cutscene.WhaleDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.WhaleDemo::onClientTick);

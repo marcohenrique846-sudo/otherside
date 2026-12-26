@@ -1,0 +1,12 @@
+{
+  "type": "otherside:clockwork",
+  "machine": "sawmill",
+  "ingredient": {
+    "tag": "minecraft:bamboo_blocks"
+  },
+  "count": 1,
+  "result": {
+    "id": "minecraft:bamboo_planks",
+    "count": 3
+  }
+}

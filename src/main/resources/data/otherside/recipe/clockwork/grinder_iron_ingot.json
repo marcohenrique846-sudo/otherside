@@ -1,0 +1,12 @@
+{
+  "type": "otherside:clockwork",
+  "machine": "grinder",
+  "ingredient": {
+    "item": "minecraft:iron_ingot"
+  },
+  "count": 1,
+  "result": {
+    "id": "otherside:iron_dust",
+    "count": 1
+  }
+}

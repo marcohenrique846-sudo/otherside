@@ -1,0 +1,12 @@
+{
+  "type": "otherside:clockwork",
+  "machine": "forge_hammer",
+  "ingredient": {
+    "item": "otherside:alloy_ingot"
+  },
+  "count": 1,
+  "result": {
+    "id": "otherside:alloy_plate",
+    "count": 1
+  }
+}

@@ -16,6 +16,13 @@
     "otherside:holo_projector",
     "otherside:surgery_table",
     "otherside:violet_crystal",
-    "otherside:glowing_violet_crystal"
+    "otherside:glowing_violet_crystal",
+    "otherside:expansion_furnace",
+    "otherside:clutch",
+    "otherside:end_bell",
+    "otherside:mechanical_arm",
+    "otherside:grinder",
+    "otherside:forge_hammer",
+    "otherside:spring_press"
   ]
 }

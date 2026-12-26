@@ -55,6 +55,8 @@ Material kindOf(int id, float upward) {
         m = Material(0.68, 0.45, 0.55, 0.0, 0.0, 0.12, 0.25, 0.0);
     } else if (id == 10036) { // glowing crystal
         m = Material(0.90, 0.12, 0.0, 0.9, 0.5, 0.18, 0.50, 0.0);
+    } else if (id == 10037) { // the clockwork's metal: brass and steel, rubbed, on wood
+        m = Material(0.52, 0.22, 0.25, 0.0, 0.0, 0.15, 0.30, 0.1);
     } else if (id == 10001 || id == 10002 || id == 10004) { // plants
         m = Material(id == 10002 ? 0.38 : 0.20, 0.04, 0.0, 0.0, 1.0, 0.0, 0.0, 0.2);
     } else if (id == 10003 || id == 10005) { // the mod's glowing leaves and flowers
@@ -87,6 +89,8 @@ void lookAtTexel(inout Material m, int id, vec3 texel, vec3 mean) {
 #endif
     if (id == 10035) {
         m.glow = smoothstep(0.35, 0.6, colorfulness(texel)) * smoothstep(0.55, 0.85, max(texel.r, max(texel.g, texel.b))) * 0.8;
+    } else if (id == 10037) { // only what is fire in it
+        m.glow = smoothstep(0.70, 0.85, texel.r) * smoothstep(0.32, 0.20, texel.b) * 1.2;
     } else if (id == 10003 || id == 10005 || id == 10036) {
         m.glow *= smoothstep(0.35, 0.8, l);
     }

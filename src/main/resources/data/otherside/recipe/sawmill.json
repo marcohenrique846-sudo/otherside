@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PIP",
+    "GXG",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "otherside:wooden_gear"
+    },
+    "X": {
+      "item": "otherside:shaft"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "otherside:sawmill"
+  }
+}

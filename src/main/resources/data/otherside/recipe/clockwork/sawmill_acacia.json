@@ -1,0 +1,12 @@
+{
+  "type": "otherside:clockwork",
+  "machine": "sawmill",
+  "ingredient": {
+    "tag": "minecraft:acacia_logs"
+  },
+  "count": 1,
+  "result": {
+    "id": "minecraft:acacia_planks",
+    "count": 6
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "facing=north,powered=false": {
+      "model": "otherside:block/clockwork/end_bell"
+    },
+    "facing=north,powered=true": {
+      "model": "otherside:block/clockwork/end_bell_on"
+    },
+    "facing=east,powered=false": {
+      "model": "otherside:block/clockwork/end_bell",
+      "y": 90
+    },
+    "facing=east,powered=true": {
+      "model": "otherside:block/clockwork/end_bell_on",
+      "y": 90
+    },
+    "facing=south,powered=false": {
+      "model": "otherside:block/clockwork/end_bell",
+      "y": 180
+    },
+    "facing=south,powered=true": {
+      "model": "otherside:block/clockwork/end_bell_on",
+      "y": 180
+    },
+    "facing=west,powered=false": {
+      "model": "otherside:block/clockwork/end_bell",
+      "y": 270
+    },
+    "facing=west,powered=true": {
+      "model": "otherside:block/clockwork/end_bell_on",
+      "y": 270
+    },
+    "facing=up,powered=false": {
+      "model": "otherside:block/clockwork/end_bell",
+      "x": 270
+    },
+    "facing=up,powered=true": {
+      "model": "otherside:block/clockwork/end_bell_on",
+      "x": 270
+    },
+    "facing=down,powered=false": {
+      "model": "otherside:block/clockwork/end_bell",
+      "x": 90
+    },
+    "facing=down,powered=true": {
+      "model": "otherside:block/clockwork/end_bell_on",
+      "x": 90
+    }
+  }
+}

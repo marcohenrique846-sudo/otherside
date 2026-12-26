@@ -1,0 +1,12 @@
+{
+  "type": "otherside:clockwork",
+  "machine": "grinder",
+  "ingredient": {
+    "item": "minecraft:raw_copper"
+  },
+  "count": 1,
+  "result": {
+    "id": "otherside:copper_dust",
+    "count": 2
+  }
+}

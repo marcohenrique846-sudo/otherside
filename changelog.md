@@ -6,6 +6,29 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.94.0] - 2026-12-26
+
+### Adicionado
+- **Sistema de Corda**: uma tecnologia nova, sem eletricidade. Você dá corda em molas, guarda a força em tambores e a solta nas máquinas. Tem uma seção própria na aba do mod, com 20 blocos e 21 itens.
+  - **Como começar**: faça um Tambor de Madeira, um Suporte de Tambor, uma Manivela e uma Serraria. Ponha a manivela atrás do suporte, segure o botão de usar para dar corda e leve o tambor para a serraria (ou encoste a serraria na frente do suporte).
+  - **Torque e voltas**: cada mola tem força (torque) e duração (voltas). Uma máquina só anda se o torque chegar ao mínimo dela. O **Redutor 2:1** dobra o torque e corta as voltas pela metade.
+  - **Molas e tambores** de madeira, cobre, aço e liga especial. O tambor é um item: leve na mochila, guarde em baú, mande pela esteira.
+  - **Geradores**: Manivela, Roda d'Água, Moinho de Vento (mais forte no alto e no mau tempo) e Fornalha de Dilatação (combustível e água).
+  - **Contrapeso**: erga pedra ou ferro e gaste depois a energia da descida (peso × altura).
+  - **Eixos, Caixa de Engrenagens e Embreagem**: levam o giro sem perda por 16 blocos; depois disso, 5% a cada trecho.
+  - **Máquinas**: Serraria (6 tábuas por tronco, engrenagens), Moedor (minério vira pó, que rende mais lingotes), Tear de Correias, Martelo de Forja (chapas) e Prensa de Molas (as molas de aço e de liga só saem dela).
+  - **Automação**: o Escapamento solta a força em pulsos, com pêndulo curto, médio ou longo; o **Cilindro de Cames** é programado com pinos, em 8 passos e 4 trilhas; o Braço Mecânico pega, gira, solta e volta; a Esteira leva itens e tambores; o Sino de Fim de Corda avisa com redstone quando restam 10% das voltas.
+  - Todos os números ficam no arquivo `config/otherside-corda.toml`.
+  - Textos no bestiário para cada item, e uma dica em cada bloco dizendo o que ele faz.
+
+### Corrigido
+- **Mancha escura nas costas da baleia** com o Other Side Shaders: era uma sombra que a própria baleia fazia nela mesma por engano. O mesmo erro podia aparecer em qualquer superfície muito grande.
+
+### Observações
+- Fadiga e sobrecarga, lubrificação, ressonância, autômatos e a torre do relógio ainda não existem: o plano é acrescentar um de cada vez.
+
+---
+
 ## [1.93.0] - 2026-12-26
 
 ### Adicionado

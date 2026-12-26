@@ -60,7 +60,7 @@ public final class CreativeDemo {
                 }
             }
             case 65 -> shot(mc, "creative_tab_tech");
-            case 67 -> {
+            case 157 -> {
                 mc.setScreen(null);
                 server.execute(() -> {
                     var player = server.getPlayerList().getPlayer(uuid);
@@ -69,11 +69,20 @@ public final class CreativeDemo {
                     }
                 });
             }
-            case 90 -> {
+            case 180 -> {
                 OtherSide.LOGGER.info("[creative demo] done");
                 mc.stop();
             }
             default -> {
+                // the rest of the tab, five rows at a time
+                if (ticks >= 67 && ticks < 155 && mc.screen instanceof CreativeModeInventoryScreen screen) {
+                    int step = (ticks - 67) % 8;
+                    if (step == 0) {
+                        screen.mouseScrolled(screen.getGuiLeft() + 80, screen.getGuiTop() + 50, 0.0D, -5.0D);
+                    } else if (step == 5) {
+                        shot(mc, "creative_tab_page_" + (ticks - 67) / 8);
+                    }
+                }
             }
         }
     }

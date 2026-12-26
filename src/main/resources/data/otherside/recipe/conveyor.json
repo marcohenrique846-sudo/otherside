@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "TTT",
+    "PXP"
+  ],
+  "key": {
+    "T": {
+      "item": "otherside:drive_strap"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "X": {
+      "item": "otherside:shaft"
+    }
+  },
+  "result": {
+    "count": 6,
+    "id": "otherside:conveyor"
+  }
+}

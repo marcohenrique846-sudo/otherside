@@ -1,0 +1,12 @@
+{
+  "type": "otherside:clockwork",
+  "machine": "strap_loom",
+  "ingredient": {
+    "item": "minecraft:leather"
+  },
+  "count": 1,
+  "result": {
+    "id": "otherside:drive_strap",
+    "count": 4
+  }
+}

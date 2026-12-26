@@ -1,0 +1,12 @@
+{
+  "type": "otherside:clockwork",
+  "machine": "forge_hammer",
+  "ingredient": {
+    "item": "minecraft:copper_ingot"
+  },
+  "count": 1,
+  "result": {
+    "id": "otherside:copper_plate",
+    "count": 1
+  }
+}
