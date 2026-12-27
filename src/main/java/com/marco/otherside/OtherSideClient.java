@@ -70,6 +70,7 @@ public class OtherSideClient {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.marco.otherside.client.ParticleSettings.SPEC);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.ParticleSettingsScreen::onScreenInit);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.PlazaShopScreen::onScreenOpening);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.FrozenLight::tick);
         // the dev demos show the effects whatever the config says
         String demo = System.getProperty("otherside.cutsceneDemo", "");
         if (!demo.isEmpty() && !demo.equals("particles")) {
@@ -601,6 +602,11 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.BLADE_FAMILIAR.get(), BladeFamiliarRenderer::new);
         event.registerEntityRenderer(OtherSide.BUTTERFLY.get(), ButterflyRenderer::new);
         event.registerEntityRenderer(OtherSide.TIGER.get(), com.marco.otherside.client.renderer.TigerRenderer::new);
+        event.registerEntityRenderer(OtherSide.ICE_MONSTER.get(), com.marco.otherside.client.renderer.IceMonsterRenderer::new);
+        event.registerEntityRenderer(OtherSide.RED_DRAGON.get(), com.marco.otherside.client.renderer.NetherDragonRenderer::new);
+        event.registerEntityRenderer(OtherSide.SNOW_DRAGON.get(), com.marco.otherside.client.renderer.NetherDragonRenderer::new);
+        event.registerEntityRenderer(OtherSide.ICE_BALL_ENTITY.get(), context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 1.1F, false));
+        event.registerEntityRenderer(OtherSide.DRAGON_FIREBALL.get(), context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 1.0F, true));
         event.registerEntityRenderer(OtherSide.HUMPBACK_WHALE.get(), com.marco.otherside.client.renderer.HumpbackWhaleRenderer::new);
         event.registerEntityRenderer(OtherSide.FAIRY_ENTITY.get(), FairyRenderer::new);
         event.registerEntityRenderer(OtherSide.STONE_SENTINEL.get(), StoneSentinelRenderer::new);
@@ -692,6 +698,8 @@ public class OtherSideClient {
         event.registerLayerDefinition(AncientBladeModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
         event.registerLayerDefinition(BladeFamiliarModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.TigerModel.LAYER_LOCATION, com.marco.otherside.client.model.TigerModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.IceMonsterModel.LAYER_LOCATION, com.marco.otherside.client.model.IceMonsterModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.NetherDragonModel.LAYER_LOCATION, com.marco.otherside.client.model.NetherDragonModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.HumpbackWhaleModel.LAYER_LOCATION, com.marco.otherside.client.model.HumpbackWhaleModel::createBodyLayer);
         event.registerLayerDefinition(ButterflyModel.LAYER_LOCATION, ButterflyModel::createBodyLayer);
         event.registerLayerDefinition(PortalGuardianModel.LAYER_LOCATION, PortalGuardianModel::createBodyLayer);

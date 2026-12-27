@@ -140,22 +140,30 @@
         ['tras_E', 'r', [[0, -54, 0, 0], [0.4, -54, 0, 0]]], ['tras_D', 'r', [[0, -46, 0, 0], [0.4, -46, 0, 0]]],
         ['tras_E_pata', 'r', [[0, -30, 0, 0], [0.4, -30, 0, 0]]], ['tras_D_pata', 'r', [[0, -30, 0, 0], [0.4, -30, 0, 0]]],
         ['cauda_1', 'r', [[0, -50, 0, 0], [0.2, -46, 0, 0], [0.4, -50, 0, 0]]]]);
-    // lying down at rest, the head up and the front legs stretched ahead
+    // 1.95.0: lying down like a cat at rest (before, the front legs stuck out at the height of the shoulders and the hind ones
+    // stood up over the back): the belly on the ground, the forearms flat ahead of the chest, one paw a little further, the
+    // haunches folded with the hind feet flat beside the belly, the weight a little to one side, the tail laid round on the ground
+    const still = (x, y, z) => [[0, x, y, z], [6, x, y, z]];
     animation('deitar', 6, true, [
-        ['corpo', 'p', loopOf(6, t => [0, -13.4 + 0.18 * wave(3 * t, 0), 0], 24)],
-        ['frente_E', 'r', [[0, 82, 0, 0], [6, 82, 0, 0]]], ['frente_D', 'r', [[0, 78, 0, 0], [6, 78, 0, 0]]],
-        ['frente_E', 'p', [[0, 0, 2.5, 3], [6, 0, 2.5, 3]]], ['frente_D', 'p', [[0, 0, 2.5, 3], [6, 0, 2.5, 3]]],
-        ['frente_E_baixo', 'r', [[0, 4, 0, 0], [6, 4, 0, 0]]], ['frente_D_baixo', 'r', [[0, 6, 0, 0], [6, 6, 0, 0]]],
-        ['frente_E_pata', 'r', [[0, -82, 0, 0], [6, -82, 0, 0]]], ['frente_D_pata', 'r', [[0, -80, 0, 0], [6, -80, 0, 0]]],
-        ['tras_E', 'r', [[0, 58, -12, -8], [6, 58, -12, -8]]], ['tras_D', 'r', [[0, 58, 12, 8], [6, 58, 12, 8]]],
-        ['tras_E', 'p', [[0, 1, 1.5, 0], [6, 1, 1.5, 0]]], ['tras_D', 'p', [[0, -1, 1.5, 0], [6, -1, 1.5, 0]]],
-        ['tras_E_baixo', 'r', [[0, -104, 0, 0], [6, -104, 0, 0]]], ['tras_D_baixo', 'r', [[0, -104, 0, 0], [6, -104, 0, 0]]],
-        ['tras_E_pata', 'r', [[0, 46, 0, 0], [6, 46, 0, 0]]], ['tras_D_pata', 'r', [[0, 46, 0, 0], [6, 46, 0, 0]]],
-        ['pescoco', 'r', loopOf(6, t => [4 + wave(3 * t, 0.1), 4 * wave(t, 0), 0], 24)],
-        ['cabeca', 'r', loopOf(6, t => [-2, 7 * wave(t, 0.05), 0], 24)],
-        ['cauda_1', 'r', [[0, 14, 20, 0], [6, 14, 20, 0]]], ['cauda_2', 'r', [[0, -40, 14, 0], [6, -40, 14, 0]]], ['cauda_3', 'r', [[0, -18, 16, 0], [6, -18, 16, 0]]],
-        ['cauda_4', 'r', [[0, 26, 18, 0], [6, 26, 18, 0]]],
-        ['cauda_5', 'r', loopOf(6, t => [18, 10 + 16 * wave(4 * t, 0), 0], 24)]]);
+        ['corpo', 'p', loopOf(6, t => [0, -14 + 0.12 * wave(2 * t, 0), 0], 24)],
+        ['peito', 'r', loopOf(6, t => [0.8 * wave(2 * t, 0.06), 0, 0], 24)],
+        ['quadril', 'r', still(0, 3, 3)],
+        ['frente_E', 'p', still(0, -6, 3)], ['frente_D', 'p', still(0, -6, 5)],
+        ['frente_E', 'r', still(90, -6, 0)], ['frente_D', 'r', still(90, 4, 0)],
+        ['frente_E_baixo', 'r', still(0, 0, 0)], ['frente_D_baixo', 'r', still(0, 0, 0)],
+        ['frente_E_pata', 'r', still(-90, 0, 0)], ['frente_D_pata', 'r', still(-90, 0, 0)],
+        ['frente_E_pata', 'p', still(0, 0, 1.5)], ['frente_D_pata', 'p', still(0, 0, 1.5)],
+        ['tras_E', 'p', still(1.5, -0.3, 0)], ['tras_D', 'p', still(-1.5, 0.4, -1)],
+        ['tras_E', 'r', still(75, -8, 0)], ['tras_D', 'r', still(75, 8, 0)],
+        ['tras_E_baixo', 'r', still(-165, 0, 0)], ['tras_D_baixo', 'r', still(-165, 0, 0)],
+        ['tras_E_pata', 'r', still(90, 0, 0)], ['tras_D_pata', 'r', still(90, 0, 0)],
+        ['tras_E_pata', 'p', still(1.2, 9.5, -1.7)], ['tras_D_pata', 'p', still(-1.2, 9.5, -1.7)],
+        ['pescoco', 'r', loopOf(6, t => [12 + 1.2 * wave(2 * t, 0.1), 5 * wave(t, 0), 0], 24)],
+        ['cabeca', 'r', loopOf(6, t => [-11 - 1.2 * wave(2 * t, 0.16), 8 * wave(t, 0.06), 1.5 * wave(t, 0.1)], 24)],
+        ['orelha_E', 'r', [[0, 0, 0, 0], [3.4, 0, 0, 0], [3.5, -10, 24, 0], [3.65, 2, -6, 0], [3.8, 0, 0, 0], [6, 0, 0, 0]]],
+        ['cauda_1', 'r', still(-3, 6, 0)], ['cauda_2', 'r', still(0, 0, 0)],
+        ['cauda_3', 'r', still(-70, 0, -62)], ['cauda_4', 'r', still(34, 48, 0)],
+        ['cauda_5', 'r', loopOf(6, t => [32 - 9 * Math.max(0, wave(2 * t, 0.1)), 44 + 12 * wave(2 * t, 0), 0], 24)]]);
 
     Canvas.updateAll();
     const content = Codecs.project.compile();

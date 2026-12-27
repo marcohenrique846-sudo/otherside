@@ -166,6 +166,9 @@ public final class Villages extends SavedData {
             if (!v.stocked && loaded(level, v.center)) {
                 v.restock(level);
             }
+            if (v.layout < Village.LAYOUT && loaded(level, v.center)) {
+                v.refit(level, 6000);
+            }
             v.grow(now);
             v.tickWork(level);
             if (now % 40 == 0) {

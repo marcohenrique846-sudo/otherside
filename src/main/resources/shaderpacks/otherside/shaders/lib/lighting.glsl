@@ -161,8 +161,13 @@ Light lightOn(vec2 lm, vec3 viewNormal, vec3 playerPos, vec3 worldNormal, float 
     }
 #endif
     vec3 warm = mix(vec3(1.0), vec3(1.16, 0.94, 0.72), BLOCK_LIGHT_WARMTH);
+    // 1.95.0: where the game's own light map is cold (the Frozen Spires), so are the lamps
+    vec3 own = texture(lightmap, vec2(6.5 / 16.0, 1.0 / 32.0)).rgb;
+    float cold = smoothstep(0.0, 0.10, own.b - own.r);
+    warm = mix(warm, vec3(0.92, 1.0, 1.12), cold);
     // the colour of the lights round it, read just off the surface (inside a block the grid is dark)
     vec3 tint = lm.x > 0.07 ? blockLightColor(playerPos + worldNormal * 0.55, warm) : warm;
+    tint = mix(tint, warm, cold * 0.75); // (the lava there does not turn the snow yellow)
     // 1.64.0: a light in the hand: where it is brighter than the block light there, it is the one seen, in its colour
     vec3 heldColor;
     float held = heldLight(playerPos, foliage > 0.5 ? vec3(0.0) : worldNormal, warm, heldColor);
@@ -174,6 +179,8 @@ Light lightOn(vec2 lm, vec3 viewNormal, vec3 playerPos, vec3 worldNormal, float 
     float lampL = clamp((lm.x - 1.0 / 32.0) * 16.0 / 15.0, 0.0, 1.0);
     vec3 lamps = toLinear(texture(lightmap, vec2(clamp(lm.x, 1.0 / 32.0, 31.0 / 32.0), 1.0 / 32.0)).rgb);
     // close to a lamp the light swells
+    // (where no lamp reaches there is still what light a place has of its own, the Nether's: not warmed)
+    tint = mix(vec3(1.0), tint, smoothstep(0.0, 0.35, lampL));
     lamps *= tint * BLOCK_LIGHT * (0.85 + 1.5 * lampL * lampL * lampL * lampL);
     vec3 skyOnly = toLinear(texture(lightmap, vec2(1.0 / 32.0, lm.y)).rgb);
     // the shade: the sky's own colour, stronger from above; with no sun (rain, dusk) all of the light

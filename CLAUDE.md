@@ -153,6 +153,8 @@ entre as contas do Claude.
   ("outro mundo", para o Marco, são as Terras do Lar). Partícula deitada na água usa `client/WaterSheet` (não grava profundidade), senão tremeluz. Demos: `tiger`, `trees`.
 - Desde a 1.94.0 há o **Sistema de Corda** em `clockwork/` (rede em `ClockNet`, números em `ClockConfig` → `otherside-corda.toml`, máquinas em `ClockMachine`/`MachineKind`, receitas do tipo
   `otherside:clockwork`); as peças que giram são modelos à parte desenhados por `client/clockwork/ClockRenderer`. Texturas, modelos, dados e textos: `tools/clockwork_194_assets.py`. Demo: `clockwork`.
+- Desde a 1.95.0: o bioma **Espinhos Congelados** do Nether, o monstro de gelo e os dragões ficam em `nether/` (dados e textos: `tools/frozen_195_assets.py`; modelos: `tools/ice_monster_195_model.*` e `dragon_195_model.*` sobre o
+  comum `tools/mob_model.*`). Mexeu num prédio das vilas? `VillageGameTests` cobra que tudo seja alcançável a pé, e subir `Village.LAYOUT` refaz as vilas que já existem. Demos: `frozen`, `houses` (prédios cortados por andar).
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

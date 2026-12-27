@@ -35,7 +35,8 @@ public final class HearthDemo {
     }
 
     public static boolean enabled() {
-        return "hearth".equals(System.getProperty("otherside.cutsceneDemo", ""));
+        String demo = System.getProperty("otherside.cutsceneDemo", "");
+        return "hearth".equals(demo) || HOUSES;
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -50,6 +51,9 @@ public final class HearthDemo {
         if (ticks == 149 && village(server) == null) {
             ticks--; // waits for the first village to be founded and built to its age
             return;
+        }
+        if (HOUSES && ticks == 151) {
+            ticks = 3129; // (only the gallery, its buildings cut open storey by storey)
         }
         switch (ticks) {
             case 20 -> mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
@@ -211,7 +215,9 @@ public final class HearthDemo {
             default -> {
                 // 1.88.0: the gallery, a row a shot
                 int row = (ticks - 3200) / 60;
-                if (ticks >= 3200 && gallery != null && row < Village.GALLERY.size()) {
+                if (HOUSES && ticks >= 3200 && gallery != null) {
+                    houses(mc, server, uuid);
+                } else if (ticks >= 3200 && gallery != null && row < Village.GALLERY.size()) {
                     if ((ticks - 3200) % 60 == 0) {
                         int r = row;
                         server.execute(() -> view(server, uuid, new Vec3(gallery.getX() + 39.5D, gallery.getY() + 14, gallery.getZ() + r * 40 - 28.0D),
@@ -281,6 +287,44 @@ public final class HearthDemo {
             view(server, uuid, new Vec3(c.getX() + ex + 0.5D, ground + ey, c.getZ() + ez + 0.5D),
                     new Vec3(c.getX() + ax + 0.5D, c.getY() + ay, c.getZ() + az + 0.5D));
         });
+    }
+
+    private static final boolean HOUSES = "houses".equals(System.getProperty("otherside.cutsceneDemo", ""));
+
+    /** 1.95.0 ({@code -PcutsceneDemo=houses}): the two highest levels of each building whole, then the upper storey and the ground floor laid open. */
+    private static void houses(Minecraft mc, MinecraftServer server, UUID uuid) {
+        int t = ticks - 3700; // (the land has to load first)
+        if (t < 0) {
+            if (t == -400) {
+                server.execute(() -> view(server, uuid, Vec3.atLowerCornerOf(gallery.offset(40, 24, 0)), Vec3.atLowerCornerOf(gallery.offset(40, 0, 60))));
+            }
+            return;
+        }
+        int row = t / 90;
+        if (row >= Village.GALLERY.size()) {
+            mc.stop();
+            return;
+        }
+        var kind = Village.GALLERY.get(row).getKey();
+        int step = t % 90 / 30;
+        int left = (Math.max(kind.maxTier, 2) - 2) * 26;
+        if (t % 30 == 0) {
+            server.execute(() -> {
+                ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+                BlockPos at = gallery.offset(left, 0, row * 40);
+                if (step > 0) {
+                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-4, step == 1 ? 9 : 4, -4), at.offset(48, 48, 30))) {
+                        if (!level.getBlockState(p).isAir()) {
+                            level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+                        }
+                    }
+                }
+                Vec3 mid = new Vec3(at.getX() + 21.0D, at.getY() + 4, at.getZ() + 8.0D);
+                view(server, uuid, step == 0 ? mid.add(4, 12, -31) : mid.add(0, 18, -7), mid);
+            });
+        } else if (t % 30 == 27) {
+            shot(mc, "houses_%02d_%s_%d".formatted(row, kind.name().toLowerCase(), step));
+        }
     }
 
     private static void view(MinecraftServer server, UUID uuid, Vec3 eye, Vec3 at) {

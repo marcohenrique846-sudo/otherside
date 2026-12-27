@@ -60,6 +60,14 @@ public final class Canvas {
         }
     }
 
+    /** Puts {@code state} only where there is nothing or air (a carpet round the furniture). */
+    public void lay(int x, int y, int z, BlockState state) {
+        BlockState there = get(x, y, z);
+        if (there == null || there.isAir()) {
+            set(x, y, z, state);
+        }
+    }
+
     public void clear(int x, int y, int z) {
         blocks.remove(key(x, y, z));
     }

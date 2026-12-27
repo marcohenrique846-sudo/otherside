@@ -1,4 +1,4 @@
-"""1.93.0: what goes with the tiger: its sounds (synthesised), where it spawns, what it drops, and the texts. Needs numpy and
+"""1.93.0: what goes with the tiger: its first sounds (synthesised; since 1.95.0 they are cut from recordings by tiger_195_sounds.py, so these are only made when asked for by name), where it spawns, what it drops, and the texts. Needs numpy and
 ffmpeg. Run from the project root; names after it (sounds data texts) do only those."""
 import json, os, subprocess, sys, tempfile, wave
 import numpy as np
@@ -156,5 +156,5 @@ def texts():
         save_json(path, table)
 
 
-for part in sys.argv[1:] or ('sounds', 'data', 'texts'):
+for part in sys.argv[1:] or ('data', 'texts'):
     globals()[part]()

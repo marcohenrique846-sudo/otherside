@@ -52,15 +52,20 @@ public final class VillageBuilds {
 
     /**
      * Storeys over the box {@code [x0, x1] x [z0, z1]}: a base course of stone, log posts at the corners and every four
-     * blocks, beams at each floor, infill between, windows in the middle of each bay. With {@code jetty} the upper floors
-     * stick out one block at the front and the back, on brackets.
+     * blocks, beams at each floor, infill between, windows in the middle of each bay. With {@code front} and {@code back}
+     * the upper floors stick out one block at the front and the back, on brackets.
+     *
+     * <p>1.95.0: {@code part} is a piece set against another (a tower at a house's front): it has no windows, shutters or
+     * planters in its back wall, which is the other piece's inside, and no shutters at its sides, which would cut into the
+     * other's walls. The way up is no longer drawn here ({@link #flight}, {@link #ladder}).
      */
-    static void storeys(Canvas c, int x0, int z0, int x1, int z1, int floors, int h, boolean jetty, int doorX, Block lower, Block upper) {
+    static void storeys(Canvas c, int x0, int z0, int x1, int z1, int floors, int h, boolean front, boolean back, boolean part, int doorX, Block lower,
+                        Block upper) {
         Style s = c.style;
         for (int f = 0; f < floors; f++) {
             int yb = f * h;
-            int oz0 = jetty && f > 0 ? z0 - 1 : z0;
-            int oz1 = jetty && f > 0 ? z1 + 1 : z1;
+            int oz0 = front && f > 0 ? z0 - 1 : z0;
+            int oz1 = back && f > 0 ? z1 + 1 : z1;
             Block infill = f == 0 ? lower : upper;
             c.fill(x0 + 1, yb, oz0 + 1, x1 - 1, yb, oz1 - 1, s.floor.defaultBlockState());
             for (int y = yb + 1; y < yb + h; y++) {
@@ -87,7 +92,7 @@ public final class VillageBuilds {
                         }
                         c.set(x, y, z, state);
                     }
-                    if (jetty && f > 0 && (z == oz0 || z == oz1) && post && x != x0 && x != x1) {
+                    if (f > 0 && (front && z == oz0 || back && z == oz1) && post && x != x0 && x != x1) {
                         // a bracket under the jutting floor
                         c.set(x, yb - 1, z, Canvas.stairs(s.roofStairs == Blocks.PURPUR_STAIRS ? Blocks.DARK_OAK_STAIRS : s.roofStairs,
                                 z == oz0 ? Direction.SOUTH : Direction.NORTH, true));
@@ -95,10 +100,12 @@ public final class VillageBuilds {
                 }
             }
             // windows: the middle of each bay, one by two, with shutters where the bay is wide enough
-            windows(c, x0, oz0, x1, oz0, yb, Direction.NORTH, f == 0 ? doorX : Integer.MIN_VALUE);
-            windows(c, x0, oz1, x1, oz1, yb, Direction.SOUTH, Integer.MIN_VALUE);
-            windows(c, x0, oz0, x0, oz1, yb, Direction.WEST, Integer.MIN_VALUE);
-            windows(c, x1, oz0, x1, oz1, yb, Direction.EAST, Integer.MIN_VALUE);
+            windows(c, x0, oz0, x1, oz0, yb, Direction.NORTH, f == 0 ? doorX : Integer.MIN_VALUE, true);
+            if (!part) {
+                windows(c, x0, oz1, x1, oz1, yb, Direction.SOUTH, Integer.MIN_VALUE, true);
+            }
+            windows(c, x0, oz0, x0, oz1, yb, Direction.WEST, Integer.MIN_VALUE, !part);
+            windows(c, x1, oz0, x1, oz1, yb, Direction.EAST, Integer.MIN_VALUE, !part);
             // a tie beam across, and a lantern hanging from it
             int cz = (oz0 + oz1) / 2;
             int cx = (x0 + x1) / 2;
@@ -111,16 +118,61 @@ public final class VillageBuilds {
             c.door(doorX, 1, z0, s.door, Direction.SOUTH);
             c.set(doorX, 0, z0 - 1, Canvas.stairs(stairsOf(s.base), Direction.SOUTH, false));
         }
-        // the ladder up, in the back corner
-        if (floors > 1) {
-            for (int y = 1; y < (floors - 1) * h + 1; y++) {
-                c.set(x0 + 1, y, z1 - 1, Canvas.facing(Blocks.LADDER, Direction.NORTH));
+    }
+
+    /**
+     * 1.95.0: a flight of five steps up from the floor at {@code yb} to the one above, along a wall: the first step at
+     * {@code (x, yb + 1, z)}, climbing east. The floor above is opened over it and railed on the side of {@code rail}
+     * (0: no rail, another flight stands right over this one).
+     */
+    static void flight(Canvas c, int x, int yb, int z, int rail, boolean last) {
+        Block steps = c.style.roofStairs == Blocks.SPRUCE_STAIRS || c.style.roofStairs == Blocks.DARK_OAK_STAIRS ? c.style.roofStairs : Blocks.DARK_OAK_STAIRS;
+        for (int i = 0; i < 5; i++) {
+            c.set(x + i, yb + 1 + i, z, Canvas.stairs(steps, Direction.EAST, false));
+            if (i > 0 && i < 4) {
+                c.set(x + i, yb + 5, z, Blocks.AIR.defaultBlockState());
             }
+            if (i < 4) {
+                c.set(x + i, yb + 6, z + rail, c.style.fence.defaultBlockState());
+            }
+        }
+        if (last) {
+            c.set(x, yb + 6, z, c.style.fence.defaultBlockState());
         }
     }
 
+    /** 1.95.0: a ladder from {@code y0} to {@code y1}, its back to a wall made whole behind it. */
+    static void ladder(Canvas c, int x, int z, int y0, int y1, Direction facing, Block wall) {
+        for (int y = y0; y <= y1; y++) {
+            BlockState behind = c.get(x - facing.getStepX(), y, z - facing.getStepZ());
+            if (behind == null || !behind.isSolid() || behind.getBlock() instanceof net.minecraft.world.level.block.IronBarsBlock) {
+                c.set(x - facing.getStepX(), y, z - facing.getStepZ(), wall.defaultBlockState());
+            }
+            c.set(x, y, z, Canvas.facing(Blocks.LADDER, facing));
+        }
+    }
+
+    /** 1.95.0: a hearth in the back wall: a fire in a niche of brick, the chimney's breast behind it out to {@code back}. */
+    static void hearth(Canvas c, int x, int z, int back) {
+        for (int xx = x - 1; xx <= x + 1; xx++) {
+            for (int zz = z; zz <= back; zz++) {
+                for (int y = 0; y <= 3; y++) {
+                    c.set(xx, y, zz, ((xx + y) % 3 == 0 ? Blocks.STONE_BRICKS : Blocks.BRICKS).defaultBlockState());
+                }
+            }
+            if (xx != x) {
+                c.set(xx, 4, back, Canvas.stairs(Blocks.BRICK_STAIRS, xx < x ? Direction.EAST : Direction.WEST, false));
+            }
+        }
+        for (int zz = z + 1; zz < back; zz++) {
+            c.set(x, 4, zz, Blocks.BRICKS.defaultBlockState());
+        }
+        c.set(x, 1, z, Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.SIGNAL_FIRE, false));
+        c.set(x, 2, z, Blocks.AIR.defaultBlockState());
+    }
+
     /** Windows along one wall from {@code (ax, az)} to {@code (bx, bz)}, facing {@code out}. */
-    private static void windows(Canvas c, int ax, int az, int bx, int bz, int yb, Direction out, int doorX) {
+    private static void windows(Canvas c, int ax, int az, int bx, int bz, int yb, Direction out, int doorX, boolean dressed) {
         boolean alongX = az == bz;
         int a = alongX ? ax : az;
         int b = alongX ? bx : bz;
@@ -139,7 +191,7 @@ public final class VillageBuilds {
             BlockState pane = (c.style == Style.VIOLET ? Blocks.PURPLE_STAINED_GLASS_PANE : Blocks.GLASS_PANE).defaultBlockState();
             c.set(x, yb + 1, z, pane);
             c.set(x, yb + 2, z, pane);
-            if (cells >= 3) {
+            if (cells >= 3 && dressed) {
                 int ox = out.getStepX();
                 int oz = out.getStepZ();
                 for (int side : new int[]{-1, 1}) {
@@ -306,8 +358,15 @@ public final class VillageBuilds {
             c.set(doorX + 1, 1, 0, Canvas.lantern(false));
             c.set(doorX - 1, 1, 0, Canvas.lantern(false));
         } else {
-            c.set(doorX + 2, 0, 1, s.fence.defaultBlockState());
-            c.set(doorX + 2, 1, 1, Canvas.lantern(false));
+            for (int side : new int[]{2, -2}) {
+                // by the path, where nothing stands
+                BlockState there = c.get(doorX + side, 0, 1);
+                if (there == null || there.canBeReplaced() || there.getBlock() instanceof net.minecraft.world.level.block.BushBlock) {
+                    c.set(doorX + side, 0, 1, s.fence.defaultBlockState());
+                    c.set(doorX + side, 1, 1, Canvas.lantern(false));
+                    break;
+                }
+            }
         }
     }
 
@@ -387,34 +446,28 @@ public final class VillageBuilds {
                 door = 5;
                 jetty = true;
             }
-            case 3 -> {
-                x0 = 1;
-                z0 = 4;
-                x1 = 11;
-                z1 = 10;
-                floors = 2;
-                door = 4;
-                jetty = true;
-            }
             default -> {
-                // the manor: three floors, the corner tower a floor higher still
+                // the great house, and the manor a floor higher (three floors, its corner tower four)
                 x0 = 1;
-                z0 = 4;
+                z0 = 5;
                 x1 = 11;
-                z1 = 10;
-                floors = 3;
-                door = 4;
+                z1 = 11;
+                floors = tier >= 4 ? 3 : 2;
+                door = 3;
                 jetty = true;
             }
         }
         int h = 5;
         Block lower = variant == 2 ? s.base : s.lower;
-        storeys(c, x0, z0, x1, z1, floors, h, jetty, door, lower, s.upper);
+        // 1.95.0: the great houses jut out at the front only, so their stairs and their chimney stand against one wall
+        boolean back = jetty && tier < 3;
+        storeys(c, x0, z0, x1, z1, floors, h, jetty, back, false, door, lower, s.upper);
         int rz0 = jetty ? z0 - 1 : z0;
-        int rz1 = jetty ? z1 + 1 : z1;
+        int rz1 = back ? z1 + 1 : z1;
         boolean alongX = variant != 1 || tier >= 3;
         int ridge = roof(c, x0, rz0, x1, rz1, floors * h - 1, alongX);
         if (tier >= 2) {
+            hearth(c, x1 - 2, z1, rz1 + 1);
             chimney(c, x1 - 2, rz1 + 1, ridge - 1);
         }
         if (variant == 1 && tier <= 2) {
@@ -424,126 +477,215 @@ public final class VillageBuilds {
             woodshed(c, x1 + 1, z0 + 1);
         }
         if (tier >= 3) {
-            // a tower at the front corner, the tallest part, with its own spire (one floor more on a manor)
-            int tx0 = 8;
+            // a tower at the front corner, the tallest part, with its own spire (one floor more on a manor); its back wall
+            // is the house's own front wall, so it takes nothing from the rooms
+            int tx0 = 7;
             int tz0 = 1;
-            int tx1 = 12;
+            int tx1 = 11;
             int tz1 = 5;
-            int tf = tier >= 4 ? 4 : 3;
-            storeys(c, tx0, tz0, tx1, tz1, tf, h, false, Integer.MIN_VALUE, lower, s.upper);
-            c.door(10, 1, tz0, s.door, Direction.SOUTH);
-            c.set(10, 0, tz0 - 1, Canvas.stairs(stairsOf(s.base), Direction.SOUTH, false));
-            // a way through from the tower into the house, on every floor
-            for (int f = 0; f < Math.min(floors, tf); f++) {
+            int tf = floors + 1;
+            storeys(c, tx0, tz0, tx1, tz1, tf, h, false, false, true, Integer.MIN_VALUE, lower, s.upper);
+            // a way through from the house into the tower, on every floor
+            for (int f = 0; f < floors; f++) {
                 for (int y = 1; y <= 2; y++) {
-                    c.set(10, f * h + y, tz1, Blocks.AIR.defaultBlockState());
+                    c.set(9, f * h + y, tz1, Blocks.AIR.defaultBlockState());
                 }
+            }
+            // and a ladder from there to its top room
+            ladder(c, 8, 2, (floors - 1) * h + 1, floors * h, Direction.EAST, s.upper);
+            c.set(10, 1, 2, Canvas.facing(Blocks.BARREL, Direction.UP));
+            c.set(10, 2, 2, Blocks.POTTED_FERN.defaultBlockState());
+            c.set(10, floors * h + 1, 2, Canvas.facing(Blocks.CHEST, Direction.WEST));
+            c.set(10, floors * h + 1, 4, Blocks.BOOKSHELF.defaultBlockState());
+            c.set(8, floors * h + 1, 4, Canvas.stairs(Blocks.DARK_OAK_STAIRS, Direction.SOUTH, false));
+            if (floors > 2) {
+                c.set(10, h + 1, 2, Blocks.BOOKSHELF.defaultBlockState());
+                c.set(10, h + 2, 2, Blocks.POTTED_AZURE_BLUET.defaultBlockState());
             }
             spire(c, tx0, tz0, tx1, tz1, tf * h - 1);
         }
         if (tier >= 4) {
-            // a balcony two blocks deep along the front of the second floor, railed, with flowers
+            // a balcony two blocks deep along the front of the second floor, railed, on posts, with flowers
             Block slab = s.roofSlab == Blocks.PURPUR_SLAB ? Blocks.DARK_OAK_SLAB : s.roofSlab;
-            for (int x = x0 + 1; x <= 7; x++) {
-                c.set(x, h, rz0 - 1, Canvas.slab(slab, true));
-                c.set(x, h, rz0 - 2, Canvas.slab(slab, true));
+            for (int x = x0; x <= 6; x++) {
+                for (int z = rz0 - 2; z < rz0; z++) {
+                    c.set(x, h, z, Canvas.slab(slab, true));
+                    for (int y = h + 1; y <= h + 3; y++) {
+                        c.set(x, y, z, Blocks.AIR.defaultBlockState());
+                    }
+                }
                 c.set(x, h + 1, rz0 - 2, s.fence.defaultBlockState());
-                c.set(x, h + 1, rz0 - 1, Blocks.AIR.defaultBlockState());
             }
             c.set(x0, h + 1, rz0 - 1, s.fence.defaultBlockState());
-            c.set(x0, h + 1, rz0 - 2, s.fence.defaultBlockState());
+            for (int x : new int[]{x0, 6}) {
+                c.fill(x, 0, rz0 - 2, x, h - 1, rz0 - 2, s.fence.defaultBlockState());
+            }
             c.set(2, h + 2, rz0 - 2, Blocks.POTTED_RED_TULIP.defaultBlockState());
-            c.set(6, h + 2, rz0 - 2, Blocks.POTTED_ALLIUM.defaultBlockState());
-            c.set(4, h + 1, rz0, Blocks.AIR.defaultBlockState());
-            c.set(4, h + 2, rz0, Blocks.AIR.defaultBlockState());
-            c.door(4, h + 1, rz0, s.door, Direction.SOUTH);
+            c.set(5, h + 2, rz0 - 2, Blocks.POTTED_ALLIUM.defaultBlockState());
+            c.door(door, h + 1, rz0, s.door, Direction.SOUTH);
         }
         furnish(c, kind, tier, x0, z0, x1, z1, floors, h, door);
         yard(c, door, Math.max(0, z0 - 1), tier >= 2);
         if (tier == 3) {
-            tree(c, 1, 1, 3);
+            tree(c, 0, 1, 3);
         }
     }
 
-    /** The rooms: what is inside depends on who lives or works there. */
+    /**
+     * The rooms: what is inside depends on who lives or works there. 1.95.0: laid out anew. From tier 2 on, a stair climbs
+     * along the back wall beside the hearth, the same on every floor, and nothing stands in its way, before a door or in
+     * the passage to the tower (a GameTest walks every building through).
+     */
     static void furnish(Canvas c, Kind kind, int tier, int x0, int z0, int x1, int z1, int floors, int h, int door) {
         Style s = c.style;
-        int y = 1;
         int cx = (x0 + x1) / 2;
-        int cz = (z0 + z1) / 2;
+        int west = x0 + 1;
+        int east = x1 - 1;
+        int front = z0 + 1;
+        int back = z1 - 1;
+        if (floors == 1) {
+            // one room: a bed, a chest, the stove, a table
+            c.bed(east - 1, 1, back, bed(s), Direction.EAST);
+            c.set(west, 1, back, Blocks.CRAFTING_TABLE.defaultBlockState());
+            c.set(west + 1, 1, back, Canvas.facing(Blocks.FURNACE, Direction.NORTH));
+            c.set(west, 1, back - 2, Canvas.facing(Blocks.CHEST, Direction.EAST));
+            table(c, east - 1, 1, front + 1);
+            c.set(east, 1, front, Blocks.POTTED_AZURE_BLUET.defaultBlockState());
+            return;
+        }
+        int steps = x0 + 2;
+        for (int f = 0; f < floors - 1; f++) {
+            flight(c, steps, f * h, back, -1, f == floors - 2);
+        }
+        ground(c, kind, west, east, front, back, cx, steps, tier);
+        for (int f = 1; f < floors; f++) {
+            upstairs(c, kind, west, east, front, back, cx, f * h + 1, f, tier);
+        }
+    }
+
+    /** The ground floor of a house of two floors or more: the hearth at the back right, the stair at the back left. */
+    private static void ground(Canvas c, Kind kind, int west, int east, int front, int back, int cx, int steps, int tier) {
+        Style s = c.style;
+        int middle = back - 2;
         switch (kind) {
             case TAVERN -> {
-                for (int x = x0 + 1; x < x1; x++) {
-                    c.set(x, y, z1 - 1, Canvas.facing(Blocks.BARREL, Direction.UP));
-                    if (x % 2 == 0) {
-                        c.set(x, y + 1, z1 - 1, Canvas.facing(Blocks.BARREL, Direction.NORTH));
-                    }
+                // the bar along the east wall, casks under the stair, tables before the fire
+                for (int z = back - 1; z <= back; z++) {
+                    c.set(east, 1, z, Canvas.facing(Blocks.BARREL, Direction.WEST));
+                    c.set(east, 2, z, Canvas.facing(Blocks.BARREL, Direction.WEST));
                 }
-                c.set(x0 + 1, y, z1 - 1, Blocks.SMOKER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
-                table(c, cx - 1, y, cz);
-                if (x1 - x0 >= 9) {
-                    table(c, cx + 3, y, cz);
+                c.set(east, 1, front, Canvas.facing(Blocks.SMOKER, Direction.WEST));
+                c.set(east, 2, front, Blocks.CAKE.defaultBlockState());
+                c.set(steps + 2, 1, back, Canvas.facing(Blocks.BARREL, Direction.NORTH));
+                c.set(steps + 3, 1, back, Canvas.facing(Blocks.BARREL, Direction.NORTH));
+                c.set(steps + 3, 2, back, Canvas.facing(Blocks.BARREL, Direction.NORTH));
+                if (tier >= 3) {
+                    table(c, west + 2, 1, middle);
+                    table(c, east - 2, 1, middle);
+                } else {
+                    table(c, cx - 1, 1, middle);
                 }
-                c.set(x1 - 1, y, z0 + 1, Blocks.CAKE.defaultBlockState());
             }
             case LIBRARY -> {
-                for (int x = x0 + 1; x < x1; x++) {
-                    if (x != door) {
-                        c.set(x, y, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
-                        c.set(x, y + 1, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
+                for (int y = 1; y <= 2; y++) {
+                    for (int z = front; z <= back - 2; z++) {
+                        c.set(west, y, z, Blocks.BOOKSHELF.defaultBlockState());
                     }
+                    for (int z = front; z <= back - 1; z++) {
+                        c.set(east, y, z, Blocks.BOOKSHELF.defaultBlockState());
+                    }
+                    c.set(steps + 3, y, back, Blocks.BOOKSHELF.defaultBlockState());
                 }
-                for (int z = z0 + 2; z < z1 - 1; z++) {
-                    c.set(x1 - 1, y, z, Blocks.BOOKSHELF.defaultBlockState());
-                    c.set(x1 - 1, y + 1, z, Blocks.BOOKSHELF.defaultBlockState());
-                }
-                c.set(cx, y, cz, Canvas.facing(Blocks.LECTERN, Direction.SOUTH));
-                c.set(x0 + 1, y, z0 + 1, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
+                c.set(steps + 2, 1, back, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
+                c.set(cx, 1, middle, Canvas.facing(Blocks.LECTERN, Direction.NORTH));
+            }
+            case SMITH -> {
+                c.fill(west, 0, front, east, 0, back, Blocks.POLISHED_ANDESITE.defaultBlockState());
+                c.set(steps + 2, 1, back, Blocks.WATER_CAULDRON.defaultBlockState().setValue(BlockStateProperties.LEVEL_CAULDRON, 3));
+                c.set(steps + 3, 1, back, Blocks.LAVA_CAULDRON.defaultBlockState());
+                c.set(east, 1, back, Canvas.facing(Blocks.BLAST_FURNACE, Direction.WEST));
+                c.set(east, 1, back - 1, Blocks.SMITHING_TABLE.defaultBlockState());
+                c.set(east, 1, front, Canvas.facing(Blocks.CHEST, Direction.WEST));
+                c.set(cx, 1, middle, Canvas.facing(Blocks.ANVIL, Direction.EAST));
+                c.set(west, 1, front, Blocks.GRINDSTONE.defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR)
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+                return;
             }
             default -> {
-                c.set(x0 + 1, y, z0 + 1, Blocks.CRAFTING_TABLE.defaultBlockState());
-                c.set(x0 + 2, y, z1 - 1, Canvas.facing(Blocks.FURNACE, Direction.NORTH));
-                c.set(x1 - 1, y, z0 + 1, Canvas.facing(Blocks.CHEST, Direction.SOUTH));
-                c.bed(x1 - 1, y, z1 - 2, bed(s), Direction.SOUTH);
-                if (x1 - x0 >= 6 && z1 - z0 >= 5) {
-                    table(c, cx, y, cz);
+                c.set(steps + 2, 1, back, Canvas.facing(Blocks.BARREL, Direction.NORTH));
+                c.set(steps + 3, 1, back, Canvas.facing(Blocks.CHEST, Direction.NORTH));
+                c.set(east, 1, back, Blocks.CRAFTING_TABLE.defaultBlockState());
+                c.set(east, 1, back - 1, Canvas.facing(Blocks.FURNACE, Direction.WEST));
+                c.set(west, 1, front, Blocks.BOOKSHELF.defaultBlockState());
+                c.set(west, 2, front, Blocks.POTTED_AZURE_BLUET.defaultBlockState());
+                table(c, cx, 1, middle);
+                if (tier >= 3) {
+                    c.set(cx, 1, front, Blocks.LOOM.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
                 }
-                c.set(x1 - 1, y, z1 - 3, Blocks.POTTED_AZURE_BLUET.defaultBlockState());
             }
         }
-        // carpets in the middle of the ground floor
         for (int x = cx - 1; x <= cx + 1; x++) {
-            for (int z = cz - 1; z <= cz + 1; z++) {
-                c.add(x, y, z, s.carpet.defaultBlockState());
+            for (int z = middle - 1; z <= middle + 1; z++) {
+                c.lay(x, 1, z, s.carpet.defaultBlockState());
             }
         }
-        if (floors > 1) {
-            int u = h + 1;
-            if (kind == Kind.LIBRARY) {
-                for (int x = x0 + 2; x < x1; x++) {
-                    c.set(x, u, z1, Blocks.BOOKSHELF.defaultBlockState());
-                    c.set(x, u, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
-                    c.set(x, u + 1, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
+    }
+
+    /** A floor above: beds and chests (or the library's upper stacks), clear of the stairwell along the back. */
+    private static void upstairs(Canvas c, Kind kind, int west, int east, int front, int back, int cx, int y, int f, int tier) {
+        Style s = c.style;
+        if (tier < 3) {
+            // the strip behind the stairwell, under the jutting back wall
+            for (int x = west; x <= east - 2; x++) {
+                c.set(x, y, back + 1, Blocks.BOOKSHELF.defaultBlockState());
+                if (kind == Kind.LIBRARY) {
+                    c.set(x, y + 1, back + 1, Blocks.BOOKSHELF.defaultBlockState());
                 }
-                c.set(cx, u, z0 + 1, Blocks.ENCHANTING_TABLE.defaultBlockState());
-            } else {
-                c.bed(x1 - 1, u, z0 + 1, bed(s), Direction.SOUTH);
-                c.bed(x1 - 3, u, z0 + 1, bed(s), Direction.SOUTH);
-                c.set(x0 + 2, u, z0 + 1, Canvas.facing(Blocks.CHEST, Direction.SOUTH));
-                c.set(x0 + 3, u, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
-                c.set(x0 + 4, u, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
-                c.set(x1 - 1, u, z1 - 1, Blocks.POTTED_FERN.defaultBlockState());
             }
         }
-        if (floors > 2) {
-            int u = 2 * h + 1;
-            c.bed(x0 + 2, u, z1 - 2, bed(s), Direction.NORTH);
-            c.set(cx, u, z0 + 1, Canvas.facing(Blocks.CHEST, Direction.SOUTH));
-            c.set(x1 - 1, u, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
-            c.set(x1 - 2, u, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
-            c.set(x1 - 1, u, z0 + 1, Blocks.POTTED_FLOWERING_AZALEA.defaultBlockState());
-            for (int x = cx - 1; x <= cx + 1; x++) {
-                c.add(x, u, (z0 + z1) / 2, s.carpet.defaultBlockState());
+        if (kind == Kind.LIBRARY) {
+            for (int dy = 0; dy <= 1; dy++) {
+                for (int z = front; z <= front + 1; z++) {
+                    c.set(west, y + dy, z, Blocks.BOOKSHELF.defaultBlockState());
+                }
+                for (int z = front + 1; z <= back - 1; z++) {
+                    c.set(east, y + dy, z, Blocks.BOOKSHELF.defaultBlockState());
+                }
+            }
+            if (f == 1) {
+                c.set(cx, y, front + 1, Blocks.ENCHANTING_TABLE.defaultBlockState());
+            } else {
+                table(c, cx, y, front + 1);
+            }
+            return;
+        }
+        if (tier < 3) {
+            c.bed(west + 1, y, front, bed(s), Direction.WEST);
+            c.set(west, y, front + 1, Canvas.facing(Blocks.CHEST, Direction.EAST));
+            c.set(west, y, front + 3, Blocks.POTTED_ALLIUM.defaultBlockState());
+            c.bed(east - 1, y, front, bed(s), Direction.EAST);
+            c.set(east, y, front + 1, Canvas.facing(Blocks.BARREL, Direction.WEST));
+            c.set(east, y + 1, front + 1, Blocks.POTTED_FERN.defaultBlockState());
+        } else if (f == 1) {
+            c.bed(west + 1, y, front + 1, bed(s), Direction.WEST);
+            c.bed(east - 1, y, front + 2, bed(s), Direction.EAST);
+            c.set(east, y, back - 1, Canvas.facing(Blocks.CHEST, Direction.WEST));
+            c.set(east, y, back, Blocks.BOOKSHELF.defaultBlockState());
+            c.set(cx, y, front - 1, Blocks.BOOKSHELF.defaultBlockState());
+            c.set(cx, y + 1, front - 1, Blocks.POTTED_FERN.defaultBlockState());
+            c.set(cx - 1, y, front - 1, Canvas.facing(Blocks.CHEST, Direction.SOUTH));
+        } else {
+            // the manor's own room under the roof: a bed, a desk and the books
+            c.bed(west + 1, y, front, bed(s), Direction.WEST);
+            c.set(west, y, front + 1, Canvas.facing(Blocks.CHEST, Direction.EAST));
+            for (int z = front + 1; z <= back; z++) {
+                c.set(east, y, z, Blocks.BOOKSHELF.defaultBlockState());
+            }
+            c.set(cx, y, front + 1, Canvas.facing(Blocks.LECTERN, Direction.NORTH));
+        }
+        for (int x = cx - 1; x <= cx + 1; x++) {
+            for (int z = front + 1; z <= front + 2; z++) {
+                c.lay(x, y, z, s.carpet.defaultBlockState());
             }
         }
     }
@@ -622,21 +764,11 @@ public final class VillageBuilds {
             c.fill(x0 + 1, 3, z1, x1 - 1, 3, z1, Blocks.AIR.defaultBlockState());
             forge(c, x0, z0, x1, z1);
             chimney(c, x1 - 1, z1 + 1, 7);
-            yard(c, 6, z0, false);
+            c.set(6, 0, z0 - 1, Canvas.stairs(stairsOf(s.base), Direction.SOUTH, false));
+            yard(c, 6, z0 - 1, false);
             return;
         }
         house(c, tier == 2 ? 2 : 3, Kind.SMITH);
-        // the house's own furniture gives way to the forge
-        int x0 = tier == 2 ? 2 : 1;
-        int z0 = tier == 2 ? 3 : 4;
-        int x1 = tier == 2 ? 10 : 11;
-        int z1 = tier == 2 ? 9 : 10;
-        c.fill(x0 + 1, 1, z0 + 1, x1 - 1, 1, z1 - 1, Blocks.AIR.defaultBlockState());
-        c.fill(x0 + 1, 0, z0 + 1, x1 - 1, 0, z1 - 1, Blocks.POLISHED_ANDESITE.defaultBlockState());
-        for (int y = 1; y < 5; y++) {
-            c.set(x0 + 1, y, z1 - 1, Canvas.facing(Blocks.LADDER, Direction.NORTH));
-        }
-        forge(c, x0, z0, x1, z1);
     }
 
     private static void forge(Canvas c, int x0, int z0, int x1, int z1) {
@@ -659,26 +791,23 @@ public final class VillageBuilds {
         int[][] stalls = tier == 1 ? new int[][]{{1, 3}, {5, 3}, {9, 3}}
                 : new int[][]{{1, 2}, {5, 2}, {9, 2}, {1, 8}, {5, 8}, {9, 8}};
         if (tier >= 3) {
-            // a market hall: a roof on log posts over the whole lot, open on every side
-            c.fill(0, 0, 0, 12, 0, 12, Blocks.STONE_BRICKS.defaultBlockState());
+            // a market hall: a roof on log posts over the lot, open on every side, paved level with the street
             for (int x = 0; x <= 12; x++) {
                 for (int z = 0; z <= 12; z++) {
-                    if ((x + z) % 2 == 0) {
-                        c.set(x, 0, z, Blocks.POLISHED_ANDESITE.defaultBlockState());
-                    }
+                    c.set(x, -1, z, ((x + z) % 2 == 0 ? Blocks.POLISHED_ANDESITE : Blocks.STONE_BRICKS).defaultBlockState());
                 }
             }
-            for (int x = 0; x <= 12; x += 6) {
+            for (int x = 1; x <= 11; x += 5) {
                 for (int z = 1; z <= 11; z += 5) {
-                    c.fill(x, 1, z, x, 5, z, Canvas.axis(s.post, Direction.Axis.Y));
+                    c.fill(x, 0, z, x, 5, z, Canvas.axis(s.post, Direction.Axis.Y));
                 }
             }
-            for (int x = 0; x <= 12; x++) {
-                c.set(x, 6, 1, Canvas.axis(s.post, Direction.Axis.X));
-                c.set(x, 6, 11, Canvas.axis(s.post, Direction.Axis.X));
-                c.set(x, 6, 6, Canvas.axis(s.post, Direction.Axis.X));
+            for (int x = 1; x <= 11; x++) {
+                for (int z = 1; z <= 11; z += 5) {
+                    c.set(x, 6, z, Canvas.axis(s.post, Direction.Axis.X));
+                }
             }
-            roof(c, 0, 1, 12, 11, 6, true);
+            roof(c, 1, 1, 11, 11, 6, true);
             for (int x = 3; x <= 9; x += 6) {
                 c.set(x, 5, 6, Blocks.CHAIN.defaultBlockState());
                 c.set(x, 4, 6, Canvas.lantern(true));
@@ -714,7 +843,9 @@ public final class VillageBuilds {
             c.set(x0 + 1, 1, cz, n % 2 == 0 ? Blocks.MELON.defaultBlockState() : Blocks.PUMPKIN.defaultBlockState());
             n++;
         }
-        lamp((x, y, z, state) -> c.set(x, y, z, state), 6, -1, 6, Math.min(3, tier + 1), Direction.NORTH, s);
+        if (tier < 3) {
+            lamp((x, y, z, state) -> c.set(x, y, z, state), 6, -1, 6, Math.min(3, tier + 1), Direction.NORTH, s);
+        }
     }
 
     // ------------------------------------------------------------------ the chapel
@@ -722,25 +853,25 @@ public final class VillageBuilds {
     static void chapel(Canvas c, int tier) {
         Style s = c.style;
         int x0 = 3;
-        int z0 = 2;
+        int z0 = 3;
         int x1 = 9;
-        int z1 = 12;
+        int z1 = 11;
         int h = 8;
-        storeys(c, x0, z0, x1, z1, 1, h, false, 6, s.lower, s.upper);
+        storeys(c, x0, z0, x1, z1, 1, h, false, false, false, 6, s.lower, s.upper);
         // tall windows of coloured glass down the sides
         Block glass = s == Style.VIOLET ? Blocks.PURPLE_STAINED_GLASS_PANE : Blocks.LIGHT_BLUE_STAINED_GLASS_PANE;
         for (int z = z0 + 2; z < z1; z += 4) {
-            for (int y = 2; y <= 5; y++) {
+            for (int y = 1; y <= 5; y++) {
                 c.set(x0, y, z, glass.defaultBlockState());
                 c.set(x1, y, z, glass.defaultBlockState());
             }
         }
         int ridge = roof(c, x0, z0, x1, z1, h - 1, false);
         // pews either side of the aisle, the altar at the back
-        for (int z = z0 + 3; z <= z1 - 3; z += 2) {
+        for (int z = tier >= 2 ? z0 + 3 : z0 + 2; z <= z1 - 3; z += 2) {
             for (int x = x0 + 1; x <= x1 - 1; x++) {
                 if (x != 6) {
-                    c.set(x, 1, z, Canvas.stairs(Blocks.SPRUCE_STAIRS, Direction.SOUTH, false));
+                    c.set(x, 1, z, Canvas.stairs(Blocks.SPRUCE_STAIRS, Direction.NORTH, false));
                 }
             }
         }
@@ -754,11 +885,12 @@ public final class VillageBuilds {
         if (tier >= 2) {
             // the bell tower before the door: the tallest thing in the village
             int tx0 = 4;
-            int tz0 = 0;
+            int tz0 = 1;
             int tx1 = 8;
-            int tz1 = 4;
+            int tz1 = 5;
             // four floors of five: a floor above the big houses' corner towers (three floors)
-            storeys(c, tx0, tz0, tx1, tz1, 4, 5, false, 6, s.base, s.lower);
+            storeys(c, tx0, tz0, tx1, tz1, 4, 5, false, false, true, 6, s.base, s.lower);
+            ladder(c, 5, 4, 1, 15, Direction.NORTH, s.base);
             c.set(6, 1, tz1, Blocks.AIR.defaultBlockState());
             c.set(6, 2, tz1, Blocks.AIR.defaultBlockState());
             // the belfry: open arches on all four sides of the top floor
@@ -774,11 +906,10 @@ public final class VillageBuilds {
                     c.set(tx1, y, z, Blocks.AIR.defaultBlockState());
                 }
             }
-            c.set(6, 18, 2, Blocks.BELL.defaultBlockState().setValue(BlockStateProperties.BELL_ATTACHMENT, BellAttachType.CEILING));
+            c.set(6, 18, 3, Blocks.BELL.defaultBlockState().setValue(BlockStateProperties.BELL_ATTACHMENT, BellAttachType.CEILING));
             spire(c, tx0, tz0, tx1, tz1, 19);
-        } else {
-            yard(c, 6, z0, false);
         }
+        yard(c, 6, tier >= 2 ? 0 : z0 - 1, false);
         c.set(6, ridge + 1, z1 - 1, Blocks.LIGHTNING_ROD.defaultBlockState());
     }
 
@@ -787,33 +918,50 @@ public final class VillageBuilds {
     static void hall(Canvas c, int tier) {
         Style s = c.style;
         int x0 = 1;
-        int z0 = 3;
+        int z0 = 4;
         int x1 = 11;
         int z1 = 11;
-        storeys(c, x0, z0, x1, z1, 2, 5, false, 6, s.base, s.lower);
-        c.door(7, 1, z0, s.door, Direction.SOUTH);
-        c.set(7, 0, z0 - 1, Canvas.stairs(stairsOf(s.base), Direction.SOUTH, false));
+        storeys(c, x0, z0, x1, z1, 2, 5, false, false, false, 6, s.base, s.lower);
         roof(c, x0, z0, x1, z1, 9, true);
-        // the long table of the council
-        for (int z = z0 + 2; z <= z1 - 2; z++) {
-            c.set(6, 1, z, s.fence.defaultBlockState());
-            c.set(6, 2, z, Blocks.OAK_PRESSURE_PLATE.defaultBlockState());
-            c.set(5, 1, z, Canvas.stairs(Blocks.DARK_OAK_STAIRS, Direction.WEST, false));
-            c.set(7, 1, z, Canvas.stairs(Blocks.DARK_OAK_STAIRS, Direction.EAST, false));
+        flight(c, 3, 0, z1 - 1, -1, true);
+        // the long table of the council, a chair to each place, and the speaker's stand
+        for (int x = 5; x <= 8; x++) {
+            c.set(x, 1, 7, s.fence.defaultBlockState());
+            c.set(x, 2, 7, Blocks.OAK_PRESSURE_PLATE.defaultBlockState());
+            c.set(x, 1, 6, Canvas.stairs(Blocks.DARK_OAK_STAIRS, Direction.NORTH, false));
+            c.set(x, 1, 8, Canvas.stairs(Blocks.DARK_OAK_STAIRS, Direction.SOUTH, false));
         }
-        c.set(6, 1, z1 - 1, Canvas.facing(Blocks.LECTERN, Direction.NORTH));
-        for (int x = x0 + 1; x < x1; x++) {
-            c.set(x, 6, z1 - 1, Blocks.BOOKSHELF.defaultBlockState());
+        c.set(10, 1, 7, Canvas.facing(Blocks.LECTERN, Direction.WEST));
+        c.set(5, 1, z1 - 1, Canvas.facing(Blocks.BARREL, Direction.NORTH));
+        c.set(6, 1, z1 - 1, Canvas.facing(Blocks.CHEST, Direction.NORTH));
+        // upstairs: the archive and the mayor's desk
+        for (int z = z0 + 1; z <= z1 - 1; z++) {
+            c.set(10, 6, z, Blocks.BOOKSHELF.defaultBlockState());
+            c.set(10, 7, z, Blocks.BOOKSHELF.defaultBlockState());
         }
-        c.set(4, 0, 1, s.fence.defaultBlockState());
-        c.set(4, 1, 1, Blocks.BELL.defaultBlockState().setValue(BlockStateProperties.BELL_ATTACHMENT, BellAttachType.FLOOR));
+        c.set(2, 6, z0 + 1, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
+        c.set(2, 6, z0 + 2, Canvas.facing(Blocks.CHEST, Direction.EAST));
+        table(c, 6, 6, 7);
+        // the bell and a lamp, either side of the way in
+        c.set(5, 0, 2, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        c.set(5, 1, 2, Blocks.BELL.defaultBlockState().setValue(BlockStateProperties.BELL_ATTACHMENT, BellAttachType.FLOOR));
+        c.set(7, 0, 2, s.fence.defaultBlockState());
+        c.set(7, 1, 2, Canvas.lantern(false));
         if (tier >= 2) {
-            for (int tx : new int[]{0, 9}) {
-                storeys(c, tx, 0, tx + 3, 3, 3, 5, false, Integer.MIN_VALUE, s.base, s.lower);
-                spire(c, tx, 0, tx + 3, 3, 14);
+            // a turret at each front corner, entered from the hall, a ladder up to its lookout
+            for (int tx : new int[]{1, 8}) {
+                storeys(c, tx, 1, tx + 3, 4, 3, 5, false, false, true, Integer.MIN_VALUE, s.base, s.lower);
+                int in = tx == 1 ? 3 : 9;
+                int up = tx == 1 ? 2 : 10;
+                for (int y = 1; y <= 2; y++) {
+                    c.set(in, y, 4, Blocks.AIR.defaultBlockState());
+                }
+                ladder(c, up, 3, 1, 10, Direction.NORTH, s.base);
+                c.set(up, 11, 2, Canvas.facing(Blocks.BARREL, Direction.UP));
+                spire(c, tx, 1, tx + 3, 4, 14);
             }
         }
-        yard(c, 6, Math.max(0, z0 - 1), false);
+        yard(c, 6, z0 - 1, false);
     }
 
     // ------------------------------------------------------------------ the watchtower
@@ -842,17 +990,23 @@ public final class VillageBuilds {
         // arrow slits, the door, the ladder, the platform and its battlements
         for (int y = 3; y < top - 1; y += 4) {
             c.set(6, y, z0, Blocks.IRON_BARS.defaultBlockState());
-            c.set(6, y, z1, Blocks.IRON_BARS.defaultBlockState());
             c.set(x0, y, 6, Blocks.IRON_BARS.defaultBlockState());
             c.set(x1, y, 6, Blocks.IRON_BARS.defaultBlockState());
         }
         c.set(6, 3, z0, s.base.defaultBlockState());
         c.door(6, 1, z0, s.door, Direction.SOUTH);
-        for (int y = 1; y <= top; y++) {
-            c.set(6, y, z1 - 1, Canvas.facing(Blocks.LADDER, Direction.NORTH));
+        // 1.95.0: a floor every five blocks (it was one bare shaft): the guardroom, and lookouts with a lantern to each
+        for (int y = 5; y < top - 2; y += 5) {
+            c.fill(x0 + 1, y, z0 + 1, x1 - 1, y, z1 - 1, s.floor.defaultBlockState());
+            c.set(x0 + 1, y + 1, z0 + 1, Canvas.facing(Blocks.BARREL, Direction.UP));
+            c.set(6, y - 1, 6, Canvas.lantern(true));
         }
+        c.set(6, top - 1, 6, Canvas.lantern(true));
+        c.set(x1 - 1, 1, z0 + 1, Canvas.facing(Blocks.CHEST, Direction.WEST));
+        c.set(x0 + 1, 1, z0 + 1, Blocks.FLETCHING_TABLE.defaultBlockState());
         c.fill(x0 - 1, top, z0 - 1, x1 + 1, top, z1 + 1, s.floor.defaultBlockState());
-        c.set(6, top, z1 - 1, Canvas.facing(Blocks.LADDER, Direction.NORTH));
+        ladder(c, 6, z1 - 1, 1, top, Direction.NORTH, s.base);
+        c.set(6, 0, z0 - 1, Canvas.stairs(stairsOf(s.base), Direction.SOUTH, false));
         for (int x = x0 - 1; x <= x1 + 1; x++) {
             for (int z = z0 - 1; z <= z1 + 1; z++) {
                 boolean edge = x == x0 - 1 || x == x1 + 1 || z == z0 - 1 || z == z1 + 1;
@@ -879,7 +1033,7 @@ public final class VillageBuilds {
             spire(c, x0, z0, x1, z1, top + 4);
             c.set(6, top + 3, 6, Blocks.BELL.defaultBlockState().setValue(BlockStateProperties.BELL_ATTACHMENT, BellAttachType.CEILING));
         }
-        yard(c, 6, z0, false);
+        yard(c, 6, z0 - 1, false);
     }
 
     // ------------------------------------------------------------------ fields and pens
@@ -951,7 +1105,7 @@ public final class VillageBuilds {
     /** A small barn of five by five in a corner of a field or pen. */
     private static void barn(Canvas c, int x0, int z0) {
         Style s = c.style;
-        storeys(c, x0, z0, x0 + 4, z0 + 4, 1, 5, false, x0 + 2, s.lower, s.upper);
+        storeys(c, x0, z0, x0 + 4, z0 + 4, 1, 5, false, false, false, x0 + 2, s.lower, s.upper);
         for (int x = x0; x <= x0 + 4; x++) {
             for (int z = z0; z <= z0 + 4; z++) {
                 c.set(x, -1, z, Blocks.DIRT.defaultBlockState());

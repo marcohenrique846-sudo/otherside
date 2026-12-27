@@ -63,7 +63,7 @@ KINDS = [
 
 # the mod's own blocks (those that give light are with the lights)
 MOD = {
-    10020: "otherside:arcane_keyhole",
+    10020: "otherside:arcane_keyhole otherside:frozen_netherrack",
     10021: "otherside:dune_altar",
     10023: "otherside:soul_altar otherside:arcane_door otherside:druid_arcane_door otherside:sap_log:sap=false "
            "otherside:hand_crank otherside:water_wheel otherside:windmill otherside:counterweight otherside:shaft otherside:gearbox otherside:reduction_gear "

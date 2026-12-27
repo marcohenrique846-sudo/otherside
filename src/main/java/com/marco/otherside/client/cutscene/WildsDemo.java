@@ -31,7 +31,8 @@ import java.util.UUID;
  * Development aid only (1.93.0). {@code ./gradlew runClient -PcutsceneDemo=tiger}: a clearing in a jungle of the
  * Hearthlands, and pictures there of the tiger from the sides of the reference sheet, in each posture, hunting a cow, and
  * warning and attacking the player. {@code trees}: pictures of the woods of that world, biome by biome. {@code clearing}: a village new made in the
- * woods, from above, to see that nothing of the trees felled for it is left in the air. Then quits.
+ * woods, from above, to see that nothing of the trees felled for it is left in the air. {@code frozen} (1.95.0): the Frozen Spires
+ * of the Nether, the ice monster and the dragons. Then quits.
  */
 public final class WildsDemo {
 
@@ -51,7 +52,7 @@ public final class WildsDemo {
     }
 
     public static boolean enabled() {
-        return demo().equals("tiger") || demo().equals("trees") || demo().equals("clearing");
+        return demo().equals("tiger") || demo().equals("trees") || demo().equals("clearing") || demo().equals("frozen");
     }
 
     private interface Act {
@@ -120,8 +121,172 @@ public final class WildsDemo {
             trees();
         } else if (demo().equals("clearing")) {
             clearing();
+        } else if (demo().equals("frozen")) {
+            frozen();
         } else {
             tiger();
+        }
+    }
+
+    private static volatile net.minecraft.world.entity.Mob model;
+
+    /** One of the creatures alone at {@code spot}, still, looking south (+z). */
+    private static void show(ServerPlayer player, EntityType<? extends net.minecraft.world.entity.Mob> type) {
+        ServerLevel level = player.serverLevel();
+        if (model != null) {
+            model.discard();
+        }
+        model = type.create(level);
+        model.moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, 0.0F, 0.0F);
+        model.setYBodyRot(0.0F);
+        model.setYHeadRot(0.0F);
+        model.setNoAi(true);
+        model.setPersistenceRequired();
+        level.addFreshEntity(model);
+    }
+
+    /** The camera at {@code x, y, z} from {@code spot}, looking at what stands there. */
+    private static void near(ServerPlayer player, double x, double y, double z, double up) {
+        Vec3 at = Vec3.atBottomCenterOf(spot);
+        view(player, at.add(x, y, z), at.add(0.0D, up, 0.0D));
+    }
+
+    private static void frozen() {
+        server(30, (mc, server, player) -> {
+            ServerLevel nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
+            spot = find(nether, com.marco.otherside.nether.FrozenSpires.BIOME, new BlockPos(player.getRandom().nextInt(4000), 64, player.getRandom().nextInt(4000)));
+            OtherSide.LOGGER.info("[wilds demo] frozen spires at {}", spot);
+            player.teleportTo(nether, spot.getX() + 0.5D, 70.0D, spot.getZ() + 0.5D, 0.0F, 0.0F);
+        });
+        land();
+        for (int n = 0; n < 6; n++) {
+            String name = "frozen_land_" + n;
+            server(25, (mc, server, player) -> {
+                ServerLevel level = player.serverLevel();
+                double best = -1.0D;
+                for (int i = 0; i < 260; i++) {
+                    BlockPos at = spot.offset(player.getRandom().nextInt(110) - 55, 0, player.getRandom().nextInt(110) - 55).atY(38 + player.getRandom().nextInt(50));
+                    if (!level.isEmptyBlock(at) || !level.isEmptyBlock(at.above()) || !level.getBiome(at).is(com.marco.otherside.nether.FrozenSpires.BIOME)) {
+                        continue;
+                    }
+                    Vec3 from = Vec3.atCenterOf(at);
+                    float yaw = player.getRandom().nextInt(360);
+                    double open = 0.0D;
+                    int ice = 0;
+                    for (int a = -32; a <= 32; a += 8) {
+                        for (int p = -14; p <= 22; p += 9) {
+                            var hit = level.clip(new net.minecraft.world.level.ClipContext(from, from.add(Vec3.directionFromRotation(p, yaw + a).scale(64.0D)),
+                                    net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.ANY, player));
+                            open += Math.min(34.0D, hit.getLocation().distanceTo(from)) - (hit.getLocation().distanceTo(from) < 7.0D ? 30.0D : 0.0D);
+                            ice += level.getBlockState(hit.getBlockPos()).is(BlockTags.ICE) ? 1 : 0;
+                        }
+                    }
+                    open += ice * 16.0D;
+                    if (open > best) {
+                        best = open;
+                        player.teleportTo(level, from.x, from.y - player.getEyeHeight(), from.z, yaw, 5.0F);
+                    }
+                }
+                for (var entity : level.getAllEntities()) {
+                    if (entity instanceof com.marco.otherside.nether.IceMonsterEntity || entity instanceof com.marco.otherside.nether.NetherDragonEntity) {
+                        OtherSide.LOGGER.info("[wilds demo] by itself: {} at {}", entity.getType().toShortString(), entity.blockPosition());
+                    }
+                }
+            });
+            client(3, (mc, server, player) -> shot(mc, name));
+        }
+        // a stage in it: a flat of snow, so that nothing stands in the way
+        server(20, (mc, server, player) -> {
+            ServerLevel level = player.serverLevel();
+            spot = player.blockPosition();
+            for (int x = -11; x <= 11; x++) {
+                for (int z = -11; z <= 11; z++) {
+                    for (int y = -2; y < 12; y++) {
+                        if (x * x + z * z < 125) {
+                            level.setBlock(spot.offset(x, y, z), (y < 0 ? Blocks.SNOW_BLOCK : Blocks.AIR).defaultBlockState(), 2);
+                        }
+                    }
+                }
+            }
+            for (int[] g : new int[][]{{-5, -5}, {5, -5}, {-6, 5}, {6, 5}}) {
+                level.setBlock(spot.offset(g[0], 0, g[1]), OtherSide.GLOWING_ICE.get().defaultBlockState(), 3);
+                level.setBlock(spot.offset(g[0], 1, g[1]), OtherSide.FROZEN_NETHERRACK.get().defaultBlockState(), 3);
+            }
+            show(player, OtherSide.ICE_MONSTER.get());
+        });
+        double[][] views = {{0.0D, 1.6D, 4.2D}, {2.6D, 1.8D, 3.2D}, {4.2D, 1.4D, 0.0D}, {-2.4D, 2.0D, -3.4D}};
+        for (int i = 0; i < views.length; i++) {
+            double[] v = views[i];
+            String name = "icem_0" + i;
+            server(12, (mc, server, player) -> near(player, v[0], v[1], v[2], 1.25D));
+            client(2, (mc, server, player) -> shot(mc, name));
+        }
+        for (byte act : new byte[]{70, 71}) {
+            server(act == 70 ? 11 : 6, (mc, server, player) -> {
+                near(player, -2.8D, 1.7D, 3.4D, 1.4D);
+                player.serverLevel().broadcastEntityEvent(model, act);
+            });
+            for (int k = 0; k < 3; k++) {
+                String name = "icem_" + act + "_" + k;
+                client(3, (mc, server, player) -> shot(mc, name));
+            }
+            server(25, (mc, server, player) -> {
+            });
+        }
+        for (boolean snow : new boolean[]{false, true}) {
+            String who = snow ? "snow" : "red";
+            server(20, (mc, server, player) -> show(player, snow ? OtherSide.SNOW_DRAGON.get() : OtherSide.RED_DRAGON.get()));
+            double[][] round = {{0.0D, 1.1D, 4.4D}, {4.4D, 1.1D, 0.2D}, {2.9D, 1.8D, 3.3D}, {-3.0D, 2.0D, -3.4D}, {0.1D, 5.2D, 0.4D}};
+            for (int i = 0; i < round.length; i++) {
+                double[] v = round[i];
+                String name = "dragon_" + who + "_0" + i;
+                server(12, (mc, server, player) -> near(player, v[0], v[1], v[2], 0.8D));
+                client(2, (mc, server, player) -> shot(mc, name));
+            }
+            server(25, (mc, server, player) -> {
+                near(player, 3.1D, 1.6D, 3.3D, 0.8D);
+                var dragon = (com.marco.otherside.nether.NetherDragonEntity) model;
+                dragon.setTame(true, false);
+                dragon.setInSittingPose(true);
+            });
+            client(2, (mc, server, player) -> shot(mc, "dragon_" + who + "_1_sit"));
+            server(30, (mc, server, player) -> {
+                var dragon = (com.marco.otherside.nether.NetherDragonEntity) model;
+                dragon.setInSittingPose(false);
+                dragon.moveTo(spot.getX() + 0.5D, spot.getY() + 1.6D, spot.getZ() + 0.5D, 0.0F, 0.0F);
+                dragon.setFlying(true);
+                near(player, 3.6D, 3.4D, 3.8D, 2.2D);
+            });
+            for (int k = 0; k < 4; k++) {
+                String name = "dragon_" + who + "_2_fly" + k;
+                client(4, (mc, server, player) -> shot(mc, name));
+            }
+            server(12, (mc, server, player) -> player.serverLevel().broadcastEntityEvent(model, (byte) 72));
+            client(20, (mc, server, player) -> shot(mc, "dragon_" + who + "_3_spit"));
+            server(15, (mc, server, player) -> model.setNoAi(false));
+        }
+        // alive: a monster and a red dragon against an iron golem, and what the player sees of them
+        server(20, (mc, server, player) -> {
+            ServerLevel level = player.serverLevel();
+            model.discard();
+            var golem = EntityType.IRON_GOLEM.create(level);
+            golem.moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() - 7.0D, 0.0F, 0.0F);
+            golem.setNoAi(true);
+            level.addFreshEntity(golem);
+            var monster = OtherSide.ICE_MONSTER.get().create(level);
+            monster.moveTo(spot.getX() - 4.0D, spot.getY(), spot.getZ() + 6.0D, 180.0F, 0.0F);
+            level.addFreshEntity(monster);
+            monster.setTarget(golem);
+            var dragon = OtherSide.RED_DRAGON.get().create(level);
+            dragon.moveTo(spot.getX() + 4.0D, spot.getY(), spot.getZ() + 6.0D, 180.0F, 0.0F);
+            level.addFreshEntity(dragon);
+            dragon.setTarget(golem);
+            model = dragon;
+            view(player, Vec3.atBottomCenterOf(spot).add(8.5D, 4.0D, 3.0D), Vec3.atBottomCenterOf(spot).add(-1.0D, 1.4D, 0.5D));
+        });
+        for (int i = 0; i < 16; i++) {
+            String name = String.format(Locale.ROOT, "frozen_fight_%02d", i);
+            client(5, (mc, server, player) -> shot(mc, name));
         }
     }
 

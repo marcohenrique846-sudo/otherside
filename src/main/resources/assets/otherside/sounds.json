@@ -1754,7 +1754,8 @@
     "subtitle": "subtitles.otherside.tiger.roar",
     "sounds": [
       "otherside:tiger/roar1",
-      "otherside:tiger/roar2"
+      "otherside:tiger/roar2",
+      "otherside:tiger/roar3"
     ]
   },
   "tiger.growl": {
@@ -1769,13 +1770,130 @@
     "subtitle": "subtitles.otherside.tiger.hurt",
     "sounds": [
       "otherside:tiger/hurt1",
-      "otherside:tiger/hurt2"
+      "otherside:tiger/hurt2",
+      "otherside:tiger/hurt3"
     ]
   },
   "tiger.death": {
     "subtitle": "subtitles.otherside.tiger.death",
     "sounds": [
       "otherside:tiger/death"
+    ]
+  },
+  "ice_monster.ambient": {
+    "subtitle": "subtitles.otherside.ice_monster.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.stray.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:entity.breeze.idle_ground",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "ice_monster.hurt": {
+    "subtitle": "subtitles.otherside.ice_monster.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.stray.hurt",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "ice_monster.death": {
+    "subtitle": "subtitles.otherside.ice_monster.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.stray.death",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55
+      }
+    ]
+  },
+  "dragon.ambient": {
+    "subtitle": "subtitles.otherside.dragon.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.ambient",
+        "type": "event",
+        "volume": 0.22,
+        "pitch": 1.9
+      }
+    ]
+  },
+  "dragon.growl": {
+    "subtitle": "subtitles.otherside.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "volume": 0.3,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "dragon.hurt": {
+    "subtitle": "subtitles.otherside.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.hurt",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.7
+      }
+    ]
+  },
+  "dragon.death": {
+    "subtitle": "subtitles.otherside.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "dragon.flap": {
+    "subtitle": "subtitles.otherside.dragon.flap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "dragon.spit_fire": {
+    "subtitle": "subtitles.otherside.dragon.spit_fire",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.shoot",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.85
+      }
+    ]
+  },
+  "dragon.spit_ice": {
+    "subtitle": "subtitles.otherside.dragon.spit_ice",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.shoot",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.9
+      }
     ]
   }
 }

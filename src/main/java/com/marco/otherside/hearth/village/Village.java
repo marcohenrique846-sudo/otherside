@@ -58,6 +58,11 @@ public final class Village {
     public boolean wallBuilt;
     /** 1.89.0: whether its chests were stocked (the villages built before 1.89.0 had them empty: filled once, when near). */
     public boolean stocked = true;
+    /** 1.95.0: the way its buildings are drawn; an older village is put right once, when near ({@link #refit}). */
+    public static final int LAYOUT = 2;
+    public int layout = LAYOUT;
+    private int refitting;
+    private Job refit;
     /** Whether the wild trees were felled over the village's ground (the first work of all). */
     public boolean cleared;
     /** 1.87.0: whether the village stands at its starting age (it is built out of sight before anyone sees it). */
@@ -465,6 +470,9 @@ public final class Village {
         if (now == want) {
             return false;
         }
+        if (job == refit && now.hasBlockEntity() && level.getBlockEntity(pos) instanceof net.minecraft.world.Container box && holds(box)) {
+            return false; // somebody keeps something there
+        }
         place(level, pos, want);
         stock(level, pos, lot.kind(), want);
         if (!want.isAir()) {
@@ -596,8 +604,13 @@ public final class Village {
     /**
      * Eases the free land round a newly built lot (not other lots, the roads or the plaza) from the height at the lot's
      * edge back to its own, cutting or heaping soil, so no step is left at the lot's border.
+     *
+     * <p>1.95.0: the height at the edge is that of the lot's own ground ({@link #floorOf}). It was read from the world, and
+     * where a chimney stood at the edge that was the chimney's top: earth was heaped up the house as high as its roof.
+     * {@code mend} only takes such heaps away again (a village from before).
      */
-    private void blendAround(ServerLevel level, Lot lot) {
+    private void blendAround(ServerLevel level, Lot lot, Job job, boolean mend) {
+        int[] floor = floorOf(level, lot, job);
         int x0 = lot.x0();
         int z0 = lot.z0();
         int x1 = x0 + lot.w() - 1;
@@ -613,7 +626,7 @@ public final class Village {
                 int ez = Math.max(z0, Math.min(z1, z));
                 int wx = center.getX() + x;
                 int wz = center.getZ() + z;
-                int edge = groundY(level, center.getX() + ex, center.getZ() + ez);
+                int edge = floor[ex - x0 + (ez - z0) * lot.w()];
                 int nat = groundY(level, wx, wz);
                 if (!level.getFluidState(new BlockPos(wx, nat, wz)).isEmpty()) {
                     continue;
@@ -621,6 +634,14 @@ public final class Village {
                 double f = dist / (double) (BLEND + 1);
                 f = f * f * (3.0D - 2.0D * f);
                 int target = (int) Math.round(edge + (nat - edge) * f);
+                if (mend) {
+                    // the land as it was laid out; without that, only what stands far over the lot's ground is a heap
+                    int land = grade != null ? (int) Math.round(gradeAt(grade, x, z)) : dist <= 3 ? Math.min(nat, edge + 4) : nat;
+                    target = (int) Math.round(edge + (land - edge) * f);
+                    if (nat <= target + 2) {
+                        continue;
+                    }
+                }
                 if (target < nat) {
                     clearPlantsOn(level, wx, nat, wz);
                     for (int y = nat; y > target; y--) {
@@ -646,6 +667,72 @@ public final class Village {
                 }
             }
         }
+    }
+
+    /** The ground of a lot as it was just shaped, column by column (by the world's x and z from its corner). */
+    private int[] floorOf(ServerLevel level, Lot lot, Job job) {
+        Canvas canvas = job.canvas != null ? job.canvas : VillageBuilds.draw(lot, job.tier, style, seed);
+        int w = lot.localW();
+        int d = lot.localD();
+        int[] out = new int[lot.w() * lot.d()];
+        for (int lx = 0; lx < w; lx++) {
+            for (int lz = 0; lz < d; lz++) {
+                boolean stands = false;
+                for (int y = -1; y <= Canvas.MAX_Y && !stands; y++) {
+                    stands = canvas.has(lx, y, lz);
+                }
+                int x = lot.worldX(lx, lz);
+                int z = lot.worldZ(lx, lz);
+                int shaped = job.shape == null ? -1 : job.shape[lx + lz * w];
+                out[x - lot.x0() + (z - lot.z0()) * lot.w()] = stands ? baseY[lot.id()] - 1
+                        : shaped == KEEP ? groundY(level, center.getX() + x, center.getZ() + z) : baseY[lot.id()] + shaped;
+            }
+        }
+        return out;
+    }
+
+    private static boolean holds(net.minecraft.world.Container box) {
+        if (box instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity r && r.getLootTable() != null) {
+            return false; // never opened
+        }
+        return !box.isEmpty();
+    }
+
+    /**
+     * 1.95.0: puts a village from before right, once, a lot at a time: every building laid again as it is drawn now (its
+     * rooms, its way up; what a player keeps in a chest stays), and the earth once heaped up against it taken away.
+     * Returns whether there is more to do.
+     */
+    public boolean refit(ServerLevel level, int steps) {
+        for (int n = 0; n < steps; ) {
+            if (refitting >= lots.size()) {
+                layout = LAYOUT;
+                refit = null;
+                return false;
+            }
+            Lot lot = lots.get(refitting);
+            boolean house = lot.kind() != Kind.PLAZA && lot.kind() != Kind.FARM && lot.kind() != Kind.PEN;
+            if (built[lot.id()] == 0 || baseY[lot.id()] == Integer.MIN_VALUE || inHand(lot.id())) {
+                refitting++;
+                continue;
+            }
+            if (refit == null) {
+                refit = new Job(0, lot.id(), built[lot.id()]);
+                if (!house) {
+                    refit.index = Integer.MAX_VALUE; // a field keeps its crops: only the heaps round it go
+                }
+            }
+            if (house && refit.index < lot.w() * lot.d() * (HIGH - LOW + 1)) {
+                lotStep(level, refit);
+                n++;
+                continue;
+            }
+            blendAround(level, lot, refit, true);
+            refit = null;
+            refitting++;
+            n += 2000;
+        }
+        return true;
     }
 
     private static void clearPlants(ServerLevel level, BlockPos p) {
@@ -687,7 +774,7 @@ public final class Village {
         int before = built[lot.id()];
         built[lot.id()] = job.tier;
         if (before == 0) {
-            blendAround(level, lot);
+            blendAround(level, lot, job, false);
         }
         if (lot.kind() == Kind.PEN && before == 0) {
             // the pen is stocked when it is first fenced
@@ -1410,6 +1497,7 @@ public final class Village {
         tag.putInt("roadLength", roadLength);
         tag.putBoolean("wallBuilt", wallBuilt);
         tag.putBoolean("stocked", stocked);
+        tag.putInt("layout", layout);
         tag.putBoolean("cleared", cleared);
         tag.putBoolean("ready", ready);
         tag.putBoolean("graded", graded);
@@ -1456,6 +1544,7 @@ public final class Village {
         v.roadLength = tag.getInt("roadLength");
         v.wallBuilt = tag.getBoolean("wallBuilt");
         v.stocked = tag.getBoolean("stocked");
+        v.layout = Math.max(1, tag.getInt("layout"));
         // villages from before the felling had begun to build: their own posts are logs, so they are left as they are
         v.cleared = tag.contains("cleared") ? tag.getBoolean("cleared") : v.built[0] > 0;
         v.gatesOpen = !tag.contains("open") || tag.getBoolean("open");
@@ -1478,7 +1567,7 @@ public final class Village {
             for (int i = 0; i < work.size(); i++) {
                 CompoundTag t = work.getCompound(i);
                 Job j = new Job(t.getInt("type"), t.getInt("lot"), t.getInt("tier"));
-                j.index = t.getInt("index");
+                j.index = v.layout < LAYOUT && j.type == 0 ? 0 : t.getInt("index"); // drawn anew: from the start
                 v.jobs.add(j);
             }
         } else if (tag.contains("jobType") && tag.getInt("jobType") >= 0) {

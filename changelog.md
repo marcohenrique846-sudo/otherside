@@ -6,6 +6,28 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.95.0] - 2026-12-27
+
+### Adicionado
+- **Espinhos Congelados**, um bioma de gelo no Nether: o chão e a rocha congelados, um lençol de gelo sobre a lava, espinhos de gelo gigantes subindo do chão e pendendo do teto, com **Gelo Luminoso** no miolo dos maiores, e neve no ar. Ele aparece só em partes do Nether que você ainda não visitou.
+- **Monstro de Gelo**: um gigante magro que vive nesse bioma. De longe arremessa **bolas de gelo que deixam você lento**; de perto usa as garras. O fogo o machuca mais.
+- **Dragão Vermelho**: vive pelo Nether.
+  - **Não gosta de sustos**: se você correr para cima dele, ele rosna de asas abertas e, se você insistir, levanta voo e cospe bolas de fogo. Deixado em paz, ele se acalma.
+  - **Dá para domar**: chegue agachado e dê a ele uma **bola de fogo** para comer.
+  - Domado, ele segue você a pé ou voando, senta quando você manda e ataca quem luta com você, sem queimar blocos nem ferir você. Bolas de fogo o curam, e dois domados podem ter filhote.
+- **Dragão de Neve**: a variação dos Espinhos Congelados. Tem o mesmo gênio, mas cospe bolas de gelo. Aceita também Bola de Gelo como comida.
+- Item **Bola de Gelo**, que você pode arremessar (gelo compactado e bola de neve, ou dos monstros), blocos **Netherrack Congelada** e **Gelo Luminoso**, ovos geradores e entradas no bestiário.
+
+### Alterado
+- **Casas das vilas refeitas por dentro**: escadas de verdade que levam a todos os andares, cômodos com função (sala, cozinha, quartos), lareiras no lugar e nenhum canto fechado. Vale para casas, torres, solares, capela, salão, mercado e torre de vigia, em todos os níveis.
+- **Tigre**: a pose deitada foi refeita (barriga no chão, patas da frente esticadas, cauda enrolada), e os sons agora são gravações de tigres de verdade.
+
+### Corrigido
+- **Terra amontoada nas casas das vilas**: o terreno subia pela parede até a altura da chaminé. Vilas que já existem são arrumadas uma vez, aos poucos, quando você chega perto; o que estiver guardado nos baús fica.
+- **Bloco de grama sem parallax** com o Other Side Shaders.
+
+---
+
 ## [1.94.0] - 2026-12-26
 
 ### Adicionado

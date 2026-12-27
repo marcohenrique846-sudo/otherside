@@ -31,6 +31,9 @@ public final class Additions {
             Map.entry("island_colossus", "1.78.0"),
             Map.entry("humpback_whale", "1.92.0"),
             Map.entry("tiger", "1.93.0"),
+            Map.entry("ice_monster", "1.95.0"),
+            Map.entry("red_dragon", "1.95.0"),
+            Map.entry("snow_dragon", "1.95.0"),
             Map.entry("stone_mimic", "1.40.2"),
             Map.entry("silhouette", "1.47.0"),
             Map.entry("void_knight", "1.48.0"));
@@ -187,6 +190,9 @@ public final class Additions {
             Map.entry("copper_plate", "1.94.0"),
             Map.entry("steel_plate", "1.94.0"),
             Map.entry("alloy_plate", "1.94.0"),
+            Map.entry("ice_ball", "1.95.0"),
+            Map.entry("frozen_netherrack", "1.95.0"),
+            Map.entry("glowing_ice", "1.95.0"),
             Map.entry("celestial_key", "1.57.0"),
             Map.entry("astral_key", "1.68.0"),
             Map.entry("seraph_wing", "1.58.0"));
@@ -365,12 +371,19 @@ public final class Additions {
             Map.entry("item:iron_plate", List.of("1.94.0")),
             Map.entry("item:copper_plate", List.of("1.94.0")),
             Map.entry("item:steel_plate", List.of("1.94.0")),
-            Map.entry("item:alloy_plate", List.of("1.94.0")));
+            Map.entry("item:alloy_plate", List.of("1.94.0")),
+            Map.entry("creature:ice_monster", List.of("1.95.0")),
+            Map.entry("creature:red_dragon", List.of("1.95.0")),
+            Map.entry("creature:snow_dragon", List.of("1.95.0")),
+            Map.entry("item:ice_ball", List.of("1.95.0")),
+            Map.entry("item:frozen_netherrack", List.of("1.95.0")),
+            Map.entry("item:glowing_ice", List.of("1.95.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
             Map.entry("1.93.0", "2026-12-26"),
             Map.entry("1.94.0", "2026-12-26"),
+            Map.entry("1.95.0", "2026-12-27"),
             Map.entry("1.92.0", "2026-12-26"),
             Map.entry("1.91.0", "2026-12-23"),
             Map.entry("1.77.0", "2026-11-30"),

@@ -39,8 +39,8 @@ Material kindOf(int id, float upward) {
         m = Material(0.90, 0.12, 0.0, 0.0, 0.4, 0.22, 0.60, 0.0);
     } else if (id == 10028) { // earth, sand, gravel
         m = Material(0.10, 0.03, 0.0, 0.0, 0.0, 0.70, 1.00, 1.0);
-    } else if (id == 10029) { // earth with something grown on top: only its top is one piece
-        m = Material(0.12, 0.04, 0.0, 0.0, 0.0, upward > 0.5 ? 0.60 : 0.0, upward > 0.5 ? 0.80 : 0.0, 1.0);
+    } else if (id == 10029) { // earth with something grown on top (1.95.0: its sides have the relief of earth too, see texelHeight)
+        m = Material(0.12, 0.04, 0.0, 0.0, 0.0, 0.70, upward > 0.5 ? 0.90 : 1.00, 1.0);
     } else if (id == 10030) { // ores
         m = Material(0.34, 0.05, 0.0, 0.0, 0.0, 0.80, 1.00, 0.4);
     } else if (id == 10031) { // obsidian and other black glass
@@ -108,6 +108,11 @@ float texelHeight(int id, vec3 texel, vec3 mean) {
         if (id == 10030) {
             h += colorfulness(texel) * 0.5; // the gems stand out of the stone
         }
+    }
+    if (id == 10029 && texel.g > texel.r * 1.01) {
+        // what hangs over a grass block's side is drawn once more in the biome's green, flat on the face: it stands full height
+        // here, so the two lie on each other and only the earth under it is sunk in
+        h = max(h, h * 0.4 + 0.75);
     }
     // in steps, as if carved: no thousand tiny edges
     return floor(clamp(h, 0.0, 1.0) * 8.0 + 0.5) / 8.0;

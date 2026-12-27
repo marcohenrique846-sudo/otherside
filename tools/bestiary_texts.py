@@ -640,6 +640,7 @@ DATA[(I, 'star_atlas')][2].append(('1.69.0', 'A Praça da Fonte virou uma ilha b
 DATES = {
     '1.93.0': '2026-12-26',
     '1.94.0': '2026-12-26',
+    '1.95.0': '2026-12-27',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -927,6 +928,29 @@ for _id, _pt, _en in (
      'Special alloy beaten under the forge hammer.'),
 ):
     DATA[(I, _id)] = (_pt, _en, [('1.94.0', 'Chegou com o Sistema de Corda.', 'Came with the clockwork.')])
+
+# 1.95.0: the ice of the Nether and the dragons
+DATA[(C, 'ice_monster')] = (
+    'Um gigante magro de gelo que vive nos Espinhos Congelados, o bioma gelado do Nether. De longe arremessa bolas de gelo que deixam você lento; de perto usa as garras. O fogo o machuca mais. Pode soltar Bolas de Gelo, ossos e gelo compactado.',
+    'A gaunt giant of ice that lives in the Frozen Spires, the frozen biome of the Nether. From afar it throws balls of ice that slow you; up close it uses its claws. Fire hurts it more. It may drop Ice Balls, bones and packed ice.',
+    [('1.95.0', 'Chegou com os Espinhos Congelados.', 'Came with the Frozen Spires.')])
+DATA[(C, 'red_dragon')] = (
+    'Um dragão pequeno que vive pelo Nether. Não gosta de sustos: se você correr para cima dele, ele rosna e depois cospe bolas de fogo. Chegue agachado e dê a ele uma bola de fogo para comer, e ele passa a ser seu: segue você andando ou voando, senta quando você manda e ataca quem luta com você. Bolas de fogo também o curam e fazem dois dragões domados terem filhote.',
+    'A small dragon that lives about the Nether. It does not like to be startled: run at it and it growls, then spits balls of fire. Come up crouching and give it a fire charge to eat, and it is yours: it follows you on foot or on the wing, sits when told to and attacks what you fight. Fire charges heal it too, and bring two tame dragons to have a young one.',
+    [('1.95.0', 'Chegou ao Nether.', 'Came to the Nether.')])
+DATA[(C, 'snow_dragon')] = (
+    'O dragão cor de neve dos Espinhos Congelados. Tem o mesmo gênio do vermelho, mas cospe bolas de gelo, que deixam lento quem elas acertam. Para domá-lo, chegue agachado e dê uma bola de fogo ou uma Bola de Gelo.',
+    'The snow-coloured dragon of the Frozen Spires. It has the same temper as the red one, but spits balls of ice, which slow whoever they hit. To tame it, come up crouching and give it a fire charge or an Ice Ball.',
+    [('1.95.0', 'Chegou com os Espinhos Congelados.', 'Came with the Frozen Spires.')])
+for _id, _pt, _en in (
+    ('ice_ball', 'Arremesse para machucar um pouco e deixar o alvo lento. Cai dos monstros de gelo ou se faz com gelo compactado e bola de neve; os dragões de neve gostam de comer.',
+     'Throw it to hurt a little and slow what it hits. Dropped by ice monsters or made of packed ice and a snowball; snow dragons like to eat it.'),
+    ('frozen_netherrack', 'A rocha do Nether onde o gelo dos Espinhos Congelados chegou até dentro.',
+     "The Nether's rock where the ice of the Frozen Spires has gone right into it."),
+    ('glowing_ice', 'Gelo com luz por dentro, do miolo dos espinhos gigantes. Só sai inteiro com Toque Suave.',
+     'Ice with light in it, from the heart of the giant spikes. It only comes whole with Silk Touch.'),
+):
+    DATA[(I, _id)] = (_pt, _en, [('1.95.0', 'Chegou com os Espinhos Congelados.', 'Came with the Frozen Spires.')])
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

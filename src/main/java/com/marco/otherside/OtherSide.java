@@ -530,6 +530,56 @@ public class OtherSide {
     public static final DeferredHolder<SoundEvent, SoundEvent> TIGER_HURT = tigerSound("hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> TIGER_DEATH = tigerSound("death");
 
+    // 1.95.0: the Frozen Spires (a biome of ice in the Nether), the ice monster and the dragons
+    public static final DeferredBlock<Block> FROZEN_NETHERRACK = BLOCKS.registerSimpleBlock("frozen_netherrack",
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.NETHERRACK).mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.6F));
+    public static final DeferredItem<BlockItem> FROZEN_NETHERRACK_ITEM = ITEMS.registerSimpleBlockItem(FROZEN_NETHERRACK);
+    public static final DeferredBlock<Block> GLOWING_ICE = BLOCKS.registerSimpleBlock("glowing_ice",
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.BLUE_ICE).lightLevel(s -> 11).emissiveRendering((s, l, p) -> true));
+    public static final DeferredItem<BlockItem> GLOWING_ICE_ITEM = ITEMS.registerSimpleBlockItem(GLOWING_ICE);
+    public static final DeferredHolder<Feature<?>, com.marco.otherside.nether.FrozenGroundFeature> FROZEN_GROUND = FEATURES.register(
+            "frozen_ground", () -> new com.marco.otherside.nether.FrozenGroundFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+    public static final DeferredHolder<Feature<?>, com.marco.otherside.nether.IceSpiresFeature> ICE_SPIRES = FEATURES.register(
+            "ice_spires", () -> new com.marco.otherside.nether.IceSpiresFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+    public static final DeferredItem<com.marco.otherside.nether.IceBallItem> ICE_BALL = ITEMS.register("ice_ball",
+            () -> new com.marco.otherside.nether.IceBallItem(new Item.Properties().stacksTo(16)));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.IceBallEntity>> ICE_BALL_ENTITY = ENTITY_TYPES.register("ice_ball",
+            () -> EntityType.Builder.<com.marco.otherside.nether.IceBallEntity>of(com.marco.otherside.nether.IceBallEntity::new, MobCategory.MISC)
+                    .sized(0.35F, 0.35F).clientTrackingRange(6).updateInterval(5).build("ice_ball"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.DragonFireballEntity>> DRAGON_FIREBALL = ENTITY_TYPES.register("dragon_fireball",
+            () -> EntityType.Builder.<com.marco.otherside.nether.DragonFireballEntity>of(com.marco.otherside.nether.DragonFireballEntity::new, MobCategory.MISC)
+                    .sized(0.3125F, 0.3125F).clientTrackingRange(6).updateInterval(5).build("dragon_fireball"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.IceMonsterEntity>> ICE_MONSTER = ENTITY_TYPES.register("ice_monster",
+            () -> EntityType.Builder.of(com.marco.otherside.nether.IceMonsterEntity::new, MobCategory.MONSTER)
+                    .sized(0.95F, 2.45F).eyeHeight(2.05F).clientTrackingRange(8).build("ice_monster"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.NetherDragonEntity>> RED_DRAGON = dragon("red_dragon");
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.NetherDragonEntity>> SNOW_DRAGON = dragon("snow_dragon");
+    public static final DeferredItem<Item> ICE_MONSTER_SPAWN_EGG = ITEMS.register("ice_monster_spawn_egg",
+            () -> new DeferredSpawnEggItem(ICE_MONSTER, 0x8FB0CC, 0x1B2C40, new Item.Properties()));
+    public static final DeferredItem<Item> RED_DRAGON_SPAWN_EGG = ITEMS.register("red_dragon_spawn_egg",
+            () -> new DeferredSpawnEggItem(RED_DRAGON, 0xA82A2A, 0xE8B23A, new Item.Properties()));
+    public static final DeferredItem<Item> SNOW_DRAGON_SPAWN_EGG = ITEMS.register("snow_dragon_spawn_egg",
+            () -> new DeferredSpawnEggItem(SNOW_DRAGON, 0xDCE9F2, 0x5FA8D8, new Item.Properties()));
+    public static final DeferredHolder<SoundEvent, SoundEvent> ICE_MONSTER_AMBIENT = sound("ice_monster.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ICE_MONSTER_HURT = sound("ice_monster.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ICE_MONSTER_DEATH = sound("ice_monster.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRAGON_AMBIENT = sound("dragon.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRAGON_GROWL = sound("dragon.growl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRAGON_HURT = sound("dragon.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRAGON_DEATH = sound("dragon.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRAGON_FLAP = sound("dragon.flap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRAGON_SPIT_FIRE = sound("dragon.spit_fire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRAGON_SPIT_ICE = sound("dragon.spit_ice");
+
+    private static DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.NetherDragonEntity>> dragon(String name) {
+        return ENTITY_TYPES.register(name, () -> EntityType.Builder.of(com.marco.otherside.nether.NetherDragonEntity::new, MobCategory.CREATURE)
+                .sized(1.2F, 1.45F).eyeHeight(1.25F).clientTrackingRange(10).fireImmune().build(name));
+    }
+
+    private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
+        return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, name)));
+    }
+
     private static DeferredHolder<SoundEvent, SoundEvent> tigerSound(String name) {
         return SOUND_EVENTS.register("tiger." + name,
                 () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MODID, "tiger." + name)));
@@ -1431,6 +1481,12 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(HUMPBACK_WHALE_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(TIGER_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(ICE_MONSTER_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(RED_DRAGON_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SNOW_DRAGON_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(ICE_BALL.get()),
+                            () -> new net.minecraft.world.item.ItemStack(FROZEN_NETHERRACK_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(GLOWING_ICE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(RED_BAT_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(STONE_MIMIC_SPAWN_EGG.get()))),
                     // technology: solar energy, cables, machines
@@ -1546,6 +1602,7 @@ public class OtherSide {
 
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.addListener(SentinelShieldItem::onIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.nether.FrozenSpires::onServerAboutToStart);
         modEventBus.addListener(this::addCreative);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
@@ -1553,6 +1610,7 @@ public class OtherSide {
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> net.minecraft.world.level.block.DispenserBlock.registerProjectileBehavior(ICE_BALL.get()));
         LOGGER.info("OtherSide common setup initialized.");
         if (Config.LOG_DIRT_BLOCK.getAsBoolean()) {
             LOGGER.info("DIRT BLOCK >> {}", BuiltInRegistries.BLOCK.getKey(Blocks.DIRT));
@@ -1570,6 +1628,9 @@ public class OtherSide {
         event.put(BUTTERFLY.get(), ButterflyEntity.createAttributes().build());
         event.put(HUMPBACK_WHALE.get(), com.marco.otherside.whale.HumpbackWhaleEntity.createAttributes().build());
         event.put(TIGER.get(), com.marco.otherside.entity.TigerEntity.createAttributes().build());
+        event.put(ICE_MONSTER.get(), com.marco.otherside.nether.IceMonsterEntity.createAttributes().build());
+        event.put(RED_DRAGON.get(), com.marco.otherside.nether.NetherDragonEntity.createAttributes().build());
+        event.put(SNOW_DRAGON.get(), com.marco.otherside.nether.NetherDragonEntity.createAttributes().build());
         event.put(FAIRY_ENTITY.get(), FairyEntity.createAttributes().build());
         event.put(STONE_SENTINEL.get(), StoneSentinelEntity.createAttributes().build());
         event.put(RED_BAT.get(), net.minecraft.world.entity.ambient.Bat.createAttributes().build());
@@ -1595,6 +1656,12 @@ public class OtherSide {
                 com.marco.otherside.whale.HumpbackWhaleEntity::checkWhaleSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(TIGER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.marco.otherside.entity.TigerEntity::checkTigerSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(ICE_MONSTER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.marco.otherside.nether.IceMonsterEntity::checkIceMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(RED_DRAGON.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.marco.otherside.nether.NetherDragonEntity::checkDragonSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(SNOW_DRAGON.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.marco.otherside.nether.NetherDragonEntity::checkDragonSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(RED_BAT.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 RedBatEntity::checkRedBatSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(STONE_MIMIC.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -1619,6 +1686,9 @@ public class OtherSide {
             event.accept(BUTTERFLY_SPAWN_EGG);
             event.accept(HUMPBACK_WHALE_SPAWN_EGG);
             event.accept(TIGER_SPAWN_EGG);
+            event.accept(ICE_MONSTER_SPAWN_EGG);
+            event.accept(RED_DRAGON_SPAWN_EGG);
+            event.accept(SNOW_DRAGON_SPAWN_EGG);
             event.accept(STONE_SENTINEL_SPAWN_EGG);
             event.accept(RED_BAT_SPAWN_EGG);
             event.accept(BONE_NIGHTMARE_SPAWN_EGG);

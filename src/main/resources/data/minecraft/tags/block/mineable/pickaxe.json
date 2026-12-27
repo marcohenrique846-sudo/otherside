@@ -23,6 +23,8 @@
     "otherside:mechanical_arm",
     "otherside:grinder",
     "otherside:forge_hammer",
-    "otherside:spring_press"
+    "otherside:spring_press",
+    "otherside:frozen_netherrack",
+    "otherside:glowing_ice"
   ]
 }
