@@ -2,6 +2,7 @@ package com.marco.otherside.client.energy;
 
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
+import com.marco.otherside.client.gui.Motion;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -45,6 +46,9 @@ public final class TechGui {
         for (int gy = y + 8; gy < y + h; gy += 8) {
             g.fill(x + 1, gy, x + w - 1, gy + 1, 0x0E40D8F0);
         }
+        // light wandering behind the grid, motes of charge rising
+        Motion.glow(g, x + w * (0.5F + 0.34F * Mth.sin(time * 0.021F)), y + h * (0.4F + 0.25F * Mth.cos(time * 0.017F)), w * 0.42F, h * 0.42F, 0x1E2EE6FF);
+        Motion.motes(g, x + 3, y + 3, x + w - 3, y + h - 3, 18, 9.0F, x + w / 2.0F, y + h / 2.0F, 0.35F, 0x66F0FF, 0x2EB0FF);
         // frame: a dim line all round, bright brackets at the corners
         g.renderOutline(x, y, w, h, NEON_DIM);
         int b = 10;
@@ -58,10 +62,13 @@ public final class TechGui {
         g.fill(x, y + h - b, x + 2, y + h, bright);
         g.fill(x + w - b, y + h - 2, x + w, y + h, bright);
         g.fill(x + w - 2, y + h - b, x + w, y + h, bright);
-        // the scan line sweeping down
-        int sy = y + 2 + (int) (time * 0.9F) % (h - 4);
-        g.fill(x + 2, sy, x + w - 2, sy + 1, 0x2266F0FF);
-        g.fill(x + 2, sy + 1, x + w - 2, sy + 2, 0x1066F0FF);
+        // a light running round the frame, and the scan line sweeping down with its trail
+        Motion.runner(g, x, y, w, h, time * 0.006F, 60.0F, 0x9AF6FF, 0.9F);
+        float sy = y + 2 + Mth.positiveModulo(time * 0.9F, h - 4);
+        Motion.box(g, x + 2, sy, x + w - 2, sy + 1, 0x3066F0FF);
+        for (int i = 1; i < 7 && sy - i * 2 > y + 2; i++) {
+            Motion.box(g, x + 2, sy - i * 2, x + w - 2, sy - i * 2 + 2, 0x12 - i * 2 << 24 | 0x66F0FF);
+        }
     }
 
     /** A circuit trace from ({@code x1}, {@code y}) right to {@code x2}, then down to {@code y2}, a node blinking at the end. */
@@ -110,9 +117,15 @@ public final class TechGui {
         g.fill(x, y, x + w, y + h, 0xFF05090E);
         int length = vertical ? h : w;
         int segments = length / 3;
-        int lit = Math.round(segments * Mth.clamp(fill, 0.0F, 1.0F));
+        // (it climbs to its number a segment at a time when the menu opens, and follows it after)
+        fill = Motion.ease("led." + x + "." + y, 0.0F, Mth.clamp(fill, 0.0F, 1.0F), 6.0F);
+        int lit = Math.round(segments * fill);
         for (int i = 0; i < segments; i++) {
             int color = i < lit ? lerp(low, high, segments <= 1 ? 1.0F : i / (float) (segments - 1)) : 0xFF101C26;
+            float wave = Mth.sin(time() * 0.22F - i * 0.5F);
+            if (i < lit && wave > 0.75F) {
+                color = lerp(color, 0xFFFFFFFF, (wave - 0.75F) * 1.6F); // a pulse running up what is lit
+            }
             if (vertical) {
                 int sy = y + h - 1 - i * 3 - 2;
                 g.fill(x + 1, sy, x + w - 1, sy + 2, color);
@@ -140,14 +153,22 @@ public final class TechGui {
         g.fill(x + w - 1, y - 1, x + w, y + 2, NEON);
     }
 
-    /** Text at three-quarter size, cut to {@code width}. */
+    /** Text at three-quarter size in {@code width}: one that is longer slides to its end and back, resting at each. */
     public static void small(GuiGraphics g, Font font, String text, int x, int y, int width, int color) {
-        String fit = font.plainSubstrByWidth(text, (int) (width / 0.75F));
+        float over = font.width(text) * 0.75F - width;
+        float slide = 0.0F;
+        if (over > 0.0F) {
+            slide = com.marco.otherside.client.gui.Motion.slide(over);
+            com.marco.otherside.client.gui.Motion.clip(g, x, y - 1, x + width, y + 8);
+        }
         g.pose().pushPose();
-        g.pose().translate(x, y, 0.0F);
+        g.pose().translate(x - slide, y, 0.0F);
         g.pose().scale(0.75F, 0.75F, 1.0F);
-        g.drawString(font, fit, 0, 0, color, false);
+        g.drawString(font, text, 0, 0, color, false);
         g.pose().popPose();
+        if (over > 0.0F) {
+            g.disableScissor();
+        }
     }
 
     public static void disc(GuiGraphics g, int cx, int cy, int r, int color) {

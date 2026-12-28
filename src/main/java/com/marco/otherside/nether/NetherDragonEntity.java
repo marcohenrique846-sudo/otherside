@@ -144,6 +144,12 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
                 && !ground.is(Blocks.NETHER_WART_BLOCK) && !ground.is(Blocks.WARPED_WART_BLOCK) && level.getFluidState(pos).isEmpty();
     }
 
+    /** 1.97.0: every one that comes into the world is this same size, itself the young of the colossal one: no smaller ones among them. */
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, MobSpawnType reason, @javax.annotation.Nullable net.minecraft.world.entity.SpawnGroupData group) {
+        return super.finalizeSpawn(level, difficulty, reason, group != null ? group : new AgeableMob.AgeableMobGroupData(false));
+    }
+
     /** The one of snow and ice. */
     public boolean isSnow() {
         return this.getType() == OtherSide.SNOW_DRAGON.get();
@@ -569,9 +575,9 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
         this.discard();
         server.addFreshEntity(great);
         great.roar();
-        server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY() + 4.0D, this.getZ(), 2, 2.0D, 2.0D, 2.0D, 0.0D);
-        server.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 5.0D, this.getZ(), 3, 2.0D, 2.0D, 2.0D, 0.0D);
-        server.sendParticles(this.isSnow() ? ParticleTypes.SNOWFLAKE : ParticleTypes.FLAME, this.getX(), this.getY() + 4.0D, this.getZ(), 400, 3.0D, 3.0D, 3.0D, 0.4D);
+        server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY() + 2.6D, this.getZ(), 2, 1.3D, 1.3D, 1.3D, 0.0D);
+        server.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 3.0D, this.getZ(), 3, 1.3D, 1.3D, 1.3D, 0.0D);
+        server.sendParticles(this.isSnow() ? ParticleTypes.SNOWFLAKE : ParticleTypes.FLAME, this.getX(), this.getY() + 2.6D, this.getZ(), 300, 2.0D, 2.0D, 2.0D, 0.4D);
         server.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 3.0F, 0.6F);
         return great;
     }

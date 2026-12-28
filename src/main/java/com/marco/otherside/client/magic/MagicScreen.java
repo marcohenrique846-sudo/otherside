@@ -1,6 +1,8 @@
 package com.marco.otherside.client.magic;
 
 import com.marco.otherside.OtherSide;
+import com.marco.otherside.client.gui.Motion;
+import com.marco.otherside.client.gui.MotionButton;
 import com.marco.otherside.magic.Additions;
 import com.marco.otherside.magic.Bestiary;
 import com.marco.otherside.magic.MagicData;
@@ -52,6 +54,9 @@ import java.util.Map;
  * learned, dark while locked. It can be dragged around and zoomed with the wheel. On the right the spell picked (click a
  * node): what it does now and at the next level, what learning / training it needs, and the buttons to learn / train it
  * with Magic XP and to choose it as the spell cast with V.
+ * <p>1.97.0: everything in it moves ({@link Motion}): each tab has a living sky behind it that leans with the mouse, the new
+ * page wipes over the old one from the tab clicked, the scrolling glides, cards tilt, shine and turn over, the tree swings and
+ * coasts, numbers count and bars fill, and what is learned throws sparks.
  */
 public class MagicScreen extends Screen {
 
@@ -130,6 +135,34 @@ public class MagicScreen extends Screen {
         pendingItem = item;
     }
 
+    /** Where the page is drawn scrolled to, gliding after {@link #scroll}. */
+    private int view;
+    private boolean grabbing;
+    /** The tab left (its background stays under the new one while that wipes over it). */
+    private int lastTab = -1;
+    /** The tabs as drawn: left ends and widths. */
+    private final float[] tabLeft = new float[TABS];
+    private final float[] tabWide = new float[TABS];
+    /** When each spell's card last began to turn over, and what was known the last frame (to see what is new). */
+    private final long[] flipAt = new long[Spell.values().length];
+    @Nullable
+    private int[] levelsSeen;
+    private int selectedSeen = -1;
+    /** When the panel on the right last changed what it tells of. */
+    private long panelAt;
+    /** The card the bestiary's page opens out of. */
+    @Nullable
+    private int[] detailFrom;
+    /** The tree's zoom on its way to {@link #zoomTo} about a point, how it swings on after a drag, and how it opens. */
+    private float zoomTo = 1.0F;
+    private float zoomX;
+    private float zoomY;
+    private float yawPush;
+    private float pitchPush;
+    private float yawSpeed;
+    private float pitchSpeed;
+    private float intro = 1.0F;
+
     private int header;
     private int toolbar;
     /** Scrolled down in the cards pages. */
@@ -180,7 +213,6 @@ public class MagicScreen extends Screen {
     private int[] formHit;
     /** The sub-tab underline, sliding to the open sub-tab: left and right ends. */
     private float underX0 = -1.0F;
-    private float underX1;
 
     public MagicScreen() {
         super(Component.translatable("screen.otherside.magic"));
@@ -201,9 +233,9 @@ public class MagicScreen extends Screen {
         this.treeRight = this.panelX - 8;
         int bx = this.panelX + 6;
         int bw = this.panelW - 12;
-        this.trainButton = this.addRenderableWidget(Button.builder(Component.empty(), b -> MagicClient.send(MagicPayloads.Action.TRAIN, this.shown))
+        this.trainButton = this.addRenderableWidget(MotionButton.builder(Component.empty(), b -> MagicClient.send(MagicPayloads.Action.TRAIN, this.shown))
                 .bounds(bx, this.height - MARGIN - 48, bw, 20).build());
-        this.selectButton = this.addRenderableWidget(Button.builder(Component.empty(), b -> MagicClient.send(MagicPayloads.Action.SELECT, this.shown))
+        this.selectButton = this.addRenderableWidget(MotionButton.builder(Component.empty(), b -> MagicClient.send(MagicPayloads.Action.SELECT, this.shown))
                 .bounds(bx, this.height - MARGIN - 26, bw, 20).build());
         this.fit();
         this.updateButtons();
@@ -242,6 +274,7 @@ public class MagicScreen extends Screen {
         float w = this.treeRight - 24;
         float h = this.height - this.treeTop - 34;
         this.zoom = Mth.clamp(Math.min(w / ((maxX - minX) * STEP), h / ((maxY - minY) * STEP)) * 0.82F, MIN_ZOOM, 2.0F);
+        this.zoomTo = this.zoom;
         this.rootX = this.treeRight / 2.0F - (minX + maxX) / 2.0F * STEP * this.zoom;
         this.rootY = this.treeTop + (this.height - this.treeTop - 10) / 2.0F - (minY + maxY) / 2.0F * STEP * this.zoom;
     }
@@ -310,13 +343,31 @@ public class MagicScreen extends Screen {
         return this.header + (SUB_KEYS[tab].length > 0 ? SUB : 0);
     }
 
+    /** The page begins again at {@code to}, not gliding there. */
+    private void jump(int to) {
+        this.scroll = to;
+        this.view = to;
+        Motion.set("f6.scroll", to);
+    }
+
+    /** How far the page can be scrolled. */
+    private int scrollRoom() {
+        return Math.max(0, this.contentHeight - (this.height - this.contentTop() - 20));
+    }
+
+    private boolean scrolls() {
+        return tab == TAB_BESTIARY || tab == TAB_COMBAT || tab == TAB_RACE || tab == TAB_SOUL || tab == TAB_MAGIC && sub[TAB_MAGIC] == SUB_SPELLS;
+    }
+
     private void open(int which) {
         if (which != tab) {
             this.switchDir = which > tab ? 1 : -1;
             this.switchedAt = Util.getMillis();
+            this.lastTab = tab;
+            Motion.kick("tab.pop." + which, 7.0F);
         }
         tab = which;
-        this.scroll = 0;
+        this.jump(0);
         this.detail = null;
         this.underX0 = -1.0F;
         this.updateButtons();
@@ -345,7 +396,7 @@ public class MagicScreen extends Screen {
 
     /** The sway of the tree left alone. */
     private float yawNow() {
-        return treeYaw + (this.turning ? 0.0F : Mth.sin((Util.getMillis() % 62_832L) / 2000.0F) * 0.07F);
+        return treeYaw + (this.turning ? 0.0F : Mth.sin((Util.getMillis() % 62_832L) / 2000.0F) * 0.07F) - (1.0F - this.intro) * 1.5F;
     }
 
     /** A point of the tree on the screen: x, y and how large things there look (1: at the book's depth). */
@@ -356,7 +407,8 @@ public class MagicScreen extends Screen {
         float yr = y * Mth.cos(treePitch) - zr * Mth.sin(treePitch);
         float zz = zr * Mth.cos(treePitch) + y * Mth.sin(treePitch);
         float f = EYE / Math.max(160.0F, EYE - zz); // (+z comes toward the eye)
-        return new float[]{this.rootX + xr * f * this.zoom, this.rootY + yr * f * this.zoom, f};
+        float reach = this.zoom * (0.45F + 0.55F * this.intro);
+        return new float[]{this.rootX + xr * f * reach, this.rootY + yr * f * reach, f};
     }
 
     private float[] project(Spell spell) {
@@ -411,6 +463,13 @@ public class MagicScreen extends Screen {
             // shift: ten points at once
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new MagicPayloads.Action(MagicPayloads.Action.PRACTICE, hasShiftDown() ? 10 : 1));
             this.click(1.2F);
+            Motion.kick("buy", 22.0F);
+            Motion.burst((float) mouseX, (float) mouseY, PRACTICE_COLOR & 0xFFFFFF, 10, 80.0F);
+            return true;
+        }
+        if (button == 0 && this.scrolls() && mouseX >= this.width - 8 && mouseY > this.contentTop() && this.scrollRoom() > 0) {
+            this.grabbing = true; // the scroll bar
+            this.scroll = this.barTo(mouseY);
             return true;
         }
         if (button == 0 && mouseY < STRIP) {
@@ -422,6 +481,7 @@ public class MagicScreen extends Screen {
             int hit = this.tabAt(mouseX);
             if (hit == TAB_MAGIC && !MagicClient.unlocked()) {
                 this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6F));
+                Motion.kick("shake." + hit, 60.0F);
                 return true;
             }
             if (hit >= 0 && hit != tab) {
@@ -439,7 +499,7 @@ public class MagicScreen extends Screen {
                         this.switchedAt = Util.getMillis();
                     }
                     sub[tab] = i;
-                    this.scroll = 0;
+                    this.jump(0);
                     this.detail = null;
                     this.updateButtons();
                     this.reveal();
@@ -476,10 +536,12 @@ public class MagicScreen extends Screen {
                         return true;
                     }
                     if (button == 0 && known) {
+                        this.detailFrom = new int[]{card.x(), card.y(), card.w(), card.h()};
                         this.openDetail(card.id(), card.item());
                         return true;
                     }
                     if (button == 0) {
+                        Motion.kick("shake." + card.id(), 60.0F); // unknown: it only shakes its head
                         this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6F));
                         return true;
                     }
@@ -500,10 +562,13 @@ public class MagicScreen extends Screen {
             if (hit >= 0) {
                 if (hit > Missions.current(Bestiary.client)) {
                     this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6F));
+                    Motion.kick("shake.medal." + hit, 60.0F);
                 } else {
                     this.mission = hit;
                     this.askWhere();
-                    this.reveal();
+                    this.panelAt = Util.getMillis();
+                    Motion.kick("medal." + hit, 6.0F);
+                    Motion.burst(this.medalX(hit), this.medalY(hit), MAP_GOLD & 0xFFFFFF, 14, 90.0F);
                     this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.3F));
                 }
                 return true;
@@ -522,7 +587,13 @@ public class MagicScreen extends Screen {
         if (button == 0 && this.inTree(mouseX, mouseY)) {
             Spell hit = this.nodeAt(mouseX, mouseY);
             if (hit != null) {
+                if (this.shown != hit) {
+                    this.panelAt = Util.getMillis();
+                    this.flipAt[hit.ordinal()] = this.panelAt;
+                }
                 this.shown = hit;
+                Motion.kick("pop." + hit, 5.0F);
+                Motion.burst((float) mouseX, (float) mouseY, hit.color, 10, 80.0F);
                 this.updateButtons();
                 this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F));
                 return true;
@@ -535,9 +606,15 @@ public class MagicScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (this.grabbing) {
+            this.scroll = this.barTo(mouseY);
+            return true;
+        }
         if (this.turning) {
             treeYaw = Mth.clamp(treeYaw + (float) dragX * 0.012F, -1.35F, 1.35F);
             treePitch = Mth.clamp(treePitch - (float) dragY * 0.009F, -0.9F, 0.9F);
+            this.yawPush += (float) dragX * 0.012F;
+            this.pitchPush -= (float) dragY * 0.009F;
             return true;
         }
         if (this.dragging) {
@@ -552,24 +629,26 @@ public class MagicScreen extends Screen {
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         this.dragging = false;
         this.turning = false;
+        this.grabbing = false;
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        boolean cards = tab == TAB_BESTIARY || tab == TAB_COMBAT || tab == TAB_RACE || tab == TAB_SOUL || tab == TAB_MAGIC && sub[TAB_MAGIC] == SUB_SPELLS;
-        if (scrollY != 0.0D && cards && mouseY > this.contentTop()) {
-            int room = this.height - this.contentTop() - 20;
-            this.scroll = Mth.clamp(this.scroll - (int) Math.signum(scrollY) * 36, 0, Math.max(0, this.contentHeight - room));
+        if (scrollY != 0.0D && this.scrolls() && mouseY > this.contentTop()) {
+            int to = this.scroll - (int) Math.signum(scrollY) * 42;
+            int room = this.scrollRoom();
+            if (to < 0 && this.scroll == 0 || to > room && this.scroll == room) {
+                Motion.kick("f6.scroll", (float) -Math.signum(scrollY) * 150.0F); // the end: it gives a little and springs back
+            }
+            this.scroll = Mth.clamp(to, 0, room);
             return true;
         }
         if (scrollY != 0.0D && this.inTree(mouseX, mouseY)) {
-            float old = this.zoom;
-            this.zoom = Mth.clamp(this.zoom * (scrollY > 0.0D ? 1.15F : 1.0F / 1.15F), MIN_ZOOM, MAX_ZOOM);
-            // zoom about the cursor
-            float f = this.zoom / old;
-            this.rootX = (float) (mouseX - (mouseX - this.rootX) * f);
-            this.rootY = (float) (mouseY - (mouseY - this.rootY) * f);
+            // it glides there about the cursor (renderTree)
+            this.zoomTo = Mth.clamp(this.zoomTo * (scrollY > 0.0D ? 1.18F : 1.0F / 1.18F), MIN_ZOOM, MAX_ZOOM);
+            this.zoomX = (float) mouseX;
+            this.zoomY = (float) mouseY;
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -585,14 +664,15 @@ public class MagicScreen extends Screen {
         this.detailItem = item;
         this.detailAt = Util.getMillis();
         this.platesScroll = this.scroll;
-        this.scroll = 0;
+        this.jump(0);
         this.reveal();
         this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
     }
 
     private void closeDetail() {
+        Motion.kick("beast." + this.detail, 9.0F); // the plate it came out of answers
         this.detail = null;
-        this.scroll = this.platesScroll;
+        this.jump(this.platesScroll);
         this.reveal();
         this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.9F));
     }
@@ -705,9 +785,18 @@ public class MagicScreen extends Screen {
         g.pose().translate(-cx, -cy, 0.0F);
     }
 
-    /** Text at three-quarter size, cut to {@code width}. */
+    /** Text at three-quarter size, within {@code width}. */
     private void small(GuiGraphics g, String text, int x, int y, int width, int color) {
-        this.text(g, this.font.plainSubstrByWidth(text, (int) (width / 0.75F)), x, y, color, false, 0.75F);
+        // (a line a little too long is written smaller; one longer still slides to its end and back)
+        float scale = Mth.clamp(width / (float) Math.max(1, this.font.width(text)), 0.62F, 0.75F);
+        float over = this.font.width(text) * scale - width;
+        if (over > 0.5F) {
+            Motion.clip(g, x, y - 1, x + width, y + 9);
+            this.text(g, text, x - Motion.slide(over), y + (0.75F - scale) * 4.0F, color, false, scale);
+            g.disableScissor();
+        } else {
+            this.text(g, text, x, y + (0.75F - scale) * 4.0F, color, false, scale);
+        }
     }
 
     /** Wrapped text; returns the y below it (stops at {@code bottom}). */
@@ -733,7 +822,30 @@ public class MagicScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        switch (tab) {
+        float wipe = (Util.getMillis() - this.switchedAt) / 360.0F;
+        if (wipe >= 1.0F || this.lastTab < 0 || this.lastTab == tab) {
+            this.sky(g, tab);
+            return;
+        }
+        // the new page spreads over the old one from its tab, a line of its light at each edge
+        this.sky(g, this.lastTab);
+        float k = Motion.out(wipe);
+        float from = this.tabLeft[tab] + this.tabWide[tab] / 2.0F;
+        float x0 = from * (1.0F - k);
+        float x1 = from + (this.width - from) * k;
+        g.flush();
+        g.enableScissor(Math.round(x0), 0, Math.round(x1), this.height);
+        this.sky(g, tab);
+        g.flush();
+        g.disableScissor();
+        int light = Motion.alpha(0.7F * (1.0F - wipe), accent(tab));
+        int none = accent(tab);
+        Motion.across(g, x0, 0, x0 + 26.0F, this.height, light, none);
+        Motion.across(g, x1 - 26.0F, 0, x1, this.height, none, light);
+    }
+
+    private void sky(GuiGraphics g, int which) {
+        switch (which) {
             case TAB_BESTIARY -> this.bookBackground(g);
             case TAB_MISSIONS -> this.mapBackground(g);
             case TAB_COMBAT -> com.marco.otherside.client.combat.CombatPage.background(g, this.width, this.height, STRIP, this.header, SUB, MARGIN);
@@ -746,9 +858,12 @@ public class MagicScreen extends Screen {
     /** The magic tab: near-black violet, a very faint grid under the tree that moves with it, a thin cyan rule. */
     private void magicBackground(GuiGraphics g) {
         g.fillGradient(0, 0, this.width, this.height, 0xFA0D0B13, 0xFA08070C);
+        // northern lights wandering behind it all, and motes of magic rising
+        Motion.aurora(g, 0, this.header, this.width, this.height, this.mouseX, this.mouseY, 0.17F, 0x5A2AC8, 0x1A6AA8, 0x8A2A9A, 0x1E8A9A);
+        Motion.motes(g, 0, this.header + SUB, this.width, this.height, 54, 9.0F, this.mouseX, this.mouseY, 0.5F, 0x7FE8FF, 0xB99CFF, 0xFFFFFF);
         g.fill(0, STRIP, this.width, this.header, MAGIC_BAND);
         g.fill(0, this.header, this.width, this.header + SUB, 0xFA0F0C16);
-        g.fill(MARGIN, this.header + SUB, this.width - MARGIN, this.header + SUB + 1, 0x403FD8FF);
+        this.rule(g, this.header + SUB, 0x3FD8FF, 0.25F);
         if (sub[TAB_MAGIC] != SUB_SHOP || !MagicClient.unlocked()) {
             return;
         }
@@ -764,8 +879,25 @@ public class MagicScreen extends Screen {
             g.disableScissor();
         }
         // the spell panel
-        g.fill(this.panelX, this.contentTop() + 8, this.width - MARGIN, this.height - MARGIN, 0xC00B0912);
-        g.renderOutline(this.panelX, this.contentTop() + 8, this.panelW, this.height - MARGIN - this.contentTop() - 8, 0x283FD8FF);
+        int py = this.contentTop() + 8;
+        int ph = this.height - MARGIN - py;
+        g.fill(this.panelX, py, this.width - MARGIN, this.height - MARGIN, 0xC00B0912);
+        Motion.glow(g, this.panelX + this.panelW / 2.0F, py + ph * 0.32F, this.panelW * 0.7F, ph * 0.5F, Motion.alpha(0.16F, this.shown.color));
+        g.renderOutline(this.panelX, py, this.panelW, ph, 0x283FD8FF);
+        Motion.runner(g, this.panelX, py, this.panelW, ph, Motion.time() * 0.07F, 70.0F, this.shown.color, 0.9F);
+    }
+
+    /** A thin rule across the page, a light running along it now and then. */
+    private void rule(GuiGraphics g, int y, int rgb, float strength) {
+        g.fill(MARGIN, y, this.width - MARGIN, y + 1, Motion.alpha(strength, rgb));
+        float w = this.width - 2.0F * MARGIN;
+        float at = Mth.frac(Motion.time() * 0.14F) * 1.5F - 0.25F;
+        float x = MARGIN + w * at;
+        float x0 = Math.max(MARGIN, x - 70.0F);
+        float x1 = Math.min(MARGIN + w, x);
+        if (x1 > x0) {
+            Motion.across(g, x0, y, x1, y + 1, rgb, Motion.alpha(0.9F, Motion.mix(0xFF000000 | rgb, 0xFFFFFFFF, 0.5F)));
+        }
     }
 
     /** The bestiary: a dark book, its band with a single thin gilt rule, then a near-black warm page. */
@@ -774,7 +906,13 @@ public class MagicScreen extends Screen {
         g.fill(0, STRIP, this.width, this.header, BOOK_BAND);
         g.fill(0, this.header - 1, this.width, this.header, 0x50D9B566);
         g.fillGradient(0, this.header, this.width, this.height, PAGE, PAGE_DARK);
-        g.fill(MARGIN, this.header + SUB - 1, this.width - MARGIN, this.header + SUB, 0x20E2D5BC);
+        // candlelight from above, flickering, and gold dust hanging in it
+        float time = Motion.time();
+        float flicker = 0.85F + 0.09F * Mth.sin(time * 7.3F) * Mth.sin(time * 3.1F) + 0.06F * Mth.sin(time * 11.7F);
+        Motion.glow(g, this.width * 0.16F - (this.mouseX - this.width / 2.0F) * 0.02F, this.header + 6, this.width * 0.42F, this.height * 0.75F, Motion.alpha(0.17F * flicker, 0xE09A3C));
+        Motion.glow(g, this.width * 0.88F - (this.mouseX - this.width / 2.0F) * 0.02F, this.height * 0.95F, this.width * 0.36F, this.height * 0.5F, Motion.alpha(0.10F * flicker, 0xC06A2A));
+        Motion.motes(g, 0, this.header, this.width, this.height, 48, 5.0F, this.mouseX, this.mouseY, 0.42F, 0xFFE0A0, 0xD9B566, 0xFFF4D8);
+        this.rule(g, this.header + SUB - 1, 0xD9B566, 0.16F);
     }
 
     /** The missions: a near-black sea-green chart with a few faint lines of latitude and longitude. */
@@ -782,6 +920,27 @@ public class MagicScreen extends Screen {
         g.fillGradient(0, 0, this.width, this.height, MAP_SEA, 0xFF060A0B);
         g.fill(0, STRIP, this.width, this.header, MAP_BAND);
         g.fill(0, this.header - 1, this.width, this.header, 0x50D8B055);
+        // the sea's light, its swell going by, the shadows of clouds crossing the chart
+        float time = Motion.time();
+        Motion.aurora(g, 0, this.header, this.width, this.height, this.mouseX, this.mouseY, 0.13F, 0x12605E, 0x1A4A6A, 0x0E7A6A);
+        for (int row = 0; row < 7; row++) {
+            float y = this.header + (this.height - this.header) * (row + Mth.frac(time * 0.03F)) / 7.0F;
+            float drift = time * (6.0F + row % 3 * 3.0F) * (row % 2 == 0 ? 1.0F : -1.0F);
+            float px = 0.0F;
+            float py = y + Mth.sin(drift * 0.05F) * 3.0F;
+            for (float x = 14.0F; x <= this.width + 14.0F; x += 14.0F) {
+                float ny = y + Mth.sin((x + drift) * 0.05F) * 3.0F + Mth.sin((x - drift) * 0.021F + row) * 2.0F;
+                float crest = 0.5F + 0.5F * Mth.sin((x + drift * 1.6F) * 0.018F + row * 2.0F);
+                Motion.line(g, px, py, x, ny, 1.0F, Motion.alpha(0.13F * crest, 0x7FF4E8), Motion.alpha(0.13F * crest, 0x7FF4E8));
+                px = x;
+                py = ny;
+            }
+        }
+        for (int i = 0; i < 3; i++) {
+            float cx = Mth.frac(time * 0.012F + i * 0.37F) * (this.width + 260.0F) - 130.0F;
+            Motion.glow(g, cx, this.header + (this.height - this.header) * (0.25F + i * 0.27F), 120.0F, 46.0F, 0x50000000);
+        }
+        Motion.motes(g, 0, this.header, this.width, this.height, 30, 6.0F, this.mouseX, this.mouseY, 0.35F, 0x7FF4E8, 0xE8D8A8);
         for (int x = 24; x < this.width; x += 48) {
             g.fill(x, this.header, x + 1, this.height, 0x0A3FD8C8);
         }
@@ -795,6 +954,9 @@ public class MagicScreen extends Screen {
         this.mouseX = mouseX;
         this.mouseY = mouseY;
         long now = Util.getMillis();
+        this.view = Math.round(Motion.spring("f6.scroll", this.scroll, this.scroll, 210.0F, 26.0F));
+        this.layoutTabs();
+        this.watch();
         float open = Mth.clamp((now - this.openedAt) / OPEN_MS, 0.0F, 1.0F);
         boolean opening = open < 1.0F;
         if (opening) {
@@ -817,7 +979,7 @@ public class MagicScreen extends Screen {
         float tabsIn = Mth.clamp((now - this.openedAt - 60.0F) / 320.0F, 0.0F, 1.0F);
         if (tabsIn < 1.0F) {
             g.pose().pushPose();
-            g.pose().translate(0.0F, -(1.0F - tabsIn) * (1.0F - tabsIn) * STRIP, 0.0F);
+            g.pose().translate(0.0F, -(1.0F - Motion.back(tabsIn)) * STRIP, 0.0F);
         }
         this.renderTabs(g, mouseX, mouseY);
         if (tabsIn < 1.0F) {
@@ -828,29 +990,27 @@ public class MagicScreen extends Screen {
         // a new tab's page slides in from its side
         float slide = Mth.clamp((now - this.switchedAt) / SWITCH_MS, 0.0F, 1.0F);
         boolean sliding = slide < 1.0F && this.switchDir != 0;
+        float[] tint = com.mojang.blaze3d.systems.RenderSystem.getShaderColor().clone();
         if (sliding) {
+            g.flush();
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(tint[0], tint[1], tint[2], tint[3] * Motion.smooth(slide * 1.3F));
             g.pose().pushPose();
-            g.pose().translate((1.0F - slide) * (1.0F - slide) * 26.0F * this.switchDir, 0.0F, 0.0F);
+            g.pose().translate((1.0F - Motion.back(slide)) * 44.0F * this.switchDir, 0.0F, 0.0F);
         }
         this.renderPage(g, mouseX, mouseY, partialTick);
         if (sliding) {
+            g.flush();
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(tint[0], tint[1], tint[2], tint[3]);
             g.pose().popPose();
         }
+        this.renderBar(g, mouseX, mouseY);
         if (opening) {
             g.flush();
             com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             g.pose().popPose();
         }
         // a glint crossing the tab strip and the toolbar just after it opened
-        float glint = (now - this.openedAt - 250.0F) / 650.0F;
-        if (glint > 0.0F && glint < 1.0F) {
-            int gx = Math.round(-60.0F + glint * (this.width + 120.0F));
-            for (int i = 0; i < 40; i++) {
-                int a = (int) ((1.0F - Math.abs(i - 20) / 20.0F) * 46.0F * Mth.sin(glint * Mth.PI));
-                int x = gx + i;
-                g.fill(x, 0, x + 1, this.header, a << 24 | 0xFFFFFF);
-            }
-        }
+        Motion.sheen(g, 0, 0, this.width, this.header, (now - this.openedAt - 220.0F) / 750.0F, 0.22F, 0xFFFFFF);
     }
 
     private void renderPage(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
@@ -871,17 +1031,17 @@ public class MagicScreen extends Screen {
                 com.marco.otherside.client.combat.CombatPage.header(g, this.font, this.width, STRIP, this.toolbar, MARGIN);
                 this.renderSubTabs(g, mouseX, mouseY);
                 this.contentHeight = com.marco.otherside.client.combat.CombatPage.render(g, this.font, sub[TAB_COMBAT], this.width, this.height,
-                        this.contentTop(), this.scroll, MARGIN, mouseX, mouseY, Util.getMillis() - this.shownAt);
+                        this.contentTop(), this.view, MARGIN, mouseX, mouseY, Util.getMillis() - this.shownAt);
             }
             case TAB_RACE -> {
                 com.marco.otherside.client.race.RacePage.header(g, this.font, this.width, STRIP, this.toolbar, MARGIN);
                 this.contentHeight = com.marco.otherside.client.race.RacePage.render(g, this.font, this.width, this.height,
-                        this.contentTop(), this.scroll, MARGIN, mouseX, mouseY, Util.getMillis() - this.shownAt);
+                        this.contentTop(), this.view, MARGIN, mouseX, mouseY, Util.getMillis() - this.shownAt);
             }
             case TAB_SOUL -> {
                 com.marco.otherside.client.reincarnation.ReincarnationPage.header(g, this.font, this.width, STRIP, this.toolbar, MARGIN);
                 this.contentHeight = com.marco.otherside.client.reincarnation.ReincarnationPage.render(g, this.font, this.width, this.height,
-                        this.contentTop(), this.scroll, MARGIN, mouseX, mouseY, Util.getMillis() - this.shownAt);
+                        this.contentTop(), this.view, MARGIN, mouseX, mouseY, Util.getMillis() - this.shownAt);
             }
             default -> this.renderMagic(g, mouseX, mouseY);
         }
@@ -915,26 +1075,57 @@ public class MagicScreen extends Screen {
     // The browser: tabs, sub-tabs, address bar
     // ---------------------------------------------------------------------
 
-    private int tabWidth() {
-        return Mth.clamp((this.width - 120) / TABS, 80, 190);
-    }
-
-    private int tabX(int i) {
-        return 10 + i * (this.tabWidth() - 4);
+    /** Where the tabs are this frame: as wide as their names if they all fit; else the open one is, and the others share what is left. */
+    private void layoutTabs() {
+        float room = this.width - 10 - 72;
+        float[] want = new float[TABS];
+        float sum = 0.0F;
+        for (int i = 0; i < TABS; i++) {
+            want[i] = 24 + this.font.width(Component.translatable("screen.otherside.magic.tab." + TAB_KEYS[i])) + 18;
+            sum += want[i];
+        }
+        if (sum <= room) {
+            float more = Math.min(46.0F, (room - sum) / TABS);
+            for (int i = 0; i < TABS; i++) {
+                want[i] += more;
+            }
+        } else {
+            float open = Math.min(want[tab], room - (TABS - 1) * 26.0F);
+            for (int i = 0; i < TABS; i++) {
+                want[i] = i == tab ? open : (room - open) / (TABS - 1);
+            }
+        }
+        float x = 10.0F;
+        for (int i = 0; i < TABS; i++) {
+            this.tabLeft[i] = x;
+            this.tabWide[i] = Motion.ease("tab.w." + i, want[i], want[i], 15.0F);
+            x += this.tabWide[i];
+        }
     }
 
     private int tabAt(double mouseX) {
-        // the open tab is drawn on top, so it wins where tabs overlap
-        int w = this.tabWidth();
-        if (mouseX >= this.tabX(tab) && mouseX < this.tabX(tab) + w) {
-            return tab;
-        }
         for (int i = 0; i < TABS; i++) {
-            if (mouseX >= this.tabX(i) && mouseX < this.tabX(i) + w) {
+            if (mouseX >= this.tabLeft[i] && mouseX < this.tabLeft[i] + this.tabWide[i]) {
                 return i;
             }
         }
         return -1;
+    }
+
+    /** The colour of the tab open now (its line, what a click leaves, its buttons). */
+    public static int accent() {
+        return accent(tab);
+    }
+
+    private static int accent(int which) {
+        return switch (which) {
+            case TAB_BESTIARY -> 0xD9B566;
+            case TAB_MISSIONS -> 0x4FE0D0;
+            case TAB_COMBAT -> 0xFF8A4A;
+            case TAB_RACE -> 0xF0506A;
+            case TAB_SOUL -> 0xB89CFF;
+            default -> 0x3FD8FF;
+        };
     }
 
     /** The colour of the open tab: the same as its page's band. */
@@ -959,56 +1150,179 @@ public class MagicScreen extends Screen {
     /** The tab strip: browser tabs (rounded tops; the open one joins the toolbar), the window buttons on the right. */
     private void renderTabs(GuiGraphics g, int mouseX, int mouseY) {
         g.fill(0, 0, this.width, STRIP, 0xFF08070B);
-        int hover = mouseY < STRIP ? this.tabAt(mouseX) : -1;
+        int hover = mouseY >= 0 && mouseY < STRIP ? this.tabAt(mouseX) : -1;
         for (int i = 0; i < TABS; i++) {
             if (i != tab) {
-                this.renderTab(g, i, i == hover ? 0xFF1A1822 : 0xFF111016, false);
+                this.renderTab(g, i, i == hover, false);
             }
         }
-        this.renderTab(g, tab, tabColor(tab), true);
-        if (hover == TAB_MAGIC && !MagicClient.unlocked()) {
-            this.setTooltipForNextRenderPass(Component.translatable("screen.otherside.magic.tab_locked"));
+        this.renderTab(g, tab, tab == hover, true);
+        // the open tab's line runs to the next one: the edge ahead gets there first, and it takes its colour on the way
+        float left = Motion.spring("tab.l", this.tabLeft[tab] + 4, this.tabLeft[tab] + 4, this.switchDir > 0 ? 150.0F : 420.0F, this.switchDir > 0 ? 22.0F : 32.0F);
+        float right = Motion.spring("tab.r", this.tabLeft[tab] + this.tabWide[tab] - 4, this.tabLeft[tab] + this.tabWide[tab] - 4,
+                this.switchDir > 0 ? 420.0F : 150.0F, this.switchDir > 0 ? 32.0F : 22.0F);
+        this.lineColor = this.lineColor == 0 ? 0xFF000000 | accent(tab) : Motion.mix(this.lineColor, 0xFF000000 | accent(tab), 1.0F - (float) Math.exp(-12.0F * Motion.dt()));
+        float middle = (left + right) / 2.0F;
+        Motion.glow(g, middle, 4.0F, (right - left) * 0.6F, 12.0F, Motion.alpha(0.30F, this.lineColor));
+        Motion.across(g, left, 3.0F, middle, 4.5F, this.lineColor & 0xFFFFFF, this.lineColor);
+        Motion.across(g, middle, 3.0F, right, 4.5F, this.lineColor, this.lineColor & 0xFFFFFF);
+        if (hover >= 0) {
+            Component name = Component.translatable("screen.otherside.magic.tab." + TAB_KEYS[hover]);
+            if (hover == TAB_MAGIC && !MagicClient.unlocked()) {
+                this.setTooltipForNextRenderPass(Component.translatable("screen.otherside.magic.tab_locked"));
+            } else if (hover != tab && this.tabWide[hover] < 30 + this.font.width(name)) {
+                this.setTooltipForNextRenderPass(name); // (its name does not fit)
+            }
         }
         // the window buttons: minimise, maximise (for show) and close
         int bx = this.width - 66;
+        for (int k = 0; k < 2; k++) {
+            float lit = Motion.hover("window." + k, mouseY >= 0 && mouseY < STRIP && mouseX >= bx + k * 22 && mouseX < bx + 22 + k * 22);
+            g.fill(bx + k * 22, 0, bx + 22 + k * 22, STRIP, Motion.alpha(0.10F * lit, 0xFFFFFF));
+        }
         g.drawString(this.font, "—", bx + 6, 7, 0xFF8A7AA8, false);
         g.renderOutline(bx + 27, 7, 8, 7, 0xFF8A7AA8);
-        boolean overClose = mouseY < STRIP && mouseX >= this.width - 22;
-        if (overClose) {
-            g.fill(this.width - 22, 0, this.width, STRIP, 0xFFC42B1C);
-        }
-        g.drawString(this.font, "✕", this.width - 15, 7, overClose ? 0xFFFFFFFF : 0xFFB8A8D8, false);
+        float close = Motion.hover("window.close", mouseY >= 0 && mouseY < STRIP && mouseX >= this.width - 22);
+        g.fill(this.width - 22, 0, this.width, STRIP, Motion.alpha(close, 0xC42B1C));
+        g.pose().pushPose();
+        g.pose().translate(this.width - 11.5F, 10.5F, 0.0F);
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(90.0F * close));
+        g.pose().scale(1.0F + 0.15F * close, 1.0F + 0.15F * close, 1.0F);
+        g.drawString(this.font, "✕", -3, -4, Motion.mix(0xFFB8A8D8, 0xFFFFFFFF, close), false);
+        g.pose().popPose();
     }
 
-    private void renderTab(GuiGraphics g, int i, int color, boolean open) {
-        int x = this.tabX(i);
-        int w = this.tabWidth();
-        int top = 4;
-        for (int y = top; y < STRIP; y++) {
-            int r = y - top;
-            int inset = r == 0 ? 4 : r == 1 ? 2 : r == 2 ? 1 : 0;
-            g.fill(x + inset, y, x + w - inset, y + 1, color);
+    private int lineColor;
+
+    /** The bar at the page's right edge: how far down one is; it widens under the mouse and can be dragged. */
+    private void renderBar(GuiGraphics g, int mouseX, int mouseY) {
+        int room = this.scrolls() ? this.scrollRoom() : 0;
+        float on = Motion.ease("bar.on", 0.0F, room > 0 ? 1.0F : 0.0F, 10.0F);
+        if (on < 0.02F) {
+            return;
+        }
+        float top = this.contentTop() + 5;
+        float track = this.height - 5 - top;
+        float tall = Math.max(18.0F, track * track / (track + Math.max(1, room)));
+        float at = top + (track - tall) * Mth.clamp(this.view / (float) Math.max(1, room), 0.0F, 1.0F);
+        float lit = Motion.hover("bar.lit", this.grabbing || mouseX >= this.width - 8 && mouseY > top);
+        float busy = Motion.ease("bar.busy", 0.0F, Math.abs(this.scroll - this.view) > 1 ? 1.0F : 0.0F, 8.0F);
+        float x = this.width - 3.5F;
+        float half = 0.75F + 1.25F * lit + 0.5F * busy;
+        Motion.box(g, x - 0.5F, top, x + 0.5F, top + track, Motion.alpha(0.10F * on, 0xFFFFFF));
+        if (lit + busy > 0.05F) {
+            Motion.glow(g, x, at + tall / 2.0F, 10.0F, tall * 0.7F, Motion.alpha(0.35F * on * Math.min(1.0F, lit + busy), accent(tab)));
+        }
+        Motion.box(g, x - half, at, x + half, at + tall, Motion.alpha((0.55F + 0.45F * Math.min(1.0F, lit + busy)) * on, accent(tab)));
+    }
+
+    private int barTo(double mouseY) {
+        float top = this.contentTop() + 5;
+        float track = this.height - 5 - top;
+        int room = this.scrollRoom();
+        float tall = Math.max(18.0F, track * track / (track + Math.max(1, room)));
+        return Mth.clamp(Math.round((float) (mouseY - top - tall / 2.0F) / Math.max(1.0F, track - tall) * room), 0, room);
+    }
+
+    /** What is new since the last frame: a spell learned or trained throws sparks and turns its card over; so does one chosen. */
+    private void watch() {
+        MagicPayloads.Sync state = MagicClient.state();
+        if (state == null) {
+            return;
+        }
+        long now = Util.getMillis();
+        int[] levels = state.levels();
+        boolean tree = tab == TAB_MAGIC && sub[TAB_MAGIC] == SUB_SHOP;
+        if (this.levelsSeen != null) {
+            for (Spell spell : Spell.values()) {
+                int i = spell.ordinal();
+                if (levels[i] > this.levelsSeen[i]) {
+                    this.flipAt[i] = now;
+                    Motion.kick("pop." + spell, 9.0F);
+                    if (tree && !spell.merged()) {
+                        float[] at = this.project(spell);
+                        Motion.burst(at[0], at[1], spell.color, 42, 170.0F);
+                        Motion.ripple(at[0], at[1], spell.color, 60.0F);
+                        Motion.ripple(at[0], at[1], 0xFFFFFF, 34.0F);
+                    }
+                    if (tree && spell == this.shown) {
+                        this.panelAt = now;
+                        Motion.burstFrom(this.panelCard[0], this.panelCard[1], this.panelCard[2], this.panelCard[3], spell.color, 40);
+                    }
+                }
+            }
+        }
+        this.levelsSeen = levels.clone();
+        int selected = state.selected();
+        if (this.selectedSeen >= 0 && selected != this.selectedSeen && selected >= 0 && selected < this.flipAt.length) {
+            this.flipAt[selected] = now;
+            Spell chosen = Spell.values()[selected];
+            List<Spell> known = this.learned(state);
+            int at = known.indexOf(chosen);
+            if (tab == TAB_MAGIC && sub[TAB_MAGIC] == SUB_SPELLS && at >= 0) {
+                int[] pos = this.cardPos(at, known.size());
+                Motion.burstFrom(pos[0], pos[1], this.cardW(), this.cardH(), chosen.color, 46);
+            }
+        }
+        this.selectedSeen = selected;
+    }
+
+    private void renderTab(GuiGraphics g, int i, boolean over, boolean open) {
+        boolean locked = i == TAB_MAGIC && !MagicClient.unlocked();
+        float lit = Motion.hover("tab.lit." + i, over);
+        float up = Motion.ease("tab.up." + i, open ? 1.0F : 0.0F, open ? 1.0F : 0.0F, 14.0F);
+        float pop = Motion.spring("tab.pop." + i, 0.0F, 0.0F, 300.0F, 13.0F);
+        float shake = Motion.spring("shake." + i, 0.0F, 0.0F, 900.0F, 12.0F);
+        float x = this.tabLeft[i];
+        float w = this.tabWide[i];
+        float top = 6.0F - 2.0F * up - lit;
+        int color = Motion.mix(Motion.mix(0xFF111016, 0xFF1F1C2A, lit), tabColor(i), up);
+        g.pose().pushPose();
+        g.pose().translate(shake, 0.0F, 0.0F);
+        Motion.box(g, x + 3, top, x + w - 3, top + 1, color); // rounded tops
+        Motion.box(g, x + 1.5F, top + 1, x + w - 1.5F, top + 2, color);
+        Motion.box(g, x + 0.5F, top + 2, x + w - 0.5F, STRIP, color);
+        if (lit > 0.01F && up < 0.99F) {
+            Motion.glow(g, x + w / 2.0F, STRIP, w * 0.5F, 12.0F, Motion.alpha(0.28F * lit * (1.0F - up), accent(i)));
         }
         if (!open) {
-            g.fill(x + w - 1, top + 5, x + w, STRIP - 4, 0xFF24222C); // the separator
+            Motion.box(g, x + w - 1, 9, x + w, STRIP - 4, 0xFF24222C); // the separator
         }
-        boolean locked = i == TAB_MAGIC && !MagicClient.unlocked();
+        String title = Component.translatable("screen.otherside.magic.tab." + TAB_KEYS[i]).getString();
+        int titleW = this.font.width(title);
+        float room = w - 24 - 5;
+        boolean named = room >= 22;
+        // the icon hops and rocks under the mouse; alone in the middle when there is no room for the name
+        float ix = named ? x + 14 : x + w / 2.0F;
+        float size = 0.75F * (1.0F + 0.14F * lit + 0.06F * pop);
         g.pose().pushPose();
-        g.pose().translate(x + 8, top + 3, 0.0F);
-        g.pose().scale(0.75F, 0.75F, 1.0F);
-        g.renderItem(new ItemStack(tabIcon(i)), 0, 0);
+        g.pose().translate(ix, top + 9 - lit * 1.0F, 0.0F);
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(Mth.sin(Motion.time() * 7.0F) * 7.0F * lit + pop * 16.0F));
+        g.pose().scale(size, size, 1.0F);
+        g.renderItem(new ItemStack(tabIcon(i)), -8, -8);
         g.pose().popPose();
         if (locked) {
             // over the icon (items are drawn in front)
             g.pose().pushPose();
-            g.pose().translate(0.0F, 0.0F, 300.0F);
-            g.fill(x + 7, top + 2, x + 21, top + 16, 0xB00C0716);
-            padlock(g, x + 11, top + 5, 0xFFB8A8D8);
+            g.pose().translate(ix, top + 9, 300.0F);
+            g.fill(-7, -7, 7, 7, 0xB00C0716);
+            padlock(g, -3, -4, 0xFFB8A8D8);
             g.pose().popPose();
         }
-        String title = this.font.plainSubstrByWidth(Component.translatable("screen.otherside.magic.tab." + TAB_KEYS[i]).getString(), w - 34);
-        g.drawString(this.font, title, x + 24, top + 5, locked ? 0xFF5A4A78 : open ? 0xFFFFFFFF : 0xFF9A8AB8, false);
-        g.drawString(this.font, "×", x + w - 12, top + 5, open ? 0xFFB8A8D8 : 0xFF5A4A78, false);
+        if (named) {
+            int ink = locked ? 0xFF5A4A78 : Motion.mix(Motion.mix(0xFF9A8AB8, 0xFFD8CCF0, lit), 0xFFFFFFFF, up);
+            String shown = titleW <= room ? title : this.font.plainSubstrByWidth(title, (int) room);
+            g.pose().pushPose();
+            g.pose().translate(x + 24, top + 5, 0.0F);
+            g.drawString(this.font, shown, 0, 0, ink, false);
+            g.pose().popPose();
+            if (shown.length() < title.length()) {
+                Motion.across(g, x + w - 18, top + 4, x + w - 3, STRIP, color & 0xFFFFFF, color); // cut softly
+            } else if (room - titleW >= 14) {
+                g.drawString(this.font, "×", Math.round(x + w - 12), Math.round(top + 5), Motion.mix(0xFF5A4A78, 0xFFB8A8D8, Math.max(up, lit)), false);
+            }
+        }
+        g.pose().popPose();
     }
 
     /** A small padlock (7 x 8) with its top-left at ({@code x}, {@code y}). */
@@ -1031,20 +1345,28 @@ public class MagicScreen extends Screen {
             int w = this.font.width(label) + 16;
             boolean on = sub[tab] == i;
             boolean over = mouseY >= y && mouseY < y + SUB && mouseX >= x && mouseX < x + w;
-            if (over && !on) {
-                g.fill(x, y + 2, x + w, y + SUB - 2, 0x10FFFFFF);
+            float lit = Motion.hover("sub." + tab + "." + i, over && !on);
+            float bright = Motion.ease("sub.on." + tab + "." + i, on ? 1.0F : 0.0F, on ? 1.0F : 0.0F, 12.0F);
+            if (lit > 0.01F) {
+                Motion.box(g, x + 4 * (1 - lit), y + 2, x + w - 4 * (1 - lit), y + SUB - 2, Motion.alpha(0.08F * lit, 0xFFFFFF));
             }
             if (on) {
-                // the underline eases toward the open sub-tab
+                // the underline runs to the open sub-tab, stretching on the way, its light under it
                 if (this.underX0 < 0.0F) {
                     this.underX0 = x + w / 2.0F;
-                    this.underX1 = this.underX0;
+                    Motion.set("under.l", this.underX0);
+                    Motion.set("under.r", this.underX0);
                 }
-                this.underX0 += (x + 4 - this.underX0) * 0.25F;
-                this.underX1 += (x + w - 4 - this.underX1) * 0.25F;
-                g.fill(Math.round(this.underX0), y + SUB - 3, Math.round(this.underX1), y + SUB - 2, accent);
+                boolean right = this.switchDir >= 0;
+                float l = Motion.spring("under.l", x + 4, x + 4, right ? 170.0F : 420.0F, right ? 23.0F : 32.0F);
+                float e = Motion.spring("under.r", x + w - 4, x + w - 4, right ? 420.0F : 170.0F, right ? 32.0F : 23.0F);
+                Motion.glow(g, (l + e) / 2.0F, y + SUB - 2.5F, (e - l) * 0.6F, 9.0F, Motion.alpha(0.35F, accent));
+                Motion.box(g, l, y + SUB - 3, e, y + SUB - 2, accent);
             }
-            g.drawString(this.font, label, x + 8, y + 5, on ? 0xFFF2ECE0 : over ? 0xFFC8C0B4 : 0xFF7E786E, false);
+            g.pose().pushPose();
+            g.pose().translate(0.0F, -lit, 0.0F);
+            g.drawString(this.font, label, x + 8, y + 5, Motion.mix(Motion.mix(0xFF7E786E, 0xFFC8C0B4, lit), 0xFFF2ECE0, bright), false);
+            g.pose().popPose();
             this.subHits.add(new int[]{x, x + w});
             x += w + 4;
         }
@@ -1054,16 +1376,53 @@ public class MagicScreen extends Screen {
 
     /** The toolbar's address bar: back, forward and reload, then the page's address. */
     private int renderAddressBar(GuiGraphics g, int y) {
-        g.drawString(this.font, "←  →  ↻", MARGIN, y + 3, 0xFF8A7AA8, false);
-        int x = MARGIN + 44;
-        int w = Mth.clamp((int) (this.width * 0.3F), 120, 260);
+        String arrows = "←  →  ↻";
+        g.drawString(this.font, arrows, MARGIN, y + 3, 0xFF8A7AA8, false);
+        int x = MARGIN + this.font.width(arrows) + 7;
+        int w = Mth.clamp((int) (this.width * 0.3F) - 10, 90, 260);
+        boolean over = this.mouseX >= x && this.mouseX < x + w && this.mouseY >= y + STRIP && this.mouseY < y + STRIP + 14;
+        float lit = Motion.hover("address", over);
         g.fill(x, y, x + w, y + 14, 0xFF15121F);
-        g.renderOutline(x, y, w, 14, 0xFF2C2640);
-        g.fill(x + 5, y + 4, x + 9, y + 10, 0xFF6AE0A0); // the padlock
-        g.fill(x + 6, y + 2, x + 8, y + 4, 0xFF6AE0A0);
+        g.renderOutline(x, y, w, 14, Motion.mix(0xFF2C2640, 0xFF3FD8FF, lit * 0.6F));
+        // the page loading: a bar of light runs along the bottom as it changes
+        float load = (Util.getMillis() - this.shownAt) / 520.0F;
+        if (load < 1.0F) {
+            Motion.across(g, x + 1, y + 12, x + 1 + (w - 2) * Motion.out(load), y + 13, 0x003FD8FF, Motion.alpha(1.0F - load * load, 0x8FF0FF));
+        }
+        g.fill(x + 5, y + 5, x + 9, y + 10, 0xFF6AE0A0); // the padlock
+        g.renderOutline(x + 5, y + 3, 4, 4, 0xFF6AE0A0);
         String url = "grimorio://" + Component.translatable("screen.otherside.magic.url." + SUB_KEYS[TAB_MAGIC][sub[TAB_MAGIC]]).getString();
-        g.drawString(this.font, this.font.plainSubstrByWidth(url, w - 18), x + 13, y + 3, 0xFFE8E0FF, false);
+        int typed = Math.min(url.length(), (int) ((Util.getMillis() - this.shownAt) / 14L));
+        this.fit(g, url.substring(0, typed), url, x + 13, y + 3, w - 17, 0xFFE8E0FF, false);
         return x + w;
+    }
+
+    /** {@code text} drawn smaller if {@code whole} (what it will be) does not fit in {@code width}, and cut only below six tenths. */
+    private void fit(GuiGraphics g, String text, String whole, int x, int y, int width, int color, boolean shadow) {
+        float scale = Mth.clamp(width / (float) Math.max(1, this.font.width(whole)), 0.6F, 1.0F);
+        g.pose().pushPose();
+        g.pose().translate(x, y + (1.0F - scale) * 4.0F, 0.0F);
+        g.pose().scale(scale, scale, 1.0F);
+        g.drawString(this.font, this.font.plainSubstrByWidth(text, Math.round(width / scale)), 0, 0, color, shadow);
+        g.pose().popPose();
+    }
+
+    private void fit(GuiGraphics g, Component text, int x, int y, int width, int color, boolean shadow) {
+        this.fit(g, text.getString(), text.getString(), x, y, width, color, shadow);
+    }
+
+    /** A bar that fills to its number, a light running along what is filled and shining at its tip. */
+    static void bar(GuiGraphics g, String key, int x, int y, int w, float fill, int color, int light) {
+        float shown = Motion.ease("bar." + key, 0.0F, Mth.clamp(fill, 0.0F, 1.0F), 5.0F);
+        MagicClient.bar(g, x, y, w, 0.0F, color, light);
+        float to = w * shown;
+        if (to > 0.3F) {
+            Motion.box(g, x, y, x + to, y + 5, color);
+            Motion.box(g, x, y, x + to, y + 1, light);
+            Motion.box(g, x, y + 4, x + to, y + 5, 0x60000000);
+            Motion.sheen(g, x, y, to, 5, Mth.frac(Motion.time() * 0.4F + key.length() * 0.21F) * 1.6F - 0.3F, 0.55F, 0xFFFFFF);
+            Motion.glow(g, x + to, y + 2.5F, 6.0F, 6.0F, Motion.alpha(0.55F, light));
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -1109,7 +1468,7 @@ public class MagicScreen extends Screen {
         int rowW = inRow * this.cardW() + (inRow - 1) * CARD_GAP;
         int x0 = (this.width - rowW) / 2;
         int x = x0 + (i % cols) * (this.cardW() + CARD_GAP);
-        int y = this.contentTop() + 26 + (i / cols) * (this.cardH() + CARD_GAP + CARD_FOOT) - this.scroll;
+        int y = this.contentTop() + 26 + (i / cols) * (this.cardH() + CARD_GAP + CARD_FOOT) - this.view;
         return new int[]{x, y};
     }
 
@@ -1154,34 +1513,71 @@ public class MagicScreen extends Screen {
         float time = face.time();
         float cx = x + w / 2.0F;
         float cy = y + h / 2.0F;
-        float bob = Mth.sin(time * 1.4F + seed * 1.1F) * 1.5F;
-        float roll = Mth.sin(time * 0.9F + seed * 1.7F) * 1.2F;
-        float tiltY = Mth.sin(time * 0.7F + seed * 0.8F) * 6.0F;
-        float tiltX = 0.0F;
-        float grow = 1.0F;
+        Spell spell = face.spell();
+        String key = "card." + spell;
+        // it answers on springs: rising, leaning toward the mouse, and coming back past its place
+        float lit = Motion.spring(key + ".lit", 0.0F, face.lit() ? 1.0F : 0.0F, 210.0F, 15.0F);
+        float sideX = Motion.spring(key + ".x", 0.0F, face.lit() ? Mth.clamp((mouseX - cx) / (w / 2.0F), -1.0F, 1.0F) : 0.0F, 190.0F, 17.0F);
+        float sideY = Motion.spring(key + ".y", 0.0F, face.lit() ? Mth.clamp((mouseY - cy) / (h / 2.0F), -1.0F, 1.0F) : 0.0F, 190.0F, 17.0F);
+        float on = Mth.clamp(lit, 0.0F, 1.0F);
+        float bob = Mth.sin(time * 1.4F + seed * 1.1F) * 1.5F * (1.0F - on) - 7.0F * lit;
+        float roll = Mth.sin(time * 0.9F + seed * 1.7F) * 1.2F * (1.0F - 0.7F * on);
+        float tiltY = Mth.sin(time * 0.7F + seed * 0.8F) * 6.0F * (1.0F - on) + sideX * 20.0F;
+        float tiltX = -sideY * 15.0F;
+        float grow = 1.0F + 0.07F * lit;
         // lifted well off the page: a card leaning in 3D reaches behind it, and the page (drawn first) would cut that part off
-        float z = 120.0F;
-        if (face.lit()) {
-            bob = -5.0F;
-            roll *= 0.3F;
-            tiltY = Mth.clamp((mouseX - cx) / (w / 2.0F), -1.0F, 1.0F) * 16.0F;
-            tiltX = -Mth.clamp((mouseY - cy) / (h / 2.0F), -1.0F, 1.0F) * 12.0F;
-            grow = 1.06F;
-            z = 300.0F;
-        }
+        float z = face.lit() ? 300.0F : 120.0F;
         // dealt in from below, turning
         float ease = Mth.clamp(k, 0.0F, 1.2F);
-        bob += (1.0F - Math.min(1.0F, ease)) * 40.0F;
+        bob += (1.0F - Math.min(1.0F, ease)) * 60.0F;
         roll += (1.0F - Math.min(1.0F, ease)) * (seed % 2 == 0 ? -25.0F : 25.0F);
         grow *= 0.6F + 0.4F * ease;
+        // chosen, learned or trained: it hops and turns once all the way round, its back seen on the way
+        float turn = this.flipAt[spell.ordinal()] == 0L ? 1.0F : Mth.clamp((Util.getMillis() - this.flipAt[spell.ordinal()]) / 640.0F, 0.0F, 1.0F);
+        float angle = 0.0F;
+        if (turn < 1.0F) {
+            angle = 360.0F * Motion.smooth(turn);
+            bob -= Mth.sin(turn * Mth.PI) * 16.0F;
+            grow *= 1.0F + 0.10F * Mth.sin(turn * Mth.PI);
+            z = 320.0F;
+        }
+        boolean back = angle > 90.0F && angle < 270.0F;
+        // its shadow, further off the higher it is, and its own light on the page
+        g.pose().pushPose();
+        g.pose().translate(0.0F, 0.0F, z - 110.0F);
+        Motion.glow(g, cx + sideX * -4.0F, cy + 6.0F + 8.0F * on, w * (0.62F + 0.06F * on), h * (0.60F + 0.04F * on), Motion.alpha((0.55F - 0.12F * on) * Math.min(1.0F, ease), 0x000000));
+        if (face.chosen() || on > 0.01F) {
+            float breath = 0.24F + 0.08F * Mth.sin(time * 2.6F);
+            Motion.glow(g, cx, cy, w * 0.85F, h * 0.75F, Motion.alpha(Math.max(face.chosen() ? breath : 0.0F, 0.34F * on), spell.color));
+        }
+        g.pose().popPose();
         g.pose().pushPose();
         g.pose().translate(cx, cy + bob, z);
         g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(roll));
-        g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(tiltY));
+        g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(tiltY + (back ? angle - 180.0F : angle)));
         g.pose().mulPose(com.mojang.math.Axis.XP.rotationDegrees(tiltX));
         g.pose().scale(scale * grow, scale * grow, 1.0F);
         g.pose().translate(-SpellCard.W / 2.0F, -SpellCard.H / 2.0F, 0.0F);
-        SpellCard.draw(new SpellCard.Gui(g), face);
+        if (back) {
+            SpellCard.drawBack(g, spell.color, time);
+        } else {
+            SpellCard.draw(new SpellCard.Gui(g), face);
+            g.pose().translate(0.0F, 0.0F, 7.0F);
+            if (on > 0.02F) {
+                // foil: bands of colour sliding over it as it leans
+                float at = 0.5F + sideX * 0.33F + sideY * 0.12F;
+                Motion.sheen(g, 2.0F, 2.0F, SpellCard.W - 4.0F, SpellCard.H - 4.0F, at - 0.13F, 0.17F * on, 0xFF7AC8);
+                Motion.sheen(g, 2.0F, 2.0F, SpellCard.W - 4.0F, SpellCard.H - 4.0F, at, 0.24F * on, 0xFFFFFF);
+                Motion.sheen(g, 2.0F, 2.0F, SpellCard.W - 4.0F, SpellCard.H - 4.0F, at + 0.13F, 0.17F * on, 0x70E8FF);
+            } else if (face.usable()) {
+                // now and then a glint crosses one of them by itself
+                Motion.sheen(g, 2.0F, 2.0F, SpellCard.W - 4.0F, SpellCard.H - 4.0F, Mth.frac(time * 0.16F + seed * 0.37F) * 5.0F, 0.20F, 0xFFFFFF);
+            }
+            if (face.chosen()) {
+                Motion.runner(g, 0.0F, 0.0F, SpellCard.W, SpellCard.H, time * 0.16F, 60.0F, 0xFFFFFF, 0.95F);
+                Motion.runner(g, 0.0F, 0.0F, SpellCard.W, SpellCard.H, time * 0.16F + 0.5F, 60.0F, spell.color, 0.95F);
+            }
+        }
         g.pose().popPose();
     }
 
@@ -1220,9 +1616,17 @@ public class MagicScreen extends Screen {
         int cols = this.cardColumns();
         this.contentHeight = ((known.size() + cols - 1) / cols) * (h + CARD_GAP + CARD_FOOT) + 26;
         if (hovered != null) {
-            this.setTooltipForNextRenderPass(this.cardTooltip(state, hovered), net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,
-                    true);
+            int[] at = this.cardPos(hoveredAt, known.size());
+            this.setTooltipForNextRenderPass(this.cardTooltip(state, hovered, Math.max(at[0], this.width - at[0] - w)), this.beside(at[0], at[0] + w), true);
         }
+    }
+
+    /** Puts a card's tooltip beside it, where there is more room, so that the card itself is seen moving. */
+    private net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner beside(int left, int right) {
+        return (screenW, screenH, x, y, tipW, tipH) -> {
+            int at = screenW - right >= left ? Math.min(right + 14, screenW - tipW - 6) : Math.max(6, left - 14 - tipW);
+            return new org.joml.Vector2i(at, Mth.clamp(y - tipH / 2, 6, Math.max(6, screenH - tipH - 6)));
+        };
     }
 
     /** Under a card: "in use" for the one cast, "needs a grimoire" for the grimoire's without one. */
@@ -1244,16 +1648,17 @@ public class MagicScreen extends Screen {
     }
 
     /** The card's tooltip: its name, group, full description and what it does now. */
-    private List<FormattedCharSequence> cardTooltip(MagicPayloads.Sync state, Spell spell) {
+    private List<FormattedCharSequence> cardTooltip(MagicPayloads.Sync state, Spell spell, int room) {
+        int w = Mth.clamp(room - 30, 96, 220); // (no wider than the room beside its card)
         List<FormattedCharSequence> lines = new ArrayList<>();
         int level = state.levels()[spell.ordinal()];
         lines.add(Component.translatable(spell.nameKey()).withColor(spell.color).getVisualOrderText());
         lines.add(Component.translatable(spell.group.nameKey()).withColor(spell.group.frame & 0xFFFFFF).getVisualOrderText());
-        lines.addAll(this.font.split(Component.translatable(spell.descKey()).withStyle(ChatFormatting.GRAY), 220));
-        lines.add(Component.translatable("screen.otherside.magic.now").append(Component.translatable(spell.effectKey(),
-                number(spell.power(Math.max(1, level)) * this.boost(spell)))).withStyle(ChatFormatting.WHITE).getVisualOrderText());
-        lines.add(Component.translatable("screen.otherside.magic.cost", spell.manaCost, seconds(MagicClient.cooldownOf(spell)))
-                .withStyle(ChatFormatting.AQUA).getVisualOrderText());
+        lines.addAll(this.font.split(Component.translatable(spell.descKey()).withStyle(ChatFormatting.GRAY), w));
+        lines.addAll(this.font.split(Component.translatable("screen.otherside.magic.now").append(Component.translatable(spell.effectKey(),
+                number(spell.power(Math.max(1, level)) * this.boost(spell)))).withStyle(ChatFormatting.WHITE), w));
+        lines.addAll(this.font.split(Component.translatable("screen.otherside.magic.cost", spell.manaCost, seconds(MagicClient.cooldownOf(spell)))
+                .withStyle(ChatFormatting.AQUA), w));
         return lines;
     }
 
@@ -1320,7 +1725,7 @@ public class MagicScreen extends Screen {
         this.beastCards.clear();
         int cols = Math.max(1, (this.width - 2 * MARGIN + 6) / (BEAST_W + 6));
         int top = this.contentTop() + 2;
-        int y = top + 6 - this.scroll;
+        int y = top + 6 - this.view;
         g.enableScissor(0, top, this.width, this.height);
         if (defeatedOnly) {
             List<ResourceLocation> beaten = new ArrayList<>();
@@ -1363,7 +1768,7 @@ public class MagicScreen extends Screen {
             y = this.beastGrid(g, creatures, met, cols, y, top, mouseX, mouseY, false);
         }
         g.disableScissor();
-        this.contentHeight = y + this.scroll - top;
+        this.contentHeight = y + this.view - top;
     }
 
     /** A plate of the book: a thin frame (gilt for the bosses), the creature turning, its name, kills and update. Pops in; lifts under the mouse. */
@@ -1384,15 +1789,10 @@ public class MagicScreen extends Screen {
             boolean known = met.containsKey(id);
             boolean over = known && mouseY >= top && mouseX >= x && mouseX < x + BEAST_W && mouseY >= cy && mouseY < cy + BEAST_H;
             popIn(g, k, x + BEAST_W / 2.0F, cy + BEAST_H / 2.0F);
-            if (over) {
-                g.pose().translate(0.0F, -2.0F, 0.0F);
-            }
-            int edge = bosses ? 0x90D9B566 : 0x40E2D5BC;
-            g.fill(x, cy, x + BEAST_W, cy + BEAST_H, known ? (over ? 0x1CFFF0DC : 0x10FFF0DC) : 0x06FFFFFF);
-            g.renderOutline(x, cy, BEAST_W, BEAST_H, known ? (over ? 0xC0E2D5BC : edge) : 0x18FFFFFF);
+            float lift = this.plate(g, id, x, cy, BEAST_W, BEAST_H, known, over, bosses);
             var model = known ? this.model(id) : null;
             if (model != null) {
-                int scale = (int) Math.max(4, Math.min(26, 40.0F / Math.max(model.getBbHeight(), model.getBbWidth())));
+                int scale = (int) Math.max(4, Math.min(28, 40.0F / Math.max(model.getBbHeight(), model.getBbWidth())) * (1.0F + 0.14F * lift));
                 int y1 = Math.max(cy + 2, top);
                 if (y1 < cy + 50) {
                     net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 2, y1, x + BEAST_W - 2, cy + 50,
@@ -1402,7 +1802,8 @@ public class MagicScreen extends Screen {
                 g.pose().pushPose();
                 g.pose().translate(x + BEAST_W / 2.0F - this.font.width("???"), cy + 20, 0.0F);
                 g.pose().scale(2.0F, 2.0F, 1.0F);
-                g.drawString(this.font, "???", 0, 0, 0xFF4A443C, false);
+                // the unknown ones breathe in the dark, one after another
+                g.drawString(this.font, "???", 0, 0, mix(0xFF37322B, 0xFF6E6452, 0.5F + 0.5F * Mth.sin(Motion.time() * 1.7F - i * 0.7F)), false);
                 g.pose().popPose();
             }
             g.fill(x + 6, cy + 50, x + BEAST_W - 6, cy + 51, known ? 0x18E2D5BC : 0x0CFFFFFF);
@@ -1428,6 +1829,35 @@ public class MagicScreen extends Screen {
             g.pose().popPose();
         }
         return y + ((ids.size() + cols - 1) / cols) * (BEAST_H + 6);
+    }
+
+    /** The body of a plate of the book, lifting on a spring under the mouse, a light crossing it, gilt running round a boss's. The pose is left on it. */
+    private float plate(GuiGraphics g, ResourceLocation id, int x, int y, int w, int h, boolean known, boolean over, boolean gilt) {
+        float lift = Motion.spring("beast." + id, 0.0F, over ? 1.0F : 0.0F, 290.0F, 15.0F);
+        float shake = Motion.spring("shake." + id, 0.0F, 0.0F, 900.0F, 12.0F);
+        float lit = Mth.clamp(lift, 0.0F, 1.0F);
+        float cx = x + w / 2.0F;
+        float cy = y + h / 2.0F;
+        g.pose().translate(cx + shake, cy - 4.0F * lift, 0.0F);
+        g.pose().scale(1.0F + 0.045F * lift, 1.0F + 0.045F * lift, 1.0F);
+        g.pose().translate(-cx, -cy, 0.0F);
+        if (known) {
+            Motion.glow(g, cx, cy + 5.0F, w * 0.66F, h * 0.72F, Motion.alpha(0.35F, 0x000000));
+        }
+        if (lit > 0.01F) {
+            Motion.glow(g, cx, cy, w * 0.75F, h * 0.8F, Motion.alpha(0.30F * lit, gilt ? 0xFFC04A : 0xE2C08A));
+        }
+        g.fill(x, y, x + w, y + h, known ? 0xFF1F1A14 : 0xFF13110F);
+        g.fillGradient(x, y, x + w, y + h, known ? Motion.alpha(0.07F + 0.08F * lit, 0xFFF0DC) : 0x06FFFFFF, known ? Motion.alpha(0.02F + 0.05F * lit, 0xFFF0DC) : 0x02FFFFFF);
+        g.renderOutline(x, y, w, h, known ? Motion.mix(gilt ? 0x90D9B566 : 0x40E2D5BC, gilt ? 0xFFFFD98A : 0xD0F2E4CC, lit) : 0x18FFFFFF);
+        if (gilt && known) {
+            Motion.runner(g, x, y, w, h, Motion.time() * 0.12F + x * 0.002F, 42.0F, 0xFFF0B8, 0.85F);
+        }
+        if (known) {
+            float sweep = Motion.ease("sweep." + id, 0.0F, over ? 1.0F : 0.0F, over ? 4.5F : 40.0F);
+            Motion.sheen(g, x + 1, y + 1, w - 2, h - 2, sweep, over ? 0.30F : 0.0F, 0xFFF4D8);
+        }
+        return lift;
     }
 
     @Nullable
@@ -1457,7 +1887,7 @@ public class MagicScreen extends Screen {
         this.beastCards.clear();
         int cols = Math.max(1, (this.width - 2 * MARGIN + 6) / (ITEM_W + 6));
         int top = this.contentTop() + 2;
-        int y = top + 6 - this.scroll;
+        int y = top + 6 - this.view;
         g.enableScissor(0, top, this.width, this.height);
         long found = items.stream().filter(item -> Bestiary.clientItems.contains(BuiltInRegistries.ITEM.getKey(item))).count();
         this.text(g, Component.translatable("screen.otherside.magic.items_title", found, items.size()), MARGIN, y, INK_GOLD, false);
@@ -1480,20 +1910,19 @@ public class MagicScreen extends Screen {
             boolean known = Bestiary.clientItems.contains(id);
             boolean over = known && mouseY >= top && mouseX >= x && mouseX < x + ITEM_W && mouseY >= cy && mouseY < cy + ITEM_H;
             popIn(g, k, x + ITEM_W / 2.0F, cy + ITEM_H / 2.0F);
-            if (over) {
-                g.pose().translate(0.0F, -2.0F, 0.0F);
-            }
-            g.fill(x, cy, x + ITEM_W, cy + ITEM_H, known ? (over ? 0x1CFFF0DC : 0x10FFF0DC) : 0x06FFFFFF);
-            g.renderOutline(x, cy, ITEM_W, ITEM_H, known ? (over ? 0xC0E2D5BC : 0x40E2D5BC) : 0x18FFFFFF);
+            float lift = this.plate(g, id, x, cy, ITEM_W, ITEM_H, known, over, false);
             g.fill(x + 4, cy + 6, x + 36, cy + 38, known ? 0x10FFFFFF : 0x08FFFFFF);
             if (known) {
                 g.pose().pushPose();
-                g.pose().translate(x + 4, cy + 6, 0.0F);
-                g.pose().scale(2.0F, 2.0F, 1.0F);
-                g.renderItem(new ItemStack(item), 0, 0);
+                // it floats, and spins up and rocks under the mouse
+                float time = Motion.time();
+                g.pose().translate(x + 20, cy + 22 + Mth.sin(time * 1.8F + i * 0.9F) * 0.8F - 1.5F * lift, 0.0F);
+                g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(Mth.sin(time * 6.0F) * 8.0F * lift));
+                g.pose().scale(2.0F + 0.35F * lift, 2.0F + 0.35F * lift, 1.0F);
+                g.renderItem(new ItemStack(item), -8, -8);
                 g.pose().popPose();
             } else {
-                g.drawString(this.font, "?", x + 18, cy + 18, 0xFF4A443C, false);
+                g.drawString(this.font, "?", x + 18, cy + 18, mix(0xFF37322B, 0xFF6E6452, 0.5F + 0.5F * Mth.sin(Motion.time() * 1.7F - i * 0.7F)), false);
             }
             int ty = cy + 6;
             if (known) {
@@ -1519,7 +1948,7 @@ public class MagicScreen extends Screen {
             g.pose().popPose();
         }
         g.disableScissor();
-        this.contentHeight = y + this.scroll - top + ((items.size() + cols - 1) / cols) * (ITEM_H + 6);
+        this.contentHeight = y + this.view - top + ((items.size() + cols - 1) / cols) * (ITEM_H + 6);
     }
 
     // ---------------------------------------------------------------------
@@ -1539,16 +1968,31 @@ public class MagicScreen extends Screen {
         float turn = Mth.clamp((Util.getMillis() - this.detailAt) / 260.0F, 0.0F, 1.0F);
         turn = 1.0F - (1.0F - turn) * (1.0F - turn) * (1.0F - turn);
         g.pose().pushPose();
-        // the page turns in about the book's spine on the left
-        g.pose().translate(MARGIN, 0.0F, 0.0F);
-        g.pose().scale(Math.max(0.02F, turn), 1.0F, 1.0F);
-        g.pose().translate(-MARGIN, 0.0F, 0.0F);
+        if (this.detailFrom != null) {
+            // the page opens out of the plate clicked
+            float fromX = Mth.lerp(turn, this.detailFrom[0], MARGIN);
+            float fromY = Mth.lerp(turn, this.detailFrom[1], top);
+            g.pose().translate(fromX, fromY, 0.0F);
+            g.pose().scale(Mth.lerp(turn, this.detailFrom[2] / (float) (this.width - 2 * MARGIN), 1.0F), Mth.lerp(turn, this.detailFrom[3] / (float) Math.max(1, this.height - top), 1.0F), 1.0F);
+            g.pose().translate(-MARGIN, -top, 0.0F);
+            if (turn < 1.0F) {
+                g.fill(MARGIN, top, this.width - MARGIN, this.height, Motion.alpha(0.5F * (1.0F - turn), 0x2A2218));
+                g.renderOutline(MARGIN, top, this.width - 2 * MARGIN, this.height - top, Motion.alpha(1.0F - turn, 0xF2E4CC));
+            }
+        } else {
+            // the page turns in about the book's spine on the left
+            g.pose().translate(MARGIN, 0.0F, 0.0F);
+            g.pose().scale(Math.max(0.02F, turn), 1.0F, 1.0F);
+            g.pose().translate(-MARGIN, 0.0F, 0.0F);
+        }
         g.enableScissor(0, top, this.width, this.height);
-        int y0 = top + 6 - this.scroll;
+        int y0 = top + 6 - this.view;
         // back
         String back = "‹ " + Component.translatable("screen.otherside.magic.back").getString();
         boolean overBack = inside(this.backHit, mouseX, mouseY);
-        int bw = this.text(g, back, MARGIN, y0, overBack ? 0xFFF2ECE0 : INK_FADED, false, 1.0F);
+        float toBack = Motion.hover("back", overBack);
+        int bw = this.text(g, back, MARGIN - 3.0F * toBack, y0, Motion.mix(INK_FADED, 0xFFF2ECE0, toBack), false, 1.0F);
+        Motion.box(g, MARGIN - 3.0F * toBack, y0 + 9, MARGIN - 3.0F * toBack + bw * toBack, y0 + 10, 0xC0D9B566);
         this.backHit = new int[]{MARGIN - 2, y0 - 2, MARGIN + bw + 2, y0 + 10};
         int y = y0 + 16;
         int leftW = Mth.clamp((int) (this.width * 0.34F), 140, 230);
@@ -1567,8 +2011,15 @@ public class MagicScreen extends Screen {
         int box = Mth.clamp((int) Math.min(leftW * 0.6F, (this.height - y) * 0.45F), 56, 130);
         float k = this.appear(n++);
         popIn(g, k, MARGIN + leftW / 2.0F, y + box / 2.0F);
-        g.fill(MARGIN, y, MARGIN + leftW, y + box, 0x0CFFF0DC);
-        g.renderOutline(MARGIN, y, leftW, box, 0x30E2D5BC);
+        // a stage for it: light from above, dust in the light, its frame gilt
+        int show = !item && Bestiary.isBoss(id) ? 0xFFB040 : item ? 0x9AC8FF : 0xE8D0A0;
+        g.fill(MARGIN, y, MARGIN + leftW, y + box, 0xFF17130F);
+        g.fillGradient(MARGIN, y, MARGIN + leftW, y + box, Motion.alpha(0.05F, show), Motion.alpha(0.16F, show));
+        float breath = 0.30F + 0.06F * Mth.sin(Motion.time() * 1.8F);
+        Motion.glow(g, MARGIN + leftW / 2.0F, y + box * 0.55F, Math.min(leftW, box) * 0.62F, box * 0.5F, Motion.alpha(breath, show));
+        Motion.motes(g, MARGIN + 2, y + 2, MARGIN + leftW - 2, y + box - 2, 16, 8.0F, mouseX, mouseY, 0.5F, show, 0xFFFFFF);
+        g.renderOutline(MARGIN, y, leftW, box, Motion.alpha(0.45F, show));
+        Motion.runner(g, MARGIN, y, leftW, box, Motion.time() * 0.09F, 60.0F, Motion.mix(0xFF000000 | show, 0xFFFFFFFF, 0.5F) & 0xFFFFFF, 0.9F);
         Item theItem = item ? BuiltInRegistries.ITEM.get(id) : null;
         LivingEntity model = item ? null : this.model(id);
         if (model != null) {
@@ -1663,9 +2114,8 @@ public class MagicScreen extends Screen {
             Component label = Component.translatable(chosen ? "screen.otherside.magic.form_current" : "screen.otherside.magic.form_use");
             int fw = Math.min(leftW, this.font.width(label) + 12);
             boolean over = mouseX >= MARGIN && mouseX < MARGIN + fw && mouseY >= ly && mouseY < ly + 14;
-            g.fill(MARGIN, ly, MARGIN + fw, ly + 14, chosen ? 0xFF1E4A2C : over ? 0xFF2A2620 : 0xFF1E1B17);
-            g.renderOutline(MARGIN, ly, fw, 14, chosen ? 0xFF3FB86A : 0x40E2D5BC);
-            g.drawString(this.font, this.font.plainSubstrByWidth(label.getString(), fw - 12), MARGIN + 6, ly + 3, chosen ? 0xFF8AFFA8 : INK, false);
+            MotionButton.plate(g, MotionButton.written(label, MARGIN, ly, fw, 14), MARGIN, ly, fw, 14, chosen ? 0x3FB86A : 0xD9B566, true, chosen,
+                    Motion.hover("form", over), 0.0F, Motion.ease("form.sweep", 0.0F, over ? 1.0F : 0.0F, over ? 4.5F : 40.0F), 1.0F);
             this.formHit = new int[]{MARGIN, ly, MARGIN + fw, ly + 14};
             ly += 20;
         }
@@ -1685,7 +2135,7 @@ public class MagicScreen extends Screen {
             ry = this.para(g, Component.translatable("screen.otherside.magic.locked", name), rightX, ry, rightW, INK_FADED, Integer.MAX_VALUE);
             g.disableScissor();
             g.pose().popPose();
-            this.contentHeight = Math.max(ly, ry) + this.scroll - top + 10;
+            this.contentHeight = Math.max(ly, ry) + this.view - top + 10;
             return;
         }
         Component about = Additions.described(kind, id) ? Component.translatable("about.otherside." + kind + "." + id.getPath())
@@ -1711,6 +2161,10 @@ public class MagicScreen extends Screen {
             popIn(g, k, rightX, ry);
             boolean newest = h == history.size() - 1;
             disc(g, rightX + 3, ry + 4, 3, newest ? INK_GOLD : 0xFF6A6052);
+            if (newest) {
+                float wave = Mth.frac(Motion.time() * 0.6F);
+                Motion.ring(g, rightX + 3.5F, ry + 4.5F, 3.0F + 7.0F * wave, 1.0F, Motion.alpha(0.8F * (1.0F - wave), 0xD9B566));
+            }
             int vw = this.text(g, version, rightX + 12, ry, newest ? INK_GOLD : 0xFFF2ECE0, false, 1.0F);
             String date = Additions.date(version);
             if (date != null) {
@@ -1728,7 +2182,7 @@ public class MagicScreen extends Screen {
         }
         g.disableScissor();
         g.pose().popPose();
-        this.contentHeight = Math.max(ly, ry) + this.scroll - top + 10;
+        this.contentHeight = Math.max(ly, ry) + this.view - top + 10;
     }
 
     /** What the entry is: a boss, one of the mod's creatures, a Minecraft creature (and its kind), a block, an item, a spawn egg. */
@@ -1906,7 +2360,7 @@ public class MagicScreen extends Screen {
         this.text(g, Component.translatable("screen.otherside.magic.missions_title").getString(), MARGIN + 4, ty, 0xFFE8D8B0, false, big ? 2.0F : 1.5F);
         int barX = this.width - MARGIN - 180;
         this.text(g, Component.translatable("screen.otherside.magic.missions_count", now, total), barX, ty + 2, 0xFFB8AC90, false);
-        MagicClient.bar(g, barX, ty + 14, 168, now / (float) total, MAP_GOLD, 0xFFFFF0B0);
+        bar(g, "missions", barX, ty + 14, 168, now / (float) total, MAP_GOLD, 0xFFFFF0B0);
 
         float time = (Util.getMillis() % 3_600_000L) / 50.0F;
         // the compass rose in the corner of the chart
@@ -1950,35 +2404,69 @@ public class MagicScreen extends Screen {
         float dx = x1 - x0;
         float dy = y1 - y0;
         float length = Mth.sqrt(dx * dx + dy * dy);
-        for (int i = 0; i <= (int) (length * reach); i++) {
-            float t = i / length;
-            int px = Math.round(x0 + dx * t);
-            int py = Math.round(y0 + dy * t);
-            if (walked) {
-                g.fill(px - 1, py - 1, px + 2, py + 2, MAP_GOLD);
-            } else if (Mth.positiveModulo(i - time * 0.6F, 9.0F) < 3.0F) {
-                g.fill(px - 1, py - 1, px + 1, py + 1, 0xA0E8D8A8);
+        if (length < 1.0F || reach <= 0.0F) {
+            return;
+        }
+        float ex = x0 + dx * reach;
+        float ey = y0 + dy * reach;
+        if (walked) {
+            Motion.line(g, x0, y0, ex, ey, 6.0F, 0x30D9A840, 0x30D9A840);
+            Motion.line(g, x0, y0, ex, ey, 3.0F, MAP_GOLD, MAP_GOLD);
+            // a light walking the way gone
+            float at = Mth.frac(time * 0.012F) * 1.4F - 0.2F;
+            float a = Mth.clamp(at - 0.18F, 0.0F, reach);
+            float b = Mth.clamp(at, 0.0F, reach);
+            if (b > a) {
+                Motion.line(g, x0 + dx * a, y0 + dy * a, x0 + dx * b, y0 + dy * b, 3.0F, 0x00FFF6D0, 0xFFFFF6D0);
+                Motion.glow(g, x0 + dx * b, y0 + dy * b, 9.0F, 9.0F, 0x90FFE9A0);
+            }
+            return;
+        }
+        // dashes setting out for the next medal
+        for (float d = Mth.positiveModulo(time * 0.6F, 9.0F) - 9.0F; d < length * reach; d += 9.0F) {
+            float a = Math.max(0.0F, d) / length;
+            float b = Mth.clamp((d + 3.5F) / length, 0.0F, reach);
+            if (b > a) {
+                Motion.line(g, x0 + dx * a, y0 + dy * a, x0 + dx * b, y0 + dy * b, 2.0F, 0xB0E8D8A8, 0xB0E8D8A8);
             }
         }
     }
 
     /** A boss's medal: ticked and gold once defeated, pulsing with a bobbing mark while it is the one now, locked after. */
     private void medal(GuiGraphics g, int i, int now, boolean picked, boolean hover, float time) {
-        int cx = Math.round(this.medalX(i));
-        int cy = Math.round(this.medalY(i));
-        int r = this.medalRadius() + (hover ? 2 : 0);
+        float lit = Motion.spring("medal." + i, 0.0F, hover ? 1.0F : 0.0F, 300.0F, 14.0F);
+        float shake = Motion.spring("shake.medal." + i, 0.0F, 0.0F, 900.0F, 12.0F);
+        int cx = Math.round(this.medalX(i) + shake);
+        int cy = Math.round(this.medalY(i) - 2.0F * lit);
+        float r = this.medalRadius() + 3.0F * lit;
         var mission = Missions.ALL.get(i);
         boolean done = i < now;
         boolean current = i == now;
+        float beat = 0.5F + 0.5F * Mth.sin(time * 0.2F);
+        Motion.glow(g, cx, cy + 4.0F, r * 1.8F, r * 1.6F, 0x70000000);
+        if (done || current || lit > 0.01F) {
+            Motion.glow(g, cx, cy, r * 2.3F, r * 2.3F, Motion.alpha(Mth.clamp((done ? 0.22F : current ? 0.30F + 0.15F * beat : 0.0F) + 0.25F * lit, 0.0F, 1.0F), done ? 0xE0B040 : 0x3FD8E8));
+        }
         if (picked) {
-            disc(g, cx, cy, r + 5, 0x60FFFFFF);
+            // a ring round the one picked, two lights going round it
+            Motion.ring(g, cx, cy, r + 5.0F, 1.0F, 0x90FFFFFF);
+            for (int k = 0; k < 2; k++) {
+                float a = time * 0.09F + k * Mth.PI;
+                Motion.glow(g, cx + Mth.cos(a) * (r + 5.0F), cy + Mth.sin(a) * (r + 5.0F), 6.0F, 6.0F, 0xE0FFFFFF);
+            }
         }
-        int ring = done ? MAP_GOLD : current ? mix(0xFF2A8A9A, 0xFF7FF4FF, 0.5F + 0.5F * Mth.sin(time * 0.2F)) : 0xFF2A3434;
+        int ring = done ? MAP_GOLD : current ? mix(0xFF2A8A9A, 0xFF7FF4FF, beat) : 0xFF2A3434;
         if (current) {
-            disc(g, cx, cy, r + 3 + Math.round(2.0F * (0.5F + 0.5F * Mth.sin(time * 0.2F))), 0x403FD8E8);
+            for (int k = 0; k < 2; k++) {
+                float wave = Mth.frac(time * 0.018F + k * 0.5F);
+                Motion.ring(g, cx, cy, r + 16.0F * wave, 1.5F, Motion.alpha(0.7F * (1.0F - wave), 0x3FD8E8));
+            }
         }
-        disc(g, cx, cy, r, ring);
-        disc(g, cx, cy, r - 3, done ? 0xFF2A2210 : current ? 0xFF0C2A2E : 0xFF0E1414);
+        Motion.disc(g, cx, cy, r, ring);
+        Motion.disc(g, cx, cy, r - 3, done ? 0xFF2A2210 : current ? 0xFF0C2A2E : 0xFF0E1414);
+        if (done) {
+            Motion.ring(g, cx, cy, r - 1.0F, 1.0F, Motion.alpha(0.55F + 0.35F * Mth.sin(time * 0.08F + i), 0xFFF6D0));
+        }
         if (i <= now) {
             float scale = r / 12.0F;
             g.pose().pushPose();
@@ -1993,8 +2481,8 @@ public class MagicScreen extends Screen {
         g.pose().translate(0.0F, 0.0F, 300.0F);
         if (done) {
             // the tick
-            int bx = cx + r - 8;
-            int by = cy - r + 1;
+            int bx = Math.round(cx + r - 8);
+            int by = Math.round(cy - r + 1);
             disc(g, bx + 4, by + 4, 6, 0xFF2A8A3A);
             g.drawString(this.font, "✔", bx + 1, by, 0xFFFFFFFF, false);
         }
@@ -2016,7 +2504,7 @@ public class MagicScreen extends Screen {
         disc(g, cx, cy, r - 2, 0x60061416);
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0.0F);
-        g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(Mth.sin(time * 0.03F) * 12.0F));
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(Mth.sin(time * 0.03F) * 6.0F + Motion.spring("needle", 0.0F, Mth.clamp((this.mouseX - cx) * 0.18F, -40.0F, 40.0F), 60.0F, 4.5F)));
         for (int k = 0; k < r - 3; k++) {
             int half = Math.max(0, 2 - k / 5);
             g.fill(-half, -k - 1, half + 1, -k, 0xFFE05040);
@@ -2033,8 +2521,18 @@ public class MagicScreen extends Screen {
         int y0 = this.header + 10;
         int y1 = this.height - MARGIN;
         int w = x1 - x0;
+        boolean over0 = i < now;
+        int tone = over0 ? 0xD8B055 : 0x3FD8E8;
+        // another mission: the panel turns over like a card
+        float turned = this.panelAt == 0L ? 1.0F : Motion.back((Util.getMillis() - this.panelAt) / 340.0F);
+        g.pose().pushPose();
+        g.pose().translate((x0 + x1) / 2.0F, 0.0F, 0.0F);
+        g.pose().scale(Math.max(0.03F, turned), 1.0F, 1.0F);
+        g.pose().translate(-(x0 + x1) / 2.0F, 0.0F, 0.0F);
+        Motion.glow(g, (x0 + x1) / 2.0F, (y0 + y1) / 2.0F, w * 0.75F, (y1 - y0) * 0.65F, Motion.alpha(0.13F + 0.03F * Mth.sin(Motion.time() * 1.5F), tone));
         g.fill(x0, y0, x1, y1, PANEL);
-        g.renderOutline(x0, y0, w, y1 - y0, 0x40D8B055);
+        g.renderOutline(x0, y0, w, y1 - y0, Motion.alpha(0.35F, tone));
+        Motion.runner(g, x0, y0, w, y1 - y0, Motion.time() * 0.07F, 80.0F, Motion.mix(0xFF000000 | tone, 0xFFFFFFFF, 0.4F) & 0xFFFFFF, 0.9F);
         int x = x0 + 8;
         int y = y0 + 8;
         int tw = w - 16;
@@ -2057,9 +2555,8 @@ public class MagicScreen extends Screen {
         int bw = this.font.width(again) + 10;
         int by = y1 - 20;
         boolean over = mouseX >= x && mouseX < x + bw && mouseY >= by && mouseY < by + 13;
-        g.fill(x, by, x + bw, by + 13, over ? 0xFF26383A : 0xFF1A2628);
-        g.renderOutline(x, by, bw, 13, 0x30D8B055);
-        g.drawString(this.font, again, x + 5, by + 3, 0xFFE8D8B0, false);
+        MotionButton.plate(g, MotionButton.written(again, x, by, bw, 13), x, by, bw, 13, 0x4FE0D0, true, false,
+                Motion.hover("search", over), Motion.spring("search.sink", 0.0F, 0.0F, 500.0F, 18.0F), Motion.ease("search.sweep", 0.0F, over ? 1.0F : 0.0F, over ? 4.5F : 40.0F), 1.0F);
         this.searchHit = new int[]{x, by, x + bw, by + 13};
         Missions.Located where = Missions.client.get(i);
         int whereH = where != null && where.state() == Missions.FOUND ? 44 : 22;
@@ -2102,7 +2599,9 @@ public class MagicScreen extends Screen {
         int box = Mth.clamp(room / 2, 0, 90);
         if (box >= 24) {
             g.fill(x, y, x1 - 8, y + box, 0x0CFFFFFF);
-            g.renderOutline(x, y, tw, box, 0x20E2D5BC);
+            Motion.glow(g, x + tw / 2.0F, y + box * 0.6F, tw * 0.45F, box * 0.5F, Motion.alpha(0.28F + 0.07F * Mth.sin(Motion.time() * 2.0F), tone));
+            Motion.motes(g, x + 1, y + 1, x1 - 9, y + box - 1, 12, 9.0F, mouseX, mouseY, 0.5F, tone, 0xFFFFFF);
+            g.renderOutline(x, y, tw, box, Motion.alpha(0.3F, tone));
             LivingEntity model = this.model(mission.boss());
             if (model != null) {
                 int scale = (int) Math.max(4, Math.min(30, (box - 8) / Math.max(model.getBbHeight(), model.getBbWidth())));
@@ -2113,6 +2612,7 @@ public class MagicScreen extends Screen {
         }
         y = this.smallPara(g, Component.translatable(mission.placeKey()), x, y, tw, INK, wy - 2);
         this.smallPara(g, Component.translatable(mission.hintKey()), x, y, tw, INK_FADED, wy - 2);
+        g.pose().popPose();
     }
 
     /** Wrapped text at three-quarter size; returns the y below it (stops at {@code bottom}). */
@@ -2135,9 +2635,12 @@ public class MagicScreen extends Screen {
     /** An arrow pointing at {@code angle} degrees (0: straight ahead, up the screen). */
     private void arrow(GuiGraphics g, int cx, int cy, float angle) {
         disc(g, cx, cy, 8, 0x18FFFFFF);
+        float wave = Mth.frac(Motion.time() * 0.7F);
+        Motion.ring(g, cx + 0.5F, cy + 0.5F, 8.0F + 5.0F * wave, 1.0F, Motion.alpha(0.5F * (1.0F - wave), INK_RED));
         g.pose().pushPose();
         g.pose().translate(cx + 0.5F, cy + 0.5F, 0.0F);
         g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(angle));
+        g.pose().translate(0.0F, -1.5F * Mth.abs(Mth.sin(Motion.time() * 4.0F)), 0.0F); // it hops the way it points
         g.fill(-1, -2, 1, 6, INK_RED);
         for (int k = 0; k < 4; k++) {
             g.fill(-k, -6 + k, k + 1, -5 + k, INK_RED);
@@ -2154,9 +2657,9 @@ public class MagicScreen extends Screen {
         int barEnd = this.renderAddressBar(g, big ? 8 : 6);
         g.drawString(this.font, this.title, MARGIN, big ? 30 : 25, 0xFFA8F4FF, true);
         // 1.83.0: the Bytecoins, under the title
-        Component coins = Component.translatable("screen.otherside.bytecoins", com.marco.otherside.city.Bytecoins.clientBalance);
+        Component coins = Component.translatable("screen.otherside.bytecoins", Motion.count("coins", com.marco.otherside.city.Bytecoins.clientBalance));
         g.drawString(this.font, coins, MARGIN, big ? 41 : 36, 0xFF40E8FF, true);
-        g.drawString(this.font, Component.translatable("screen.otherside.magic.xp", state.xp()), MARGIN + this.font.width(this.title) + 10, big ? 30 : 25,
+        g.drawString(this.font, Component.translatable("screen.otherside.magic.xp", Motion.count("xp", state.xp())), MARGIN + this.font.width(this.title) + 10, big ? 30 : 25,
                 MagicClient.XP_LIGHT, false);
 
         // Mana and Magic Practice, side by side on the right
@@ -2164,8 +2667,8 @@ public class MagicScreen extends Screen {
         int barW = Mth.clamp((this.width - 2 * MARGIN - titleW - 16) / 2, 80, 220);
         int x = this.width - MARGIN - 2 * barW - 16;
         int top = big ? 14 : 8;
-        g.drawString(this.font, Component.translatable("screen.otherside.magic.mana", (int) state.mana(), state.maxMana()), x, top, MagicClient.MANA_LIGHT, false);
-        MagicClient.bar(g, x, top + 12, barW, state.mana() / Math.max(1, state.maxMana()), MagicClient.MANA_COLOR, MagicClient.MANA_LIGHT);
+        this.fit(g, Component.translatable("screen.otherside.magic.mana", Motion.count("mana", (int) state.mana()), state.maxMana()), x, top, barW, MagicClient.MANA_LIGHT, false);
+        bar(g, "mana", x, top + 12, barW, state.mana() / Math.max(1, state.maxMana()), MagicClient.MANA_COLOR, MagicClient.MANA_LIGHT);
         if (state.maxMana() < MagicData.MAX_MAX_MANA) {
             this.small(g, Component.translatable("screen.otherside.magic.grow", Math.round(MagicData.MANA_PER_GROWTH - state.growth()), MagicData.MAX_MAX_MANA).getString(),
                     x, top + 22, barW, 0xFF8A7AA8);
@@ -2181,7 +2684,7 @@ public class MagicScreen extends Screen {
         int level = practiceLevel(state);
         int progress = MagicData.practiceProgress(state.practice());
         int need = MagicData.pointsToNext(level);
-        g.drawString(this.font, Component.translatable("screen.otherside.magic.practice", level), px, top, PRACTICE_LIGHT, false);
+        this.fit(g, Component.translatable("screen.otherside.magic.practice", level), px, top, barW, PRACTICE_LIGHT, false);
         // the button that buys practice with Magic XP
         Component buy = Component.translatable("screen.otherside.magic.buy_practice", MagicData.PRACTICE_COST);
         int bw = this.font.width(buy) + 8;
@@ -2191,13 +2694,12 @@ public class MagicScreen extends Screen {
         boolean can = state.xp() >= MagicData.PRACTICE_COST;
         boolean over = can && this.mouseX >= this.buyX && this.mouseX < this.buyX + bw && this.mouseY >= this.buyY && this.mouseY < this.buyY + 11;
         int by = top + 20;
-        g.fill(this.buyX, by, this.buyX + bw, by + 11, can ? (over ? 0xFF6A4A14 : 0xFF3A2A10) : 0xFF1E1A16);
-        g.renderOutline(this.buyX, by, bw, 11, can ? PRACTICE_COLOR : 0xFF3A3428);
-        g.drawString(this.font, buy, this.buyX + 4, by + 2, can ? PRACTICE_LIGHT : 0xFF6A6050, false);
+        MotionButton.plate(g, MotionButton.written(buy, this.buyX, by, bw, 11), this.buyX, by, bw, 11, PRACTICE_COLOR & 0xFFFFFF, can, false,
+                Motion.hover("buy.lit", over), Motion.spring("buy", 0.0F, 0.0F, 500.0F, 18.0F), Motion.ease("buy.sweep", 0.0F, over ? 1.0F : 0.0F, over ? 4.5F : 40.0F), 1.0F);
         if (this.mouseX >= this.buyX && this.mouseX < this.buyX + bw && this.mouseY >= this.buyY && this.mouseY < this.buyY + 11) {
             this.setTooltipForNextRenderPass(Component.translatable("screen.otherside.magic.buy_practice_hint", MagicData.PRACTICE_COST));
         }
-        MagicClient.bar(g, px, top + 12, barW, progress / (float) need, PRACTICE_COLOR, PRACTICE_LIGHT);
+        bar(g, "practice", px, top + 12, barW, progress / (float) need, PRACTICE_COLOR, PRACTICE_LIGHT);
         if (this.mouseX >= px && this.mouseX < this.buyX - 2 && this.mouseY >= top - 2 && this.mouseY < top + 18) {
             // what the practice does to magic damage
             this.setTooltipForNextRenderPass(Component.translatable("screen.otherside.magic.practice_power",
@@ -2208,7 +2710,7 @@ public class MagicScreen extends Screen {
         Spell next = nextUnlock(level);
         this.small(g, next == null ? Component.translatable("screen.otherside.magic.practice_all").getString()
                 : Component.translatable("screen.otherside.magic.practice_next", Component.translatable(next.nameKey()), next.practice).getString(),
-                px, top + 22, barW - this.buyW - 4, 0xFF9A8A60);
+                px, top + 33, barW, 0xFF9A8A60);
     }
 
     /** The next spell that a higher practice level opens for learning. */
@@ -2228,6 +2730,27 @@ public class MagicScreen extends Screen {
 
     private void renderTree(GuiGraphics g, MagicPayloads.Sync state, int mouseX, int mouseY) {
         float time = (Util.getMillis() % 3_600_000L) / 50.0F;
+        // it opens out of the book, turning; the zoom glides about the mouse; let go, it swings on and slows down
+        this.intro = Motion.back((Util.getMillis() - this.shownAt) / 900.0F);
+        if (this.zoom != this.zoomTo) {
+            float old = this.zoom;
+            this.zoom = Motion.toward(this.zoom, this.zoomTo, 13.0F);
+            this.rootX = this.zoomX - (this.zoomX - this.rootX) * this.zoom / old;
+            this.rootY = this.zoomY - (this.zoomY - this.rootY) * this.zoom / old;
+        }
+        float dt = Math.max(0.001F, Motion.dt());
+        if (this.turning) {
+            this.yawSpeed = Mth.lerp(0.35F, this.yawSpeed, Mth.clamp(this.yawPush / dt, -9.0F, 9.0F));
+            this.pitchSpeed = Mth.lerp(0.35F, this.pitchSpeed, Mth.clamp(this.pitchPush / dt, -9.0F, 9.0F));
+        } else if (Math.abs(this.yawSpeed) + Math.abs(this.pitchSpeed) > 0.001F) {
+            treeYaw = Mth.clamp(treeYaw + this.yawSpeed * dt, -1.35F, 1.35F);
+            treePitch = Mth.clamp(treePitch + this.pitchSpeed * dt, -0.9F, 0.9F);
+            float slow = (float) Math.exp(-3.4F * dt);
+            this.yawSpeed *= Math.abs(treeYaw) >= 1.35F ? -0.3F : slow; // (it bounces a little off the end)
+            this.pitchSpeed *= Math.abs(treePitch) >= 0.9F ? -0.3F : slow;
+        }
+        this.yawPush = 0.0F;
+        this.pitchPush = 0.0F;
         this.renderOrbits(g, time);
         List<Spell> spells = this.byDepth();
         // the links first, under the nodes: lit links carry a light running out from the book
@@ -2237,7 +2760,9 @@ public class MagicScreen extends Screen {
             float[] to = this.project(spell);
             boolean known = state.levels()[spell.ordinal()] > 0;
             int color = known ? 0xFF000000 | spell.color : open(state, spell) ? 0xFF8A7AB8 : 0xFF3A3050;
-            this.link(g, from[0], from[1], to[0], to[1], color, known, time);
+            // it grows out to its node just before that pops in
+            float reach = Mth.clamp(this.appear(spell.ordinal()), 0.0F, 1.0F);
+            this.link(g, from[0], from[1], Mth.lerp(reach, from[0], to[0]), Mth.lerp(reach, from[1], to[1]), color, known, time + spell.ordinal() * 9.0F);
         }
         // the nodes and the book from the furthest to the nearest, each wholly over what is behind it
         boolean rootDrawn = false;
@@ -2273,6 +2798,10 @@ public class MagicScreen extends Screen {
 
     /** Rings of faint motes round the book, lying flat: they show the tree's depth as it turns. */
     private void renderOrbits(GuiGraphics g, float time) {
+        g.drawManaged(() -> this.orbits(g, time)); // (all in one go)
+    }
+
+    private void orbits(GuiGraphics g, float time) {
         for (int ring = 1; ring <= 4; ring++) {
             float radius = ring * 1.7F * STEP;
             int motes = 40 + ring * 20;
@@ -2291,23 +2820,28 @@ public class MagicScreen extends Screen {
     private void link(GuiGraphics g, float x0, float y0, float x1, float y1, int color, boolean flow, float time) {
         float dx = x1 - x0;
         float dy = y1 - y0;
-        float length = Mth.sqrt(dx * dx + dy * dy);
-        if (length < 1.0F) {
+        if (dx * dx + dy * dy < 1.0F) {
             return;
         }
-        float w = Math.max(2.0F, 3.0F * this.zoom);
-        int bright = lighter(color);
-        for (int pass = 0; pass < 2; pass++) {
-            float half = pass == 0 ? w / 2.0F + 1.0F : w / 2.0F;
-            for (int i = 0; i <= (int) length; i++) {
-                float t = i / length;
-                float px = x0 + dx * t;
-                float py = y0 + dy * t;
-                int c = pass == 0 ? 0xC0000000 : color;
-                if (pass == 1 && flow && Mth.positiveModulo(i / this.zoom - time * 1.2F, 14.0F) < 4.0F) {
-                    c = bright;
+        float w = Math.max(1.6F, 2.6F * this.zoom);
+        if (flow) {
+            Motion.line(g, x0, y0, x1, y1, w * 3.2F, color & 0xFFFFFF | 0x24000000, color & 0xFFFFFF | 0x24000000);
+        }
+        Motion.line(g, x0, y0, x1, y1, w + 2.0F, 0xC0000000, 0xC0000000);
+        Motion.line(g, x0, y0, x1, y1, w, color, color);
+        if (flow) {
+            // lights running out from the book, each with a tail
+            int bright = lighter(color);
+            for (int k = 0; k < 2; k++) {
+                float at = Mth.frac(time * 0.014F + k * 0.5F) * 1.3F;
+                float a = Mth.clamp(at - 0.3F, 0.0F, 1.0F);
+                float b = Mth.clamp(at, 0.0F, 1.0F);
+                if (b > a) {
+                    Motion.line(g, x0 + dx * a, y0 + dy * a, x0 + dx * b, y0 + dy * b, w, bright & 0xFFFFFF, bright);
+                    if (at < 1.0F) {
+                        Motion.glow(g, x0 + dx * b, y0 + dy * b, w * 2.6F, w * 2.6F, bright & 0xFFFFFF | 0xC0000000);
+                    }
                 }
-                g.fill(Math.round(px - half), Math.round(py - half), Math.round(px + half), Math.round(py + half), c);
             }
         }
     }
@@ -2318,6 +2852,12 @@ public class MagicScreen extends Screen {
         int cy = Math.round(this.rootY);
         int r = Math.round(ROOT * this.zoom);
         int tooth = Math.max(2, Math.round(3.0F * this.zoom));
+        float breath = 0.5F + 0.5F * Mth.sin(time * 0.1F);
+        Motion.glow(g, cx, cy, r * 3.2F, r * 3.2F, Motion.alpha(0.30F + 0.12F * breath, 0x8A5CFF));
+        for (int k = 0; k < 2; k++) {
+            float wave = Mth.frac(time * 0.008F + k * 0.5F);
+            Motion.ring(g, cx, cy, r * (1.1F + 1.7F * wave), 1.0F, Motion.alpha(0.45F * (1.0F - wave), 0xB99CFF));
+        }
         for (int i = 0; i < 12; i++) {
             float a = (i * 30.0F + time * 0.4F) * Mth.DEG_TO_RAD;
             int tx = Math.round(cx + Mth.cos(a) * (r + tooth * 0.4F));
@@ -2328,9 +2868,10 @@ public class MagicScreen extends Screen {
         disc(g, cx, cy, r - Math.max(2, Math.round(2 * this.zoom)), 0xFF22163A);
         float scale = 1.5F * this.zoom;
         g.pose().pushPose();
-        g.pose().translate(cx - 8.0F * scale, cy - 8.0F * scale, 0.0F);
+        g.pose().translate(cx, cy + Mth.sin(time * 0.07F) * 1.5F * this.zoom, 0.0F);
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(Mth.sin(time * 0.05F) * 5.0F));
         g.pose().scale(scale, scale, 1.0F);
-        g.renderItem(new ItemStack(OtherSide.MAGIC_BOOK.get()), 0, 0);
+        g.renderItem(new ItemStack(OtherSide.MAGIC_BOOK.get()), -8, -8);
         g.pose().popPose();
     }
 
@@ -2338,15 +2879,31 @@ public class MagicScreen extends Screen {
         float[] spot = this.project(spell);
         int cx = Math.round(spot[0]);
         int cy = Math.round(spot[1]);
-        float zoom = this.zoom * spot[2]; // (near ones larger)
-        int r = Math.round(NODE * zoom);
         int level = state.levels()[spell.ordinal()];
         boolean known = level > 0;
         boolean open = open(state, spell);
         boolean hover = this.inTree(mouseX, mouseY) && this.nodeAt(mouseX, mouseY) == spell;
+        // it swells under the mouse and jumps when clicked or learned
+        float lit = Motion.spring("node." + spell, 0.0F, hover ? 1.0F : 0.0F, 320.0F, 14.0F);
+        float pop = Motion.spring("pop." + spell, 0.0F, 0.0F, 260.0F, 11.0F);
+        float zoom = this.zoom * spot[2] * (1.0F + 0.16F * lit + 0.6F * pop); // (near ones larger)
+        int r = Math.round(NODE * zoom);
         int edge = Math.max(2, Math.round(2.0F * zoom));
+        if (known || open || lit > 0.01F) {
+            float strength = (known ? 0.26F : open ? 0.20F + 0.12F * Mth.sin(time * 0.15F) : 0.0F) + 0.25F * lit;
+            Motion.glow(g, cx, cy, r * 2.1F, r * 2.1F, Motion.alpha(Mth.clamp(strength, 0.0F, 1.0F), known ? spell.color : open ? PRACTICE_COLOR : 0x8A7AB8));
+        }
+        if (open && !known) {
+            float wave = Mth.frac(time * 0.02F + spell.ordinal() * 0.3F);
+            Motion.ring(g, cx, cy, r + 12.0F * zoom * wave, 1.2F, Motion.alpha(0.8F * (1.0F - wave), PRACTICE_COLOR));
+        }
         if (spell == this.shown) {
-            disc(g, cx, cy, r + edge + 1, 0xE0FFFFFF);
+            Motion.ring(g, cx, cy, r + edge + 1.5F, 1.4F, 0xF0FFFFFF);
+            for (int k = 0; k < 2; k++) {
+                float a = time * 0.11F + k * Mth.PI;
+                float far = r + edge + 1.5F;
+                Motion.glow(g, cx + Mth.cos(a) * far, cy + Mth.sin(a) * far, 6.0F, 6.0F, 0xF0FFFFFF);
+            }
         }
         int ring;
         if (known) {
@@ -2362,9 +2919,10 @@ public class MagicScreen extends Screen {
         disc(g, cx, cy, r - edge, hover ? 0xFF3A2A5C : known ? 0xFF2A1848 : 0xFF150E22);
         float scale = Math.max(0.75F, zoom);
         g.pose().pushPose();
-        g.pose().translate(cx - 8.0F * scale, cy - 8.0F * scale, 0.0F);
+        g.pose().translate(cx, cy, 0.0F);
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(Mth.sin(time * 0.32F) * 9.0F * lit + pop * 30.0F));
         g.pose().scale(scale, scale, 1.0F);
-        g.renderItem(new ItemStack(spell.icon), 0, 0);
+        g.renderItem(new ItemStack(spell.icon), -8, -8);
         g.pose().popPose();
         g.pose().pushPose();
         g.pose().translate(0.0F, 0.0F, 250.0F);
@@ -2494,10 +3052,13 @@ public class MagicScreen extends Screen {
         float time = (Util.getMillis() % 1_000_000L) / 1000.0F;
         this.drawCard(g, this.face(state, spell, over, true, time), cx, y, cw, ch, this.appear(0), spell.ordinal(), this.mouseX, this.mouseY);
         if (over) {
-            this.setTooltipForNextRenderPass(this.cardTooltip(state, spell), net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,
-                    true);
+            this.setTooltipForNextRenderPass(this.cardTooltip(state, spell, Math.max(cx, this.width - cx - cw)), this.beside(cx, cx + cw), true);
         }
         y += ch + 6;
+        // what it says slides in when another spell is picked
+        float in = this.panelAt == 0L ? 1.0F : Motion.back((Util.getMillis() - this.panelAt - 60.0F) / 320.0F);
+        g.pose().pushPose();
+        g.pose().translate((1.0F - in) * 24.0F, 0.0F, 0.0F);
 
         if (spell.grimoire && y + 10 <= textBottom) {
             this.small(g, Component.translatable("screen.otherside.magic.needs_grimoire").getString(), x, y + 1, width,
@@ -2521,15 +3082,12 @@ public class MagicScreen extends Screen {
             this.small(g, line.getString(), x, ny, width, 0xFF000000 | (line.getStyle().getColor() != null ? line.getStyle().getColor().getValue() : 0xFFFFFF));
             ny += 9;
         }
+        g.pose().popPose();
     }
 
     /** A filled circle of radius {@code r} around ({@code cx}, {@code cy}). */
     private static void disc(GuiGraphics g, int cx, int cy, int r, int color) {
-        for (int dy = -r; dy <= r; dy++) {
-            int half = (int) Math.floor(Math.sqrt(r * r - dy * dy + r * 0.8F));
-            half = Math.min(half, r);
-            g.fill(cx - half, cy + dy, cx + half + 1, cy + dy + 1, color);
-        }
+        Motion.disc(g, cx + 0.5F, cy + 0.5F, r + 0.5F, color);
     }
 
     private static int lighter(int color) {

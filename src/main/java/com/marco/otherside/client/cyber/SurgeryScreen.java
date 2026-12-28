@@ -514,8 +514,13 @@ public class SurgeryScreen extends Screen {
             g.fill(x, y, x + boxW, y + boxH, (int) (in * (on ? 0xE0 : 0xB0)) << 24 | 0x081218);
             g.fill(side < 0 ? x : x + boxW - 2, y, side < 0 ? x + 2 : x + boxW, y + boxH, color);
             g.renderOutline(x, y, boxW, boxH, (on ? 0xC0 : 0x60) << 24 | (color & 0xFFFFFF));
-            g.drawString(this.font, Component.translatable("cyber.otherside.part." + part.key()).getString().toUpperCase(java.util.Locale.ROOT), x + 6, y + 4,
-                    Math.max(4, a) << 24 | (color & 0xFFFFFF), false);
+            String where = Component.translatable("cyber.otherside.part." + part.key()).getString().toUpperCase(java.util.Locale.ROOT);
+            float fit = Math.min(1.0F, (boxW - 11) / (float) Math.max(1, this.font.width(where)));
+            g.pose().pushPose();
+            g.pose().translate(x + 6, y + 8 - 4 * fit, 0.0F);
+            g.pose().scale(fit, fit, 1.0F);
+            g.drawString(this.font, where, 0, 0, Math.max(4, a) << 24 | (color & 0xFFFFFF), false);
+            g.pose().popPose();
             String what = has ? Component.translatable("item.otherside." + implant.key()).getString() : Component.translatable("cyber.otherside.empty").getString();
             g.pose().pushPose();
             g.pose().translate(x + 6, y + 16, 0.0F);

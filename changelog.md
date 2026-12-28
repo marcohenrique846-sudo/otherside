@@ -6,6 +6,28 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.97.0] - 2026-12-28
+
+### Adicionado
+- **Mais vida nos menus e nas cartas**: tudo responde ao mouse e nada fica parado.
+  - **Menu F6**: cada aba tem um céu vivo na sua cor, e a troca de aba varre a tela. As cartas de magia inclinam, brilham como cartas metalizadas e viram quando você compra ou sobe de nível. A árvore de magias gira com peso, com luzes correndo pelas ligações. Barras e números sobem aos poucos, e a rolagem é macia, com uma barra que dá para arrastar.
+  - **Cartas dos mundos**: a paisagem dentro da carta se mexe com o mouse (nuvens, pássaros, fumaça, pétalas, cristais), a carta levanta e inclina, e o título entra letra por letra.
+  - **Abas de Combate, Raça e Reencarnação**: cartões que levantam sob o mouse, botões que afundam no clique e faíscas ao aprender algo.
+  - **Todos os outros menus**: entram crescendo e saem encolhendo. Um clique solta um anel de luz e, nos menus com inventário, uma moldura desliza de quadrado em quadrado. Vale para lojas, trocas das vilas, máquinas, painel solar, fornalha, computador, came, conversas com a Mit e a Saf, curativos, Metamorfose, modo de construção, Atlas, configurações e painel do dragão.
+- O **painel do dragão** mostra se ele é Filhote ou Adulto, com neve ou brasas em volta.
+
+### Alterado
+- **Os dragões do Nether nascem sempre filhotes**, do tamanho que tinham antes. O adulto só existe pela evolução com o **Coração Colossal**, e os ovos de criação dele saíram do jogo.
+- **O dragão adulto ficou menor**: de uns 26 para uns 16 blocos do focinho à cauda. Assento, câmera, passos, sopro e pouso acompanham o tamanho novo.
+- Os menus usam melhor o espaço: as abas do F6 sempre cabem na janela, e os textos compridos diminuem ou deslizam em vez de sair cortados.
+
+### Corrigido
+- A descrição de uma magia não cobre mais a própria carta: aparece ao lado.
+- No computador, o aviso de falta de energia ficava por baixo dos encaixes.
+- Na Metamorfose, o nome da criatura e as instruções ficavam por baixo dos quadros.
+
+---
+
 ## [1.96.0] - 2026-12-27
 
 ### Adicionado

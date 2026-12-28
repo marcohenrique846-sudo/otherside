@@ -4,11 +4,13 @@ import com.marco.otherside.clockwork.ClockMachine;
 import com.marco.otherside.clockwork.ClockRecipe;
 import com.marco.otherside.clockwork.Clockwork;
 import com.marco.otherside.clockwork.DrumItem;
+import com.marco.otherside.client.gui.Motion;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
@@ -24,6 +26,11 @@ public class ClockMachineScreen extends AbstractContainerScreen<ClockMachine.Men
         super(menu, inventory, title);
         this.imageWidth = 176;
         this.imageHeight = 166;
+    }
+
+    @Override
+    public void renderTransparentBackground(GuiGraphics g) {
+        com.marco.otherside.client.gui.ScreenMotion.dim(g, this);
     }
 
     @Override
@@ -57,13 +64,24 @@ public class ClockMachineScreen extends AbstractContainerScreen<ClockMachine.Men
         // the gear between them, going round while it works
         ClockMachine.Status status = this.menu.status();
         boolean going = status == ClockMachine.Status.WORKING || status == ClockMachine.Status.BEAT || status == ClockMachine.Status.CAMS;
-        this.round += going ? partial * 3.0F : 0.0F;
+        // (it takes a moment to get going and to run down)
+        this.round += Motion.ease("clock.speed", 0.0F, going ? 150.0F : 0.0F, 3.0F) * Motion.dt();
         g.pose().pushPose();
+        float beat = going ? 1.0F + 0.06F * Mth.sin(Motion.time() * 9.0F) : 1.0F;
         g.pose().translate(x + 88.0F, y + 34.0F, 0.0F);
+        g.pose().scale(beat * 1.15F, beat * 1.15F, 1.0F);
         g.pose().mulPose(Axis.ZP.rotationDegrees(this.round));
         g.renderFakeItem(new ItemStack((this.menu.least() > 2.0F ? Clockwork.STEEL_GEAR : Clockwork.WOODEN_GEAR).get()), -8, -8);
         g.pose().popPose();
-        ClockGui.bar(g, x + 67, y + 46, 42, 3, this.menu.part(), ClockGui.BRASS);
+        float part = this.menu.part();
+        if (part < Motion.ease("clock.part", 0.0F, part, 14.0F) - 0.4F) {
+            Motion.set("clock.part", 0.0F); // (one done: from the beginning again)
+        }
+        part = Motion.ease("clock.part", 0.0F, part, 14.0F);
+        ClockGui.bar(g, x + 67, y + 46, 42, 3, part, ClockGui.BRASS);
+        if (going && part > 0.02F) {
+            Motion.glow(g, x + 67 + 42 * part, y + 47.5F, 7.0F, 5.0F, 0x90FFE9A0);
+        }
         ClockGui.dial(g, x + 154, y + 36, this.menu.reaches(), this.menu.least());
         // what is going to come out
         ItemStack in = this.menu.getSlot(ClockMachine.INPUT).getItem();

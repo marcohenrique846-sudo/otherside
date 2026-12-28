@@ -158,6 +158,9 @@ entre as contas do Claude.
 - Desde a 1.96.0: o **Dragão Colossal** é `nether/ColossalDragonEntity` (modelo: `tools/colossal_dragon_196_model.*`; nome, ordens e teclas em `nether/Dragons`; evolução em `NetherDragonEntity`), o **Bastião Gelado** é `nether/FrozenBastionPlan`
   (o GameTest anda por ele todo) e a chegada às Terras do Lar (cartas só na primeira vez, morte, portais) é `hearth/HearthGate` + `Hearthlands.land`. O que deve sobreviver à morte do jogador vai no `PERSISTED_NBT_TAG`. Dados e textos:
   `tools/world_196_assets.py`. Demos: `colossal`, `bastion`, `worlds`.
+- Desde a 1.97.0: a animação dos menus é de `client/gui/`: `Motion` (molas, luzes, faíscas), `ScreenMotion` (entrada, saída, clique e encaixes de **todo** menu do mod; menu novo: veja `ownEntrance`/`leaves`/`accent`),
+  `MotionButton`/`MotionCycle`/`MotionCard`. Menu novo usa isso, nunca botão vanilla nem movimento linear. O tamanho do dragão adulto é `ColossalDragonEntity.TEXELS` (mude junto a caixa e as distâncias); os que nascem são sempre
+  os pequenos. Demo de todas as telas: `screens`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

@@ -45,8 +45,8 @@ import javax.annotation.Nullable;
 import java.util.EnumSet;
 
 /**
- * 1.96.0: what a tame dragon of the Nether becomes with a Colossal Heart ({@link Dragons}): some twenty-six blocks from the snout
- * to the tip of the tail (blockbench/colossal_dragon.bbmodel), of ice or red.
+ * 1.96.0: what a tame dragon of the Nether becomes with a Colossal Heart ({@link Dragons}): some sixteen blocks from the snout
+ * to the tip of the tail (1.97.0; ten more before) (blockbench/colossal_dragon.bbmodel), of ice or red.
  * <ul>
  *   <li>Its owner rides it, one more behind them. On foot it goes where one steers it; jumping it takes wing, and then flies
  *       where one looks, gathering speed; still, it hovers. The attack key makes it breathe ({@link DragonOrbEntity}).</li>
@@ -57,7 +57,7 @@ import java.util.EnumSet;
 public class ColossalDragonEntity extends NetherDragonEntity {
 
     /** Texels of the model to a block. */
-    public static final float TEXELS = 6.0F;
+    public static final float TEXELS = 10.0F;
     /** Its breath: when the orbs leave (ticks), how long the whole of it is, and how long until the next. */
     private static final int[] ORBS_AT = {10, 14, 18};
     public static final int BREATH_TICKS = 26;
@@ -95,7 +95,7 @@ public class ColossalDragonEntity extends NetherDragonEntity {
                 .add(Attributes.ATTACK_DAMAGE, 14.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
                 .add(Attributes.FOLLOW_RANGE, 64.0D)
-                .add(Attributes.STEP_HEIGHT, 3.1D);
+                .add(Attributes.STEP_HEIGHT, 2.1D);
     }
 
     @Override
@@ -138,7 +138,7 @@ public class ColossalDragonEntity extends NetherDragonEntity {
     /** Its neck, tail and wings reach far past the box it stands in. */
     @Override
     public AABB getBoundingBoxForCulling() {
-        return this.getBoundingBox().inflate(17.0D, 9.0D, 17.0D);
+        return this.getBoundingBox().inflate(10.5D, 6.0D, 10.5D);
     }
 
     // ------------------------------------------------------------------ to deal with
@@ -370,9 +370,9 @@ public class ColossalDragonEntity extends NetherDragonEntity {
         if (this.level() instanceof ServerLevel server) {
             BlockState ground = this.getBlockStateOn();
             if (!ground.isAir()) {
-                server.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, ground), this.getX(), this.getY() + 0.2D, this.getZ(), 120, 3.5D, 0.2D, 3.5D, 0.15D);
+                server.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, ground), this.getX(), this.getY() + 0.2D, this.getZ(), 90, 2.1D, 0.2D, 2.1D, 0.15D);
             }
-            server.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.3D, this.getZ(), 40, 3.0D, 0.1D, 3.0D, 0.12D);
+            server.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.3D, this.getZ(), 30, 1.8D, 0.1D, 1.8D, 0.12D);
         }
     }
 
@@ -446,8 +446,8 @@ public class ColossalDragonEntity extends NetherDragonEntity {
     /** Where its mouth is: far out before it, the neck up when it stands and stretched out when it flies. */
     @Override
     public Vec3 mouth() {
-        double ahead = this.isFlying() ? 14.5D : 11.0D;
-        double up = this.isFlying() ? 9.5D : this.isInSittingPose() ? 7.0D : 13.0D;
+        double ahead = this.isFlying() ? 8.7D : 6.6D;
+        double up = this.isFlying() ? 5.7D : this.isInSittingPose() ? 4.2D : 7.8D;
         Vec3 way = Vec3.directionFromRotation(0.0F, Mth.approachDegrees(this.getYRot(), this.getYHeadRot(), 40.0F));
         return this.position().add(way.x * ahead, up, way.z * ahead);
     }
@@ -488,7 +488,7 @@ public class ColossalDragonEntity extends NetherDragonEntity {
         for (int i = 0; i < 2; i++) {
             if (this.random.nextInt(3) == 0) {
                 this.level().addParticle(this.isSnow() ? ParticleTypes.SNOWFLAKE : this.random.nextInt(3) == 0 ? ParticleTypes.LAVA : ParticleTypes.SMALL_FLAME, this.getRandomX(1.4D),
-                        this.getY() + this.random.nextDouble() * 12.0D, this.getRandomZ(1.4D), 0.0D, this.isSnow() ? -0.05D : 0.02D, 0.0D);
+                        this.getY() + this.random.nextDouble() * 7.0D, this.getRandomZ(1.4D), 0.0D, this.isSnow() ? -0.05D : 0.02D, 0.0D);
             }
         }
     }
@@ -522,7 +522,7 @@ public class ColossalDragonEntity extends NetherDragonEntity {
 
     @Override
     protected float nextStep() {
-        return this.moveDist + 3.4F;
+        return this.moveDist + 2.2F;
     }
 
     // ------------------------------------------------------------------ left alone
@@ -549,7 +549,7 @@ public class ColossalDragonEntity extends NetherDragonEntity {
         private boolean far() {
             ColossalDragonEntity me = ColossalDragonEntity.this;
             LivingEntity owner = me.getOwner();
-            return owner != null && owner.isAlive() && !owner.isSpectator() && me.distanceToSqr(owner) > 30.0D * 30.0D;
+            return owner != null && owner.isAlive() && !owner.isSpectator() && me.distanceToSqr(owner) > 22.0D * 22.0D;
         }
 
         @Override
@@ -574,7 +574,7 @@ public class ColossalDragonEntity extends NetherDragonEntity {
                 }
                 me.getLookControl().setLookAt(target, 12.0F, 40.0F);
                 this.round += 0.018D;
-                me.getMoveControl().setWantedPosition(target.getX() + Math.cos(this.round) * 22.0D, target.getY() + 9.0D + Math.sin(this.round * 1.7D) * 3.0D, target.getZ() + Math.sin(this.round) * 22.0D, 0.7D);
+                me.getMoveControl().setWantedPosition(target.getX() + Math.cos(this.round) * 16.0D, target.getY() + 7.0D + Math.sin(this.round * 1.7D) * 3.0D, target.getZ() + Math.sin(this.round) * 16.0D, 0.7D);
                 if (--this.rest <= 0 && me.distanceTo(target) < 60.0F && me.hasLineOfSight(target)) {
                     this.rest = 45 + me.random.nextInt(30);
                     me.breathe();
@@ -592,19 +592,19 @@ public class ColossalDragonEntity extends NetherDragonEntity {
             }
             me.getLookControl().setLookAt(owner, 12.0F, 40.0F);
             if (!me.isFlying()) {
-                if (far > 30.0D || Math.abs(owner.getY() - me.getY()) > 14.0D) {
+                if (far > 22.0D || Math.abs(owner.getY() - me.getY()) > 14.0D) {
                     me.setFlying(true);
                 }
-            } else if (far > 17.0D || Math.abs(owner.getY() - me.getY()) > 26.0D) {
-                me.getMoveControl().setWantedPosition(owner.getX(), owner.getY() + 11.0D, owner.getZ(), Math.min(1.2D, 0.35D + far * 0.02D));
+            } else if (far > 12.0D || Math.abs(owner.getY() - me.getY()) > 26.0D) {
+                me.getMoveControl().setWantedPosition(owner.getX(), owner.getY() + 7.0D, owner.getZ(), Math.min(1.2D, 0.35D + far * 0.02D));
                 if (me.horizontalCollision) {
                     me.setDeltaMovement(me.getDeltaMovement().add(0.0D, 0.06D, 0.0D));
                 }
-            } else if (far < 7.0D && !me.landingClear(owner)) {
+            } else if (far < 5.0D && !me.landingClear(owner)) {
                 // not on top of them
                 Vec3 off = me.position().subtract(owner.position()).multiply(1.0D, 0.0D, 1.0D);
                 off = off.lengthSqr() < 0.01D ? Vec3.directionFromRotation(0.0F, me.getYRot()) : off.normalize();
-                me.getMoveControl().setWantedPosition(owner.getX() + off.x * 13.0D, me.getY(), owner.getZ() + off.z * 13.0D, 0.4D);
+                me.getMoveControl().setWantedPosition(owner.getX() + off.x * 9.0D, me.getY(), owner.getZ() + off.z * 9.0D, 0.4D);
             } else {
                 me.descend(me.grounded());
             }
@@ -612,15 +612,15 @@ public class ColossalDragonEntity extends NetherDragonEntity {
     }
 
     private boolean landingClear(LivingEntity owner) {
-        return owner.getY() > this.getY() + 1.0D || Mth.square(owner.getX() - this.getX()) + Mth.square(owner.getZ() - this.getZ()) > 49.0D;
+        return owner.getY() > this.getY() + 1.0D || Mth.square(owner.getX() - this.getX()) + Mth.square(owner.getZ() - this.getZ()) > 25.0D;
     }
 
     /** Brought into the air behind {@code owner}, where there is room for it. */
     boolean comeTo(LivingEntity owner) {
         for (int i = 0; i < 12; i++) {
             double a = (owner.getYRot() + 180.0F + (i - 6) * 25.0F) * Mth.DEG_TO_RAD;
-            double x = owner.getX() - Math.sin(a) * 16.0D;
-            double z = owner.getZ() + Math.cos(a) * 16.0D;
+            double x = owner.getX() - Math.sin(a) * 11.0D;
+            double z = owner.getZ() + Math.cos(a) * 11.0D;
             for (int up = 12; up >= 0; up -= 4) {
                 if (this.level().noCollision(this, this.getDimensions(Pose.STANDING).makeBoundingBox(x, owner.getY() + up, z).inflate(0.5D, 0.0D, 0.5D))) {
                     this.moveTo(x, owner.getY() + up, z, owner.getYRot(), 0.0F);

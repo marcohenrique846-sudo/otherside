@@ -56,7 +56,7 @@ public final class WildsDemo {
 
     public static boolean enabled() {
         return demo().equals("tiger") || demo().equals("trees") || demo().equals("clearing") || demo().equals("frozen") || demo().equals("colossal")
-                || demo().equals("bastion") || demo().equals("worlds");
+                || demo().equals("bastion") || demo().equals("worlds") || demo().equals("screens");
     }
 
     private interface Act {
@@ -134,6 +134,8 @@ public final class WildsDemo {
             colossal();
         } else if (demo().equals("bastion")) {
             bastion();
+        } else if (demo().equals("screens")) {
+            screens();
         } else if (demo().equals("worlds")) {
             worlds();
         } else {
@@ -367,13 +369,20 @@ public final class WildsDemo {
                     }
                 }
             }
+            // (those of an earlier run, saved here, would be under the snow)
+            level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(spot).inflate(60.0D)).forEach(net.minecraft.world.entity.Entity::discard);
             // a person beside it, for the scale
             var stand = EntityType.VILLAGER.create(level);
             stand.setNoAi(true);
-            stand.moveTo(spot.getX() + 7.0D, spot.getY(), spot.getZ() + 9.0D, 0.0F, 0.0F);
+            stand.moveTo(spot.getX() + 4.5D, spot.getY(), spot.getZ() + 5.5D, 0.0F, 0.0F);
             level.addFreshEntity(stand);
+            // and one as they are born wild
+            var young = OtherSide.SNOW_DRAGON.get().create(level);
+            young.setNoAi(true);
+            young.moveTo(spot.getX() - 4.5D, spot.getY(), spot.getZ() + 5.5D, 0.0F, 0.0F);
+            level.addFreshEntity(young);
         });
-        double[][] round = {{0.0D, 6.0D, 25.0D}, {26.0D, 7.0D, 0.0D}, {17.0D, 9.0D, 18.0D}, {-18.0D, 11.0D, -18.0D}, {6.0D, 12.5D, 16.0D}};
+        double[][] round = {{0.0D, 3.7D, 15.5D}, {16.1D, 4.3D, 0.0D}, {10.5D, 5.6D, 11.2D}, {-11.2D, 6.8D, -11.2D}, {3.7D, 7.8D, 9.9D}};
         for (boolean ice : new boolean[]{true, false}) {
             String who = ice ? "ice" : "red";
             server(20, (mc, server, player) -> {
@@ -383,16 +392,16 @@ public final class WildsDemo {
             for (int i = 0; i < round.length; i++) {
                 double[] v = round[i];
                 String name = "colossal_" + who + "_0" + i;
-                server(12, (mc, server, player) -> near(player, v[0], v[1], v[2], v == round[4] ? 12.0D : 7.0D));
+                server(12, (mc, server, player) -> near(player, v[0], v[1], v[2], v == round[4] ? 7.4D : 4.3D));
                 client(2, (mc, server, player) -> shot(mc, name));
             }
             server(22, (mc, server, player) -> {
-                near(player, 15.0D, 9.0D, 17.0D, 8.0D);
+                near(player, 9.3D, 5.6D, 10.5D, 5.0D);
                 great.roar();
             });
             client(20, (mc, server, player) -> shot(mc, "colossal_" + who + "_1_roar"));
             server(30, (mc, server, player) -> {
-                near(player, 15.0D, 9.0D, 17.0D, 4.0D);
+                near(player, 9.3D, 5.6D, 10.5D, 2.5D);
                 great.setTame(true, false);
                 great.setInSittingPose(true);
             });
@@ -401,7 +410,7 @@ public final class WildsDemo {
                 great.setInSittingPose(false);
                 great.moveTo(spot.getX() + 0.5D, spot.getY() + 7.0D, spot.getZ() + 0.5D, 0.0F, 0.0F);
                 great.setFlying(true);
-                near(player, 19.0D, 17.0D, 20.0D, 12.0D);
+                near(player, 11.8D, 10.5D, 12.4D, 7.4D);
             });
             for (int k = 0; k < 4; k++) {
                 String name = "colossal_" + who + "_3_fly" + k;
@@ -420,7 +429,7 @@ public final class WildsDemo {
             small.setCustomName(net.minecraft.network.chat.Component.literal("Nevasca"));
             model = small;
             OtherSide.LOGGER.info("[wilds demo] evolving: {}", small.beginEvolving(player));
-            near(player, 11.0D, 6.0D, 13.0D, 4.0D);
+            near(player, 6.8D, 3.7D, 8.1D, 2.5D);
         });
         for (int k = 0; k < 12; k++) {
             String name = String.format(Locale.ROOT, "colossal_4_evolve%02d", k);
@@ -430,6 +439,7 @@ public final class WildsDemo {
         server(10, (mc, server, player) -> {
             var all = player.serverLevel().getEntitiesOfClass(com.marco.otherside.nether.ColossalDragonEntity.class, new net.minecraft.world.phys.AABB(spot).inflate(40.0D));
             OtherSide.LOGGER.info("[wilds demo] colossal now: {}", all);
+            all.sort(java.util.Comparator.comparingDouble(d -> d.distanceToSqr(spot.getCenter())));
             great = all.getFirst();
             player.setGameMode(GameType.SURVIVAL);
             player.teleportTo(player.serverLevel(), spot.getX() + 6.0D, spot.getY(), spot.getZ() + 6.0D, 130.0F, -20.0F);
@@ -490,6 +500,168 @@ public final class WildsDemo {
             shot(mc, "colossal_b_follows");
         });
         client(1, (mc, server, player) -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+    }
+
+    /** The mouse at a part of the window (0 to 1 both ways). */
+    private static void mouse(Minecraft mc, double x, double y) {
+        org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), mc.getWindow().getScreenWidth() * x, mc.getWindow().getScreenHeight() * y);
+    }
+
+    /** A screen opened: photographed coming in, settled with the mouse at the first place, then at the second, and leaving. */
+    private static void shots(String name, double x0, double y0, double x1, double y1) {
+        client(3, (mc, server, player) -> shot(mc, "scr_" + name + "_0"));
+        client(1, (mc, server, player) -> mouse(mc, x0, y0));
+        client(24, (mc, server, player) -> {
+            OtherSide.LOGGER.info("[wilds demo] {}: {} fps", name, mc.getFps());
+            shot(mc, "scr_" + name + "_1");
+        });
+        client(1, (mc, server, player) -> mouse(mc, x1, y1));
+        client(10, (mc, server, player) -> shot(mc, "scr_" + name + "_2"));
+        client(1, (mc, server, player) -> {
+            if (mc.screen != null) {
+                mc.screen.onClose();
+            }
+        });
+        client(1, (mc, server, player) -> shot(mc, "scr_" + name + "_3"));
+        client(5, (mc, server, player) -> mc.setScreen(null));
+    }
+
+    /** The one the player stands before, to be spoken to. */
+    private static net.minecraft.world.entity.Entity met;
+
+    private static <E extends net.minecraft.world.entity.Entity> void meet(java.util.function.Supplier<EntityType<E>> type, java.util.function.Consumer<E> dressed) {
+        server(4, (mc, server, player) -> {
+            if (met != null) {
+                met.discard();
+            }
+            E one = type.get().create(player.serverLevel());
+            if (one instanceof net.minecraft.world.entity.Mob mob) {
+                mob.setNoAi(true);
+            }
+            dressed.accept(one);
+            one.moveTo(player.getX(), player.getY(), player.getZ() - 1.6D, 0.0F, 0.0F);
+            player.serverLevel().addFreshEntity(one);
+            met = one;
+        });
+    }
+
+    /** One of the mod's blocks set down by the player and used. */
+    private static void use(String name, java.util.function.Supplier<? extends net.minecraft.world.level.block.Block> block) {
+        server(3, (mc, server, player) -> {
+            ServerLevel level = player.serverLevel();
+            BlockPos at = player.blockPosition().north(2);
+            level.setBlockAndUpdate(at, block.get().defaultBlockState());
+            level.getBlockState(at).useWithoutItem(level, player, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.SOUTH, at, false));
+        });
+        shots(name, 0.45D, 0.75D, 0.55D, 0.4D);
+        server(1, (mc, server, player) -> player.serverLevel().removeBlock(player.blockPosition().north(2), false));
+    }
+
+    /** {@code screens}: every menu of the mod that can be opened by itself, each coming in, under the mouse and leaving. */
+    private static void screens() {
+        server(30, (mc, server, player) -> {
+            player.setGameMode(GameType.CREATIVE);
+            // on a floor of its own, looking north, where the ones to talk to stand
+            BlockPos floor = new BlockPos(player.getBlockX(), 170, player.getBlockZ());
+            for (BlockPos p : BlockPos.betweenClosed(floor.offset(-6, -1, -6), floor.offset(6, -1, 6))) {
+                player.serverLevel().setBlockAndUpdate(p, Blocks.SMOOTH_QUARTZ.defaultBlockState());
+            }
+            player.teleportTo(player.serverLevel(), floor.getX() + 0.5D, floor.getY(), floor.getZ() + 0.5D, 180.0F, 5.0F);
+            var fight = com.marco.otherside.combat.Combat.data(player);
+            fight.addPoints(30);
+            fight.learn(com.marco.otherside.combat.CombatSkill.PARRY);
+            com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.VAMPIRE);
+            com.marco.otherside.race.Races.of(player).addBlood(60);
+            com.marco.otherside.race.Races.syncNow(player);
+            com.marco.otherside.reincarnation.Reincarnation.of(player).addPoints(12);
+            com.marco.otherside.reincarnation.Reincarnation.syncNow(player);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(OtherSide.BANDAGE.get()));
+            com.marco.otherside.injury.Injuries.wound(player, com.marco.otherside.injury.BodyPart.ARMS, 3);
+            com.marco.otherside.injury.Injuries.wound(player, com.marco.otherside.injury.BodyPart.LEGS, 1);
+        });
+        client(60, (mc, server, player) -> OtherSide.LOGGER.info("[wilds demo] no menu: {} fps", mc.getFps()));
+        String[] tabs = {"combat", "race", "soul"};
+        for (int n = 0; n < tabs.length; n++) {
+            int tab = 3 + n;
+            client(8, (mc, server, player) -> {
+                com.marco.otherside.client.magic.MagicScreen.show(tab, 0);
+                mc.setScreen(new com.marco.otherside.client.magic.MagicScreen());
+            });
+            shots(tabs[n], 0.3D, 0.6D, 0.7D, 0.62D);
+        }
+        // from one tab to another
+        client(8, (mc, server, player) -> {
+            com.marco.otherside.client.magic.MagicScreen.show(1, 0);
+            mc.setScreen(new com.marco.otherside.client.magic.MagicScreen());
+        });
+        client(12, (mc, server, player) -> mc.screen.mouseClicked(mc.getWindow().getGuiScaledWidth() * 0.68D, 10.0D, 0));
+        for (int k = 0; k < 4; k++) {
+            String name = "scr_wipe_" + k;
+            client(2, (mc, server, player) -> shot(mc, name));
+        }
+        client(2, (mc, server, player) -> mc.setScreen(null));
+        client(4, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.hearth.WorldCardsScreen(0)));
+        client(1, (mc, server, player) -> mouse(mc, 0.36D, 0.6D));
+        client(24, (mc, server, player) -> shot(mc, "scr_cards_0"));
+        client(1, (mc, server, player) -> mouse(mc, 0.7D, 0.45D));
+        client(12, (mc, server, player) -> shot(mc, "scr_cards_1"));
+        client(1, (mc, server, player) -> mc.screen.mouseClicked(mc.getWindow().getGuiScaledWidth() * 0.7D, mc.getWindow().getGuiScaledHeight() * 0.45D, 0));
+        client(5, (mc, server, player) -> shot(mc, "scr_cards_2"));
+        client(1, (mc, server, player) -> mc.setScreen(null));
+        client(6, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.ParticleSettingsScreen(null)));
+        shots("settings", 0.5D, 0.5D, 0.5D, 0.6D);
+        client(6, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.injury.BandageScreen()));
+        shots("bandage", 0.5D, 0.4D, 0.4D, 0.5D);
+        meet(OtherSide.SAF, e -> {
+        });
+        client(6, (mc, server, player) -> com.marco.otherside.client.SafChat.open((com.marco.otherside.entity.SafEntity) mc.level.getEntity(met.getId())));
+        shots("saf", 0.5D, 0.7D, 0.5D, 0.8D);
+        meet(OtherSide.MIT_OLDER, e -> {
+        });
+        client(6, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.MitDialogueScreen(new com.marco.otherside.world.OlderMitQuest.Say(met.getId(), 1, 0))));
+        shots("mit", 0.5D, 0.7D, 0.5D, 0.8D);
+        for (var shop : new com.marco.otherside.entity.PlazaMerchantEntity.Shop[]{com.marco.otherside.entity.PlazaMerchantEntity.Shop.MAGIC, com.marco.otherside.entity.PlazaMerchantEntity.Shop.CLINIC}) {
+            meet(OtherSide.PLAZA_MERCHANT, e -> e.setShop(shop));
+            server(3, (mc, server, player) -> ((net.minecraft.world.entity.Mob) met).interact(player, net.minecraft.world.InteractionHand.MAIN_HAND));
+            shots("shop_" + shop.name().toLowerCase(Locale.ROOT), 0.35D, 0.45D, 0.55D, 0.55D);
+        }
+        meet(OtherSide.HEARTH_VILLAGER, e -> e.setFor(com.marco.otherside.hearth.village.Trades.Job.values()[0], com.marco.otherside.hearth.village.Personality.values()[0]));
+        client(6, (mc, server, player) -> mc.gameMode.interact(mc.player, mc.level.getEntity(met.getId()), net.minecraft.world.InteractionHand.MAIN_HAND));
+        client(4, (mc, server, player) -> {
+        });
+        shots("trade", 0.35D, 0.45D, 0.55D, 0.55D);
+        server(1, (mc, server, player) -> met.discard());
+        client(6, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.StarAtlasScreen(false)));
+        shots("atlas", 0.5D, 0.5D, 0.3D, 0.4D);
+        client(6, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.magic.MorphMenuScreen(false)));
+        shots("morph", 0.5D, 0.3D, 0.7D, 0.5D);
+        client(6, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.magic.BuildModeScreen(false)));
+        shots("build", 0.62D, 0.35D, 0.88D, 0.42D);
+        // (the blocks of these two only here, for the server would find them without power)
+        client(6, (mc, server, player) -> {
+            BlockPos at = mc.player.blockPosition().north(2);
+            mc.level.setBlock(at, OtherSide.SURGERY_TABLE.get().defaultBlockState(), 2);
+            mc.setScreen(new com.marco.otherside.client.cyber.SurgeryScreen(at));
+        });
+        shots("surgery", 0.6D, 0.4D, 0.4D, 0.5D);
+        client(3, (mc, server, player) -> {
+            mc.level.setBlock(mc.player.blockPosition().north(2), OtherSide.HOLO_PROJECTOR.get().defaultBlockState()
+                    .setValue(com.marco.otherside.computer.HologramBlock.ACTIVE, true), 2);
+            mc.setScreen(new com.marco.otherside.client.computer.HoloChatScreen(mc.player.blockPosition().north(2)));
+            mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE, 0, 0);
+        });
+        shots("holo", 0.5D, 0.8D, 0.5D, 0.88D);
+        client(1, (mc, server, player) -> mc.level.setBlock(mc.player.blockPosition().north(2), Blocks.AIR.defaultBlockState(), 2));
+        use("solar", OtherSide.SOLAR_PANEL);
+        use("furnace", OtherSide.ELECTRIC_FURNACE);
+        server(3, (mc, server, player) -> {
+            BlockPos at = player.blockPosition().north(2);
+            player.serverLevel().setBlockAndUpdate(at, OtherSide.COMPUTER.get().defaultBlockState());
+            player.openMenu((net.minecraft.world.MenuProvider) player.serverLevel().getBlockEntity(at), buf -> buf.writeBlockPos(at));
+        });
+        shots("computer", 0.45D, 0.75D, 0.55D, 0.4D);
+        use("cams", com.marco.otherside.clockwork.Clockwork.CAM_CYLINDER);
+        use("grinder", com.marco.otherside.clockwork.Clockwork.GRINDER);
     }
 
     /** {@code worlds}: arriving and dying in the Hearthlands, the cards, and portals there: what a test server has no Hearthlands for. */

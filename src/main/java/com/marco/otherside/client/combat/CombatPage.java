@@ -3,6 +3,8 @@ package com.marco.otherside.client.combat;
 import com.marco.otherside.OtherSide;
 import com.marco.otherside.combat.Combat;
 import com.marco.otherside.combat.CombatPayloads;
+import com.marco.otherside.client.gui.Motion;
+import com.marco.otherside.client.gui.MotionCard;
 import com.marco.otherside.combat.CombatSkill;
 import com.marco.otherside.combat.Move;
 import com.marco.otherside.combat.Style;
@@ -60,7 +62,6 @@ public final class CombatPage {
     private static final List<Hit> HITS = new ArrayList<>();
     private static final List<Burst> BURSTS = new ArrayList<>();
     /** How lifted each card is under the mouse (eased), by skill. */
-    private static final float[] LIFT = new float[CombatSkill.values().length];
     /** The points shown (counting toward the number), and when they last went up. */
     private static float shownPoints = -1.0F;
     private static int lastPoints;
@@ -83,6 +84,9 @@ public final class CombatPage {
         g.fillGradient(0, 0, width, height, 0xFA120A0A, 0xFA080505);
         long now = Util.getMillis();
         // a slow glow breathing up from the bottom
+        Motion.aurora(g, 0, header, width, height, Motion.mouseX(), Motion.mouseY(), 0.16F, 0xA03A12, 0x7A1420, 0xB0661A);
+        Motion.glow(g, width / 2.0F - (Motion.mouseX() - width / 2.0F) * 0.05F, height + 10, width * 0.6F, (height - header) * 0.6F, Motion.alpha(0.30F + 0.07F * Mth.sin(now / 420.0F) * Mth.sin(now / 173.0F), 0xE8501A));
+        Motion.motes(g, 0, header + sub, width, height, 44, 22.0F, Motion.mouseX(), Motion.mouseY(), 0.6F, 0xFFB05A, 0xFF7A2A, 0xFFE0A0);
         int glow = (int) (18 + 12 * Mth.sin(now / 900.0F));
         g.fillGradient(0, height / 2, width, height, 0x00FF5A2A, glow << 24 | 0x5A1A0C);
         g.fill(0, strip, width, header, BAND);
@@ -149,7 +153,7 @@ public final class CombatPage {
             pointsAt = now;
         }
         lastPoints = points;
-        shownPoints += (points - shownPoints) * 0.15F;
+        shownPoints = Motion.toward(shownPoints, points, 9.0F);
         if (Math.abs(points - shownPoints) < 0.5F) {
             shownPoints = points;
         }
@@ -247,41 +251,11 @@ public final class CombatPage {
         boolean known = state != null && state.knows(skill);
         boolean on = state != null && state.has(skill);
         boolean over = in > 0.95F && mouseX >= x && mouseX < x + CARD_W && mouseY >= y && mouseY < y + CARD_H;
-        int idx = skill.ordinal();
-        LIFT[idx] += ((over ? 1.0F : 0.0F) - LIFT[idx]) * Math.min(1.0F, dt * 14.0F);
-        float lift = LIFT[idx];
-        long now = Util.getMillis();
         if (in <= 0.0F) {
             return;
         }
         fade(g, Math.min(1.0F, in));
-        g.pose().pushPose();
-        // coming in: rising and growing into place; under the mouse: lifted a little
-        float cx = x + CARD_W / 2.0F;
-        float cy = y + CARD_H / 2.0F;
-        float scale = (0.85F + 0.15F * in) * (1.0F + 0.03F * lift);
-        g.pose().translate(cx, cy + (1.0F - Math.min(1.0F, in)) * 14.0F - 2.0F * lift, 0.0F);
-        g.pose().scale(scale, scale, 1.0F);
-        g.pose().translate(-cx, -cy, 0.0F);
-        // the glow round a lifted card, in the skill's colour
-        if (lift > 0.02F) {
-            int a = (int) (lift * (60 + 30 * Mth.sin(now / 180.0F)));
-            g.fill(x - 3, y - 3, x + CARD_W + 3, y + CARD_H + 3, a << 24 | skill.color & 0xFFFFFF);
-        }
-        g.fill(x, y, x + CARD_W, y + CARD_H, lift > 0.5F ? 0xF0231514 : CARD);
-        g.renderOutline(x, y, CARD_W, CARD_H, on ? skill.color : known ? 0x60FFFFFF : 0x30FFFFFF);
-        if (on) {
-            runner(g, x, y, CARD_W, CARD_H, skill.color, (now % 2400L) / 2400.0F + idx * 0.13F);
-        }
-        g.fill(x, y, x + 3, y + CARD_H, known ? skill.color : 0xFF3A2A26);
-        // a shine sweeping across when the mouse comes onto it
-        if (lift > 0.02F && lift < 0.98F && over) {
-            int sx = x + Math.round(lift * (CARD_W + 30)) - 20;
-            for (int i = 0; i < 10; i++) {
-                int a = (int) ((1.0F - Math.abs(i - 5) / 5.0F) * 50);
-                g.fill(Math.max(x, sx + i), y + 1, Math.min(x + CARD_W, sx + i + 1), y + CARD_H - 1, a << 24 | 0xFFFFFF);
-            }
-        }
+        MotionCard.begin(g, "skill." + skill.key(), x, y, CARD_W, CARD_H, CARD, skill.color & 0xFFFFFF, on, over, in);
         g.drawString(font, Component.translatable("combat.otherside.skill." + skill.key()), x + 8, y + 5, known ? INK : FADED, false);
         int ly = y + 16;
         for (FormattedCharSequence line : font.split(Component.translatable("combat.otherside.skill." + skill.key() + ".desc"), (int) ((CARD_W - 14) / 0.75F))) {
@@ -318,49 +292,10 @@ public final class CombatPage {
         unfade(g);
     }
 
-    /** A bright segment of light running round the border of a box ({@code phase}: how far round, 0 to 1). */
-    private static void runner(GuiGraphics g, int x, int y, int w, int h, int color, float phase) {
-        int perimeter = 2 * (w + h);
-        int head = Math.round((phase % 1.0F) * perimeter);
-        int rgb = color & 0xFFFFFF;
-        for (int i = 0; i < 26; i++) {
-            int p = Math.floorMod(head - i, perimeter);
-            int a = (int) ((1.0F - i / 26.0F) * 255);
-            int px;
-            int py;
-            if (p < w) {
-                px = x + p;
-                py = y;
-            } else if (p < w + h) {
-                px = x + w - 1;
-                py = y + p - w;
-            } else if (p < 2 * w + h) {
-                px = x + w - 1 - (p - w - h);
-                py = y + h - 1;
-            } else {
-                px = x;
-                py = y + h - 1 - (p - 2 * w - h);
-            }
-            g.fill(px, py, px + 1, py + 1, a << 24 | rgb);
-        }
-    }
-
     private static void button(GuiGraphics g, Font font, Component label, int x, int y, int w, boolean active, boolean lit, boolean pulse,
                                int mouseX, int mouseY, Hit what) {
-        boolean over = active && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 11;
-        int fill = lit ? 0xC0B8502A : over ? 0xC0603020 : active ? 0xA0301A16 : 0x80201412;
-        g.fill(x, y, x + w, y + 11, fill);
-        if (pulse && !over) {
-            int a = (int) (40 + 40 * Mth.sin(Util.getMillis() / 220.0F));
-            g.fill(x, y, x + w, y + 11, a << 24 | 0xFF8A4A);
-        }
-        g.renderOutline(x, y, w, 11, lit ? 0xFFFF9A5A : active ? 0x80FF8A4A : 0x40806050);
-        String text = font.plainSubstrByWidth(label.getString(), (int) ((w - 4) / 0.75F));
-        g.pose().pushPose();
-        g.pose().translate(x + w / 2.0F - font.width(text) * 0.375F, y + 2.5F, 0.0F);
-        g.pose().scale(0.75F, 0.75F, 1.0F);
-        g.drawString(font, text, 0, 0, active || lit ? 0xFFFFFFFF : FADED, false);
-        g.pose().popPose();
+        String key = "do." + what.action + "." + what.skill + "." + what.slot;
+        MotionCard.button(g, key, label.getString(), x, y, w, 11, lit ? 0xFFB05A : 0xFF8A4A, active || lit, pulse || lit, mouseX, mouseY);
         if (active) {
             HITS.add(new Hit(x, y, x + w, y + 11, what.action, what.skill, what.slot));
         }

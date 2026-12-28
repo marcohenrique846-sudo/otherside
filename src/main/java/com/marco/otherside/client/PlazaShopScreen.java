@@ -2,6 +2,7 @@ package com.marco.otherside.client;
 
 import com.marco.otherside.entity.PlazaMerchantEntity;
 import net.minecraft.client.Minecraft;
+import com.marco.otherside.client.gui.Motion;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -293,6 +294,7 @@ public class PlazaShopScreen extends AbstractContainerScreen<MerchantMenu> {
         g.fill(x - 2, y - 2, x + this.imageWidth + 2, y + this.imageHeight + 2, darker(this.accent, 0.55F));
         g.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, this.accent);
         g.fillGradient(x, y, x + this.imageWidth, y + this.imageHeight, PANEL_LIGHT, PANEL);
+        Motion.glow(g, x + this.imageWidth * (0.6F + 0.25F * Mth.sin(t * 0.02F)), y + this.imageHeight * 0.4F, this.imageWidth * 0.45F, this.imageHeight * 0.55F, Motion.alpha(0.12F, this.accent));
         // the sparks (behind everything else on the panel)
         for (Spark s : this.sparks) {
             float life = (s.life - partial) / s.max;
@@ -389,16 +391,21 @@ public class PlazaShopScreen extends AbstractContainerScreen<MerchantMenu> {
     private void renderList(GuiGraphics g, int x, int y, float t, float partial) {
         MerchantOffers offers = this.menu.getOffers();
         g.enableScissor(x + LIST_X - 2, y + LIST_Y - 2, x + LIST_X + LIST_W + 4, y + LIST_Y + ROWS * ROW_H + 1);
-        for (int row = 0; row < ROWS; row++) {
-            int index = row + this.scrollOff;
+        float rolled = Motion.spring("shop.scroll", this.scrollOff, this.scrollOff, 300.0F, 27.0F);
+        for (int row = -1; row <= ROWS; row++) {
+            int index = row + Mth.floor(rolled);
+            if (index < 0) {
+                continue;
+            }
             if (index >= offers.size()) {
                 break;
             }
+            int real = index - this.scrollOff; // (the row it rests on)
             MerchantOffer offer = offers.get(index);
-            float in = back((t - 2.0F - row * 1.6F) / 8.0F);
-            float h = Mth.lerp(partial, this.hoverO[row], this.hover[row]);
+            float in = back((t - 2.0F - Math.max(0, row) * 1.6F) / 8.0F);
+            float h = real >= 0 && real < ROWS ? Mth.lerp(partial, this.hoverO[real], this.hover[real]) : 0.0F;
             int cx = x + LIST_X + (int) ((1.0F - in) * -LIST_W) + Math.round(h * 2.0F);
-            int cy = y + LIST_Y + row * ROW_H;
+            int cy = y + LIST_Y + Math.round((index - rolled) * ROW_H);
             boolean chosen = index == this.selected;
             boolean afford = this.has(offer.getCostA()) >= offer.getCostA().getCount()
                     && this.has(offer.getCostB()) >= offer.getCostB().getCount();
@@ -417,8 +424,15 @@ public class PlazaShopScreen extends AbstractContainerScreen<MerchantMenu> {
             float run = (t * 0.15F + row * 0.3F) % 1.0F;
             int ax = cx + 46 + (int) (h * run * 3.0F);
             drawArrow(g, ax, cy + 5, afford ? CREAM : TEXT_DIM);
-            g.renderItem(offer.getResult(), cx + 66, cy + 1);
-            g.renderItemDecorations(this.font, offer.getResult(), cx + 66, cy + 1);
+            Motion.sheen(g, cx, cy, LIST_W, ROW_H - 2, h * 0.98F, 0.35F * h, 0xFFFFFF);
+            // what one gets grows and rocks a little under the mouse
+            g.pose().pushPose();
+            g.pose().translate(cx + 74, cy + 9, 0.0F);
+            g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(Mth.sin(t * 0.35F) * 7.0F * h));
+            g.pose().scale(1.0F + 0.18F * h, 1.0F + 0.18F * h, 1.0F);
+            g.renderItem(offer.getResult(), -8, -8);
+            g.renderItemDecorations(this.font, offer.getResult(), -8, -8);
+            g.pose().popPose();
             if (offer.isOutOfStock()) {
                 g.fill(cx, cy + 7, cx + LIST_W, cy + 10, 0xC0B02E26);
             }
@@ -431,7 +445,7 @@ public class PlazaShopScreen extends AbstractContainerScreen<MerchantMenu> {
         int size = offers.size();
         if (size > ROWS) {
             int barH = ROWS * ROW_H * ROWS / size;
-            int barY = y + LIST_Y + (ROWS * ROW_H - barH) * this.scrollOff / (size - ROWS);
+            int barY = y + LIST_Y + Math.round((ROWS * ROW_H - barH) * Mth.clamp(rolled / (size - ROWS), 0.0F, 1.0F));
             g.fill(x + LIST_X + LIST_W + 1, y + LIST_Y, x + LIST_X + LIST_W + 3, y + LIST_Y + ROWS * ROW_H, 0x40FFFFFF);
             g.fill(x + LIST_X + LIST_W + 1, barY, x + LIST_X + LIST_W + 3, barY + barH, this.accent);
         }

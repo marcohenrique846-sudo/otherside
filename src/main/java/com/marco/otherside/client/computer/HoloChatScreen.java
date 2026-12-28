@@ -1,6 +1,7 @@
 package com.marco.otherside.client.computer;
 
 import com.marco.otherside.client.SafVoice;
+import com.marco.otherside.client.gui.Motion;
 import com.marco.otherside.computer.HologramBlock;
 import com.marco.otherside.computer.SafHoloDialogue;
 import com.marco.otherside.entity.SafDialogue;
@@ -41,6 +42,9 @@ public class HoloChatScreen extends Screen {
     private static long openedAt;
 
     private final BlockPos pos;
+    /** The line whose answers are on the panel, and since when (they come in one after another). */
+    private String answered = "";
+    private long answersAt;
 
     public HoloChatScreen(BlockPos pos) {
         super(Component.literal("Saf"));
@@ -158,6 +162,13 @@ public class HoloChatScreen extends Screen {
         if (scan > mid - half && scan < mid + half) {
             g.fill(x, scan, x + w, scan + 1, 0x307FF4FF);
         }
+        // light standing under it, specks rising through it, and two lights running round its edge
+        Motion.glow(g, x + w / 2.0F, mid + half, w * 0.6F, 26.0F, Motion.alpha(0.22F * open, 0x2EE6FF));
+        if (half > 6) {
+            Motion.motes(g, x + 2, mid - half + 2, x + w - 2, mid + half - 2, 26, 12.0F, mouseX, mouseY, 0.45F * open, 0x7FF4FF, 0xE8FCFF);
+            Motion.runner(g, x, mid - half, w, half * 2, Motion.time() * 0.12F, 70.0F, 0xFFFFFF, 0.8F);
+            Motion.runner(g, x, mid - half, w, half * 2, Motion.time() * 0.12F + 0.5F, 70.0F, 0x7FF4FF, 0.8F);
+        }
         int flicker = Mth.sin(now / 90.0F) > 0.97F ? 0x60 : 0xC0;
         g.fill(x, mid - half, x + w, mid - half + 1, flicker << 24 | 0x7FF4FF);
         g.fill(x, mid + half - 1, x + w, mid + half, flicker << 24 | 0x7FF4FF);
@@ -176,8 +187,12 @@ public class HoloChatScreen extends Screen {
         boolean speaking = speakingAt(this.pos);
         g.drawString(this.font, Component.translatable("holo.otherside.saf.name"), x + 10, y + 7, CYAN, false);
         int nx = x + 12 + this.font.width(Component.translatable("holo.otherside.saf.name"));
-        int dot = speaking && (now / 250L) % 2 == 0 ? 0xFF8CFFB0 : 0xFF2C6A70;
-        g.fill(nx + 2, y + 9, nx + 5, y + 12, dot);
+        // (her voice as a little row of bars)
+        float voice = Motion.hover("holo.voice", speaking);
+        for (int i = 0; i < 5; i++) {
+            float high = 1.0F + 3.4F * voice * Math.abs(Mth.sin(Motion.time() * (9.0F + i * 1.7F) + i * 1.3F));
+            Motion.box(g, nx + 2 + i * 3, y + 10.5F - high, nx + 4 + i * 3, y + 10.5F + high, Motion.mix(0xFF2C6A70, 0xFF8CFFB0, voice));
+        }
         Component tag = Component.translatable("holo.otherside.saf.tag");
         g.drawString(this.font, tag, x + w - 10 - this.font.width(tag), y + 7, CYAN_DIM, false);
         g.fill(x + 8, y + 18, x + w - 8, y + 19, 0x407FF4FF);
@@ -196,16 +211,29 @@ public class HoloChatScreen extends Screen {
             }
             return;
         }
+        if (!node.equals(this.answered)) {
+            this.answered = node;
+            this.answersAt = now;
+        }
         int hovered = this.optionAt(mouseX, mouseY);
         List<SafDialogue.Option> options = this.options();
         for (int i = 0; i < options.size(); i++) {
             int oy = this.optionsY() + i * OPTION_HEIGHT;
             boolean hot = i == hovered;
             Component label = Component.literal((i + 1) + ". ").append(Component.translatable(SafHoloDialogue.optionKey(options.get(i).id())));
-            if (hot) {
-                g.fill(x + 7, oy - 2, x + w - 8, oy + OPTION_HEIGHT - 2, 0x402AB8D0);
+            float in = Motion.out((now - this.answersAt - i * 60.0F) / 260.0F);
+            if (in <= 0.03F) {
+                continue;
             }
-            g.drawString(this.font, hot ? Component.literal("> ").append(label) : label, x + 10, oy, hot ? CYAN : 0xFFA8D8E0, false);
+            float lit = Motion.hover("holo." + node + "." + i, hot);
+            if (lit > 0.01F) {
+                Motion.across(g, x + 7, oy - 2, Mth.lerp(Math.min(1.0F, lit), x + 7, x + w - 8), oy + OPTION_HEIGHT - 2, 0x702AB8D0, 0x102AB8D0);
+                Motion.box(g, x + 7, oy - 2, x + 8, oy + OPTION_HEIGHT - 2, Motion.alpha(Math.min(1.0F, lit), CYAN));
+            }
+            g.pose().pushPose();
+            g.pose().translate((1.0F - in) * 24.0F + lit * 5.0F, 0.0F, 0.0F);
+            g.drawString(this.font, label, x + 11, oy, Motion.alpha(in, Motion.mix(0xFFA8D8E0, CYAN, Math.min(1.0F, lit))), false);
+            g.pose().popPose();
         }
     }
 

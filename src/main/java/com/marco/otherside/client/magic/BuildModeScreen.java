@@ -1,5 +1,6 @@
 package com.marco.otherside.client.magic;
 
+import com.marco.otherside.client.gui.Motion;
 import com.marco.otherside.magic.BuildShapes;
 import com.marco.otherside.magic.Building;
 import com.marco.otherside.magic.MagicPayloads;
@@ -41,6 +42,8 @@ public class BuildModeScreen extends Screen {
     private final Building.Shape[] modes = Building.Shape.values();
     private int age;
     private boolean done;
+    /** Where the beam points (radians from the top). */
+    private float beam;
     /** Picks when V is let go (false: only by clicking, for the demo). */
     private final boolean held;
     private final float[] lift = new float[Building.Shape.values().length];
@@ -71,7 +74,10 @@ public class BuildModeScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        g.fillGradient(0, 0, this.width, this.height, 0x50000000, 0x90000000);
+        float in = Motion.smooth((this.age + partialTick) / 5.0F);
+        g.fillGradient(0, 0, this.width, this.height, Motion.alpha(0.31F * in, 0x000000), Motion.alpha(0.56F * in, 0x000000));
+        Motion.glow(g, this.width / 2.0F, this.height / 2.0F, this.ring() * 1.9F, this.ring() * 1.9F, Motion.alpha(0.2F * in, 0x2FA84A));
+        Motion.motes(g, 0, 0, this.width, this.height, 40, 12.0F, mouseX, mouseY, 0.5F * in, 0x7FE0A0, 0xFFE6A0);
     }
 
     private int ring() {
@@ -196,6 +202,24 @@ public class BuildModeScreen extends Screen {
             int sector = Math.floorMod((int) Math.round((a + Math.PI / 2.0D) / (Math.PI * 2.0D) * this.modes.length), this.modes.length);
             g.fill(px, py, px + 1, py + 1, sector == hit ? 0xE0C8FFD8 : 0x707FE0A0);
         }
+        for (int i = 0; i < 3; i++) { // lights running round it, each with its trail
+            for (int k = 0; k < 14; k++) {
+                float a = Motion.time() * 0.7F + i * Mth.TWO_PI / 3.0F - k * 0.035F;
+                float size = 5.0F - k * 0.3F;
+                Motion.glow(g, cx + Mth.cos(a) * ring, cy + Mth.sin(a) * ring, size, size, Motion.alpha(0.55F * (1.0F - k / 14.0F), 0xB8FFC8));
+            }
+        }
+        // a beam from the middle to the one pointed at, following it round
+        float point = Motion.hover("build.point", hit >= 0);
+        if (hit >= 0) {
+            float to = Mth.TWO_PI * hit / this.modes.length;
+            this.beam += Mth.wrapDegrees((to - this.beam) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD * (1.0F - (float) Math.exp(-16.0F * Motion.dt()));
+        }
+        if (point > 0.02F) {
+            float a = this.beam - Mth.HALF_PI;
+            Motion.line(g, cx + Mth.cos(a) * 24.0F, cy + Mth.sin(a) * 24.0F, cx + Mth.cos(a) * ring, cy + Mth.sin(a) * ring, 3.0F,
+                    0x005FE87A, Motion.alpha(0.6F * point, 0xB8FFC8));
+        }
         g.drawCenteredString(this.font, this.title, cx, Math.max(4, cy - ring - HALF - 18), GREEN);
 
         for (int i = 0; i < this.modes.length; i++) {
@@ -206,10 +230,14 @@ public class BuildModeScreen extends Screen {
             int x0 = Math.round(at[0]) - half;
             int y0 = Math.round(at[1]) - half - Math.round(2.0F * l);
             int accent = mode.marked() ? GREEN : GOLD;
-            g.fill(x0, y0, x0 + half * 2, y0 + half * 2, i == hit ? 0xE0163A24 : 0xC0101A14);
+            if (l > 0.02F) {
+                Motion.glow(g, x0 + half, y0 + half, half * 2.0F, half * 2.0F, Motion.alpha(0.45F * l, accent));
+            }
+            g.fill(x0, y0, x0 + half * 2, y0 + half * 2, Motion.mix(0xC0101A14, 0xE0163A24, l));
             g.renderOutline(x0, y0, half * 2, half * 2, i == hit ? GREEN_LIGHT : mode == now ? accent : (accent & 0xFFFFFF) | 0x70000000);
             if (mode == now) {
                 g.renderOutline(x0 - 2, y0 - 2, half * 2 + 4, half * 2 + 4, (accent & 0xFFFFFF) | 0x90000000);
+                Motion.runner(g, x0 - 2, y0 - 2, half * 2 + 4, half * 2 + 4, Motion.time() * 0.4F, 30.0F, 0xFFFFFF, 0.9F);
             }
             g.pose().pushPose();
             float scale = 1.0F + 0.25F * l;
@@ -246,28 +274,51 @@ public class BuildModeScreen extends Screen {
                 : Component.translatable("screen.otherside.build.mana", shown.mana());
         g.pose().pushPose();
         g.pose().translate(cx, cy + 18, 0.0F);
-        g.pose().scale(0.8F, 0.8F, 1.0F);
+        float fit = Math.min(0.8F, (CENTER * 2 - 8) / (float) Math.max(1, this.font.width(foot)));
+        g.pose().scale(fit, fit, 1.0F);
         g.drawCenteredString(this.font, foot, 0, 0, 0xFF8FD8FF);
         g.pose().popPose();
 
         // the side panels
         int top = this.height / 2 - 6 * ROW;
         int right = this.width - PANEL - 8;
+        // (each comes in from its side)
+        float in = Motion.back((this.age + partialTick - 1.0F) / 7.0F);
+        float away = (1.0F - in) * (PANEL + 14.0F);
+        g.pose().pushPose();
+        g.pose().translate(away, 0.0F, 0.0F);
         panelBack(g, right, top, 11 * ROW + 10);
+        g.pose().popPose();
+        g.pose().pushPose();
+        g.pose().translate(-away, 0.0F, 0.0F);
         panelBack(g, 8, top, 9 * ROW + 6);
+        g.pose().popPose();
+        g.pose().pushPose();
+        g.pose().translate(away, 0.0F, 0.0F);
         g.drawString(this.font, Component.translatable("screen.otherside.build.fill"), right + 2, top + 2, GOLD, true);
         g.drawString(this.font, Component.translatable("screen.otherside.build.action"), right + 2, top + 4 * ROW + 6, GOLD, true);
         g.drawString(this.font, Component.translatable("screen.otherside.build.replace"), right + 2, top + 7 * ROW + 10, GOLD, true);
+        g.pose().popPose();
+        g.pose().pushPose();
+        g.pose().translate(-away, 0.0F, 0.0F);
         g.drawString(this.font, Component.translatable("screen.otherside.build.history"), 10, top + 2, GOLD, true);
         g.drawString(this.font, Component.translatable("screen.otherside.build.modifiers"), 10, top + 3 * ROW + 6, GOLD, true);
+        g.pose().popPose();
         for (Button b : this.buttons) {
             boolean over = b.enabled() && b.over(mouseX, mouseY);
-            g.fill(b.x(), b.y(), b.x() + b.w(), b.y() + ROW - 1, over ? 0xE0204A30 : b.on() ? 0xD01E3A2A : 0xB0141C18);
-            if (b.on()) {
-                g.fill(b.x(), b.y(), b.x() + 2, b.y() + ROW - 1, GREEN);
-            }
-            int color = !b.enabled() ? 0xFF606A64 : b.on() ? GREEN_LIGHT : over ? 0xFFFFFFFF : 0xFFC0CCC4;
+            // the light spreads through it from its left, its words lean out, and what is on keeps its mark
+            String key = "build." + b.x() + "." + b.y();
+            float lit = Motion.hover(key, over);
+            float on = Motion.ease(key + ".on", b.on() ? 1.0F : 0.0F, b.on() ? 1.0F : 0.0F, 14.0F);
+            g.pose().pushPose();
+            g.pose().translate(b.x() < cx ? -away : away, 0.0F, 0.0F);
+            Motion.box(g, b.x(), b.y(), b.x() + b.w(), b.y() + ROW - 1, Motion.mix(0xB0141C18, 0xD01E3A2A, on));
+            Motion.across(g, b.x(), b.y(), b.x() + b.w() * Math.min(1.0F, lit), b.y() + ROW - 1, Motion.alpha(0.8F * Math.min(1.0F, lit), 0x2A6A42), Motion.alpha(0.3F * Math.min(1.0F, lit), 0x2A6A42));
+            Motion.box(g, b.x(), b.y() + (ROW - 1) * 0.5F * (1.0F - on), b.x() + 2, b.y() + (ROW - 1) * (0.5F + 0.5F * on), GREEN);
+            int color = !b.enabled() ? 0xFF606A64 : Motion.mix(Motion.mix(0xFFC0CCC4, 0xFFFFFFFF, Math.min(1.0F, lit)), GREEN_LIGHT, on);
+            g.pose().translate(3.0F * lit, 0.0F, 0.0F);
             g.drawString(this.font, b.text(), b.x() + 6, b.y() + 2, color, false);
+            g.pose().popPose();
         }
 
         int y = Math.min(this.height - 14, cy + ring + HALF + 14);

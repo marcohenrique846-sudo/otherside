@@ -642,6 +642,7 @@ DATES = {
     '1.94.0': '2026-12-26',
     '1.95.0': '2026-12-27',
     '1.96.0': '2026-12-27',
+    '1.97.0': '2026-12-28',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -938,11 +939,13 @@ DATA[(C, 'ice_monster')] = (
 DATA[(C, 'red_dragon')] = (
     'Um dragão pequeno que vive pelo Nether. Não gosta de sustos: se você correr para cima dele, ele rosna e depois cospe bolas de fogo. Chegue agachado e dê a ele uma bola de fogo para comer, e ele passa a ser seu: segue você andando ou voando, senta quando você manda e ataca quem luta com você. Bolas de fogo também o curam e fazem dois dragões domados terem filhote.',
     'A small dragon that lives about the Nether. It does not like to be startled: run at it and it growls, then spits balls of fire. Come up crouching and give it a fire charge to eat, and it is yours: it follows you on foot or on the wing, sits when told to and attacks what you fight. Fire charges heal it too, and bring two tame dragons to have a young one.',
-    [('1.95.0', 'Chegou ao Nether.', 'Came to the Nether.')])
+    [('1.95.0', 'Chegou ao Nether.', 'Came to the Nether.'),
+     ('1.97.0', 'Só nasce filhote, sempre do mesmo tamanho; adulto, só com o Coração Colossal.', 'Only young ones are born wild, always of one size; it grows up only with the Colossal Heart.')])
 DATA[(C, 'snow_dragon')] = (
     'O dragão cor de neve dos Espinhos Congelados. Tem o mesmo gênio do vermelho, mas cospe bolas de gelo, que deixam lento quem elas acertam. Para domá-lo, chegue agachado e dê uma bola de fogo ou uma Bola de Gelo.',
     'The snow-coloured dragon of the Frozen Spires. It has the same temper as the red one, but spits balls of ice, which slow whoever they hit. To tame it, come up crouching and give it a fire charge or an Ice Ball.',
-    [('1.95.0', 'Chegou com os Espinhos Congelados.', 'Came with the Frozen Spires.')])
+    [('1.95.0', 'Chegou com os Espinhos Congelados.', 'Came with the Frozen Spires.'),
+     ('1.97.0', 'Só nasce filhote, sempre do mesmo tamanho; adulto, só com o Coração Colossal.', 'Only young ones are born wild, always of one size; it grows up only with the Colossal Heart.')])
 for _id, _pt, _en in (
     ('ice_ball', 'Arremesse para machucar um pouco e deixar o alvo lento. Cai dos monstros de gelo ou se faz com gelo compactado e bola de neve; os dragões de neve gostam de comer.',
      'Throw it to hurt a little and slow what it hits. Dropped by ice monsters or made of packed ice and a snowball; snow dragons like to eat it.'),
@@ -955,16 +958,18 @@ for _id, _pt, _en in (
 
 # 1.96.0: the colossal dragons and the Frozen Bastion
 DATA[(C, 'colossal_ice_dragon')] = (
-    'O que um dragão de neve domado vira com um Coração Colossal: uns vinte e seis blocos do focinho à ponta da cauda. O dono (e mais um atrás) sobe nas costas dele e voa: pular alça voo e sobe, W vai para onde se olha, atacar sopra gelo. Agachado e de mão vazia, o dono abre o painel com o nome e a ordem de ficar ou vir junto.',
-    'What a tame snow dragon becomes with a Colossal Heart: some twenty-six blocks from the snout to the tip of the tail. Its owner (and one more behind) climbs on its back and flies: jumping takes wing and rises, W goes where one looks, attacking breathes ice. Crouching, empty-handed, its owner opens the panel with its name and the order to stay or come along.',
-    [('1.96.0', 'Chegou com o Coração Colossal.', 'Came with the Colossal Heart.')])
+    'O que um dragão de neve domado vira com um Coração Colossal: uns dezesseis blocos do focinho à ponta da cauda. O dono (e mais um atrás) sobe nas costas dele e voa: pular alça voo e sobe, W vai para onde se olha, atacar sopra gelo. Agachado e de mão vazia, o dono abre o painel com o nome e a ordem de ficar ou vir junto.',
+    'What a tame snow dragon becomes with a Colossal Heart: some sixteen blocks from the snout to the tip of the tail. Its owner (and one more behind) climbs on its back and flies: jumping takes wing and rises, W goes where one looks, attacking breathes ice. Crouching, empty-handed, its owner opens the panel with its name and the order to stay or come along.',
+    [('1.96.0', 'Chegou com o Coração Colossal.', 'Came with the Colossal Heart.'),
+     ('1.97.0', 'Ficou menor: de vinte e seis blocos de comprimento para dezesseis.', 'Smaller now: sixteen blocks long rather than twenty-six.')])
 DATA[(C, 'colossal_red_dragon')] = (
     'O que um dragão vermelho domado vira com um Coração Colossal. Tem o tamanho e o jeito do de gelo, mas sopra fogo, que queima quem estiver em volta de onde acerta, sem quebrar nem incendiar blocos.',
     'What a tame red dragon becomes with a Colossal Heart. It has the size and the ways of the ice one, but breathes fire, which burns whoever is round where it hits and neither breaks nor lights any block.',
-    [('1.96.0', 'Chegou com o Coração Colossal.', 'Came with the Colossal Heart.')])
+    [('1.96.0', 'Chegou com o Coração Colossal.', 'Came with the Colossal Heart.'),
+     ('1.97.0', 'Ficou menor: de vinte e seis blocos de comprimento para dezesseis.', 'Smaller now: sixteen blocks long rather than twenty-six.')])
 DATA[(I, 'colossal_heart')] = (
-    'Use num dragão domado e adulto, num lugar aberto, e ele vira colossal, com o mesmo nome e o mesmo dono. Há sempre um no tesouro do Bastião Gelado; também se faz com estrela do Nether, gelo azul e blocos de magma. Um dragão colossal que morre deixa o dele.',
-    'Use it on a tame, grown dragon somewhere open, and it becomes colossal, with the same name and the same owner. There is always one in the treasure of the Frozen Bastion; it is also made of a nether star, blue ice and magma blocks. A colossal dragon that dies leaves its own.',
+    'Use num dragão domado, num lugar aberto, e ele cresce: vira colossal, com o mesmo nome e o mesmo dono. Há sempre um no tesouro do Bastião Gelado; também se faz com estrela do Nether, gelo azul e blocos de magma. Um dragão colossal que morre deixa o dele.',
+    'Use it on a tame dragon somewhere open, and it grows up: it becomes colossal, with the same name and the same owner. There is always one in the treasure of the Frozen Bastion; it is also made of a nether star, blue ice and magma blocks. A colossal dragon that dies leaves its own.',
     [('1.96.0', 'Chegou com os dragões colossais.', 'Came with the colossal dragons.')])
 DATA[(I, 'frozen_bricks')] = (
     'Tijolos de Netherrack Congelada, das paredes do Bastião Gelado.',

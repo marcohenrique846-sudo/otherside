@@ -2,6 +2,7 @@ package com.marco.otherside.client.clockwork;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
+import com.marco.otherside.client.gui.Motion;
 
 /** 1.94.0: the look of the clockwork's screens: boards in a brass frame, dark places let into the wood, a dial. */
 final class ClockGui {
@@ -39,6 +40,12 @@ final class ClockGui {
         g.fill(x + w - 3, y + 3, x + w - 1, y + h - 3, BRASS);
         g.fill(x + w - 1, y + 1, x + w, y + h, BRASS_DARK);
         g.fill(x + 3, y + 3, x + w - 3, y + 4, 0x60000000);
+        // the lamp's light wandering over the brass, and dust in it
+        float time = Motion.time();
+        Motion.sheen(g, x + 1, y, w - 2, 3, Mth.frac(time * 0.16F) * 1.6F - 0.3F, 0.55F, 0xFFFFE8);
+        Motion.sheen(g, x + 1, y + h - 3, w - 2, 3, Mth.frac(time * 0.16F + 0.5F) * 1.6F - 0.3F, 0.4F, 0xFFFFE8);
+        Motion.glow(g, x + w * (0.5F + 0.3F * Mth.sin(time * 0.5F)), y + 14, w * 0.5F, 44.0F, 0x1AFFD890);
+        Motion.motes(g, x + 4, y + 4, x + w - 4, y + h - 4, 16, 6.0F, x + w / 2.0F, y + h / 2.0F, 0.30F, 0xFFE9B0, 0xFFD27A);
         for (int i = 0; i < 4; i++) { // a plate and a rivet at each corner
             int cx = (i & 1) == 0 ? x : x + w - 8;
             int cy = i < 2 ? y : y + h - 8;
@@ -91,6 +98,8 @@ final class ClockGui {
 
     /** A dial: 0, 1, 2, 4 and 8 round it, a red line at what is needed, a needle at what there is. */
     static void dial(GuiGraphics g, int cx, int cy, float has, float needs) {
+        // (the needle swings to its number and past it, and quivers a little there)
+        has = Math.max(0.0F, Motion.spring("clock.dial", 0.0F, has, 60.0F, 6.0F)) + (has > 0.0F ? 0.02F * has * Mth.sin(Motion.time() * 23.0F) : 0.0F);
         disc(g, cx, cy, 16.0F, 0xFF2A1810);
         disc(g, cx, cy, 15.0F, BRASS_DARK);
         disc(g, cx - 1, cy - 1, 14.0F, BRASS_LIGHT);

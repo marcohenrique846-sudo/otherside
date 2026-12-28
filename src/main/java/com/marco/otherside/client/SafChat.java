@@ -291,6 +291,9 @@ public final class SafChat {
         g.fill(x, y + h - 1, x + w, y + h, border);
         g.fill(x, y, x + 1, y + h, border);
         g.fill(x + w - 1, y, x + w, y + h, border);
+        // data drifting up behind her words, a glint going round the frame
+        com.marco.otherside.client.gui.Motion.motes(g, x + 1, y + 1, x + w - 1, y + h - 1, 22, typing ? 16.0F : 8.0F, x + w / 2.0F, y + h / 2.0F, 0.4F * alpha, main & 0xFFFFFF);
+        com.marco.otherside.client.gui.Motion.runner(g, x, y, w, h, time * 0.004F, 70.0F, 0xFFFFFF, 0.7F * alpha);
         // corner brackets
         int c = withAlpha(main, alpha);
         g.fill(x - 2, y - 2, x + 6, y, c);

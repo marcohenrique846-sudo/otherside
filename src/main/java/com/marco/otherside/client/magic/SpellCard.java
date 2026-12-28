@@ -5,6 +5,7 @@ import com.marco.otherside.magic.SpellGroup;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.marco.otherside.client.gui.Motion;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -67,6 +68,13 @@ public final class SpellCard {
         /** {@code text} with its top-left at ({@code x}, {@code y}), {@code scale} card units a font pixel. */
         void text(FormattedCharSequence text, float x, float y, float scale, int argb, int layer);
 
+        /** A light, brightest in the middle (rectangles one in the other where nothing softer can be drawn). */
+        default void glow(float cx, float cy, float rx, float ry, int argb, int layer) {
+            for (int ring = 3; ring >= 1; ring--) {
+                this.fill(cx - rx * ring / 3.0F, cy - ry * ring / 3.0F, cx + rx * ring / 3.0F, cy + ry * ring / 3.0F, (argb >>> 24) / 4 << 24 | argb & 0xFFFFFF, layer);
+            }
+        }
+
         /** {@code stack}'s icon, {@code size} units wide, its middle at ({@code cx}, {@code cy}), as bright as {@code bright} (1: fully). */
         void item(ItemStack stack, float cx, float cy, float size, int layer, float bright);
     }
@@ -86,6 +94,11 @@ public final class SpellCard {
         @Override
         public void item(ItemStack stack, float cx, float cy, float size, int layer, float bright) {
             this.c.item(stack, cx, cy, size, layer, bright * this.k);
+        }
+
+        @Override
+        public void glow(float cx, float cy, float rx, float ry, int argb, int layer) {
+            this.c.glow(cx, cy, rx, ry, argb & 0xFF000000 | shade(argb, this.k), layer);
         }
     }
 
@@ -153,10 +166,7 @@ public final class SpellCard {
         float cx = (ax0 + ax1) / 2.0F;
         float cy = (ay0 + ay1) / 2.0F;
         float breathe = 1.0F + 0.08F * Mth.sin(t * 2.2F);
-        for (int ring = 3; ring >= 1; ring--) {
-            float r = (5.0F + ring * 4.0F) * breathe;
-            c.fill(cx - r, Math.max(ay0, cy - r * 0.8F), cx + r, Math.min(ay1, cy + r * 0.8F), alpha(brighten(spell.color), 0x1C), 6);
-        }
+        c.glow(cx, cy, 17.0F * breathe, 14.0F * breathe, alpha(brighten(spell.color), face.lit ? 0xB0 : 0x70), 6);
         // sparks rising through the art, each on its own path
         for (int i = 0; i < 7; i++) {
             float seed = i * 1.618F + spell.ordinal() * 0.37F;
@@ -237,6 +247,27 @@ public final class SpellCard {
                 : Component.translatable("card.otherside.unknown").getString()), 5.6F, 82.6F, footScale, foot, 7);
         String recharge = Component.translatable("card.otherside.cooldown_short", seconds(face.cooldown)).getString();
         c.text(text(recharge), W - 5.6F - font().width(recharge) * footScale, 82.6F, footScale, foot, 7);
+    }
+
+    /** The card's back, seen while it turns over: a night of its own with a star turning in the middle. */
+    public static void drawBack(GuiGraphics g, int color, float t) {
+        Canvas c = new Gui(g);
+        c.fill(1.0F, 0.0F, W - 1.0F, H, BORDER, 1);
+        c.fill(0.0F, 1.0F, W, H - 1.0F, BORDER, 1);
+        c.fill(2.0F, 2.0F, W - 2.0F, H - 2.0F, 0xFFC9A24A, 2);
+        c.fill(2.8F, 2.8F, W - 2.8F, H - 2.8F, 0xFF1C1436, 3);
+        c.fill(5.0F, 5.0F, W - 5.0F, H - 5.0F, 0xFF2A1E52, 4);
+        c.glow(W / 2.0F, H / 2.0F, 27.0F, 36.0F, alpha(brighten(color), 0x90), 5);
+        g.pose().pushPose();
+        g.pose().translate(W / 2.0F, H / 2.0F, 3.0F);
+        Motion.ring(g, 0.0F, 0.0F, 17.0F, 0.9F, 0xFFC9A24A);
+        Motion.ring(g, 0.0F, 0.0F, 12.0F, 0.6F, 0xA0F2D88A);
+        for (int i = 0; i < 8; i++) {
+            float a = t * 0.8F + i * Mth.TWO_PI / 8.0F;
+            float far = i % 2 == 0 ? 16.0F : 9.0F;
+            Motion.line(g, 0.0F, 0.0F, Mth.cos(a) * far, Mth.sin(a) * far, 1.6F, 0xFFFFF2C0, 0x40C9A24A);
+        }
+        g.pose().popPose();
     }
 
     // ---------------------------------------------------------------------
@@ -344,10 +375,19 @@ public final class SpellCard {
             float flat = 0.05F;
             pose.translate(cx - size / 2.0F, cy - size / 2.0F, layer * 0.5F - 150.0F * flat);
             pose.scale(size / 16.0F, size / 16.0F, flat);
-            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(bright, bright, bright, 1.0F);
+            float[] was = com.mojang.blaze3d.systems.RenderSystem.getShaderColor().clone(); // (the menu may be fading)
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(was[0] * bright, was[1] * bright, was[2] * bright, was[3]);
             this.g.renderItem(stack, 0, 0);
-            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(was[0], was[1], was[2], was[3]);
             pose.popPose();
+        }
+
+        @Override
+        public void glow(float cx, float cy, float rx, float ry, int argb, int layer) {
+            this.g.pose().pushPose();
+            this.g.pose().translate(0.0F, 0.0F, layer * 0.5F);
+            Motion.glow(this.g, cx, cy, rx, ry, argb);
+            this.g.pose().popPose();
         }
     }
 

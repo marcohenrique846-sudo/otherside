@@ -69,6 +69,7 @@ public class OtherSideClient {
         // each player's own particle settings for the mod's visual effects (client config: nothing goes to the server)
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.marco.otherside.client.ParticleSettings.SPEC);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.ParticleSettingsScreen::onScreenInit);
+        com.marco.otherside.client.gui.ScreenMotion.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.PlazaShopScreen::onScreenOpening);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.FrozenLight::tick);
         // the dev demos show the effects whatever the config says

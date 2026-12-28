@@ -1,6 +1,7 @@
 package com.marco.otherside.client.clockwork;
 
 import com.marco.otherside.clockwork.Controls;
+import com.marco.otherside.client.gui.Motion;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -54,6 +55,11 @@ public class CamScreen extends AbstractContainerScreen<Controls.CamMenu> {
     }
 
     @Override
+    public void renderTransparentBackground(GuiGraphics g) {
+        com.marco.otherside.client.gui.ScreenMotion.dim(g, this);
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
         int hole = this.hole(mouseX, mouseY);
@@ -87,9 +93,16 @@ public class CamScreen extends AbstractContainerScreen<Controls.CamMenu> {
         g.fillGradient(gx - 2, gy - 1, gx + w + 2, gy + h / 2, 0x70301810, 0x00301810);
         g.fillGradient(gx - 2, gy + h / 2, gx + w + 2, gy + h + 1, 0x00301810, 0x80301810);
         int step = this.menu.step();
-        g.fill(gx + step * CELL, gy - 1, gx + step * CELL + CELL, gy + h + 1, 0x60FFE9A0);
-        g.fill(gx + step * CELL + 5, gy - 6, gx + step * CELL + 11, gy - 4, ClockGui.BRASS_LIGHT);
-        g.fill(gx + step * CELL + 6, gy - 4, gx + step * CELL + 10, gy - 3, ClockGui.BRASS);
+        // the reading light glides from step to step (and jumps back round at the end)
+        if (step * CELL < Motion.spring("cam.step", step * CELL, step * CELL, 260.0F, 22.0F) - CELL * 2) {
+            Motion.set("cam.step", -CELL);
+        }
+        float sx = gx + Motion.spring("cam.step", step * CELL, step * CELL, 260.0F, 22.0F);
+        float lit0 = Math.max(gx - 2.0F, sx);
+        Motion.box(g, lit0, gy - 1, Math.max(lit0, Math.min(gx + w + 2, sx + CELL)), gy + h + 1, 0x60FFE9A0);
+        Motion.glow(g, sx + CELL / 2.0F, gy - 4, 14.0F, 9.0F, 0x80FFE9A0);
+        Motion.box(g, sx + 5, gy - 6, sx + 11, gy - 4, ClockGui.BRASS_LIGHT);
+        Motion.box(g, sx + 6, gy - 4, sx + 10, gy - 3, ClockGui.BRASS);
         int over = this.hole(mouseX, mouseY);
         for (int s = 0; s < Controls.Cams.STEPS; s++) {
             if (s > 0) {
@@ -99,14 +112,24 @@ public class CamScreen extends AbstractContainerScreen<Controls.CamMenu> {
                 int cx = gx + s * CELL + CELL / 2;
                 int cy = gy + t * CELL + CELL / 2;
                 boolean pin = (this.menu.pins() & Controls.Cams.bit(s, t)) != 0;
-                if (over == s * 4 + t) {
-                    g.renderOutline(cx - 7, cy - 7, 14, 14, 0xC0FFF0C0);
+                float near = Motion.hover("cam.over." + s + "." + t, over == s * 4 + t);
+                if (near > 0.02F) {
+                    float r = 5.0F + 2.0F * near;
+                    com.marco.otherside.client.gui.ScreenMotion.corners(g, cx - r, cy - r, cx + r, cy + r, 4.0F, Motion.alpha(0.8F * near, 0xFFF0C0));
                 }
-                if (pin) {
+                // a pin is pushed in with a bounce, and hops as the light passes over it
+                float in = Motion.spring("cam.pin." + s + "." + t, pin ? 1.0F : 0.0F, pin ? 1.0F : 0.0F, 420.0F, 15.0F);
+                if (in > 0.05F) {
+                    float size = in * (step == s ? 1.18F : 1.0F);
+                    g.pose().pushPose();
+                    g.pose().translate(cx, cy, 0.0F);
+                    g.pose().scale(size, size, 1.0F);
+                    g.pose().translate(-cx, -cy, 0.0F);
                     g.fill(cx - 4, cy - 4, cx + 5, cy + 5, 0xFF2A1810);
                     g.fill(cx - 4, cy - 4, cx + 4, cy + 4, ClockGui.BRASS_DARK);
                     g.fill(cx - 4, cy - 4, cx + 3, cy + 3, COLORS[t]);
                     g.fill(cx - 3, cy - 3, cx, cy - 1, 0xB0FFFFFF);
+                    g.pose().popPose();
                 } else {
                     g.fill(cx - 2, cy - 2, cx + 2, cy + 2, 0xFF3A2216);
                     g.fill(cx - 1, cy + 1, cx + 2, cy + 2, 0xFFD0A468);
@@ -121,8 +144,10 @@ public class CamScreen extends AbstractContainerScreen<Controls.CamMenu> {
         int bx = x + GRID_X;
         int by = y + CLEAR_Y;
         g.fill(bx - 1, by - 1, bx + this.clearWidth() + 1, by + 15, 0xFF2A1810);
-        g.fill(bx, by, bx + this.clearWidth(), by + 14, hot ? ClockGui.BRASS_LIGHT : ClockGui.BRASS);
+        float lit = Motion.hover("cam.clear", hot);
+        g.fill(bx, by, bx + this.clearWidth(), by + 14, Motion.mix(ClockGui.BRASS, ClockGui.BRASS_LIGHT, lit));
         g.fill(bx, by + 12, bx + this.clearWidth(), by + 14, ClockGui.BRASS_DARK);
+        Motion.sheen(g, bx, by, this.clearWidth(), 12, lit * 0.98F, 0.6F * lit, 0xFFFFFF);
     }
 
     @Override

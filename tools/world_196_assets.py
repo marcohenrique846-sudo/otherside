@@ -62,8 +62,6 @@ def textures():
     save_json(ASSETS + '/models/item/frozen_bricks.json', {'parent': texture})
     save_json(ASSETS + '/blockstates/frozen_bricks.json', {'variants': {'': {'model': texture}}})
     save_json(ASSETS + '/models/item/colossal_heart.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'otherside:item/colossal_heart'}})
-    for egg in ('colossal_ice_dragon', 'colossal_red_dragon'):
-        save_json(ASSETS + '/models/item/' + egg + '_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
 
 
 def data():
@@ -121,16 +119,14 @@ def sounds():
 TEXTS = {
     'block.otherside.frozen_bricks': ('Tijolos Congelados', 'Frozen Bricks'),
     'item.otherside.colossal_heart': ('Coração Colossal', 'Colossal Heart'),
-    'item.otherside.colossal_heart.desc': ('Use num dragão domado e adulto, ao ar livre: ele vira colossal.', 'Use it on a tame, grown dragon out in the open: it becomes colossal.'),
+    'item.otherside.colossal_heart.desc': ('Use num dragão domado, ao ar livre: ele cresce e vira o Dragão Colossal.', 'Use it on a tame dragon out in the open: it grows into the Colossal Dragon.'),
     'entity.otherside.colossal_ice_dragon': ('Dragão Colossal de Gelo', 'Colossal Ice Dragon'),
     'entity.otherside.colossal_red_dragon': ('Dragão Colossal Vermelho', 'Colossal Red Dragon'),
     'entity.otherside.dragon_orb': ('Sopro do Dragão Colossal', "Colossal Dragon's Breath"),
-    'item.otherside.colossal_ice_dragon_spawn_egg': ('Ovo de Dragão Colossal de Gelo', 'Colossal Ice Dragon Spawn Egg'),
-    'item.otherside.colossal_red_dragon_spawn_egg': ('Ovo de Dragão Colossal Vermelho', 'Colossal Red Dragon Spawn Egg'),
     'subtitles.otherside.dragon.roar': ('Dragão colossal ruge', 'Colossal dragon roars'),
     'message.otherside.dragon_ride': ('Pular: alçar voo e subir · W: voar para onde olha · Atacar: soprar · Agachar: descer', 'Jump: take wing and rise · W: fly where you look · Attack: breathe · Sneak: get off'),
     'message.otherside.dragon_evolve.young': ('Ele ainda é filhote.', 'It is still young.'),
-    'message.otherside.dragon_evolve.room': ('Não há espaço aqui: leve o dragão para um lugar aberto (6 blocos de largura e 10 de altura).', 'There is no room here: take the dragon somewhere open (6 blocks wide and 10 high).'),
+    'message.otherside.dragon_evolve.room': ('Não há espaço aqui: leve o dragão para um lugar aberto (4 blocos de largura e 6 de altura).', 'There is no room here: take the dragon somewhere open (4 blocks wide and 6 high).'),
     'screen.otherside.dragon.title': ('Seu dragão', 'Your dragon'),
     'screen.otherside.dragon.naming': ('Domado! Dê um nome a ele', 'Tamed! Give it a name'),
     'screen.otherside.dragon.name': ('Nome', 'Name'),
@@ -138,6 +134,8 @@ TEXTS = {
     'screen.otherside.dragon.stay': ('Ordem: ficar aqui', 'Order: stay here'),
     'screen.otherside.dragon.come': ('Ordem: vir comigo', 'Order: come along'),
     'screen.otherside.dragon.done': ('Pronto', 'Done'),
+    'screen.otherside.dragon.young': ('Filhote', 'Young'),
+    'screen.otherside.dragon.grown': ('Adulto', 'Grown'),
 }
 
 

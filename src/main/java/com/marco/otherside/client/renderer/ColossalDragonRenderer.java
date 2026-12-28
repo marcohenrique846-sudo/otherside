@@ -21,7 +21,7 @@ public class ColossalDragonRenderer extends MobRenderer<ColossalDragonEntity, Co
     private static final float SCALE = 16.0F / ColossalDragonEntity.TEXELS;
 
     public ColossalDragonRenderer(EntityRendererProvider.Context context) {
-        super(context, new ColossalDragonModel(context.bakeLayer(ColossalDragonModel.LAYER_LOCATION)), 5.0F);
+        super(context, new ColossalDragonModel(context.bakeLayer(ColossalDragonModel.LAYER_LOCATION)), 3.0F);
         this.addLayer(new Wings(this));
         this.addLayer(new Eyes(this));
     }

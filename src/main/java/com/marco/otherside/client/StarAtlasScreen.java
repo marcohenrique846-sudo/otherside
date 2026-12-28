@@ -147,7 +147,7 @@ public class StarAtlasScreen extends Screen {
     public StarAtlasScreen(boolean radiant) {
         super(Component.translatable(radiant ? "item.otherside.radiant_atlas" : "item.otherside.star_atlas"));
         this.radiant = radiant;
-        this.leavesButton = Button.builder(Component.translatable("atlas.otherside.leaves"),
+        this.leavesButton = com.marco.otherside.client.gui.MotionButton.builder(Component.translatable("atlas.otherside.leaves"),
                 b -> Minecraft.getInstance().setScreen(new AtlasPagesScreen(this, radiant))).bounds(0, 0, 100, 18).build();
         Minecraft mc = Minecraft.getInstance();
         this.here = mc.level != null ? Place.of(mc.level.dimension()) : null;
@@ -234,13 +234,13 @@ public class StarAtlasScreen extends Screen {
     private void addPanelButtons() {
         int x = this.panelX();
         int y = this.panelY();
-        this.unsealButton = this.addRenderableWidget(Button.builder(Component.translatable("atlas.otherside.seal.unlock"), b -> {
+        this.unsealButton = this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(Component.translatable("atlas.otherside.seal.unlock"), b -> {
             if (this.panel != null && keys(this.panel) > 0) {
                 PacketDistributor.sendToServer(new StarAtlas.Unseal(this.panel.ordinal()));
                 b.active = false;
             }
         }).bounds(x + 20, y + 74, 104, 20).build());
-        this.cancelButton = this.addRenderableWidget(Button.builder(Component.translatable("atlas.otherside.seal.cancel"), b -> this.closePanel())
+        this.cancelButton = this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(Component.translatable("atlas.otherside.seal.cancel"), b -> this.closePanel())
                 .bounds(x + 136, y + 74, 104, 20).build());
         this.unsealButton.active = this.panel != null && keys(this.panel) > 0;
     }

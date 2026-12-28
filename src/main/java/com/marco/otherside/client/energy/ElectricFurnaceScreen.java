@@ -44,6 +44,11 @@ public class ElectricFurnaceScreen extends AbstractContainerScreen<ElectricFurna
     }
 
     @Override
+    public void renderTransparentBackground(GuiGraphics g) {
+        com.marco.otherside.client.gui.ScreenMotion.dim(g, this);
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         this.renderTooltip(g, mouseX, mouseY);

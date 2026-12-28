@@ -3,6 +3,7 @@ package com.marco.otherside.client;
 import com.marco.otherside.entity.MitEntity;
 import com.marco.otherside.world.MitQuest;
 import net.minecraft.client.Minecraft;
+import com.marco.otherside.client.gui.Motion;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -186,6 +187,12 @@ public class MitDialogueScreen extends Screen {
         graphics.fill(x, y, x + w, y + PANEL_H, alpha | (this.older ? 0x181230 : 0x10182C));
         graphics.fill(x, y, x + w, y + 2, alpha | (this.older ? 0x54408A : 0x2C4472));
 
+        // her light wandering behind the words, stars rising through it, a glint running round the edge
+        int light = this.older ? 0xE8C27A : 0x9FD8FF;
+        Motion.glow(graphics, x + w * (0.55F + 0.3F * Mth.sin(Motion.time() * 0.35F)), y + PANEL_H * 0.6F, w * 0.4F, PANEL_H * 0.8F, Motion.alpha(0.13F * k, light));
+        Motion.motes(graphics, x + 2, y + 3, x + w - 2, y + PANEL_H - 2, 26, 7.0F, mouseX, mouseY, 0.5F * k, light, 0xFFFFFF, this.older ? 0xB99CFF : 0x7FA8FF);
+        Motion.runner(graphics, x - 2, y - 2, w + 4, PANEL_H + 4, Motion.time() * 0.08F, 90.0F, 0xFFFFFF, 0.8F * k);
+
         // the portrait
         int px = x + 6;
         int py = y + 6;
@@ -198,13 +205,24 @@ public class MitDialogueScreen extends Screen {
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, px, py, px + pw, py + ph, this.older ? 51 : 50, this.older ? 0.70F : 0.55F, mouseX, mouseY, mit);
         }
         graphics.renderOutline(px, py, pw, ph, alpha | 0x5E86C2);
+        if (!this.full) { // she is speaking
+            float beat = 0.5F + 0.5F * Mth.sin((this.ticks + partial) * 0.5F);
+            graphics.renderOutline(px - 1, py - 1, pw + 2, ph + 2, Motion.alpha(0.25F + 0.45F * beat, light));
+        }
 
         // the name tag
         Component name = this.title;
         int nw = this.font.width(name) + 12;
+        // (it pops out a moment after the panel)
+        float tag = Motion.back((this.ticks + partial - 4.0F) / 6.0F);
+        graphics.pose().pushPose();
+        graphics.pose().translate(px + pw + 8, y - 1, 0.0F);
+        graphics.pose().scale(Math.max(0.01F, tag), Math.max(0.01F, tag), 1.0F);
+        graphics.pose().translate(-(px + pw + 8), -(y - 1), 0.0F);
         graphics.fill(px + pw + 8, y - 8, px + pw + 8 + nw, y + 6, alpha | (this.older ? 0x7A5BB8 : 0x3D6FB8));
         graphics.fill(px + pw + 9, y - 7, px + pw + 7 + nw, y + 5, alpha | (this.older ? 0x9A7AD9 : 0x5B8FD9));
         graphics.drawString(this.font, name, px + pw + 14, y - 4, 0xFFFFFF, true);
+        graphics.pose().popPose();
 
         // the line, typed out
         String text = this.text();
@@ -212,16 +230,21 @@ public class MitDialogueScreen extends Screen {
         int tx = px + pw + 10;
         int ty = y + 12;
         List<FormattedCharSequence> wrapped = this.font.split(Component.literal(text.substring(0, shown)), x + w - tx - 10);
-        for (FormattedCharSequence seq : wrapped) {
-            graphics.drawString(this.font, seq, tx, ty, 0xEAF4FF, false);
+        for (int i = 0; i < wrapped.size(); i++) {
+            graphics.drawString(this.font, wrapped.get(i), tx, ty, 0xEAF4FF, false);
+            if (!this.full && i == wrapped.size() - 1 && shown > 0) { // the light at the tip of what is being said
+                Motion.glow(graphics, tx + this.font.width(wrapped.get(i)), ty + 4, 9.0F, 8.0F, Motion.alpha(0.55F, light));
+            }
             ty += 11;
         }
 
         // where one is in what she says, and how to go on (blinking once the line is all there)
         graphics.drawString(this.font, (this.line + 1) + "/" + this.lines.size(), x + w - 24, y + 6, 0x6F8FC0, false);
-        if (this.full && (this.ticks / 8) % 2 == 0) {
+        if (this.full) {
             Component hint = Component.translatable(this.line + 1 >= this.lines.size() ? "dialogue.otherside.close" : "dialogue.otherside.next");
-            graphics.drawString(this.font, hint, x + w - 8 - this.font.width(hint), y + PANEL_H - 12, 0x9FD8FF, false);
+            float hop = Mth.sin((this.ticks + partial) * 0.22F);
+            graphics.drawString(this.font, hint, x + w - 8 - this.font.width(hint) + Math.round(hop * 1.5F), y + PANEL_H - 12,
+                    Motion.alpha(0.7F + 0.3F * hop, 0x9FD8FF), false);
         }
     }
 }

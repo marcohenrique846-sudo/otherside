@@ -33,6 +33,11 @@ public class ComputerCaseScreen extends AbstractContainerScreen<ComputerMenu> {
     }
 
     @Override
+    public void renderTransparentBackground(GuiGraphics g) {
+        com.marco.otherside.client.gui.ScreenMotion.dim(g, this);
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         this.renderTooltip(g, mouseX, mouseY);
@@ -76,13 +81,14 @@ public class ComputerCaseScreen extends AbstractContainerScreen<ComputerMenu> {
         ComputerSystem system = this.system();
         Component runs = system == null ? Component.translatable("computer.otherside.case.no_processor")
                 : Component.translatable("computer.otherside.case.runs", Component.translatable("computer.otherside.system." + system.id()));
-        TechGui.small(g, this.font, runs.getString(), 8, 18, this.imageWidth - 16, system == null ? TechGui.TEXT_WARN : TechGui.TEXT_OK);
         int energy = this.menu.energy();
         TechGui.small(g, this.font, Component.translatable("computer.otherside.case.energy", energy, ComputerBlockEntity.CAPACITY).getString(),
                 BAR_X, BAR_Y - 8, BAR_W + 40, energy > 0 ? TechGui.TEXT : TechGui.TEXT_WARN);
-        if (energy <= 0) {
-            TechGui.small(g, this.font, Component.translatable("computer.otherside.case.no_energy").getString(), 8, 18 + 9,
-                    this.imageWidth - 16, TechGui.TEXT_DIM);
+        // one line for what it runs and, without energy, how to feed it: by turns (there is no room for both over the slots)
+        if (energy > 0 || com.marco.otherside.client.gui.Motion.time() % 12.0F < 3.0F) {
+            TechGui.small(g, this.font, runs.getString(), 8, 18, this.imageWidth - 16, system == null ? TechGui.TEXT_WARN : TechGui.TEXT_OK);
+        } else {
+            TechGui.small(g, this.font, Component.translatable("computer.otherside.case.no_energy").getString(), 8, 18, this.imageWidth - 16, TechGui.TEXT_DIM);
         }
     }
 }

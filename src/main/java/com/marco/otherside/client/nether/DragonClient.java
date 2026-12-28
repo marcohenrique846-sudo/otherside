@@ -63,7 +63,7 @@ public final class DragonClient {
         var camera = event.getCamera();
         if (mc.player != null && mc.player.getVehicle() instanceof ColossalDragonEntity && camera.isDetached() && camera.getEntity() == mc.player) {
             net.minecraft.world.phys.Vec3 from = camera.getPosition();
-            net.minecraft.world.phys.Vec3 to = from.add(0.0D, 6.0D, 0.0D);
+            net.minecraft.world.phys.Vec3 to = from.add(0.0D, 3.6D, 0.0D);
             var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
             camera.setPosition(from.add(0.0D, Math.max(0.0D, hit.getLocation().y - from.y - 0.3D), 0.0D));
         }
@@ -72,7 +72,7 @@ public final class DragonClient {
     private static void onCameraDistance(CalculateDetachedCameraDistanceEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.getVehicle() instanceof ColossalDragonEntity) {
-            event.setDistance(Math.max(event.getDistance(), 22.0F));
+            event.setDistance(Math.max(event.getDistance(), 14.0F));
         }
     }
 }

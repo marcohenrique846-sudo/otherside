@@ -46,6 +46,27 @@ import java.util.Set;
 @PrefixGameTestTemplate(false)
 public class ColossalGameTests {
 
+    /** 1.97.0: a dragon that spawns is always the small one, in its own size, and no egg gives the colossal; the grown one is far larger, but no giant. */
+    @GameTest(template = "flat17")
+    public static void testDragonsSpawnSmall(GameTestHelper helper) {
+        for (var type : List.of(OtherSide.RED_DRAGON, OtherSide.SNOW_DRAGON)) {
+            for (int i = 0; i < 12; i++) {
+                var dragon = type.get().create(helper.getLevel());
+                dragon.moveTo(helper.absoluteVec(new Vec3(8.5D, 2.0D, 8.5D)));
+                dragon.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(dragon.blockPosition()),
+                        net.minecraft.world.entity.MobSpawnType.NATURAL, null);
+                helper.assertFalse(dragon.isBaby(), "Never shrunk further");
+                helper.assertTrue(Math.abs(dragon.getBbHeight() - type.get().getHeight()) < 0.01F && dragon.getBbHeight() < 2.5F, "Its size as before: " + dragon.getBbHeight());
+                dragon.discard();
+            }
+        }
+        for (var great : List.of(OtherSide.COLOSSAL_ICE_DRAGON, OtherSide.COLOSSAL_RED_DRAGON)) {
+            helper.assertTrue(net.minecraft.world.item.SpawnEggItem.byId(great.get()) == null, "A colossal dragon has no egg");
+            helper.assertTrue(great.get().getHeight() > 4.0F && great.get().getHeight() < 7.0F, "Its size: " + great.get().getHeight());
+        }
+        helper.succeed();
+    }
+
     /** One new to the world is asked where to live, once; one who played here before is not; and that outlives death. */
     @GameTest(template = "flat17")
     public static void testCardsOnlyTheFirstTime(GameTestHelper helper) {
@@ -129,7 +150,7 @@ public class ColossalGameTests {
         dragon.mobInteract(player, InteractionHand.MAIN_HAND);
         helper.assertTrue(!dragon.isEvolving() && player.getMainHandItem().getCount() == 1, "Too young");
         dragon.setBaby(false);
-        BlockPos roof = dragon.blockPosition().above(5);
+        BlockPos roof = dragon.blockPosition().above(4);
         helper.getLevel().setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
         dragon.mobInteract(player, InteractionHand.MAIN_HAND);
         helper.assertTrue(!dragon.isEvolving() && player.getMainHandItem().getCount() == 1, "No room");
@@ -163,7 +184,7 @@ public class ColossalGameTests {
         dragon.positionRider(player);
         dragon.positionRider(other);
         double up = player.getY() - dragon.getY();
-        helper.assertTrue(up > 8.5D && up < 11.0D && player.distanceTo(other) > 1.0F, "On its back: " + up + ", apart " + player.distanceTo(other));
+        helper.assertTrue(up > 5.0D && up < 6.8D && player.distanceTo(other) > 0.7F, "On its back: " + up + ", apart " + player.distanceTo(other));
         helper.assertTrue(!dragon.isFlying(), "On the ground");
         dragon.setLift(true);
         helper.runAfterDelay(5, () -> {

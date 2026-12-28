@@ -75,7 +75,7 @@ public class AtlasPagesScreen extends Screen {
         if (this.ticks == 0) {
             sound(0.9F);
         }
-        this.addRenderableWidget(Button.builder(Component.translatable("atlas.otherside.leaves.back"), b -> this.onClose())
+        this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(Component.translatable("atlas.otherside.leaves.back"), b -> this.onClose())
                 .bounds(this.width / 2 - 60, this.height - 24, 120, 18).build());
     }
 

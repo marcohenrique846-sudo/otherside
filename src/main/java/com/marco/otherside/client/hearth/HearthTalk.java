@@ -132,7 +132,8 @@ public final class HearthTalk {
         g.pose().scale(0.6F + 0.4F * pop, Mth.lerp(Mth.clamp(pop, 0.0F, 1.2F), 0.15F, 1.0F), 1.0F);
         int x = -w / 2;
         int y = -h / 2;
-        // a soft shadow, the body, and the mood's light running along the top edge
+        // the mood's light round it, a soft shadow, the body, and a light running along the top edge
+        com.marco.otherside.client.gui.Motion.glow(g, 0.0F, 0.0F, w * 0.75F, h * 1.5F, argb(a * (0.16F + 0.05F * Mth.sin(t * 0.12F)), mood.color));
         g.fill(x - 1, y + 2, x + w + 1, y + h + 2, argb(a * 0.35F, 0x000000));
         g.fillGradient(x, y, x + w, y + h, argb(a * 0.92F, 0x2A2142), argb(a * 0.92F, 0x17112A));
         g.fill(x, y, x + w, y + 1, argb(a, mix(mood.color, 0x15101F, 0.55F)));
@@ -240,7 +241,9 @@ public final class HearthTalk {
             g.fill(c[0], c[1], c[0] + 3, c[1] + 3, argb(a, 0xC9A24A));
             g.fill(c[0] + 1, c[1] + 1, c[0] + 2, c[1] + 2, argb(a, 0xFFE7A0));
         }
-        // motes of the mood's colour rising behind everything
+        // the mood's light breathing over the whole panel, and motes of its colour rising behind everything
+        com.marco.otherside.client.gui.Motion.glow(g, x + w * (0.55F + 0.3F * Mth.sin(age * 0.018F)), y + h * 0.5F, w * 0.4F, h * 0.8F, argb(a * (0.12F + 0.05F * Mth.sin(age * 0.09F)), mood.color));
+        com.marco.otherside.client.gui.Motion.runner(g, x, y, w, h, age * 0.004F, 80.0F, 0xFFFFFF, 0.8F * a);
         g.enableScissor(x + 2, y + 3, x + w - 2, y + h - 3);
         for (int i = 0; i < 9; i++) {
             float seed = i * 37.17F;
@@ -382,7 +385,7 @@ public final class HearthTalk {
 
         @Override
         public void renderTransparentBackground(GuiGraphics g) {
-            g.fillGradient(0, -shift, width, height, 0xC0101010, 0xD0101010); // the whole screen, moved or not
+            com.marco.otherside.client.gui.ScreenMotion.dim(g, this); // the whole screen, moved or not
         }
 
         @Override

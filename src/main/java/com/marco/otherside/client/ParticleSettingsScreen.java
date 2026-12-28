@@ -1,10 +1,11 @@
 package com.marco.otherside.client;
 
 import net.minecraft.client.Minecraft;
+import com.marco.otherside.client.gui.Motion;
+import com.marco.otherside.client.gui.MotionCycle;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
@@ -14,6 +15,8 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+
+import java.util.List;
 
 /**
  * "Particle settings": the screen where the player picks how the mod's visual effects look ({@link ParticleSettings}),
@@ -34,30 +37,32 @@ public final class ParticleSettingsScreen extends Screen {
     protected void init() {
         int x = this.width / 2 - 100;
         int y = this.height / 2 - 30;
-        this.addRenderableWidget(CycleButton.<ParticleSettings.Level>builder(ParticleSettings.Level::label)
-                .withValues(ParticleSettings.Level.values())
-                .withInitialValue(ParticleSettings.level())
-                .withTooltip(level -> Tooltip.create(level.tooltip()))
-                .create(x, y, 200, 20, Component.translatable("options.otherside.particles"), (button, level) -> ParticleSettings.set(level)));
+        this.addRenderableWidget(new MotionCycle<>(x, y, 200, 20, Component.translatable("options.otherside.particles"), List.of(ParticleSettings.Level.values()),
+                ParticleSettings.level(), ParticleSettings.Level::label, ParticleSettings.Level::tooltip, ParticleSettings::set));
         // 1.53.0: the cinematic look
-        this.addRenderableWidget(CycleButton.<ParticleSettings.Cinematic>builder(ParticleSettings.Cinematic::label)
-                .withValues(ParticleSettings.Cinematic.values())
-                .withInitialValue(ParticleSettings.cinematic())
-                .withTooltip(value -> Tooltip.create(value.tooltip()))
-                .create(x, y + 24, 200, 20, Component.translatable("options.otherside.cinematic"), (button, value) -> ParticleSettings.setCinematic(value)));
+        this.addRenderableWidget(new MotionCycle<>(x, y + 24, 200, 20, Component.translatable("options.otherside.cinematic"), List.of(ParticleSettings.Cinematic.values()),
+                ParticleSettings.cinematic(), ParticleSettings.Cinematic::label, ParticleSettings.Cinematic::tooltip, ParticleSettings::setCinematic));
         // 1.54.0: the mod's own shader pack (with Iris installed)
         if (OtherSideShaderPack.irisLoaded()) {
-            this.addRenderableWidget(CycleButton.onOffBuilder(OtherSideShaderPack.inUse())
-                    .withTooltip(on -> Tooltip.create(Component.translatable("options.otherside.shaderpack.tooltip")))
-                    .create(x, y + 48, 200, 20, Component.translatable("options.otherside.shaderpack"), (button, on) -> OtherSideShaderPack.use(on)));
+            this.addRenderableWidget(new MotionCycle<>(x, y + 48, 200, 20, Component.translatable("options.otherside.shaderpack"), List.of(true, false),
+                    OtherSideShaderPack.inUse(), on -> on ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF,
+                    on -> Component.translatable("options.otherside.shaderpack.tooltip"), OtherSideShaderPack::use));
         }
-        this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> this.onClose()).bounds(x, y + (OtherSideShaderPack.irisLoaded() ? 120 : 96), 200, 20).build());
+        this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(CommonComponents.GUI_DONE, button -> this.onClose()).bounds(x, y + (OtherSideShaderPack.irisLoaded() ? 120 : 96), 200, 20).build());
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 60, 0xFFFFFF);
+        // leaves of light drifting behind, as thick as what is chosen; the title over a line growing out from under it
+        int cx = this.width / 2;
+        int cy = this.height / 2;
+        float amount = Motion.ease("settings.amount", 0.0F, ParticleSettings.level().ordinal(), 3.0F);
+        Motion.motes(graphics, cx - 150, cy - 80, cx + 150, cy + 110, 14 + Math.round(amount * 16.0F), -10.0F, mouseX, mouseY, 0.30F + 0.12F * amount, 0x8FE070, 0xC8FFA0, 0xFFE08A);
+        float grown = Motion.ease("settings.title", 0.0F, 1.0F, 5.0F);
+        graphics.drawCenteredString(this.font, this.title, cx, cy - 60, 0xFFFFFF);
+        Motion.across(graphics, cx - 80 * grown, cy - 48, cx, cy - 47, 0x007FF09A, 0xFF7FF09A);
+        Motion.across(graphics, cx, cy - 48, cx + 80 * grown, cy - 47, 0xFF7FF09A, 0x007FF09A);
         graphics.drawWordWrap(this.font, ParticleSettings.level().tooltip(), this.width / 2 - 100,
                 this.height / 2 + (OtherSideShaderPack.irisLoaded() ? 44 : 20), 200, 0xA0A0A0);
     }

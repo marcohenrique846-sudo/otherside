@@ -302,7 +302,12 @@ public class CityShopScreen extends Screen {
             g.renderItem(icon, cx + 5, ry + 4);
             g.renderItemDecorations(this.font, icon, cx + 5, ry + 4);
             int room = rw - 34 - this.font.width(price) - 10;
-            g.drawString(this.font, this.font.plainSubstrByWidth(name.getString(), room), cx + 27, ry + 9, can ? 0xFFF0E8FF : 0xFF807090, false);
+            float fit = Math.min(1.0F, room / (float) Math.max(1, this.font.width(name)));
+            g.pose().pushPose();
+            g.pose().translate(cx + 27, ry + 13 - 4 * fit, 0.0F);
+            g.pose().scale(fit, fit, 1.0F);
+            g.drawString(this.font, name, 0, 0, can ? 0xFFF0E8FF : 0xFF807090, false);
+            g.pose().popPose();
             g.drawString(this.font, price, cx + rw - 6 - this.font.width(price), ry + 9, can ? 0xFFFFE070 : 0xFFFF6070, false);
         }
     }

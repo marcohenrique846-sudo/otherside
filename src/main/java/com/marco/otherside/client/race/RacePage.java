@@ -1,6 +1,8 @@
 package com.marco.otherside.client.race;
 
 import com.marco.otherside.OtherSide;
+import com.marco.otherside.client.gui.Motion;
+import com.marco.otherside.client.gui.MotionCard;
 import com.marco.otherside.race.Race;
 import com.marco.otherside.race.RaceSkill;
 import com.marco.otherside.race.Races;
@@ -46,7 +48,6 @@ public final class RacePage {
 
     private static final List<Hit> HITS = new ArrayList<>();
     private static final List<Burst> BURSTS = new ArrayList<>();
-    private static final float[] LIFT = new float[RaceSkill.values().length];
     private static float baseAlpha = 1.0F;
     private static long lastFrame;
 
@@ -63,12 +64,18 @@ public final class RacePage {
         // the moon, high on the right, with its glow
         int mx = width - margin - 50;
         int my = header + 46;
-        for (int r = 46; r > 0; r -= 2) {
-            int a = (int) ((1.0F - r / 46.0F) * 26);
-            g.fill(mx - r, my - r / 2, mx + r, my + r / 2, a << 24 | 0xFF8090);
-        }
-        disc(g, mx, my, 15, 0xFFF4E4E6);
-        disc(g, mx + 5, my - 3, 13, 0xFF2A1016); // a crescent: the night bites into it
+        // red mists drifting low, the moon's light breathing, all leaning a little with the mouse
+        Motion.aurora(g, 0, header, width, height, Motion.mouseX(), Motion.mouseY(), 0.15F, 0x8A1028, 0x5A0A3A, 0xA02030);
+        mx -= Math.round((Motion.mouseX() - width / 2.0F) * 0.02F);
+        my -= Math.round((Motion.mouseY() - height / 2.0F) * 0.02F);
+        Motion.glow(g, mx, my, 74.0F, 62.0F, Motion.alpha(0.42F + 0.07F * Mth.sin(now / 900.0F), 0xFF8090));
+        // full and red at the edge, its seas darker
+        disc(g, mx, my, 17, 0xFFD88890);
+        disc(g, mx - 1, my - 1, 15, 0xFFF6E2E4);
+        disc(g, mx + 5, my + 4, 4, 0xFFE4BCC2);
+        disc(g, mx - 6, my + 5, 3, 0xFFE8C6CA);
+        disc(g, mx - 3, my - 6, 5, 0xFFEBCDD1);
+        disc(g, mx + 7, my - 6, 2, 0xFFE4BCC2);
         // bats flitting past the moon now and then
         for (int i = 0; i < 4; i++) {
             long period = 5200L + i * 1700L;
@@ -96,7 +103,8 @@ public final class RacePage {
             int a = (int) ((1.0F - i / 40.0F) * 230);
             g.fill(x, y + bump, x + 1, y + bump + 1, a << 24 | 0xFF5A70);
         }
-        // drops of blood falling down the page
+        // drops of blood falling down the page, each with a glint of its own
+        Motion.motes(g, 0, header, width, height, 24, 7.0F, Motion.mouseX(), Motion.mouseY(), 0.4F, 0xFF5A70, 0xC81E3A, 0xFFB0B8);
         for (int i = 0; i < 26; i++) {
             float seed = i * 61.3F;
             float x = (Mth.sin(seed) * 0.5F + 0.5F) * width;
@@ -111,10 +119,7 @@ public final class RacePage {
     }
 
     private static void disc(GuiGraphics g, int cx, int cy, int r, int color) {
-        for (int dy = -r; dy <= r; dy++) {
-            int dx = (int) Math.sqrt(r * r - dy * dy);
-            g.fill(cx - dx, cy + dy, cx + dx, cy + dy + 1, color);
-        }
+        Motion.disc(g, cx, cy, r, color);
     }
 
     /** A small bat silhouette, wings flapping with {@code frame}. */
@@ -155,7 +160,7 @@ public final class RacePage {
             Component keys = Component.translatable("cyber.otherside.keys", RaceClient.BAT_KEY.getTranslatedKeyMessage());
             small(g, font, keys.getString(), margin, y + 14, width - 2 * margin, FADED);
         } else if (vampire) {
-            Component blood = Component.translatable("race.otherside.blood", state != null ? state.blood() : 0);
+            Component blood = Component.translatable("race.otherside.blood", Motion.count("race.blood", state != null ? state.blood() : 0));
             g.drawString(font, blood, width - margin - font.width(blood), y, 0xFFFF7088, false);
             Component keys = Component.translatable("race.otherside.keys", RaceClient.BAT_KEY.getTranslatedKeyMessage());
             small(g, font, keys.getString(), margin, y + 14, width - 2 * margin, FADED);
@@ -215,14 +220,16 @@ public final class RacePage {
         int cx = width / 2;
         float bob = Mth.sin(now / 600.0F) * 3.0F;
         int gy = y + 22 + Math.round(bob);
-        for (int r = 34; r > 0; r -= 3) {
-            int a = (int) ((1.0F - r / 34.0F) * (40 + 20 * Mth.sin(now / 500.0F)));
-            g.fill(cx - r, gy + 16 - r / 2, cx + r, gy + 16 + r / 2, a << 24 | 0xC81E3A);
+        Motion.glow(g, cx, gy + 14, 62.0F, 46.0F, Motion.alpha(0.55F + 0.15F * Mth.sin(now / 500.0F), 0xC81E3A));
+        for (int i = 0; i < 2; i++) {
+            float wave = Mth.frac(now / 2600.0F + i * 0.5F);
+            Motion.ring(g, cx, gy + 14, 20.0F + 30.0F * wave, 1.2F, Motion.alpha(0.6F * (1.0F - wave), 0xFF5A70));
         }
         g.pose().pushPose();
-        g.pose().translate(cx - 24.0F, gy - 8.0F, 0.0F);
+        g.pose().translate(cx, gy + 16.0F, 0.0F);
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(Mth.sin(now / 800.0F) * 5.0F));
         g.pose().scale(3.0F, 3.0F, 1.0F);
-        g.renderItem(new ItemStack(OtherSide.VAMPIRE_BLOOD.get()), 0, 0);
+        g.renderItem(new ItemStack(OtherSide.VAMPIRE_BLOOD.get()), -8, -8);
         g.pose().popPose();
         int ty = y + 76;
         Component head = Component.translatable("race.otherside.human_title");
@@ -289,15 +296,21 @@ public final class RacePage {
             int x = margin + (i % cols) * (CARD_W + GAP);
             int cy = y + (i / cols) * (CARD_H + GAP);
             boolean has = state != null && state.has(implant);
-            float in = Math.min(1.0F, appear(since, 1 + i));
+            float in = appear(since, 1 + i);
             boolean over = in > 0.95F && mouseX >= x && mouseX < x + CARD_W && mouseY >= cy && mouseY < cy + CARD_H;
-            fade(g, in * (has ? 1.0F : 0.6F));
+            fade(g, in * (has || over ? 1.0F : 0.75F));
+            float lift = MotionCard.begin(g, "cyber." + implant.key(), x, cy, CARD_W, CARD_H, 0xF0081418, has ? 0x40FF90 : 0x3AD8FF, has, over, in);
+            // a scan line going down it
+            float scan = Mth.frac(Util.getMillis() / 3200.0F + i * 0.21F) * (CARD_H + 20.0F) - 10.0F;
+            if (scan > 1.0F && scan < CARD_H - 1.0F) {
+                Motion.box(g, x + 3, cy + scan, x + CARD_W - 1, cy + scan + 1.0F, Motion.alpha(has ? 0.22F : 0.10F, 0x40FF90));
+            }
             g.pose().pushPose();
-            g.pose().translate(0.0F, (1.0F - in) * 14.0F - (over ? 2.0F : 0.0F), 0.0F);
-            g.fill(x, cy, x + CARD_W, cy + CARD_H, 0xE0081418);
-            g.fill(x, cy, x + 3, cy + CARD_H, has ? 0xFF40FF90 : 0xFF2A4048);
-            g.renderOutline(x, cy, CARD_W, CARD_H, has ? 0xA040FF90 : over ? 0x803AD8FF : 0x40406870);
-            g.renderItem(new ItemStack(com.marco.otherside.cyber.Cyber.item(implant)), x + CARD_W - 22, cy + 4);
+            g.pose().translate(x + CARD_W - 14, cy + 12, 0.0F);
+            g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(Mth.sin(Util.getMillis() / 160.0F) * 9.0F * lift));
+            g.pose().scale(1.0F + 0.3F * lift, 1.0F + 0.3F * lift, 1.0F);
+            g.renderItem(new ItemStack(com.marco.otherside.cyber.Cyber.item(implant)), -8, -8);
+            g.pose().popPose();
             g.drawString(font, Component.translatable("item.otherside." + implant.key()), x + 9, cy + 5, has ? 0xFFE0FFF0 : 0xFFA8C0C8, false);
             int ly = cy + 16;
             for (FormattedCharSequence line : font.split(Component.translatable("cyber.otherside.implant." + implant.key() + ".desc"), (int) ((CARD_W - 34) / 0.75F))) {
@@ -333,18 +346,8 @@ public final class RacePage {
         Races.Sync state = RaceClient.state();
         boolean has = !preview && RaceClient.has(skill);
         boolean over = !preview && in > 0.95F && mouseX >= x && mouseX < x + CARD_W && mouseY >= y && mouseY < y + CARD_H;
-        int idx = skill.ordinal();
-        LIFT[idx] += ((over ? 1.0F : 0.0F) - LIFT[idx]) * Math.min(1.0F, dt * 12.0F);
-        float lift = LIFT[idx];
         fade(g, Math.min(1.0F, in) * (preview ? 0.55F : 1.0F));
-        g.pose().pushPose();
-        g.pose().translate(0.0F, (1.0F - Math.min(1.0F, in)) * 14.0F - lift * 2.0F, 0.0F);
-        g.fill(x, y, x + CARD_W, y + CARD_H, 0xE0180A0E);
-        g.fill(x, y, x + 3, y + CARD_H, has ? BLOOD : 0xFF4A2A30);
-        g.renderOutline(x, y, CARD_W, CARD_H, has ? 0xA0E0405A : over ? 0x80E0405A : 0x40804050);
-        if (lift > 0.02F) {
-            g.fill(x + 1, y + 1, x + CARD_W - 1, y + CARD_H - 1, (int) (lift * 22) << 24 | 0xE0405A);
-        }
+        MotionCard.begin(g, "race." + skill.key(), x, y, CARD_W, CARD_H, 0xF0180A0E, has ? BLOOD & 0xFFFFFF : 0xE0405A, has, over, in);
         g.drawString(font, Component.translatable("race.otherside.skill." + skill.key()), x + 9, y + 5, has || preview ? INK : 0xFFC8B0B6, false);
         int ly = y + 16;
         for (FormattedCharSequence line : font.split(Component.translatable("race.otherside.skill." + skill.key() + ".desc"), (int) ((CARD_W - 16) / 0.75F))) {
@@ -374,19 +377,7 @@ public final class RacePage {
             boolean can = state != null && state.blood() >= skill.cost;
             int bx = x + 8;
             int bw = CARD_W - 16;
-            boolean hot = can && mouseX >= bx && mouseX < bx + bw && mouseY >= by && mouseY < by + 11;
-            g.fill(bx, by, bx + bw, by + 11, hot ? 0xC0802030 : can ? 0xA0401018 : 0x80201014);
-            if (can && !hot) {
-                int a = (int) (40 + 40 * Mth.sin(Util.getMillis() / 220.0F));
-                g.fill(bx, by, bx + bw, by + 11, a << 24 | 0xE0405A);
-            }
-            g.renderOutline(bx, by, bw, 11, can ? 0x90E0405A : 0x40805060);
-            String label = Component.translatable("race.otherside.learn", skill.cost).getString();
-            g.pose().pushPose();
-            g.pose().translate(bx + bw / 2.0F - font.width(label) * 0.375F, by + 2.5F, 0.0F);
-            g.pose().scale(0.75F, 0.75F, 1.0F);
-            g.drawString(font, label, 0, 0, can ? 0xFFFFFFFF : FADED, false);
-            g.pose().popPose();
+            MotionCard.button(g, "learn." + skill.key(), Component.translatable("race.otherside.learn", skill.cost).getString(), bx, by, bw, 11, 0xE0405A, can, true, mouseX, mouseY);
             if (can) {
                 HITS.add(new Hit(bx, by, bx + bw, by + 11, skill));
             }

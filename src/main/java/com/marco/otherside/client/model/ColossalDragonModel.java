@@ -76,7 +76,7 @@ public class ColossalDragonModel extends HierarchicalModel<ColossalDragonEntity>
         this.play(ColossalDragonAnimations.VOAR, Mth.lerp(this.partial, dragon.beatO, dragon.beat), fly * (1.0F - glide));
         this.play(ColossalDragonAnimations.PLANAR, seconds, fly * glide);
         this.play(ColossalDragonAnimations.DEITAR, seconds, sit);
-        this.play(ColossalDragonAnimations.ANDAR, limbSwing * 0.066F, stand * going);
+        this.play(ColossalDragonAnimations.ANDAR, limbSwing * 0.11F, stand * going);
         this.play(ColossalDragonAnimations.PARADO, seconds, stand * (1.0F - going));
         this.animate(dragon.spitState, ColossalDragonAnimations.CUSPIR, ageInTicks);
         this.animate(dragon.roarState, ColossalDragonAnimations.RUGIR, ageInTicks);

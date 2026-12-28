@@ -1,5 +1,7 @@
 package com.marco.otherside.client.reincarnation;
 
+import com.marco.otherside.client.gui.Motion;
+import com.marco.otherside.client.gui.MotionCard;
 import com.marco.otherside.reincarnation.Memory;
 import com.marco.otherside.reincarnation.Reincarnation;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -51,23 +53,25 @@ public final class ReincarnationPage {
         int cx = width - margin - 70;
         int cy = header + 90;
         float turn = now / 9000.0F;
-        for (int r = 64; r > 0; r -= 3) {
-            int a = (int) ((1.0F - r / 64.0F) * 22);
-            g.fill(cx - r, cy - r, cx + r, cy + r, a << 24 | 0x8060FF);
-        }
-        ring(g, cx, cy, 52, 0x60B89CFF);
-        ring(g, cx, cy, 40, 0x40B89CFF);
-        ring(g, cx, cy, 10, 0x80FFD98A);
+        Motion.aurora(g, 0, header, width, height, Motion.mouseX(), Motion.mouseY(), 0.17F, 0x5A34C8, 0x2A3AA8, 0x8A3AB0);
+        cx -= Math.round((Motion.mouseX() - width / 2.0F) * 0.03F);
+        cy -= Math.round((Motion.mouseY() - height / 2.0F) * 0.03F);
+        Motion.glow(g, cx, cy, 96.0F, 96.0F, Motion.alpha(0.30F + 0.06F * Mth.sin(now / 1100.0F), 0x8060FF));
+        Motion.ring(g, cx, cy, 52.0F, 1.4F, 0x70B89CFF);
+        Motion.ring(g, cx, cy, 40.0F, 1.0F, 0x50B89CFF);
+        Motion.ring(g, cx, cy, 10.0F, 1.4F, 0x90FFD98A);
+        Motion.glow(g, cx, cy, 16.0F, 16.0F, 0x70FFD98A);
         for (int i = 0; i < 8; i++) {
+            // the spokes, and the souls carried round on the rims, one way outside and the other inside
             float a = turn + i * Mth.TWO_PI / 8.0F;
-            for (int d = 12; d < 52; d++) {
-                int x = cx + Math.round(Mth.cos(a) * d);
-                int y = cy + Math.round(Mth.sin(a) * d);
-                g.fill(x, y, x + 1, y + 1, 0x50B89CFF);
-            }
+            Motion.line(g, cx + Mth.cos(a) * 12, cy + Mth.sin(a) * 12, cx + Mth.cos(a) * 52, cy + Mth.sin(a) * 52, 1.0F, 0x90FFD98A, 0x40B89CFF);
+            Motion.glow(g, cx + Mth.cos(a) * 52, cy + Mth.sin(a) * 52, 7.0F, 7.0F, 0xC0D8C8FF);
+            float b = -turn * 1.7F + i * Mth.TWO_PI / 8.0F;
+            Motion.glow(g, cx + Mth.cos(b) * 40, cy + Mth.sin(b) * 40, 4.0F, 4.0F, 0xA0B89CFF);
         }
         g.fill(0, strip, width, header, BAND);
         // souls rising up the page
+        Motion.motes(g, 0, header, width, height, 36, 11.0F, Motion.mouseX(), Motion.mouseY(), 0.5F, 0xC8B8FF, 0x8A70FF, 0xFFE8B0);
         for (int i = 0; i < 22; i++) {
             float seed = i * 47.7F;
             float x = (Mth.sin(seed) * 0.5F + 0.5F) * width + Mth.sin(now / 900.0F + i) * 6.0F;
@@ -81,22 +85,12 @@ public final class ReincarnationPage {
         }
     }
 
-    private static void ring(GuiGraphics g, int cx, int cy, int r, int color) {
-        int n = Math.max(24, r * 4);
-        for (int i = 0; i < n; i++) {
-            float a = i * Mth.TWO_PI / n;
-            int x = cx + Math.round(Mth.cos(a) * r);
-            int y = cy + Math.round(Mth.sin(a) * r);
-            g.fill(x, y, x + 1, y + 1, color);
-        }
-    }
-
     public static void header(GuiGraphics g, Font font, int width, int top, int toolbar, int margin) {
         Reincarnation.Sync state = ReincarnationClient.state();
         int y = top + 8;
         Component title = Component.translatable("reincarnation.otherside.title");
         g.drawString(font, title, margin, y, INK, false);
-        Component points = Component.translatable("reincarnation.otherside.points", state != null ? state.points() : 0);
+        Component points = Component.translatable("reincarnation.otherside.points", Motion.count("soul.points", state != null ? state.points() : 0));
         g.drawString(font, points, width - margin - font.width(points), y, GOLD, false);
         int kills = state != null ? state.kills() : 0;
         String next = Component.translatable("reincarnation.otherside.next_point", kills, Reincarnation.KILLS_PER_POINT).getString();
@@ -104,7 +98,12 @@ public final class ReincarnationPage {
         int bw = Math.min(160, width / 4);
         int bx = width - margin - bw;
         g.fill(bx, y + 15, bx + bw, y + 18, 0x40B89CFF);
-        g.fill(bx, y + 15, bx + Math.round(bw * kills / (float) Reincarnation.KILLS_PER_POINT), y + 18, ACCENT);
+        float full = bw * Motion.ease("soul.kills", 0.0F, kills / (float) Reincarnation.KILLS_PER_POINT, 5.0F);
+        if (full > 0.3F) {
+            Motion.box(g, bx, y + 15, bx + full, y + 18, ACCENT);
+            Motion.sheen(g, bx, y + 15, full, 3, Mth.frac(Motion.time() * 0.4F) * 1.6F - 0.3F, 0.7F, 0xFFFFFF);
+            Motion.glow(g, bx + full, y + 16.5F, 6.0F, 6.0F, 0xA0E0D0FF);
+        }
         if (toolbar > 50) {
             small(g, font, Component.translatable("reincarnation.otherside.earn", Reincarnation.BOSS_POINTS, Reincarnation.KILLS_PER_POINT).getString(),
                     margin, y + 26, width - 2 * margin, 0xFF6A5C88);
@@ -149,9 +148,15 @@ public final class ReincarnationPage {
         y = section(g, font, width, y, margin, Component.translatable("reincarnation.otherside.items_title", state.items().size(), Reincarnation.MAX_ITEMS), since, 8);
         int x = margin;
         for (ItemStack stack : state.items()) {
-            g.fill(x - 1, y - 1, x + 19, y + 19, 0x60B89CFF);
-            g.renderItem(stack, x + 1, y + 1);
-            if (mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18) {
+            boolean on = mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18;
+            float lit = Motion.spring("soul.item." + x, 0.0F, on ? 1.0F : 0.0F, 300.0F, 14.0F);
+            Motion.glow(g, x + 9, y + 9, 16.0F + 6.0F * lit, 16.0F + 6.0F * lit, Motion.alpha(0.35F + 0.1F * Mth.sin(now / 400.0F + x) + 0.2F * Mth.clamp(lit, 0.0F, 1.0F), 0xB89CFF));
+            g.pose().pushPose();
+            g.pose().translate(x + 9, y + 9 + Mth.sin(now / 500.0F + x * 0.05F) - 2.0F * lit, 0.0F);
+            g.pose().scale(1.0F + 0.3F * lit, 1.0F + 0.3F * lit, 1.0F);
+            g.renderItem(stack, -8, -8);
+            g.pose().popPose();
+            if (on) {
                 g.renderTooltip(font, stack.getHoverName(), mouseX, mouseY);
             }
             x += 24;
@@ -226,10 +231,12 @@ public final class ReincarnationPage {
         int h = 44 + lines * 10 + (state.items().isEmpty() ? 0 : 22) + 20;
         float k = Math.min(1.0F, appear(since, 0));
         fade(g, k);
-        int pulse = (int) (40 + 30 * Mth.sin(now / 400.0F));
-        g.fill(x - 3, y - 3, x + w + 3, y + h + 3, pulse << 24 | 0xB89CFF);
+        Motion.glow(g, x + w / 2.0F, y + h / 2.0F, w * 0.62F, h * 0.9F, Motion.alpha(0.30F + 0.10F * Mth.sin(now / 400.0F), 0xB89CFF));
         g.fill(x, y, x + w, y + h, 0xF0140E26);
+        Motion.motes(g, x + 1, y + 1, x + w - 1, y + h - 1, 26, 12.0F, mouseX, mouseY, 0.6F, 0xFFD98A, 0xC8B8FF);
         g.renderOutline(x, y, w, h, 0xC0FFD98A);
+        Motion.runner(g, x, y, w, h, now / 6000.0F, 90.0F, 0xFFFFFF, 1.0F);
+        Motion.runner(g, x, y, w, h, now / 6000.0F + 0.5F, 90.0F, 0xFFF0C0, 1.0F);
         g.drawString(font, Component.translatable("reincarnation.otherside.awaken_title"), x + 10, y + 8, GOLD, false);
         small(g, font, Component.translatable("reincarnation.otherside.awaken_text").getString(), x + 10, y + 22, w - 20, 0xFFC8B8F0);
         int ly = y + 36;
@@ -257,11 +264,7 @@ public final class ReincarnationPage {
         boolean held = state.holds(memory) && state.sealedHere();
         boolean over = in > 0.95F && mouseX >= x && mouseX < x + CARD_W && mouseY >= y && mouseY < y + CARD_H;
         fade(g, Math.min(1.0F, in));
-        g.pose().pushPose();
-        g.pose().translate(0.0F, (1.0F - Math.min(1.0F, in)) * 14.0F - (over ? 2.0F : 0.0F), 0.0F);
-        g.fill(x, y, x + CARD_W, y + CARD_H, 0xE0120C20);
-        g.fill(x, y, x + 3, y + CARD_H, held ? GOLD : 0xFF3A2C58);
-        g.renderOutline(x, y, CARD_W, CARD_H, held ? 0xA0FFD98A : over ? 0x80B89CFF : 0x40705890);
+        MotionCard.begin(g, "memory." + memory.key(), x, y, CARD_W, CARD_H, 0xF0120C20, held ? GOLD & 0xFFFFFF : 0xB89CFF, held, over, in);
         g.drawString(font, Component.translatable("reincarnation.otherside.memory." + memory.key()), x + 9, y + 5, INK, false);
         int ly = y + 16;
         for (FormattedCharSequence line : font.split(Component.translatable("reincarnation.otherside.memory." + memory.key() + ".desc"), (int) ((CARD_W - 16) / 0.75F))) {
@@ -275,27 +278,15 @@ public final class ReincarnationPage {
             g.pose().popPose();
             ly += 8;
         }
-        g.pose().popPose();
-        unfade(g);
         boolean can = !waiting && state.points() >= memory.cost;
         String label = Component.translatable(held ? "reincarnation.otherside.seal_again" : "reincarnation.otherside.seal", memory.cost).getString();
         button(g, font, x + 8, y + CARD_H - 15, CARD_W - 16, label, can, mouseX, mouseY, Reincarnation.Action.SEAL, memory.ordinal());
+        g.pose().popPose();
+        unfade(g);
     }
 
     private static void button(GuiGraphics g, Font font, int x, int y, int w, String label, boolean can, int mouseX, int mouseY, int action, int value) {
-        boolean hot = can && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 11;
-        g.fill(x, y, x + w, y + 11, hot ? 0xC06A4AC0 : can ? 0xA0302050 : 0x80181024);
-        if (can && !hot) {
-            int a = (int) (30 + 30 * Mth.sin(Util.getMillis() / 260.0F));
-            g.fill(x, y, x + w, y + 11, a << 24 | 0xB89CFF);
-        }
-        g.renderOutline(x, y, w, 11, can ? 0x90B89CFF : 0x40605078);
-        String cut = font.plainSubstrByWidth(label, (int) ((w - 4) / 0.75F));
-        g.pose().pushPose();
-        g.pose().translate(x + w / 2.0F - font.width(cut) * 0.375F, y + 2.5F, 0.0F);
-        g.pose().scale(0.75F, 0.75F, 1.0F);
-        g.drawString(font, cut, 0, 0, can ? 0xFFFFFFFF : FADED, false);
-        g.pose().popPose();
+        MotionCard.button(g, "seal." + action + "." + value, label, x, y, w, 11, action == Reincarnation.Action.AWAKEN ? 0xFFD98A : 0xB89CFF, can, true, mouseX, mouseY);
         if (can) {
             HITS.add(new Hit(x, y, x + w, y + 11, action, value));
         }
@@ -314,6 +305,9 @@ public final class ReincarnationPage {
         for (Hit hit : HITS) {
             if (mouseX >= hit.x0 && mouseX < hit.x1 && mouseY >= hit.y0 && mouseY < hit.y1) {
                 ReincarnationClient.send(hit.action, hit.value);
+                boolean great = hit.action == Reincarnation.Action.AWAKEN;
+                Motion.kick("seal." + hit.action + "." + hit.value + ".sink", 22.0F);
+                Motion.burstFrom(hit.x0, hit.y0, hit.x1 - hit.x0, hit.y1 - hit.y0, great ? 0xFFD98A : 0xB89CFF, great ? 70 : 32);
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
                         hit.action == Reincarnation.Action.AWAKEN ? SoundEvents.TOTEM_USE : SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.6F));
                 return true;

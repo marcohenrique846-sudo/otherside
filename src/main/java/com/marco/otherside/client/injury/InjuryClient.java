@@ -9,6 +9,7 @@ import com.marco.otherside.injury.Injuries;
 import com.marco.otherside.injury.InjuryData;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import com.marco.otherside.client.gui.Motion;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.resources.ResourceLocation;
@@ -118,6 +119,48 @@ public final class InjuryClient {
      * A small body (16 wide, 34 tall at {@code scale} 1), each part coloured by its wound: grey-green whole, yellow,
      * orange, red; with a white stripe where a bandage is. {@code hovered} part (ordinal, -1: none) is outlined.
      */
+    /** The body as the bandage's screen draws it, alive: its parts breathe, the one under the mouse lifts, a wound throbs, a bandage wraps itself on. */
+    static void drawLiving(GuiGraphics g, int x, int y, @Nullable Injuries.Sync s, int scale, int hovered, float in) {
+        float time = Motion.time();
+        for (BodyPart part : BodyPart.ALL) {
+            int level = s == null ? 0 : s.level(part);
+            boolean bandage = s != null && s.bandaged(part);
+            float come = Motion.back(in * 1.8F - part.ordinal() * 0.16F);
+            if (come <= 0.02F) {
+                continue;
+            }
+            float lit = Motion.hover("body." + part, part.ordinal() == hovered);
+            float wrap = Motion.ease("wrap." + part, bandage ? 1.0F : 0.0F, bandage ? 1.0F : 0.0F, 5.0F);
+            float hurt = Motion.ease("hurt." + part, level, level, 5.0F);
+            float throb = hurt * Math.max(0.0F, Mth.sin(time * (2.5F + hurt * 1.6F) + part.ordinal())) * 0.035F;
+            int low = Mth.floor(hurt);
+            int color = Motion.mix(colour(low), colour(Math.min(low + 1, 3)), hurt - low);
+            for (int[] r : rects(part)) {
+                float w = r[2] * scale;
+                float h = r[3] * scale;
+                float cx = x + r[0] * scale + w / 2.0F;
+                float cy = y + r[1] * scale + h / 2.0F + Mth.sin(time * 1.7F) * (part.ordinal() < 3 ? 0.9F : 0.2F);
+                float size = come * (1.0F + 0.08F * lit + throb);
+                g.pose().pushPose();
+                g.pose().translate(cx, cy, 0.0F);
+                g.pose().scale(size, size, 1.0F);
+                if (hurt > 0.05F || lit > 0.02F) {
+                    Motion.glow(g, 0.0F, 0.0F, w * 0.95F, h * 0.95F, Motion.alpha(0.18F * Math.min(1.0F, hurt) + 0.25F * lit, hurt > 0.05F ? color : 0xBFFFD8));
+                }
+                Motion.box(g, -w / 2, -h / 2, w / 2, h / 2, color);
+                Motion.box(g, -w / 2, -h / 2, w / 2, -h / 2 + 2, 0x38FFFFFF);
+                Motion.box(g, -w / 2, h / 2 - 2, w / 2, h / 2, 0x38000000);
+                if (wrap > 0.02F) {
+                    Motion.box(g, -w / 2, -scale, -w / 2 + w * wrap, scale, 0xFFF4F0E6);
+                }
+                if (lit > 0.02F) {
+                    com.marco.otherside.client.gui.ScreenMotion.corners(g, -w / 2 - 2, -h / 2 - 2, w / 2 + 2, h / 2 + 2, 6.0F, Motion.alpha(lit, 0xFFFFFF));
+                }
+                g.pose().popPose();
+            }
+        }
+    }
+
     static void drawBody(GuiGraphics g, int x, int y, @Nullable Injuries.Sync s, int scale, int hovered, int pulse) {
         for (BodyPart part : BodyPart.ALL) {
             int level = s == null ? 0 : s.level(part);

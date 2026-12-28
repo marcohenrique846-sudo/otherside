@@ -265,7 +265,7 @@ public class ComputerScreen extends Screen {
         switch (this.app) {
             case "notes" -> {
                 int list = Math.min(80, w / 3);
-                this.addRenderableWidget(Button.builder(tr("notes.new"), b -> {
+                this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(tr("notes.new"), b -> {
                     this.noteIndex = -1;
                     this.fillNote();
                 }).bounds(x, bottom - 14, list, 14).build());
@@ -279,8 +279,8 @@ public class ComputerScreen extends Screen {
                 this.noteText.setCharacterLimit(ComputerBlockEntity.MAX_TEXT);
                 this.addRenderableWidget(this.noteText);
                 int half = (ew - 4) / 2;
-                this.addRenderableWidget(Button.builder(tr("notes.save"), b -> this.saveNote()).bounds(ex, bottom - 14, half, 14).build());
-                this.addRenderableWidget(Button.builder(tr("notes.delete"), b -> this.deleteNote()).bounds(ex + half + 4, bottom - 14, half, 14).build());
+                this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(tr("notes.save"), b -> this.saveNote()).bounds(ex, bottom - 14, half, 14).build());
+                this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(tr("notes.delete"), b -> this.deleteNote()).bounds(ex + half + 4, bottom - 14, half, 14).build());
                 this.noteTitle.setValue(title);
                 this.noteText.setValue(text);
             }
@@ -293,8 +293,8 @@ public class ComputerScreen extends Screen {
                 this.chatInput.setMaxLength(com.marco.otherside.computer.WifiNetwork.MAX_MESSAGE);
                 this.chatInput.setHint(tr("chat.input"));
                 this.addRenderableWidget(this.chatInput);
-                this.addRenderableWidget(Button.builder(tr("chat.send"), b -> this.sendChat()).bounds(x + w - buttons * 2 - 4, bottom - 14, buttons, 14).build());
-                this.addRenderableWidget(Button.builder(tr("chat.coords"), b -> this.send("chat_coords"))
+                this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(tr("chat.send"), b -> this.sendChat()).bounds(x + w - buttons * 2 - 4, bottom - 14, buttons, 14).build());
+                this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(tr("chat.coords"), b -> this.send("chat_coords"))
                         .tooltip(net.minecraft.client.gui.components.Tooltip.create(tr("chat.coords_hint"))).bounds(x + w - buttons, bottom - 14, buttons, 14).build());
             }
             case "gps" -> {
@@ -302,8 +302,8 @@ public class ComputerScreen extends Screen {
                     return;
                 }
                 int size = this.mapSize();
-                this.addRenderableWidget(Button.builder(Component.literal("+"), b -> this.zoom(-1)).bounds(x + size - 26, y + 2, 12, 12).build());
-                this.addRenderableWidget(Button.builder(Component.literal("-"), b -> this.zoom(1)).bounds(x + size - 13, y + 2, 12, 12).build());
+                this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(Component.literal("+"), b -> this.zoom(-1)).bounds(x + size - 26, y + 2, 12, 12).build());
+                this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(Component.literal("-"), b -> this.zoom(1)).bounds(x + size - 13, y + 2, 12, 12).build());
                 int px = x + size + 6, pw = w - size - 6;
                 int third = (pw - 8) / 3;
                 int row3 = bottom - 14, row2 = row3 - 17, row1 = row2 - 17;
@@ -315,17 +315,17 @@ public class ComputerScreen extends Screen {
                 this.pointX = this.coordBox(px, row2, cw, "X");
                 this.pointY = this.coordBox(px + cw + 2, row2, cw, "Y");
                 this.pointZ = this.coordBox(px + (cw + 2) * 2, row2, cw, "Z");
-                this.addRenderableWidget(Button.builder(tr("gps.here"), b -> this.here()).bounds(px + pw - 28, row2, 28, 14).build());
-                this.addRenderableWidget(Button.builder(tr("gps.add"), b -> this.addPoint()).bounds(px, row3, third, 14).build());
-                this.addRenderableWidget(Button.builder(tr("gps.follow"), b -> this.follow()).bounds(px + third + 4, row3, third, 14).build());
-                this.addRenderableWidget(Button.builder(tr("gps.delete"), b -> this.deletePoint()).bounds(px + (third + 4) * 2, row3, pw - (third + 4) * 2, 14).build());
+                this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(tr("gps.here"), b -> this.here()).bounds(px + pw - 28, row2, 28, 14).build());
+                this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(tr("gps.add"), b -> this.addPoint()).bounds(px, row3, third, 14).build());
+                this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(tr("gps.follow"), b -> this.follow()).bounds(px + third + 4, row3, third, 14).build());
+                this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(tr("gps.delete"), b -> this.deletePoint()).bounds(px + (third + 4) * 2, row3, pw - (third + 4) * 2, 14).build());
             }
             case "info" -> {
                 this.rename = new EditBox(this.font, x + 50, y, w - 50 - 70, 14, tr("info.name"));
                 this.rename.setMaxLength(ComputerBlockEntity.MAX_NAME);
                 this.rename.setValue(this.data.getString("Name"));
                 this.addRenderableWidget(this.rename);
-                this.addRenderableWidget(Button.builder(tr("info.rename"), b -> {
+                this.addRenderableWidget(com.marco.otherside.client.gui.MotionButton.builder(tr("info.rename"), b -> {
                     CompoundTag args = new CompoundTag();
                     args.putString("Name", this.rename.getValue());
                     this.send("rename", args);

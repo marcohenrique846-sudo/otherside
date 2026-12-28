@@ -568,10 +568,6 @@ public class OtherSide {
                     lines.add(net.minecraft.network.chat.Component.translatable("item.otherside.colossal_heart.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
             });
-    public static final DeferredItem<Item> COLOSSAL_ICE_DRAGON_SPAWN_EGG = ITEMS.register("colossal_ice_dragon_spawn_egg",
-            () -> new DeferredSpawnEggItem(COLOSSAL_ICE_DRAGON, 0x8CC0E1, 0x24477A, new Item.Properties()));
-    public static final DeferredItem<Item> COLOSSAL_RED_DRAGON_SPAWN_EGG = ITEMS.register("colossal_red_dragon_spawn_egg",
-            () -> new DeferredSpawnEggItem(COLOSSAL_RED_DRAGON, 0x85201F, 0xF3C07A, new Item.Properties()));
     public static final DeferredHolder<SoundEvent, SoundEvent> DRAGON_ROAR = sound("dragon.roar");
     public static final DeferredBlock<Block> FROZEN_BRICKS = BLOCKS.registerSimpleBlock("frozen_bricks",
             BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.NETHER_BRICKS).mapColor(MapColor.COLOR_LIGHT_BLUE));
@@ -583,7 +579,7 @@ public class OtherSide {
 
     private static DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.ColossalDragonEntity>> colossal(String name) {
         return ENTITY_TYPES.register(name, () -> EntityType.Builder.of(com.marco.otherside.nether.ColossalDragonEntity::new, MobCategory.CREATURE)
-                .sized(5.4F, 9.4F).eyeHeight(8.6F).clientTrackingRange(16).updateInterval(2).fireImmune().build(name));
+                .sized(3.3F, 5.7F).eyeHeight(5.2F).clientTrackingRange(16).updateInterval(2).fireImmune().build(name));
     }
 
     public static final DeferredItem<Item> ICE_MONSTER_SPAWN_EGG = ITEMS.register("ice_monster_spawn_egg",
@@ -1516,8 +1512,6 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(ICE_MONSTER_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(RED_DRAGON_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(SNOW_DRAGON_SPAWN_EGG.get()),
-                            () -> new net.minecraft.world.item.ItemStack(COLOSSAL_ICE_DRAGON_SPAWN_EGG.get()),
-                            () -> new net.minecraft.world.item.ItemStack(COLOSSAL_RED_DRAGON_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(COLOSSAL_HEART.get()),
                             () -> new net.minecraft.world.item.ItemStack(ICE_BALL.get()),
                             () -> new net.minecraft.world.item.ItemStack(FROZEN_NETHERRACK_ITEM.get()),
@@ -1729,8 +1723,6 @@ public class OtherSide {
             event.accept(ICE_MONSTER_SPAWN_EGG);
             event.accept(RED_DRAGON_SPAWN_EGG);
             event.accept(SNOW_DRAGON_SPAWN_EGG);
-            event.accept(COLOSSAL_ICE_DRAGON_SPAWN_EGG);
-            event.accept(COLOSSAL_RED_DRAGON_SPAWN_EGG);
             event.accept(STONE_SENTINEL_SPAWN_EGG);
             event.accept(RED_BAT_SPAWN_EGG);
             event.accept(BONE_NIGHTMARE_SPAWN_EGG);
