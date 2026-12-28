@@ -270,10 +270,10 @@ tasks.named('build') {
 }
 
 
-// Regenerates placeholder textures and the Desert Sanctuary structure NBT (see AssetGenerator)
+// Regenerates placeholder textures and the structure templates (see AssetGenerator)
 tasks.register('generateAssets', JavaExec) {
     group = 'otherside'
-    description = 'Generates boss placeholder textures and the desert_sanctuary structure NBT.'
+    description = 'Generates placeholder textures and the structure templates.'
     dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.marco.otherside.tools.AssetGenerator'

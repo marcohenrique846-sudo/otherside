@@ -34,26 +34,9 @@ public class ModUnitTest {
 
     @Test
     void testGuardianTexturesExist() {
-        for (String tex : new String[]{"entity/dune_guardian.png", "entity/dune_guardian_glow.png", "entity/dune_guardian_glow_enraged.png", "block/sand_seal.png"}) {
+        for (String tex : new String[]{"entity/dune_guardian.png", "entity/dune_guardian_glow.png", "entity/dune_guardian_glow_enraged.png", "entity/dune_guardian_enraged.png", "block/sand_seal.png"}) {
             assertTrue(Files.exists(RESOURCES.resolve("assets/otherside/textures/" + tex)), "Missing texture " + tex);
         }
-    }
-
-    @Test
-    void testSanctuaryStructureIsUpToDate() throws IOException {
-        Path nbtPath = RESOURCES.resolve(AssetGenerator.STRUCTURE);
-        assertTrue(Files.exists(nbtPath), "Structure NBT must exist (run ./gradlew generateAssets)");
-
-        CompoundTag onDisk = NbtIo.readCompressed(nbtPath, NbtAccounter.unlimitedHeap());
-        assertEquals(AssetGenerator.buildSanctuary(), onDisk, "Structure NBT is stale: run ./gradlew generateAssets");
-
-        Set<String> names = new HashSet<>();
-        for (Tag t : onDisk.getList("palette", Tag.TAG_COMPOUND)) {
-            names.add(((CompoundTag) t).getString("Name"));
-        }
-        assertTrue(names.contains("otherside:dune_altar"), "Sanctuary must contain the Dune Altar");
-        assertTrue(names.contains("otherside:sand_seal"), "Sanctuary must contain the vault seals");
-        assertTrue(names.contains("minecraft:chest"), "Sanctuary must contain vault chests");
     }
 
     @Test

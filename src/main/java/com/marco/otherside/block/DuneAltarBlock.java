@@ -83,7 +83,6 @@ public class DuneAltarBlock extends Block {
         double cy = pos.getY() + 1.2D;
         double cz = pos.getZ() + 0.5D;
 
-        serverLevel.playSound(null, pos, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.0F, 0.75F);
         serverLevel.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1.0F, 0.5F);
 
         serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, cx, cy, cz, 50, 0.6D, 0.5D, 0.6D, 0.05D);
@@ -92,9 +91,10 @@ public class DuneAltarBlock extends Block {
 
         DuneGuardianEntity boss = OtherSide.DUNE_GUARDIAN.get().create(serverLevel);
         if (boss != null) {
-            boss.moveTo(cx, pos.getY() + 1.0D, cz, serverLevel.random.nextFloat() * 360.0F, 0.0F);
+            boss.moveTo(cx, pos.getY() + 1.0D, cz, player.getYRot() + 180.0F, 0.0F);
             boss.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(pos), MobSpawnType.TRIGGERED, null);
             boss.setHomePos(pos);
+            boss.awaken();
             serverLevel.addFreshEntity(boss);
         }
 

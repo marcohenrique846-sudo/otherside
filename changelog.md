@@ -6,6 +6,30 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.98.0] - 2026-12-28
+
+### Adicionado
+- **Filhotes de dragão dançam**: toque um **bloco musical** ou ponha um disco num **toca-discos** e os dragões por perto dançam no lugar, com um pulinho a cada nota. Funciona com os selvagens calmos e com os domados, inclusive sentados. O Dragão Colossal não dança.
+- **Pirâmide do Sol**: uma pirâmide gigante nos desertos, com 95 blocos de lado e 45 de altura.
+  - Por fora: avenida com obeliscos e esfinges, dois falcões de pedra com 16 blocos e a ponta de ouro.
+  - Por dentro: corredores com armadilhas de flechas, um poço de espinhos atravessado por uma viga, salas de guardas, escribas, armas e embalsamamento, um túmulo com passagem para a cripta, nove baús e o grande salão do chefe.
+  - O cofre, com mais quatro baús, só abre quando o Guardião cai.
+
+### Alterado
+- **Guardião das Areias refeito por inteiro**:
+  - Modelo novo no Blockbench: chifres, asas de penas de ouro, cauda e khopesh.
+  - Rosto com peças separadas: pisca, muda de expressão conforme o golpe, e os olhos seguem você.
+  - Golpes novos: sequência de três cortes que termina numa lua de luz, giro de cauda, mergulho de falcão, penas de ouro, obeliscos que saem do chão, servos de areia e tempestade.
+  - Na metade da vida ele arde: dispara um raio de sol pela testa e chama o próprio sol. **Esconda-se atrás de um obelisco ou de um pilar.** Depois disso ele fica caído, e apanha mais.
+  - Cada golpe tem aviso no chão, efeitos de luz, partículas e sons próprios.
+- **Mit mais velha refeita** em estilo de blocos, com a chave gigante, a auréola e o casaco novos. Ela continua andando, flutuando, piscando, falando e melhorando o Atlas.
+- A Pirâmide do Sol fica no lugar do antigo Santuário das Dunas. Os santuários que já existem no seu mundo continuam lá; a pirâmide só aparece em partes do deserto que você ainda não visitou.
+
+### Corrigido
+- **Shader**: blocos de ouro e de cobre refletiam o céu azul e pareciam verdes.
+
+---
+
 ## [1.97.0] - 2026-12-28
 
 ### Adicionado

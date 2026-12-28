@@ -22,13 +22,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Generates the Dune Guardian placeholder textures and the Desert Sanctuary structure NBT.
+ * Generates placeholder textures and the structures that are templates (the Dune Guardian and its pyramid are not, since
+ * 1.98.0: see {@code tools/dune_guardian} and {@code worldgen/pyramid}).
  * Run with {@code ./gradlew generateAssets}. Not part of the regular build, so hand-made
  * textures placed over the placeholders are never overwritten.
  */
 public final class AssetGenerator {
-
-    public static final String STRUCTURE = "data/otherside/structure/desert_sanctuary.nbt";
 
     public static void main(String[] args) throws IOException {
         Path root = Path.of(args.length > 0 ? args[0] : "").toAbsolutePath();
@@ -38,14 +37,9 @@ public final class AssetGenerator {
             // only Saf's castle: ./gradlew generateAssets --args="<project dir> saf"
             return;
         }
-        generateGuardianTextures(resources.resolve("assets/otherside/textures/entity"));
         generateSealTexture(resources.resolve("assets/otherside/textures/block"));
-        Path nbt = resources.resolve(STRUCTURE);
-        CompoundTag structure = buildSanctuary();
-        Files.createDirectories(nbt.getParent());
-        NbtIo.writeCompressed(structure, nbt);
+        Files.createDirectories(resources.resolve("data/otherside/structure"));
         Files.createDirectories(root.resolve("gameteststructures"));
-        Files.writeString(root.resolve("gameteststructures/desert_sanctuary.snbt"), NbtUtils.structureToSnbt(structure));
 
         Path entityTextures = resources.resolve("assets/otherside/textures/entity");
         generateAgentTextures(entityTextures);
@@ -3822,58 +3816,6 @@ public final class AssetGenerator {
         g.fillRect(u + d + x, v + d + y, fw, fh);
     }
 
-    private static void generateGuardianTextures(Path dir) throws IOException {
-        Files.createDirectories(dir);
-        BufferedImage img = new BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-
-        box(g, 0, 0, 18, 16, 10, SANDSTONE);          // torso
-        box(g, 0, 26, 18, 4, 10, GOLD);               // collar
-        box(g, 96, 0, 5, 5, 1, CYAN);                 // chest gem
-        box(g, 56, 0, 10, 11, 10, SANDSTONE);         // skull
-        box(g, 56, 21, 12, 5, 12, GOLD);              // headdress
-        box(g, 104, 21, 2, 12, 5, LAPIS);             // lappets
-        box(g, 104, 38, 2, 12, 5, LAPIS);
-        box(g, 118, 21, 2, 5, 2, LAPIS);              // beard
-        box(g, 118, 28, 2, 4, 2, GOLD);               // uraeus
-        box(g, 0, 40, 6, 12, 6, SANDSTONE_DARK);      // arms
-        box(g, 0, 60, 6, 12, 6, SANDSTONE_DARK);
-        box(g, 24, 40, 7, 12, 8, SANDSTONE);          // gauntlets
-        box(g, 24, 60, 7, 12, 8, SANDSTONE);
-        box(g, 54, 40, 7, 6, 10, GOLD);               // pauldrons
-        box(g, 54, 56, 7, 6, 10, GOLD);
-        box(g, 0, 80, 18, 2, 10, GOLD);               // belt
-        box(g, 0, 92, 16, 7, 10, LAPIS);              // kilt
-        box(g, 56, 80, 7, 18, 7, SANDSTONE_DARK);     // legs
-        box(g, 84, 80, 7, 18, 7, SANDSTONE_DARK);
-        box(g, 88, 40, 3, 3, 3, SANDSTONE_DARK);      // rune stones
-
-        // Minimal face: dark eye sockets + mouth line on the skull front
-        front(g, 56, 0, 10, 10, 2, 5, 2, 1, Color.BLACK);
-        front(g, 56, 0, 10, 10, 6, 5, 2, 1, Color.BLACK);
-        front(g, 56, 0, 10, 10, 3, 9, 4, 1, SANDSTONE_DARK);
-        g.dispose();
-        ImageIO.write(img, "PNG", dir.resolve("dune_guardian.png").toFile());
-
-        writeGlow(dir.resolve("dune_guardian_glow.png"), CYAN);
-        writeGlow(dir.resolve("dune_guardian_glow_enraged.png"), ORANGE);
-    }
-
-    private static void writeGlow(Path file, Color color) throws IOException {
-        BufferedImage img = new BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        front(g, 56, 0, 10, 10, 2, 5, 2, 1, color);   // eyes
-        front(g, 56, 0, 10, 10, 6, 5, 2, 1, color);
-        front(g, 96, 0, 5, 1, 0, 0, 5, 5, color);     // chest gem
-        g.setColor(color);
-        g.fillRect(88 + 3, 40 + 3, 3, 3);             // rune stone faces
-        g.fillRect(88 + 9, 40 + 3, 3, 3);
-        g.fillRect(88, 40 + 3 + 1, 3, 1);
-        g.fillRect(88 + 6, 40 + 3 + 1, 3, 1);
-        g.dispose();
-        ImageIO.write(img, "PNG", file.toFile());
-    }
-
     private static void generateSealTexture(Path dir) throws IOException {
         Files.createDirectories(dir);
         BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
@@ -3890,7 +3832,7 @@ public final class AssetGenerator {
     }
 
     // ------------------------------------------------------------------
-    // Structure: hollow stepped pyramid with a 29x29 boss arena
+    // Blocks of the structures
     // ------------------------------------------------------------------
 
     public static final int SIZE = 33;
@@ -3913,186 +3855,6 @@ public final class AssetGenerator {
     private static final String SEAL_DOOR = "otherside:sand_seal[door=true]";
     private static final String CHEST = "minecraft:chest[facing=south,type=single,waterlogged=false]";
     private static final String SUS_SAND = "minecraft:suspicious_sand[dusted=0]";
-
-    /** Outer half-width of the pyramid shell at a given layer. */
-    private static int halfWidth(int y) {
-        return 16 - (y - 1) / 2;
-    }
-
-    private static boolean isPillar(int dx, int dz) {
-        int[][] centers = {{-8, -8}, {8, -8}, {-8, 8}, {8, 8}, {-8, 0}, {8, 0}};
-        for (int[] c : centers) {
-            if (Math.abs(dx - c[0]) <= 1 && Math.abs(dz - c[1]) <= 1) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static String blockAt(int x, int y, int z) {
-        int dx = x - C;
-        int dz = z - C;
-        int d = Math.max(Math.abs(dx), Math.abs(dz));
-
-        // Floor with terracotta mosaic
-        if (y == 0) {
-            if (d >= 15) return SANDSTONE_B;
-            if (d == 0) return BLUE_TC;
-            if (d == 12) return ORANGE_TC;
-            if (d == 3 && Math.abs(dx) == Math.abs(dz)) return LIGHT;
-            if (d == 6 && (dx == 0 || dz == 0 || Math.abs(dx) == Math.abs(dz))) return BLUE_TC;
-            if (dx == 0 || dz == 0) return CUT;
-            if (d % 4 == 0) return CHISELED;
-            return SMOOTH;
-        }
-
-        // Pyramidion on the roof
-        if (y > ROOF_Y) {
-            if (y == ROOF_Y + 1 && d <= 1) return CHISELED;
-            if (y == ROOF_Y + 2 && d == 0) return GOLD_BLOCK;
-            return AIR;
-        }
-
-        int h = halfWidth(y);
-        if (d > h) return AIR;
-
-        // Southern entrance (3 wide, 3 tall)
-        if (dz > 0 && Math.abs(dx) <= 1 && y <= 3 && d >= h - 1) return AIR;
-
-        // Shell (2 thick) and solid roof
-        if (y == ROOF_Y || d >= h - 1) {
-            if (d == h) {
-                if (dz > 0 && Math.abs(dx) == 2 && y <= 4) return CHISELED; // entrance frame
-                if (y % 8 == 4) return ORANGE_TC;
-                return halfWidth(y + 1) < h ? SMOOTH : SANDSTONE_B;
-            }
-            if ((y == 5 || y == 11) && (dx % 6 == 0) != (dz % 6 == 0)) return LIGHT; // wall lamps
-            return CUT;
-        }
-
-        // ---- Interior ----
-        // Central dais + altar
-        if (y == 1 && d <= 2) return CUT;
-        if (x == ALTAR[0] && y == ALTAR[1] && z == ALTAR[2]) return ALTAR_STATE;
-
-        // Pillars (3x3) rising until they merge with the sloped ceiling
-        if (isPillar(dx, dz)) {
-            if ((y == 4 || y == 9) && isPillarFaceCenter(dx, dz)) return LIGHT;
-            if (y % 5 == 0) return CHISELED;
-            return CUT;
-        }
-
-        // Sealed vault in the north part of the arena
-        String vault = vaultBlock(x, y, z);
-        if (vault != null) return vault;
-
-        return AIR;
-    }
-
-    private static boolean isPillarFaceCenter(int dx, int dz) {
-        int[][] centers = {{-8, -8}, {8, -8}, {-8, 8}, {8, 8}, {-8, 0}, {8, 0}};
-        for (int[] c : centers) {
-            int ox = dx - c[0];
-            int oz = dz - c[1];
-            if (Math.abs(ox) + Math.abs(oz) == 1) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static final int VX0 = 12, VX1 = 20, VZ0 = 2, VZ1 = 7, VY1 = 5;
-
-    private static String vaultBlock(int x, int y, int z) {
-        if (x < VX0 || x > VX1 || z < VZ0 || z > VZ1 || y > VY1) {
-            return null;
-        }
-        boolean wall = x == VX0 || x == VX1 || z == VZ0 || z == VZ1 || y == VY1;
-        if (wall) {
-            if (z == VZ1 && Math.abs(x - C) <= 1 && y <= 3) return SEAL_DOOR;
-            if (y == VY1 && x == C && z == 4) return LIGHT;
-            return SEAL_WALL;
-        }
-        if (y == 1 && z == 3 && (x == 14 || x == 18)) return CHEST;
-        if (y == 1 && z == 3 && x == C) return GOLD_BLOCK;
-        return AIR;
-    }
-
-    public static CompoundTag buildSanctuary() {
-        Map<String, Integer> palette = new LinkedHashMap<>();
-        ListTag blocks = new ListTag();
-
-        for (int y = 0; y < HEIGHT; y++) {
-            for (int z = 0; z < SIZE; z++) {
-                for (int x = 0; x < SIZE; x++) {
-                    String state = blockAt(x, y, z);
-                    // Suspicious sand hidden in the four floor corners of the arena
-                    if (y == 0 && Math.abs(x - C) == 13 && Math.abs(z - C) == 13) {
-                        state = SUS_SAND;
-                    }
-                    if (state.equals(AIR) && !(y > 0 && y < ROOF_Y && isInside(x, y, z))) {
-                        continue; // outside air is left untouched (structure void)
-                    }
-                    CompoundTag entry = new CompoundTag();
-                    entry.putInt("state", palette.computeIfAbsent(state, k -> palette.size()));
-                    ListTag pos = new ListTag();
-                    pos.add(IntTag.valueOf(x));
-                    pos.add(IntTag.valueOf(y));
-                    pos.add(IntTag.valueOf(z));
-                    entry.put("pos", pos);
-                    if (state.equals(CHEST)) {
-                        CompoundTag nbt = new CompoundTag();
-                        nbt.putString("id", "minecraft:chest");
-                        nbt.putString("LootTable", "otherside:chests/sanctuary_vault");
-                        entry.put("nbt", nbt);
-                    } else if (state.equals(SUS_SAND)) {
-                        CompoundTag nbt = new CompoundTag();
-                        nbt.putString("id", "minecraft:brushable_block");
-                        nbt.putString("LootTable", "minecraft:archaeology/desert_pyramid");
-                        entry.put("nbt", nbt);
-                    }
-                    blocks.add(entry);
-                }
-            }
-        }
-
-        CompoundTag root = new CompoundTag();
-        root.putInt("DataVersion", 3955);
-        ListTag size = new ListTag();
-        size.add(IntTag.valueOf(SIZE));
-        size.add(IntTag.valueOf(HEIGHT));
-        size.add(IntTag.valueOf(SIZE));
-        root.put("size", size);
-
-        ListTag paletteTag = new ListTag();
-        for (String stateStr : palette.keySet()) {
-            CompoundTag stateEntry = new CompoundTag();
-            int bracket = stateStr.indexOf('[');
-            if (bracket >= 0) {
-                stateEntry.putString("Name", stateStr.substring(0, bracket));
-                CompoundTag props = new CompoundTag();
-                for (String part : stateStr.substring(bracket + 1, stateStr.length() - 1).split(",")) {
-                    String[] kv = part.split("=");
-                    props.putString(kv[0], kv[1]);
-                }
-                stateEntry.put("Properties", props);
-            } else {
-                stateEntry.putString("Name", stateStr);
-            }
-            paletteTag.add(stateEntry);
-        }
-        root.put("palette", paletteTag);
-        root.put("blocks", blocks);
-        root.put("entities", new ListTag());
-        return root;
-    }
-
-    /** Inside the pyramid shell (interior air must be written explicitly to clear sand/terrain). */
-    private static boolean isInside(int x, int y, int z) {
-        int d = Math.max(Math.abs(x - C), Math.abs(z - C));
-        boolean entrance = z > C && Math.abs(x - C) <= 1 && y <= 3;
-        return d <= halfWidth(y) || entrance;
-    }
 
     // ------------------------------------------------------------------
     // Training Dummy

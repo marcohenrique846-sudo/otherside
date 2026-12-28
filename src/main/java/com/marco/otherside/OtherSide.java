@@ -16,7 +16,6 @@ import com.marco.otherside.entity.AgentDroneEntity;
 import com.marco.otherside.entity.DuneGuardianEntity;
 import com.marco.otherside.entity.FleshFishEntity;
 import com.marco.otherside.entity.FleshRatEntity;
-import com.marco.otherside.entity.SandBoulderEntity;
 import com.marco.otherside.entity.StoneSentinelEntity;
 import com.marco.otherside.entity.BoneNightmareEntity;
 import com.marco.otherside.entity.ConjuredBlockEntity;
@@ -299,19 +298,24 @@ public class OtherSide {
     public static final DeferredHolder<EntityType<?>, EntityType<DuneGuardianEntity>> DUNE_GUARDIAN = ENTITY_TYPES.register(
             "dune_guardian",
             () -> EntityType.Builder.of(DuneGuardianEntity::new, MobCategory.MONSTER)
-                    .sized(2.2F, 3.7F)
+                    .sized(1.6F, 3.6F)
                     .fireImmune()
                     .clientTrackingRange(10)
+                    .updateInterval(1)
                     .build("dune_guardian")
     );
 
-    public static final DeferredHolder<EntityType<?>, EntityType<SandBoulderEntity>> SAND_BOULDER = ENTITY_TYPES.register(
-            "sand_boulder",
-            () -> EntityType.Builder.<SandBoulderEntity>of(SandBoulderEntity::new, MobCategory.MISC)
-                    .sized(0.9F, 0.9F)
+    /** 1.98.0: what her power leaves in the world: the marks, rings, obelisks, crescents and feathers. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.SandworkEntity>> SANDWORK = ENTITY_TYPES.register(
+            "sandwork",
+            () -> EntityType.Builder.<com.marco.otherside.entity.SandworkEntity>of(com.marco.otherside.entity.SandworkEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 0.5F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
                     .clientTrackingRange(8)
-                    .updateInterval(10)
-                    .build("sand_boulder")
+                    .updateInterval(1)
+                    .build("sandwork")
     );
 
     public static final DeferredItem<Item> DUNE_GUARDIAN_SPAWN_EGG = ITEMS.register(
@@ -568,6 +572,29 @@ public class OtherSide {
                     lines.add(net.minecraft.network.chat.Component.translatable("item.otherside.colossal_heart.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
             });
+    // 1.98.0: the Dune Guardian (tools/dune_198_sounds.py)
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_AWAKEN = sound("dune.awaken");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_ROAR = sound("dune.roar");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_ENRAGE = sound("dune.enrage");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_SWING = sound("dune.swing");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_CUT = sound("dune.cut");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_SLAM = sound("dune.slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_CRESCENT = sound("dune.crescent");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_FLAP = sound("dune.flap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_DIVE = sound("dune.dive");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_FEATHERS = sound("dune.feathers");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_FEATHER_HIT = sound("dune.feather_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_CALL = sound("dune.call");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_OBELISK = sound("dune.obelisk");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_BURST = sound("dune.burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_VORTEX = sound("dune.vortex");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_RAY = sound("dune.ray");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_SUN = sound("dune.sun");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_JUDGEMENT = sound("dune.judgement");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_STUNNED = sound("dune.stunned");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_AMBIENT = sound("dune.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_HURT = sound("dune.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_DEATH = sound("dune.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> DRAGON_ROAR = sound("dragon.roar");
     public static final DeferredBlock<Block> FROZEN_BRICKS = BLOCKS.registerSimpleBlock("frozen_bricks",
             BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.NETHER_BRICKS).mapColor(MapColor.COLOR_LIGHT_BLUE));
@@ -576,6 +603,11 @@ public class OtherSide {
             "frozen_bastion", () -> () -> com.marco.otherside.nether.FrozenBastionStructure.CODEC);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> FROZEN_BASTION_PIECE =
             STRUCTURE_PIECES.register("frozen_bastion", () -> com.marco.otherside.nether.FrozenBastionPiece::new);
+    /** 1.98.0: the great pyramid of the Dune Guardian. */
+    public static final DeferredHolder<StructureType<?>, StructureType<com.marco.otherside.worldgen.pyramid.SunPyramidStructure>> SUN_PYRAMID = STRUCTURE_TYPES.register(
+            "sun_pyramid", () -> () -> com.marco.otherside.worldgen.pyramid.SunPyramidStructure.CODEC);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> SUN_PYRAMID_PIECE =
+            STRUCTURE_PIECES.register("sun_pyramid", () -> com.marco.otherside.worldgen.pyramid.SunPyramidPiece::new);
 
     private static DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.ColossalDragonEntity>> colossal(String name) {
         return ENTITY_TYPES.register(name, () -> EntityType.Builder.of(com.marco.otherside.nether.ColossalDragonEntity::new, MobCategory.CREATURE)

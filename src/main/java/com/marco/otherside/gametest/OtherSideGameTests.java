@@ -11,7 +11,6 @@ import com.marco.otherside.world.SpiritDimension;
 import com.marco.otherside.block.CageGlassBlock;
 import com.marco.otherside.block.DuneAltarBlock;
 import com.marco.otherside.block.KeycardReaderBlock;
-import com.marco.otherside.block.SandSealBlock;
 import com.marco.otherside.entity.AgentB75Entity;
 import com.marco.otherside.entity.AncientBladeEntity;
 import com.marco.otherside.entity.LittleAngelEntity;
@@ -100,39 +99,6 @@ public class OtherSideGameTests {
             "Dune Core item must have RARE rarity"
         );
         helper.succeed();
-    }
-
-    /**
-     * Loads the real Desert Sanctuary, summons the Guardian on its altar, kills it and
-     * checks that the vault door dissolves while the vault walls become chiseled sandstone.
-     */
-    @GameTest(template = "desert_sanctuary", timeoutTicks = 200)
-    public static void testGuardianDeathUnsealsVault(GameTestHelper helper) {
-        // Locate the altar (structure origin offset is resolved dynamically)
-        int yOffset = -1;
-        for (int dy = 0; dy <= 3; dy++) {
-            if (helper.getBlockState(new BlockPos(16, 2 + dy, 16)).is(OtherSide.DUNE_ALTAR.get())) {
-                yOffset = dy;
-                break;
-            }
-        }
-        helper.assertTrue(yOffset >= 0, "Dune Altar must be at the center of the sanctuary");
-
-        BlockPos altar = new BlockPos(16, 2 + yOffset, 16);
-        BlockPos door = new BlockPos(16, 1 + yOffset, 7);
-        BlockPos wall = new BlockPos(12, 2 + yOffset, 4);
-        helper.assertBlockPresent(OtherSide.SAND_SEAL.get(), door);
-        helper.assertTrue(helper.getBlockState(door).getValue(SandSealBlock.DOOR), "Vault door seal expected");
-        helper.assertBlockPresent(OtherSide.SAND_SEAL.get(), wall);
-
-        DuneGuardianEntity boss = helper.spawn(OtherSide.DUNE_GUARDIAN.get(), altar.above());
-        boss.setHomePos(helper.absolutePos(altar));
-        boss.kill();
-
-        helper.succeedWhen(() -> {
-            helper.assertBlockPresent(Blocks.AIR, door);
-            helper.assertBlockPresent(Blocks.CHISELED_SANDSTONE, wall);
-        });
     }
 
     /** The camp template ships Agent B-75 sitting powered-down; being attacked makes it stand up and fight. */
@@ -1718,11 +1684,11 @@ public class OtherSideGameTests {
                 helper.assertTrue(u >= 0.0F && u <= 1.0F && v >= 0.0F && v <= 1.0F, bone.name() + " is painted within its texture: " + u + ", " + v);
             }
         }
-        helper.assertTrue(quads > 12000 && lit > 100 && lit < quads / 4, "Her meshes, and the halo that shines (1.91.0: no more stars): " + quads + ", " + lit);
+        helper.assertTrue(quads > 1200 && quads < 3000 && lit > 100 && lit < quads / 4, "Her meshes, and the halo that shines (1.98.0: in blocks): " + quads + ", " + lit);
 
         try (var in = OtherSide.class.getResourceAsStream("/assets/otherside/textures/entity/mit_older.png")) {
             var picture = javax.imageio.ImageIO.read(in);
-            helper.assertTrue(picture.getWidth() == 2048 && picture.getHeight() == 2048, "Her texture: " + picture.getWidth());
+            helper.assertTrue(picture.getWidth() == 1024 && picture.getHeight() == 512, "Her texture: " + picture.getWidth());
         } catch (java.io.IOException e) {
             helper.fail("Her texture cannot be read: " + e);
         }

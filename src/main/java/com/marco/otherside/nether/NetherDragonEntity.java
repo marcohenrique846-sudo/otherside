@@ -88,6 +88,12 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
 
     private static final EntityDataAccessor<Boolean> EVOLVING = SynchedEntityData.defineId(NetherDragonEntity.class, EntityDataSerializers.BOOLEAN);
 
+    /** 1.98.0: music near it (a note block, a jukebox) and it dances: how far it hears, how long one note keeps it going (ticks). */
+    public static final double HEARS = 10.0D;
+    public static final int DANCE_TICKS = 50;
+    private static final byte EVENT_NOTE = 73;
+    private static final EntityDataAccessor<Boolean> DANCING = SynchedEntityData.defineId(NetherDragonEntity.class, EntityDataSerializers.BOOLEAN);
+
     public final AnimationState spitState = new AnimationState();
     /** Client: how far (0..1) it is on the wing, sitting, growling; and where its wings are in their beat (seconds). */
     private float fly;
@@ -95,6 +101,11 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
     private float sit;
     private float sitO;
     private float wary;
+    private float dance;
+    private float danceO;
+    private float hop;
+    private float hopO;
+    private int music;
     private float waryO;
     public float beat;
     public float beatO;
@@ -161,12 +172,14 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
         builder.define(FLYING, false);
         builder.define(MOOD, CALM);
         builder.define(EVOLVING, false);
+        builder.define(DANCING, false);
     }
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
         this.goalSelector.addGoal(2, new SpitGoal());
+        this.goalSelector.addGoal(2, new DanceGoal());
         this.goalSelector.addGoal(3, new WatchGoal());
         this.goalSelector.addGoal(4, new FollowGoal());
         this.goalSelector.addGoal(5, new BreedGoal(this, 0.9D));
@@ -261,7 +274,41 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
             this.mind();
         }
         this.setMood(this.getTarget() != null ? ANGRY : this.startled >= GROWL_AT ? WARY : CALM);
+        if (this.music > 0) {
+            this.music--;
+        }
+        this.entityData.set(DANCING, this.music > 0 && this.canDance());
         this.wings();
+    }
+
+    // ------------------------------------------------------------------ 1.98.0: dancing
+
+    /** Only the young ones dance (the colossal one is above it), and only at peace and with their feet on the ground. */
+    protected boolean canDance() {
+        return this.getMood() == CALM && !this.isFlying() && !this.isEvolving() && !this.isPassenger() && !this.isInWater() && this.isAlive();
+    }
+
+    public boolean isDancing() {
+        return this.entityData.get(DANCING);
+    }
+
+    /** Music reached it: a {@code note} of a note block (it hops to each), or a jukebox still playing. */
+    public void hear(boolean note) {
+        this.music = DANCE_TICKS;
+        if (note && this.isDancing()) {
+            this.level().broadcastEntityEvent(this, EVENT_NOTE);
+        }
+    }
+
+    /** Every game event passes here: note blocks tell of each note, a jukebox of itself every second while it plays. */
+    public static void music(net.neoforged.neoforge.event.VanillaGameEvent e) {
+        boolean note = e.getVanillaEvent().is(net.minecraft.world.level.gameevent.GameEvent.NOTE_BLOCK_PLAY);
+        if (!e.getLevel().isClientSide() && (note || e.getVanillaEvent().is(net.minecraft.world.level.gameevent.GameEvent.JUKEBOX_PLAY))) {
+            Vec3 at = e.getEventPosition();
+            for (NetherDragonEntity dragon : e.getLevel().getEntitiesOfClass(NetherDragonEntity.class, net.minecraft.world.phys.AABB.ofSize(at, HEARS * 2.0D, HEARS * 2.0D, HEARS * 2.0D))) {
+                dragon.hear(note);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ wings
@@ -378,12 +425,20 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
         this.flyO = this.fly;
         this.sitO = this.sit;
         this.waryO = this.wary;
+        this.danceO = this.dance;
+        this.hopO = this.hop;
         this.beatO = this.beat;
         this.bankO = this.bank;
         this.climbO = this.climb;
         this.fly = Mth.approach(this.fly, this.isFlying() ? 1.0F : 0.0F, 0.12F);
-        this.sit = Mth.approach(this.sit, this.isInSittingPose() && !this.isFlying() ? 1.0F : 0.0F, 0.1F);
+        this.sit = Mth.approach(this.sit, this.isInSittingPose() && !this.isFlying() && !this.isDancing() ? 1.0F : 0.0F, 0.1F);
         this.wary = Mth.approach(this.wary, this.getMood() == WARY ? 1.0F : 0.0F, 0.12F);
+        this.dance = Mth.approach(this.dance, this.isDancing() ? 1.0F : 0.0F, 0.125F);
+        this.hop *= 0.72F;
+        if (this.dance > 0.5F && this.random.nextInt(9) == 0) {
+            this.level().addParticle(ParticleTypes.NOTE, this.getRandomX(0.9D), this.getY() + this.getBbHeight() + 0.2D + this.random.nextDouble() * 0.4D, this.getRandomZ(0.9D),
+                    this.random.nextInt(25) / 24.0D, 0.0D, 0.0D);
+        }
         double dy = this.getY() - this.yo;
         double pace = Math.sqrt(Mth.square(this.getX() - this.xo) + Mth.square(this.getZ() - this.zo));
         this.climb = Mth.lerp(0.2F, this.climb, (float) Mth.clamp(dy * 5.0D, -1.0D, 1.0D));
@@ -408,12 +463,25 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
         return smooth(Mth.lerp(partial, this.waryO, this.wary));
     }
 
+    public float dance(float partial) {
+        return smooth(Mth.lerp(partial, this.danceO, this.dance));
+    }
+
+    /** The hop a note gives it, dying away. */
+    public float hop(float partial) {
+        return Mth.lerp(partial, this.hopO, this.hop);
+    }
+
     private static float smooth(float t) {
         return t * t * (3.0F - 2.0F * t);
     }
 
     @Override
     public void handleEntityEvent(byte id) {
+        if (id == EVENT_NOTE) {
+            this.hop = 1.0F;
+            return;
+        }
         if (id == EVENT_SPIT) {
             this.spitState.start(this.tickCount);
         } else {
@@ -792,6 +860,24 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
         public void tick() {
             NetherDragonEntity.this.getNavigation().stop();
             NetherDragonEntity.this.getLookControl().setLookAt(this.who, 30.0F, 30.0F);
+        }
+    }
+
+    /** 1.98.0: stays put while it dances. */
+    private class DanceGoal extends Goal {
+
+        DanceGoal() {
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return NetherDragonEntity.this.isDancing();
+        }
+
+        @Override
+        public void tick() {
+            NetherDragonEntity.this.getNavigation().stop();
         }
     }
 

@@ -27,7 +27,6 @@ import com.marco.otherside.client.model.AgentDroneModel;
 import com.marco.otherside.client.model.AncientBladeModel;
 import com.marco.otherside.client.model.BladeFamiliarModel;
 import com.marco.otherside.client.model.ButterflyModel;
-import com.marco.otherside.client.model.DuneGuardianModel;
 import com.marco.otherside.client.model.FleshFishModel;
 import com.marco.otherside.client.model.FleshRatModel;
 import com.marco.otherside.client.renderer.AgentB75Renderer;
@@ -39,7 +38,6 @@ import com.marco.otherside.client.renderer.FairyRenderer;
 import com.marco.otherside.client.renderer.DuneGuardianRenderer;
 import com.marco.otherside.client.renderer.FleshFishRenderer;
 import com.marco.otherside.client.renderer.FleshRatRenderer;
-import com.marco.otherside.client.renderer.SandBoulderRenderer;
 import com.marco.otherside.client.renderer.StoneSentinelRenderer;
 import com.marco.otherside.client.model.PortalGuardianModel;
 import com.marco.otherside.client.renderer.TentaclePackRenderer;
@@ -594,7 +592,7 @@ public class OtherSideClient {
         event.registerBlockEntityRenderer(com.marco.otherside.energy.Energy.WIRE_CONNECTOR.get(), com.marco.otherside.client.energy.WireRenderer::new);
         event.registerEntityRenderer(OtherSide.DUNE_GUARDIAN.get(), DuneGuardianRenderer::new);
         event.registerEntityRenderer(OtherSide.SPIRIT_RIFT.get(), com.marco.otherside.client.renderer.SpiritRiftRenderer::new);
-        event.registerEntityRenderer(OtherSide.SAND_BOULDER.get(), SandBoulderRenderer::new);
+        event.registerEntityRenderer(OtherSide.SANDWORK.get(), com.marco.otherside.client.renderer.SandworkRenderer::new);
         event.registerEntityRenderer(OtherSide.GRAPPLING_HOOK_ENTITY.get(), com.marco.otherside.client.renderer.GrapplingHookRenderer::new);
         event.registerEntityRenderer(OtherSide.FLESH_FISH.get(), FleshFishRenderer::new);
         event.registerEntityRenderer(OtherSide.FLESH_RAT.get(), FleshRatRenderer::new);
@@ -688,7 +686,6 @@ public class OtherSideClient {
 
     private void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(com.marco.otherside.client.model.HearthFolkModel.LAYER, com.marco.otherside.client.model.HearthFolkModel::createBodyLayer);
-        event.registerLayerDefinition(DuneGuardianModel.LAYER_LOCATION, DuneGuardianModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.PlazaMerchantModel.LAYER, com.marco.otherside.client.model.PlazaMerchantModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.armor.SubArmorLayer.INNER, com.marco.otherside.client.armor.SubArmorLayer::inner);
         event.registerLayerDefinition(com.marco.otherside.client.armor.SubArmorLayer.OUTER, com.marco.otherside.client.armor.SubArmorLayer::outer);

@@ -7,8 +7,8 @@ I = 'item'
 # (kind, id): (about_pt, about_en, [(version, pt, en), ...])  -- the first version is when it came
 DATA = {
  (C, 'dune_guardian'): (
-  'O primeiro chefe do mod: um colosso de arenito que dorme no Santuário das Dunas, no deserto. Desperta quando um Núcleo das Dunas é posto no altar e luta com rochas, tempestades de areia e Servos das Areias.',
-  'The mod\'s first boss: a sandstone colossus asleep in the Dune Sanctuary, in the desert. It wakes when a Dune Core is placed on the altar and fights with boulders, sandstorms and Sand Servants.',
+  'O primeiro chefe do mod: guarda a Pirâmide do Sol, no deserto, e desperta no altar do grande salão. Tem chifres, asas de penas de ouro e um khopesh. Luta com golpes em sequência, mergulha como um falcão, lança penas e ergue obeliscos; na metade da vida arde, dispara um raio de sol e chama o próprio sol: só escapa quem se esconde atrás de um obelisco ou de um pilar.',
+  'The mod\'s first boss: it guards the Pyramid of the Sun, in the desert, and wakes on the altar of the great hall. It has horns, wings of golden feathers and a khopesh. It strikes blow after blow, dives like a falcon, throws its feathers and raises obelisks; at half its life it burns, fires a ray of the sun and calls down the sun itself: only those behind an obelisk or a pillar are spared.',
   [('1.1.0', 'Chegou como chefe de um pequeno templo de arenito, invocado no Altar das Dunas.', 'Came as the boss of a small sandstone temple, summoned at the Dune Altar.'),
    ('1.2.0', 'Refeito por inteiro: Santuário das Dunas com cofre selado, modelo novo, rochas, Chamado das Areias e revanche com um Núcleo das Dunas.', 'Remade from scratch: the Dune Sanctuary with a sealed vault, a new model, boulders, Call of the Sands and a rematch with a Dune Core.'),
    ('1.31.0', 'Virou a 1ª missão do mapa de Missões; a vitória conta para todos os jogadores a até 64 blocos.', 'Became the 1st mission on the Missions map; the win counts for every player within 64 blocks.')]),
@@ -143,8 +143,8 @@ DATA = {
    ('1.39.0', 'Aceita um Chip de Eficiência, que aumenta o alcance para 50 mil blocos.', 'Takes an Efficiency Chip, raising its reach to 50,000 blocks.')]),
 
  (I, 'dune_altar'): (
-  'O altar do Santuário das Dunas. Ponha um Núcleo das Dunas nele para despertar o Guardião das Areias.',
-  'The Dune Sanctuary\'s altar. Place a Dune Core on it to wake the Dune Guardian.',
+  'O altar do grande salão da Pirâmide do Sol. É nele que se desperta o Guardião das Areias; para uma revanche, ponha um Núcleo das Dunas.',
+  'The altar in the great hall of the Pyramid of the Sun. The Dune Guardian is woken on it; for a rematch, place a Dune Core.',
   [('1.1.0', 'Chegou com o Guardião das Areias.', 'Came with the Dune Guardian.'),
    ('1.2.0', 'Um altar já usado aceita outro Núcleo para a revanche.', 'A used altar takes another Core for a rematch.')]),
  (I, 'dune_core'): (
@@ -153,8 +153,8 @@ DATA = {
   [('1.1.0', 'Chegou como drop garantido do Guardião.', 'Came as the Guardian\'s guaranteed drop.'),
    ('1.2.0', 'Serve para a revanche num altar já usado.', 'Used for a rematch at a used altar.')]),
  (I, 'sand_seal'): (
-  'O bloco que tranca o cofre do Santuário das Dunas. Some quando o Guardião das Areias cai.',
-  'The block that seals the Dune Sanctuary\'s vault. It vanishes when the Dune Guardian falls.',
+  'O bloco que tranca o cofre da Pirâmide do Sol. Some quando o Guardião das Areias cai.',
+  'The block that seals the vault of the Pyramid of the Sun. It vanishes when the Dune Guardian falls.',
   [('1.2.0', 'Chegou com o Santuário das Dunas.', 'Came with the Dune Sanctuary.')]),
  (I, 'cage_glass'): (
   'Vidro reforçado das jaulas do Laboratório de Carne.', 'Reinforced glass from the Flesh Lab\'s cages.',
@@ -643,6 +643,7 @@ DATES = {
     '1.95.0': '2026-12-27',
     '1.96.0': '2026-12-27',
     '1.97.0': '2026-12-28',
+    '1.98.0': '2026-12-28',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -967,6 +968,13 @@ DATA[(C, 'colossal_red_dragon')] = (
     'What a tame red dragon becomes with a Colossal Heart. It has the size and the ways of the ice one, but breathes fire, which burns whoever is round where it hits and neither breaks nor lights any block.',
     [('1.96.0', 'Chegou com o Coração Colossal.', 'Came with the Colossal Heart.'),
      ('1.97.0', 'Ficou menor: de vinte e seis blocos de comprimento para dezesseis.', 'Smaller now: sixteen blocks long rather than twenty-six.')])
+# 1.98.0: the Dune Guardian redone, its great pyramid, the young dragons dance
+DATA[(C, 'dune_guardian')][2].append(('1.98.0', 'Refeito por inteiro: modelo novo com rosto que muda de expressão e olhos que seguem você, golpes novos com efeitos e sons próprios, e uma pirâmide gigante no lugar do santuário.',
+                                      'Remade from scratch: a new model whose face changes and whose eyes follow you, new moves with effects and sounds of their own, and a giant pyramid in place of the sanctuary.'))
+for _id in ('dune_altar', 'sand_seal'):
+    DATA[(I, _id)][2].append(('1.98.0', 'Agora fica na Pirâmide do Sol, uma pirâmide gigante no deserto.', 'Now in the Pyramid of the Sun, a giant pyramid in the desert.'))
+for _id in ('red_dragon', 'snow_dragon'):
+    DATA[(C, _id)][2].append(('1.98.0', 'Dança com a música de blocos musicais e toca-discos por perto.', 'Dances to the music of note blocks and jukeboxes near it.'))
 DATA[(I, 'colossal_heart')] = (
     'Use num dragão domado, num lugar aberto, e ele cresce: vira colossal, com o mesmo nome e o mesmo dono. Há sempre um no tesouro do Bastião Gelado; também se faz com estrela do Nether, gelo azul e blocos de magma. Um dragão colossal que morre deixa o dele.',
     'Use it on a tame dragon somewhere open, and it grows up: it becomes colossal, with the same name and the same owner. There is always one in the treasure of the Frozen Bastion; it is also made of a nether star, blue ice and magma blocks. A colossal dragon that dies leaves its own.',

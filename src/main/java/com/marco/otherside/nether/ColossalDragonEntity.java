@@ -104,6 +104,11 @@ public class ColossalDragonEntity extends NetherDragonEntity {
     }
 
     @Override
+    protected boolean canDance() {
+        return false;
+    }
+
+    @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
         this.goalSelector.addGoal(2, new AttendGoal());

@@ -79,6 +79,7 @@ public final class Dragons {
             registrar.playToServer(Keys.TYPE, Keys.CODEC, (p, c) -> keys((ServerPlayer) c.player(), p));
         });
         // whoever rides sticks out over it: brushing the rock under a hill, or a hard landing, does them no harm
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NetherDragonEntity::music); // 1.98.0: the young ones dance
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
             if (e.getEntity().getVehicle() instanceof ColossalDragonEntity && (e.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)
                     || e.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL))) {

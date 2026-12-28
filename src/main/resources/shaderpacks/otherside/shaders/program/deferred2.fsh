@@ -39,7 +39,10 @@ vec3 mirrorOn(vec3 color) {
     }
     float metal = skin.y > 0.5 ? (skin.y - 0.5) * 2.0 : 0.0;
     vec3 base = unpackColor(material.z);
-    vec3 f0 = mix(vec3(min(skin.y, 0.5)), clamp(base * 1.5, 0.0, 1.0), metal);
+    // 1.98.0: brightened without changing its hue (each channel cut by itself, gold came out lemon green)
+    vec3 bright = base * 1.5;
+    bright /= max(1.0, max(bright.r, max(bright.g, bright.b)));
+    vec3 f0 = mix(vec3(min(skin.y, 0.5)), bright, metal);
     float rough = 1.0 - skin.x;
     vec3 n = unpackNormal(material.xy);
     vec3 toEye = normalize(-view);
@@ -71,6 +74,9 @@ vec3 mirrorOn(vec3 color) {
         vec4 hit = traceScreen(view + n * (0.02 - view.z * 0.002), dir, WATER_REFLECTION_QUALITY, fract(u + 0.37), rough * 7.0);
         refl = mix(refl, hit.rgb, hit.a);
     }
+    // 1.98.0: a coloured metal keeps its colour under a blue sky (gold went green)
+    float hue = max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b));
+    refl = mix(refl, vec3(luma(refl)), metal * clamp(hue * 2.0, 0.0, 0.85));
     return color * (1.0 - f * keep) + refl * f * keep;
 }
 #endif

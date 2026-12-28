@@ -282,7 +282,9 @@ void main() {
     col = around + direct;
     ambientShare = foliage ? 0.35 : clamp(luma(around) / max(luma(col), 1.0e-4), 0.0, 1.0);
 #ifdef PBR
-    vec3 f0 = mix(vec3(mat.f0), clamp(base * 1.5, 0.0, 1.0), mat.metal);
+    vec3 bright = base * 1.5; // (its hue kept, as in deferred2)
+    bright /= max(1.0, max(bright.r, max(bright.g, bright.b)));
+    vec3 f0 = mix(vec3(mat.f0), bright, mat.metal);
     float rough = 1.0 - mat.smoothness;
     col += light.beam * relit * mirror * gleam(n, toEye, toSun, max(rough, 0.09), f0);
     // what glows in it

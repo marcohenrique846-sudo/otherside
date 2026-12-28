@@ -161,6 +161,9 @@ entre as contas do Claude.
 - Desde a 1.97.0: a animação dos menus é de `client/gui/`: `Motion` (molas, luzes, faíscas), `ScreenMotion` (entrada, saída, clique e encaixes de **todo** menu do mod; menu novo: veja `ownEntrance`/`leaves`/`accent`),
   `MotionButton`/`MotionCycle`/`MotionCard`. Menu novo usa isso, nunca botão vanilla nem movimento linear. O tamanho do dragão adulto é `ColossalDragonEntity.TEXELS` (mude junto a caixa e as distâncias); os que nascem são sempre
   os pequenos. Demo de todas as telas: `screens`.
+- Desde a 1.98.0: a Mit mais velha em blocos vem de `tools/mit_block/` (`build.py` → `model.js` → `export.js`; o `tools/mit_adult_export.js` é do modelo antigo, não rode) e o **Guardião das Areias** de `tools/dune_guardian/` (`build.py` →
+  `model.js` → `motion.js` → `export.js`; os tempos dos golpes estão também em `DuneGuardianEntity`: mude os dois). O jogo desenha um lado só das faces desses modelos. A **Pirâmide do Sol** é `worldgen/pyramid/SunPyramidPlan` (estrutura ainda com o id
+  `desert_sanctuary`; `testSunPyramid` cobra que tudo seja alcançável a pé). Assets: `tools/dune_198_assets.py` e `dune_198_sounds.py`. Demos: `dune`, `pyramid`, `dance`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

@@ -55,6 +55,21 @@
             ['tras_E', 'r', still(1.2, 4, 0, 0)], ['tras_D', 'r', still(1.2, 10, 0, 0)], ['pata_tras_D', 'r', still(1.2, -5, 0, 0)],
             ['frente_E', 'p', still(1.2, 0, 1.6, 0)], ['frente_D', 'p', still(1.2, 0, 1.6, 0)], ['tras_E', 'p', still(1.2, 0, 0.5, 0)], ['tras_D', 'p', still(1.2, 0, 0.5, 0)],
             ...wings(1.2, 58, 34, 4, t => [3 * wave(t, 0.1), 3 * wave(t, 0.2)]), ...tail(1.2, 12, 0.08, -10)]);
+        // 1.98.0: dancing to a note block or a jukebox. Two beats a bar: it bounces low on each, sways from one side to the other, stamps
+        // the feet in crossed pairs, half opens its wings on the beat; head, tail and hands of the wings come behind the body
+        const bar = 1.2, bounce = (t, at) => Math.abs(Math.sin(Math.PI * 2 * (t - at)));
+        const stamp = (t, at) => { const u = ((t - at) % 1 + 1) % 1; return u < 0.32 ? Math.sin(Math.PI * u / 0.32) : 0; };
+        const foot = (up, down, at, k) => [[up, 'r', loopOf(bar, t => [k * 30 * stamp(t, at), 0, 0], 16)], [down, 'r', loopOf(bar, t => [-46 * stamp(t, at), 0, 0], 16)]];
+        animation('dancar', bar, true, [
+            ['corpo', 'p', loopOf(bar, t => [1.5 * wave(t, 0), -0.2 + 2 * bounce(t, 0.02), 0], 16)],
+            ['corpo', 'r', loopOf(bar, t => [2.5 * wave(2 * t, 0.1), 9 * wave(t, 0.06), -7 * wave(t, 0)], 16)],
+            ['pescoco', 'r', loopOf(bar, t => [6 + 7 * wave(2 * t, 0.16), -10 * wave(t, 0.1), 5 * wave(t, 0.08)], 16)],
+            ['pescoco2', 'r', loopOf(bar, t => [4 * wave(2 * t, 0.22), 0, 5 * wave(t, 0.14)], 16)],
+            ['cabeca', 'r', loopOf(bar, t => [-6 - 9 * wave(2 * t, 0.28), 6 * wave(t, 0.18), 15 * wave(t, 0.16)], 16)],
+            ['mandibula', 'r', loopOf(bar, t => [-7 - 7 * wave(2 * t, 0.3), 0, 0], 16)],
+            ...foot('frente_E', 'pata_frente_E', 0.0, 1), ...foot('tras_D', 'pata_tras_D', 0.05, 0.8), ...foot('frente_D', 'pata_frente_D', 0.5, 1), ...foot('tras_E', 'pata_tras_E', 0.55, 0.8),
+            ...wings(bar, 38, 46, 8, t => [16 * wave(2 * t, 0.12), -18 * wave(2 * t, 0.2)]),
+            ...[1, 2, 3, 4, 5].map(i => ['cauda' + i, 'r', loopOf(bar, t => [i === 1 ? -8 : 2 * wave(2 * t, 0.1 * i), (9 + 4 * i) * wave(t, 0.1 + 0.07 * i), 0], 16)])]);
         // the breath: head drawn back, chest full, then thrown forward; the ball leaves at 0.45 s
         animation('cuspir', 0.9, false, [
             ['corpo', 'p', [[0, 0, 0, 0], [0.3, 0, 0.3, 1.2], [0.45, 0, -0.3, -1.4], [0.9, 0, 0, 0]]],

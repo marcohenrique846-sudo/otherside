@@ -62,6 +62,11 @@ public class MitOlderRenderer extends EntityRenderer<MitOlderEntity> {
             float pitch = Mth.lerp(partial, entity.xRotO, entity.getXRot());
             float age = entity.tickCount + partial;
             boolean screen = GlowRenderTypes.inScreen();
+            if (screen) {
+                // in her portrait she follows the mouse with less of a turn: her square head would show its chin
+                headYaw *= 0.6F;
+                pitch *= 0.35F;
+            }
             float rite = entity.inRite() && !screen ? entity.riteTicks() + partial : -1.0F;
             stack.pushPose();
             stack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));

@@ -56,7 +56,7 @@ public final class WildsDemo {
 
     public static boolean enabled() {
         return demo().equals("tiger") || demo().equals("trees") || demo().equals("clearing") || demo().equals("frozen") || demo().equals("colossal")
-                || demo().equals("bastion") || demo().equals("worlds") || demo().equals("screens");
+                || demo().equals("bastion") || demo().equals("worlds") || demo().equals("screens") || demo().equals("pyramid") || demo().equals("dune") || demo().equals("dance");
     }
 
     private interface Act {
@@ -138,6 +138,12 @@ public final class WildsDemo {
             screens();
         } else if (demo().equals("worlds")) {
             worlds();
+        } else if (demo().equals("pyramid")) {
+            pyramid();
+        } else if (demo().equals("dance")) {
+            dance();
+        } else if (demo().equals("dune")) {
+            dune();
         } else {
             tiger();
         }
@@ -345,6 +351,190 @@ public final class WildsDemo {
             String name = String.format(Locale.ROOT, "bastion_%02d", i);
             server(i < 2 ? 40 : 14, (mc, server, player) -> inside(player, bastion, v[0], v[1], v[2], v[3], v[4], v[5]));
             client(2, (mc, server, player) -> shot(mc, name));
+        }
+    }
+
+    private static volatile com.marco.otherside.worldgen.pyramid.SunPyramidPiece sunPyramid;
+
+    /** To the nearest great pyramid of the Dune Guardian, as it was generated. */
+    private static void toPyramid() {
+        server(30, (mc, server, player) -> {
+            ServerLevel level = server.overworld();
+            var structures = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var holder = structures.getHolderOrThrow(ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "desert_sanctuary")));
+            long t0 = System.currentTimeMillis();
+            var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(holder), new BlockPos((int) (System.nanoTime() / 1000 % 24000) - 12000, 64, (int) (System.nanoTime() / 77 % 24000) - 12000), 60, false);
+            OtherSide.LOGGER.info("[wilds demo] pyramid located at {} in {} ms", found == null ? null : found.getFirst(), System.currentTimeMillis() - t0);
+            t0 = System.currentTimeMillis();
+            var chunk = level.getChunk(found.getFirst());
+            var start = level.structureManager().getStartForStructure(net.minecraft.core.SectionPos.of(found.getFirst()), holder.value(), chunk);
+            sunPyramid = (com.marco.otherside.worldgen.pyramid.SunPyramidPiece) start.getPieces().getFirst();
+            spot = sunPyramid.world(BlockPos.ZERO);
+            OtherSide.LOGGER.info("[wilds demo] pyramid stands at {}, {} ms", spot, System.currentTimeMillis() - t0);
+            player.teleportTo(level, spot.getX() + 0.5D, spot.getY() + 60.0D, spot.getZ() + 0.5D, 0.0F, 0.0F);
+        });
+        land();
+    }
+
+    private static void within(ServerPlayer player, double x, double y, double z, double tx, double ty, double tz) {
+        Vec3 zero = Vec3.atCenterOf(sunPyramid.world(BlockPos.ZERO));
+        Vec3 ex = Vec3.atCenterOf(sunPyramid.world(new BlockPos(1, 0, 0))).subtract(zero);
+        Vec3 ez = Vec3.atCenterOf(sunPyramid.world(new BlockPos(0, 0, 1))).subtract(zero);
+        view(player, zero.add(ex.scale(x)).add(ez.scale(z)).add(0.0D, y, 0.0D), zero.add(ex.scale(tx)).add(ez.scale(tz)).add(0.0D, ty, 0.0D));
+    }
+
+    /** {@code pyramid}: the great pyramid, without and within. */
+    private static void pyramid() {
+        toPyramid();
+        client(5, (mc, server, player) -> mc.options.renderDistance().set(10));
+        double[][] views = {
+                {30, 20, 92, 0, 16, 0}, {0, 5, 78, 0, 14, 30}, {-70, 40, 60, 0, 14, 0}, {14, 5, 60, 14, 8, 48}, {0, 11, 50, 0, 16, 38}, {0, 46, 12, 0, 40, 0},
+                {0, 10.6, 37, 0, 4, 24}, {0, 3, 25, 0, 4, 17}, {5, 2.6, 21, 0, 4, 0}, {11, 2.6, 23, 24, 2, 23}, {25, 3.5, 19, 33, 2, 26}, {29, 3.6, 15, 29, 0, 6}, {24, 3.6, 2, 33, 3, -2},
+                {-24.5, 3.6, 19, -34, 2, 25}, {-23, 3.6, 2, -33, 2, -4}, {15, 3, 15, 0, 9, 0}, {-15, 14, 9, 4, 3, -4}, {0, 4, 14, 0, 6, -17}, {0, 2.6, 9, 0, 30, 0}, {0, 3, -21.6, 0, 2, -30},
+                {24, 4.5, -17, 32, 2, -24}, {-24, 4.5, -17, -32, 2, -24}, {13, -5.5, -29.5, -4, -8, -22}, {-4, -5, -12, 2, -9, -30}, {19, -1, -29.5, 11, -7, -29.5}};
+        for (int i = 0; i < views.length; i++) {
+            double[] v = views[i];
+            String name = String.format(Locale.ROOT, "pyramid_%02d", i);
+            server(i == 0 ? 80 : i < 3 ? 40 : 12, (mc, server, player) -> within(player, v[0], v[1], v[2], v[3], v[4], v[5]));
+            client(i == 0 ? 60 : 3, (mc, server, player) -> shot(mc, name));
+        }
+    }
+
+    private static volatile com.marco.otherside.entity.DuneGuardianEntity guardian;
+
+    /** {@code dune}: the Dune Guardian in her hall: each move of the fight, then her face. */
+    private static void dune() {
+        toPyramid();
+        server(20, (mc, server, player) -> {
+            ServerLevel level = player.serverLevel();
+            guardian = OtherSide.DUNE_GUARDIAN.get().create(level);
+            guardian.setHomePos(spot.above(2));
+            guardian.moveTo(spot.getX() + 0.5D, spot.getY() + 2.0D, spot.getZ() - 5.5D, 0.0F, 0.0F);
+            level.setBlock(spot.above(2), Blocks.AIR.defaultBlockState(), 3);
+            level.addFreshEntity(guardian);
+            var golem = EntityType.IRON_GOLEM.create(level);
+            golem.setNoAi(true);
+            golem.setInvulnerable(true);
+            golem.setPersistenceRequired();
+            golem.moveTo(spot.getX() + 0.5D, spot.getY() + 1.0D, spot.getZ() + 4.5D, 180.0F, 0.0F);
+            level.addFreshEntity(golem);
+            prey = golem;
+            guardian.awaken();
+            stage(player, 7, 4, 1);
+        });
+        for (int k = 0; k < 6; k++) {
+            int n = k;
+            client(k == 0 ? 10 : 16, (mc, server, player) -> shot(mc, "dune_0_awaken" + n));
+        }
+        looks("calm", 0);
+        server(5, (mc, server, player) -> guardian.setNoAi(false));
+        // state, ticks to each picture
+        int[][] acts = {{2, 6, 4, 4}, {3, 5, 4, 4}, {4, 10, 6, 4}, {5, 8, 4, 4, 6}, {6, 8, 12, 12, 12, 8, 6}, {9, 8, 8, 8, 8}, {10, 10, 10, 10, 10}, {11, 14, 14, 10}, {12, 20, 20, 20, 20},
+                {13, 12, 12, 12, 24, 24}, {14, 20, 30, 30, 15, 10}, {15, 10, 20}, {16, 14, 14, 20}};
+        for (int[] act : acts) {
+            server(24, (mc, server, player) -> {
+                player.serverLevel().getEntitiesOfClass(com.marco.otherside.entity.SandworkEntity.class, new net.minecraft.world.phys.AABB(spot).inflate(60.0D)).forEach(net.minecraft.world.entity.Entity::discard);
+                guardian.setHealth(guardian.getMaxHealth());
+                guardian.moveTo(spot.getX() + 0.5D, spot.getY() + 1.0D, spot.getZ() - (act[0] >= 9 || act[0] == 6 ? 7.5D : 0.5D), 0.0F, 0.0F);
+                guardian.setDeltaMovement(Vec3.ZERO);
+                boolean far = act[0] >= 9 || act[0] == 6;
+                prey.moveTo(spot.getX() + 0.5D, spot.getY() + 1.0D, spot.getZ() + (far ? 6.5D : 3.5D), 180.0F, 0.0F);
+                if (act[0] == 6 || act[0] == 13 || act[0] == 14) {
+                    stage(player, 9.5D, 6, 9.5D);
+                } else if (far) {
+                    stage(player, 10, 5, 8);
+                } else {
+                    stage(player, 6, 3, 5);
+                }
+                guardian.forceState(act[0], prey);
+            });
+            for (int k = 1; k < act.length; k++) {
+                String name = String.format(Locale.ROOT, "dune_%02d_%d", act[0], k);
+                client(act[k], (mc, server, player) -> {
+                    OtherSide.LOGGER.info("[wilds demo] {}: state {} at {}", name, guardian.getAttackState(), guardian.position().subtract(Vec3.atBottomCenterOf(spot)));
+                    shot(mc, name);
+                });
+            }
+        }
+        looks("enraged", 3);
+        server(5, (mc, server, player) -> {
+            stage(player, 6, 3, 5);
+            guardian.setNoAi(false);
+            guardian.hurt(player.damageSources().genericKill(), Float.MAX_VALUE);
+        });
+        for (int k = 0; k < 4; k++) {
+            String name = "dune_95_death" + k;
+            client(18, (mc, server, player) -> shot(mc, name));
+        }
+        server(10, (mc, server, player) -> within(player, 0, 4, -6, 0, 3, -24));
+        client(10, (mc, server, player) -> shot(mc, "dune_96_vault"));
+    }
+
+    /** She alone, from each side, and her face. */
+    private static void looks(String name, int from) {
+        double[][] round = {{0, 2.2, 6.5}, {4.6, 2.4, 4.6}, {-6.5, 2.4, 0}, {0, 3.0, -6.5}, {0, 3.0, 2.4}, {1.4, 3.1, 2.2}};
+        for (int i = from; i < round.length; i++) {
+            double[] v = round[i];
+            String shown = "dune_90_" + name + i;
+            server(i == from ? 30 : 10, (mc, server, player) -> {
+                prey.moveTo(spot.getX() + 0.5D, spot.getY() + 1.0D, spot.getZ() + 14.5D, 180.0F, 0.0F);
+                guardian.moveTo(spot.getX() + 0.5D, spot.getY() + 2.0D, spot.getZ() + 0.5D, 0.0F, 0.0F);
+                guardian.setYBodyRot(0.0F);
+                guardian.setYHeadRot(0.0F);
+                guardian.setNoAi(true);
+                Vec3 at = Vec3.atBottomCenterOf(spot.above(2));
+                view(player, at.add(v[0], v[1], v[2]), at.add(0.0D, v[2] < 3.0D && v[2] > 0.0D && v[0] < 2.0D ? 2.85D : 1.7D, 0.0D));
+            });
+            client(6, (mc, server, player) -> shot(mc, shown));
+        }
+    }
+
+    /** The camera at {@code x, y, z} from the middle of the hall, on the midst of what happens there. */
+    private static void stage(ServerPlayer player, double x, double y, double z) {
+        Vec3 at = Vec3.atBottomCenterOf(spot);
+        view(player, at.add(x, y, z), at.add(0.0D, 2.6D, -1.0D));
+    }
+
+    /** {@code dance}: two young dragons by a note block, each note a hop. */
+    private static void dance() {
+        server(30, (mc, server, player) -> {
+            var found = server.overworld().findClosestBiome3d(b -> b.is(Biomes.PLAINS), new BlockPos(player.getRandom().nextInt(400), 70, player.getRandom().nextInt(400)), 6400, 64, 64);
+            spot = found.getFirst();
+            server.overworld().setDayTime(3000L);
+            player.teleportTo(server.overworld(), spot.getX() + 0.5D, 120.0D, spot.getZ() + 0.5D, 0.0F, 30.0F);
+        });
+        land();
+        server(20, (mc, server, player) -> {
+            ServerLevel level = player.serverLevel();
+            spot = ground(level, spot).above(3);
+            for (int x = -14; x <= 14; x++) {
+                for (int z = -14; z <= 14; z++) {
+                    for (int y = -4; y < 12; y++) {
+                        level.setBlock(spot.offset(x, y, z), (y < -1 ? Blocks.DIRT : y < 0 ? Blocks.GRASS_BLOCK : Blocks.AIR).defaultBlockState(), 2);
+                    }
+                }
+            }
+            level.setBlockAndUpdate(spot, Blocks.NOTE_BLOCK.defaultBlockState());
+            for (int side = -1; side <= 1; side += 2) {
+                var young = (side < 0 ? OtherSide.SNOW_DRAGON : OtherSide.RED_DRAGON).get().create(level);
+                young.setTame(true, false);
+                young.moveTo(spot.getX() + 0.5D + side * 2.6D, spot.getY(), spot.getZ() + 1.2D, side * -12.0F, 0.0F);
+                young.setYBodyRot(side * -12.0F);
+                young.setYHeadRot(side * -12.0F);
+                level.addFreshEntity(young);
+            }
+            view(player, Vec3.atBottomCenterOf(spot).add(0.0D, 2.4D, 8.2D), Vec3.atBottomCenterOf(spot).add(0.0D, 0.9D, 0.0D));
+        });
+        client(70, (mc, server, player) -> shot(mc, "dance_00_still"));
+        for (int k = 0; k < 11; k++) {
+            int n = k;
+            server(5, (mc, server, player) -> {
+                if (n % 2 == 0) {
+                    player.serverLevel().blockEvent(spot, Blocks.NOTE_BLOCK, 0, n);
+                    player.serverLevel().gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.NOTE_BLOCK_PLAY, spot);
+                }
+            });
+            client(2, (mc, server, player) -> shot(mc, "dance_1" + (char) ('a' + n)));
         }
     }
 

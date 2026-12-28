@@ -66,11 +66,14 @@ public class NetherDragonModel extends HierarchicalModel<NetherDragonEntity> {
         float fly = dragon.fly(this.partial);
         float sit = dragon.sit(this.partial) * (1.0F - fly);
         float wary = dragon.wary(this.partial) * (1.0F - fly) * (1.0F - sit);
-        float stand = 1.0F - fly - sit - wary;
+        float dance = dragon.dance(this.partial) * (1.0F - fly) * (1.0F - sit) * (1.0F - wary);
+        float stand = 1.0F - fly - sit - wary - dance;
         float going = Math.min(1.0F, limbSwingAmount * 3.0F);
         this.play(NetherDragonAnimations.VOAR, Mth.lerp(this.partial, dragon.beatO, dragon.beat), fly);
         this.play(NetherDragonAnimations.SENTAR, ageInTicks / 20.0F, sit);
         this.play(NetherDragonAnimations.ROSNAR, ageInTicks / 20.0F, wary);
+        this.play(NetherDragonAnimations.DANCAR, ageInTicks / 20.0F, dance);
+        this.body.y += dragon.hop(this.partial) * dance * 1.6F;
         this.play(NetherDragonAnimations.ANDAR, limbSwing * 0.17F, stand * going);
         this.play(NetherDragonAnimations.PARADO, ageInTicks / 20.0F, stand * (1.0F - going));
         this.animate(dragon.spitState, NetherDragonAnimations.CUSPIR, ageInTicks);
@@ -79,8 +82,8 @@ public class NetherDragonModel extends HierarchicalModel<NetherDragonEntity> {
         float climb = Mth.lerp(this.partial, dragon.climbO, dragon.climb) * fly;
         this.body.xRot -= climb * 0.5F;
         this.neck.xRot += climb * 0.3F;
-        float yaw = Mth.clamp(netHeadYaw, -58.0F, 58.0F) * Mth.DEG_TO_RAD;
-        float pitch = Mth.clamp(headPitch, -40.0F, 40.0F) * Mth.DEG_TO_RAD;
+        float yaw = Mth.clamp(netHeadYaw, -58.0F, 58.0F) * Mth.DEG_TO_RAD * (1.0F - 0.7F * dance);
+        float pitch = Mth.clamp(headPitch, -40.0F, 40.0F) * Mth.DEG_TO_RAD * (1.0F - 0.7F * dance);
         this.neck.yRot += yaw * 0.45F;
         this.head.yRot += yaw * 0.5F;
         this.neck.xRot += pitch * 0.3F;
