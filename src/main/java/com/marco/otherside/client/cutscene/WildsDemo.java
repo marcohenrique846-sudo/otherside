@@ -32,7 +32,8 @@ import java.util.UUID;
  * Hearthlands, and pictures there of the tiger from the sides of the reference sheet, in each posture, hunting a cow, and
  * warning and attacking the player. {@code trees}: pictures of the woods of that world, biome by biome. {@code clearing}: a village new made in the
  * woods, from above, to see that nothing of the trees felled for it is left in the air. {@code frozen} (1.95.0): the Frozen Spires
- * of the Nether, the ice monster and the dragons. Then quits.
+ * of the Nether, the ice monster and the dragons. {@code colossal}, {@code bastion}, {@code worlds} (1.96.0): the colossal dragons and
+ * a flight on one; the Frozen Bastion; arriving, dying and lighting portals in the Hearthlands (what happens is logged). Then quits.
  */
 public final class WildsDemo {
 
@@ -40,6 +41,8 @@ public final class WildsDemo {
     private static int step;
     private static int wait;
     private static int waited;
+    /** A step is still being done by the server. */
+    private static volatile boolean busy;
     private static volatile BlockPos spot;
     private static volatile TigerEntity tiger;
     private static volatile LivingEntity prey;
@@ -52,7 +55,8 @@ public final class WildsDemo {
     }
 
     public static boolean enabled() {
-        return demo().equals("tiger") || demo().equals("trees") || demo().equals("clearing") || demo().equals("frozen");
+        return demo().equals("tiger") || demo().equals("trees") || demo().equals("clearing") || demo().equals("frozen") || demo().equals("colossal")
+                || demo().equals("bastion") || demo().equals("worlds");
     }
 
     private interface Act {
@@ -111,6 +115,9 @@ public final class WildsDemo {
             mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             mc.options.hideGui = true;
             mc.options.renderDistance().set(7);
+            if (mc.player.isDeadOrDying()) {
+                mc.player.respawn(); // (the demo before this one ended badly for them)
+            }
         });
         server(5, (mc, server, player) -> {
             server.overworld().setDayTime(4000L);
@@ -123,6 +130,12 @@ public final class WildsDemo {
             clearing();
         } else if (demo().equals("frozen")) {
             frozen();
+        } else if (demo().equals("colossal")) {
+            colossal();
+        } else if (demo().equals("bastion")) {
+            bastion();
+        } else if (demo().equals("worlds")) {
+            worlds();
         } else {
             tiger();
         }
@@ -288,6 +301,295 @@ public final class WildsDemo {
             String name = String.format(Locale.ROOT, "frozen_fight_%02d", i);
             client(5, (mc, server, player) -> shot(mc, name));
         }
+    }
+
+    // ------------------------------------------------------------------ 1.96.0
+
+    private static volatile com.marco.otherside.nether.ColossalDragonEntity great;
+
+    /** The camera at a place of the bastion's own plan, looking at another. */
+    private static void inside(ServerPlayer player, com.marco.otherside.nether.FrozenBastionPiece piece, double x, double y, double z, double tx, double ty, double tz) {
+        Vec3 zero = Vec3.atCenterOf(piece.world(BlockPos.ZERO));
+        Vec3 ex = Vec3.atCenterOf(piece.world(new BlockPos(1, 0, 0))).subtract(zero);
+        Vec3 ez = Vec3.atCenterOf(piece.world(new BlockPos(0, 0, 1))).subtract(zero);
+        view(player, zero.add(ex.scale(x)).add(ez.scale(z)).add(0.0D, y, 0.0D), zero.add(ex.scale(tx)).add(ez.scale(tz)).add(0.0D, ty, 0.0D));
+    }
+
+    private static volatile com.marco.otherside.nether.FrozenBastionPiece bastion;
+
+    /** {@code bastion}: the nearest Frozen Bastion, as it was generated. */
+    private static void bastion() {
+        server(30, (mc, server, player) -> {
+            ServerLevel nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
+            var structures = nether.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var holder = structures.getHolderOrThrow(ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "frozen_bastion")));
+            long t0 = System.currentTimeMillis();
+            var found = nether.getChunkSource().getGenerator().findNearestMapStructure(nether, net.minecraft.core.HolderSet.direct(holder), new BlockPos(player.getRandom().nextInt(6000), 64, player.getRandom().nextInt(6000)), 100, false);
+            OtherSide.LOGGER.info("[wilds demo] bastion located at {} in {} ms", found == null ? null : found.getFirst(), System.currentTimeMillis() - t0);
+            var chunk = nether.getChunk(found.getFirst());
+            var start = nether.structureManager().getStartForStructure(net.minecraft.core.SectionPos.of(found.getFirst()), holder.value(), chunk);
+            bastion = (com.marco.otherside.nether.FrozenBastionPiece) start.getPieces().getFirst();
+            spot = bastion.world(BlockPos.ZERO);
+            OtherSide.LOGGER.info("[wilds demo] bastion stands at {}", spot);
+            player.teleportTo(nether, spot.getX() + 0.5D, spot.getY() + 20.0D, spot.getZ() + 0.5D, 0.0F, 0.0F);
+        });
+        land();
+        double[][] views = {
+                {0, 7, 40, 0, 11, 0}, {17, 19, 38, 0, 9, 0}, {-15, 28, 30, 0, 6, -4}, {27, 26, 27, -3, 8, -6}, {0, 1.7, 30, 0, 5, 18}, {0, 1.7, 16, 0, 9, 0}, {-9, 3, 15, 8, 6, -4}, {13, 12.6, 14, -6, 6, -8},
+                {0, 2.2, 0.5, 0, 3, -14}, {-5.5, 5, -14, 3, 2, 0}, {-3, 12, 0.5, 0, 12, -12}, {0, 11.7, -10.5, 0, 11.6, -15}, {13.2, 2.2, -10.2, 18.5, 1.4, -4}, {13.3, 2.4, 9.5, 19, 1.6, 4}, {-13.4, 3.2, -3.4, -17, 1, -8}, {-13.3, 2.4, 3, -19, 1.8, 8},
+                {10, 3, -8, 11, 4, 8}, {0, 12.7, 21, 5, 12, 24}, {-21, 12.6, -10, -21, 14, 12}, {16.6, 2.4, 19.4, 21, 3, 20}, {0, 45, 6, 0, 0, 0}};
+        for (int i = 0; i < views.length; i++) {
+            double[] v = views[i];
+            String name = String.format(Locale.ROOT, "bastion_%02d", i);
+            server(i < 2 ? 40 : 14, (mc, server, player) -> inside(player, bastion, v[0], v[1], v[2], v[3], v[4], v[5]));
+            client(2, (mc, server, player) -> shot(mc, name));
+        }
+    }
+
+    /** {@code colossal}: the colossal dragons from the sides of the sheet, their evolution, and a flight on one. */
+    private static void colossal() {
+        server(30, (mc, server, player) -> {
+            spot = new BlockPos(player.getRandom().nextInt(400), 0, player.getRandom().nextInt(400));
+            var found = server.overworld().findClosestBiome3d(b -> b.is(Biomes.SNOWY_PLAINS) || b.is(Biomes.PLAINS), spot.atY(70), 6400, 64, 64);
+            spot = found == null ? spot : found.getFirst();
+            player.teleportTo(server.overworld(), spot.getX() + 0.5D, 120.0D, spot.getZ() + 0.5D, 0.0F, 30.0F);
+        });
+        land();
+        server(20, (mc, server, player) -> {
+            ServerLevel level = player.serverLevel();
+            spot = ground(level, spot).above(3);
+            for (int x = -24; x <= 24; x++) {
+                for (int z = -24; z <= 24; z++) {
+                    if (x * x + z * z < 580) {
+                        for (int y = -6; y < 26; y++) {
+                            level.setBlock(spot.offset(x, y, z), (y < 0 ? Blocks.SNOW_BLOCK : Blocks.AIR).defaultBlockState(), 2);
+                        }
+                    }
+                }
+            }
+            // a person beside it, for the scale
+            var stand = EntityType.VILLAGER.create(level);
+            stand.setNoAi(true);
+            stand.moveTo(spot.getX() + 7.0D, spot.getY(), spot.getZ() + 9.0D, 0.0F, 0.0F);
+            level.addFreshEntity(stand);
+        });
+        double[][] round = {{0.0D, 6.0D, 25.0D}, {26.0D, 7.0D, 0.0D}, {17.0D, 9.0D, 18.0D}, {-18.0D, 11.0D, -18.0D}, {6.0D, 12.5D, 16.0D}};
+        for (boolean ice : new boolean[]{true, false}) {
+            String who = ice ? "ice" : "red";
+            server(20, (mc, server, player) -> {
+                show(player, ice ? OtherSide.COLOSSAL_ICE_DRAGON.get() : OtherSide.COLOSSAL_RED_DRAGON.get());
+                great = (com.marco.otherside.nether.ColossalDragonEntity) model;
+            });
+            for (int i = 0; i < round.length; i++) {
+                double[] v = round[i];
+                String name = "colossal_" + who + "_0" + i;
+                server(12, (mc, server, player) -> near(player, v[0], v[1], v[2], v == round[4] ? 12.0D : 7.0D));
+                client(2, (mc, server, player) -> shot(mc, name));
+            }
+            server(22, (mc, server, player) -> {
+                near(player, 15.0D, 9.0D, 17.0D, 8.0D);
+                great.roar();
+            });
+            client(20, (mc, server, player) -> shot(mc, "colossal_" + who + "_1_roar"));
+            server(30, (mc, server, player) -> {
+                near(player, 15.0D, 9.0D, 17.0D, 4.0D);
+                great.setTame(true, false);
+                great.setInSittingPose(true);
+            });
+            client(2, (mc, server, player) -> shot(mc, "colossal_" + who + "_2_lying"));
+            server(30, (mc, server, player) -> {
+                great.setInSittingPose(false);
+                great.moveTo(spot.getX() + 0.5D, spot.getY() + 7.0D, spot.getZ() + 0.5D, 0.0F, 0.0F);
+                great.setFlying(true);
+                near(player, 19.0D, 17.0D, 20.0D, 12.0D);
+            });
+            for (int k = 0; k < 4; k++) {
+                String name = "colossal_" + who + "_3_fly" + k;
+                client(9, (mc, server, player) -> shot(mc, name));
+            }
+        }
+        // the change
+        server(16, (mc, server, player) -> {
+            ServerLevel level = player.serverLevel();
+            great.discard();
+            player.setGameMode(GameType.CREATIVE);
+            var small = OtherSide.SNOW_DRAGON.get().create(level);
+            small.moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, 0.0F, 0.0F);
+            level.addFreshEntity(small);
+            small.tame(player);
+            small.setCustomName(net.minecraft.network.chat.Component.literal("Nevasca"));
+            model = small;
+            OtherSide.LOGGER.info("[wilds demo] evolving: {}", small.beginEvolving(player));
+            near(player, 11.0D, 6.0D, 13.0D, 4.0D);
+        });
+        for (int k = 0; k < 12; k++) {
+            String name = String.format(Locale.ROOT, "colossal_4_evolve%02d", k);
+            client(9, (mc, server, player) -> shot(mc, name));
+        }
+        // the panel, and off it goes
+        server(10, (mc, server, player) -> {
+            var all = player.serverLevel().getEntitiesOfClass(com.marco.otherside.nether.ColossalDragonEntity.class, new net.minecraft.world.phys.AABB(spot).inflate(40.0D));
+            OtherSide.LOGGER.info("[wilds demo] colossal now: {}", all);
+            great = all.getFirst();
+            player.setGameMode(GameType.SURVIVAL);
+            player.teleportTo(player.serverLevel(), spot.getX() + 6.0D, spot.getY(), spot.getZ() + 6.0D, 130.0F, -20.0F);
+        });
+        client(12, (mc, server, player) -> com.marco.otherside.nether.Dragons.clientPanel.accept(new com.marco.otherside.nether.Dragons.Panel(great.getId(), false)));
+        client(2, (mc, server, player) -> shot(mc, "colossal_5_panel"));
+        client(2, (mc, server, player) -> mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0));
+        server(20, (mc, server, player) -> {
+            great.mobInteract(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            OtherSide.LOGGER.info("[wilds demo] riding: {}", player.getVehicle());
+        });
+        client(2, (mc, server, player) -> shot(mc, "colossal_6_ride_first"));
+        client(12, (mc, server, player) -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+        client(2, (mc, server, player) -> shot(mc, "colossal_6_ride_third"));
+        client(25, (mc, server, player) -> mc.options.keyUp.setDown(true));
+        client(2, (mc, server, player) -> shot(mc, "colossal_6_walk"));
+        client(30, (mc, server, player) -> mc.options.keyJump.setDown(true));
+        client(2, (mc, server, player) -> shot(mc, "colossal_7_up"));
+        client(25, (mc, server, player) -> mc.options.keyJump.setDown(false));
+        for (int k = 0; k < 6; k++) {
+            int n = k;
+            client(14, (mc, server, player) -> {
+                mc.player.setYRot(mc.player.getYRot() + (n > 2 ? 50.0F : 0.0F));
+                mc.player.setXRot(n == 5 ? 25.0F : 0.0F);
+                OtherSide.LOGGER.info("[wilds demo] flight {}: rider at {} (server {}), dragon client {} server {}, flying {}, move {}", n, mc.player.position(), player.position(), mc.player.getVehicle() == null ? null : mc.player.getVehicle().position(), great.position(), great.isFlying(),
+                        mc.player.getVehicle() == null ? null : mc.player.getVehicle().getDeltaMovement());
+                shot(mc, "colossal_8_flight" + n);
+            });
+        }
+        client(12, (mc, server, player) -> {
+            mc.player.setXRot(20.0F);
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.marco.otherside.nether.Dragons.Keys(false, true));
+        });
+        for (int k = 0; k < 4; k++) {
+            String name = "colossal_9_breath" + k;
+            client(4, (mc, server, player) -> shot(mc, name));
+        }
+        // down again
+        client(60, (mc, server, player) -> {
+            mc.player.setXRot(60.0F);
+        });
+        client(60, (mc, server, player) -> OtherSide.LOGGER.info("[wilds demo] going down: {} flying {}", great.position(), great.isFlying()));
+        client(4, (mc, server, player) -> {
+            mc.options.keyUp.setDown(false);
+            OtherSide.LOGGER.info("[wilds demo] down: {} flying {}, rider health {}", great.position(), great.isFlying(), player.getHealth());
+            shot(mc, "colossal_a_down");
+        });
+        // left alone: it comes after its owner
+        server(200, (mc, server, player) -> {
+            player.stopRiding();
+            ServerLevel level = player.serverLevel();
+            BlockPos far = ground(level, player.blockPosition().offset(45, 0, 0));
+            player.setGameMode(GameType.CREATIVE);
+            player.teleportTo(level, far.getX() + 0.5D, far.getY() + 1.0D, far.getZ() + 0.5D, 90.0F, -15.0F);
+        });
+        client(5, (mc, server, player) -> {
+            OtherSide.LOGGER.info("[wilds demo] came after me: {} away, flying {}", f(great.distanceTo(player)), great.isFlying());
+            shot(mc, "colossal_b_follows");
+        });
+        client(1, (mc, server, player) -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+    }
+
+    /** {@code worlds}: arriving and dying in the Hearthlands, the cards, and portals there: what a test server has no Hearthlands for. */
+    private static void worlds() {
+        server(20, (mc, server, player) -> {
+            ServerLevel land = server.getLevel(Hearthlands.LEVEL);
+            var generator = land.getChunkSource().getGenerator();
+            var random = land.getChunkSource().randomState();
+            int wet = 0;
+            int sea = 0;
+            long t0 = System.currentTimeMillis();
+            for (int i = 0; i < 2; i++) {
+                int x = player.getRandom().nextInt(40000) - 20000;
+                int z = player.getRandom().nextInt(40000) - 20000;
+                boolean water = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, land, random) <= land.getSeaLevel();
+                BlockPos at = Hearthlands.land(land, x, z, null);
+                sea += water ? 1 : 0;
+                wet += Hearthlands.dry(land, at) ? 0 : 1;
+                if (water) {
+                    OtherSide.LOGGER.info("[wilds demo] over water at {} {}: set down at {} on {}", x, z, at, land.getBlockState(at.below()).getBlock());
+                }
+            }
+            OtherSide.LOGGER.info("[wilds demo] two landings, {} of them asked over water: {} wet, {} ms", sea, wet, System.currentTimeMillis() - t0);
+        });
+        client(12, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.hearth.WorldCardsScreen(0)));
+        for (int k = 0; k < 14; k++) {
+            String name = String.format(Locale.ROOT, "cards_%02d", k);
+            int n = k;
+            client(3, (mc, server, player) -> {
+                double t = n / 13.0D;
+                org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), mc.getWindow().getScreenWidth() * (0.2D + 0.6D * t), mc.getWindow().getScreenHeight() * (0.5D + 0.2D * Math.sin(t * 9.0D)));
+                shot(mc, name);
+            });
+        }
+        client(10, (mc, server, player) -> mc.setScreen(null));
+        server(40, (mc, server, player) -> {
+            player.setGameMode(GameType.SURVIVAL);
+            OtherSide.LOGGER.info("[wilds demo] cards again for this player: {}", com.marco.otherside.hearth.HearthGate.firstTime(player));
+            Hearthlands.travel(player);
+            spot = player.blockPosition();
+            OtherSide.LOGGER.info("[wilds demo] in {} at {}, dry {}", player.level().dimension().location(), spot, Hearthlands.dry(player.serverLevel(), spot));
+        });
+        land();
+        server(20, (mc, server, player) -> player.kill());
+        client(1, (mc, server, player) -> {
+            mc.player.respawn();
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        });
+        for (int k = 0; k < 24; k++) {
+            String name = String.format(Locale.ROOT, "rise_%02d", k);
+            client(5, (mc, server, player) -> shot(mc, name));
+        }
+        server(20, (mc, server, player) -> {
+            BlockPos feet = player.blockPosition();
+            OtherSide.LOGGER.info("[wilds demo] born again in {} at {}, dry {}, rising {}", player.level().dimension().location(), feet, Hearthlands.dry(player.serverLevel(), feet), com.marco.otherside.hearth.HearthGate.rising(player));
+            // a frame of obsidian, lit
+            ServerLevel level = player.serverLevel();
+            player.setGameMode(GameType.CREATIVE);
+            BlockPos at = feet.offset(0, 0, -5);
+            for (int x = -3; x <= 4; x++) {
+                for (int y = -1; y <= 6; y++) {
+                    for (int z = -3; z <= 3; z++) {
+                        level.setBlockAndUpdate(at.offset(x, y, z), (y < 0 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+                    }
+                }
+            }
+            for (int x = -1; x <= 2; x++) {
+                for (int y = 0; y <= 4; y++) {
+                    if (x == -1 || x == 2 || y == 0 || y == 4) {
+                        level.setBlockAndUpdate(at.offset(x, y, 0), Blocks.OBSIDIAN.defaultBlockState());
+                    }
+                }
+            }
+            level.setBlockAndUpdate(at.offset(0, 1, 0), Blocks.FIRE.defaultBlockState());
+            var lit = level.getBlockState(at.offset(1, 2, 0));
+            OtherSide.LOGGER.info("[wilds demo] the frame holds {}", lit.getBlock());
+            if (lit.getBlock() instanceof net.minecraft.world.level.block.NetherPortalBlock portal) {
+                var there = portal.getPortalDestination(level, player, at.offset(0, 1, 0));
+                OtherSide.LOGGER.info("[wilds demo] it leads to {} at {}", there == null ? null : there.newLevel().dimension().location(), there == null ? null : there.pos());
+                if (there != null) {
+                    player.changeDimension(there);
+                    ServerLevel nether = player.serverLevel();
+                    for (BlockPos p : BlockPos.betweenClosed(player.blockPosition().offset(-6, -4, -6), player.blockPosition().offset(6, 6, 6))) {
+                        if (nether.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.NetherPortalBlock back) {
+                            var home = back.getPortalDestination(nether, player, p.immutable());
+                            OtherSide.LOGGER.info("[wilds demo] and back to {} at {}", home == null ? null : home.newLevel().dimension().location(), home == null ? null : home.pos());
+                            break;
+                        }
+                    }
+                }
+            }
+        });
+        client(2, (mc, server, player) -> shot(mc, "portal_nether"));
+        // and dying in the Nether, having come from there, without a bed
+        server(30, (mc, server, player) -> {
+            player.setGameMode(GameType.SURVIVAL);
+            player.kill();
+        });
+        client(60, (mc, server, player) -> mc.player.respawn());
+        server(5, (mc, server, player) -> OtherSide.LOGGER.info("[wilds demo] died in the Nether, back in {}", player.level().dimension().location()));
     }
 
     private static void clearing() {
@@ -521,6 +823,9 @@ public final class WildsDemo {
         if (STEPS.isEmpty()) {
             plan();
         }
+        if (busy) {
+            return;
+        }
         if (wait > 0) {
             wait--;
             return;
@@ -544,7 +849,14 @@ public final class WildsDemo {
         wait = s.after();
         UUID uuid = mc.player.getUUID();
         if (s.onServer()) {
-            server.execute(() -> s.act().run(mc, server, server.getPlayerList().getPlayer(uuid)));
+            busy = true;
+            server.execute(() -> {
+                try {
+                    s.act().run(mc, server, server.getPlayerList().getPlayer(uuid));
+                } finally {
+                    busy = false;
+                }
+            });
         } else {
             s.act().run(mc, server, server.getPlayerList().getPlayer(uuid));
         }

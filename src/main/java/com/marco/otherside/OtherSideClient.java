@@ -127,6 +127,7 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.VioletAura::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.HearthTalk::onInteract);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.HearthTalk::onScreenOpen);
+        com.marco.otherside.client.nether.DragonClient.register();
         com.marco.otherside.hearth.HearthGate.clientChoose = com.marco.otherside.client.hearth.WorldCardsScreen::deal;
         com.marco.otherside.hearth.HearthGate.clientRise = com.marco.otherside.client.hearth.LightRebirth::start;
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.WorldCardsScreen::onClientTick);
@@ -605,6 +606,9 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.ICE_MONSTER.get(), com.marco.otherside.client.renderer.IceMonsterRenderer::new);
         event.registerEntityRenderer(OtherSide.RED_DRAGON.get(), com.marco.otherside.client.renderer.NetherDragonRenderer::new);
         event.registerEntityRenderer(OtherSide.SNOW_DRAGON.get(), com.marco.otherside.client.renderer.NetherDragonRenderer::new);
+        event.registerEntityRenderer(OtherSide.COLOSSAL_ICE_DRAGON.get(), com.marco.otherside.client.renderer.ColossalDragonRenderer::new);
+        event.registerEntityRenderer(OtherSide.COLOSSAL_RED_DRAGON.get(), com.marco.otherside.client.renderer.ColossalDragonRenderer::new);
+        event.registerEntityRenderer(OtherSide.DRAGON_ORB.get(), context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 4.0F, true));
         event.registerEntityRenderer(OtherSide.ICE_BALL_ENTITY.get(), context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 1.1F, false));
         event.registerEntityRenderer(OtherSide.DRAGON_FIREBALL.get(), context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 1.0F, true));
         event.registerEntityRenderer(OtherSide.HUMPBACK_WHALE.get(), com.marco.otherside.client.renderer.HumpbackWhaleRenderer::new);
@@ -699,6 +703,7 @@ public class OtherSideClient {
         event.registerLayerDefinition(BladeFamiliarModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.TigerModel.LAYER_LOCATION, com.marco.otherside.client.model.TigerModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.IceMonsterModel.LAYER_LOCATION, com.marco.otherside.client.model.IceMonsterModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.ColossalDragonModel.LAYER_LOCATION, com.marco.otherside.client.model.ColossalDragonModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.NetherDragonModel.LAYER_LOCATION, com.marco.otherside.client.model.NetherDragonModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.HumpbackWhaleModel.LAYER_LOCATION, com.marco.otherside.client.model.HumpbackWhaleModel::createBodyLayer);
         event.registerLayerDefinition(ButterflyModel.LAYER_LOCATION, ButterflyModel::createBodyLayer);

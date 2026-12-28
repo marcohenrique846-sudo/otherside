@@ -79,10 +79,14 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
     /** The breath: when in it the ball leaves the mouth, and how long the whole of it is (ticks). */
     public static final int SPIT_AT = 9;
     public static final int SPIT_TICKS = 18;
-    private static final byte EVENT_SPIT = 72;
+    protected static final byte EVENT_SPIT = 72;
+    /** 1.96.0: how long it takes to become colossal (ticks). */
+    public static final int EVOLVE_TICKS = 100;
 
     private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(NetherDragonEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> MOOD = SynchedEntityData.defineId(NetherDragonEntity.class, EntityDataSerializers.BYTE);
+
+    private static final EntityDataAccessor<Boolean> EVOLVING = SynchedEntityData.defineId(NetherDragonEntity.class, EntityDataSerializers.BOOLEAN);
 
     public final AnimationState spitState = new AnimationState();
     /** Client: how far (0..1) it is on the wing, sitting, growling; and where its wings are in their beat (seconds). */
@@ -105,6 +109,8 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
     private int startled;
     private int calmFor;
     private int airborne;
+    /** How far it is on its way to being colossal (ticks, on both sides). */
+    private int evolved;
 
     public NetherDragonEntity(EntityType<? extends NetherDragonEntity> type, Level level) {
         super(type, level);
@@ -148,6 +154,7 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
         super.defineSynchedData(builder);
         builder.define(FLYING, false);
         builder.define(MOOD, CALM);
+        builder.define(EVOLVING, false);
     }
 
     @Override
@@ -238,6 +245,10 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (this.isEvolving()) {
+            this.evolving();
+            return;
+        }
         if (this.isTame() || this.isBaby()) {
             this.startled = 0;
         } else {
@@ -269,7 +280,7 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
     }
 
     /** Opens its wings when it falls or stands in lava or water, and lands when there is no more reason to fly. */
-    private void wings() {
+    protected void wings() {
         if (this.isPassenger() || this.isLeashed() && this.onGround()) {
             this.setFlying(false);
             return;
@@ -305,7 +316,7 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
     }
 
     /** Whether there is ground under it to land on. */
-    private boolean landing() {
+    protected boolean landing() {
         BlockPos.MutableBlockPos p = this.blockPosition().mutable();
         for (int i = 0; i < 24; i++) {
             BlockState s = this.level().getBlockState(p);
@@ -357,6 +368,7 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
         if (!this.level().isClientSide) {
             return;
         }
+        this.evolved = this.isEvolving() ? this.evolved + 1 : 0;
         this.flyO = this.fly;
         this.sitO = this.sit;
         this.waryO = this.wary;
@@ -432,6 +444,22 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
                 this.setTarget(null);
                 this.navigation.stop();
                 this.level().broadcastEntityEvent(this, (byte) 7);
+                Dragons.openPanel(player, this, true); // what is it to be called?
+            }
+            return InteractionResult.sidedSuccess(this.level().isClientSide);
+        }
+        if (stack.is(Items.NAME_TAG) || this.isEvolving()) {
+            return InteractionResult.PASS; // (the tag does its own work)
+        }
+        if (stack.is(OtherSide.COLOSSAL_HEART.get()) && this.isOwnedBy(player)) {
+            if (!this.level().isClientSide && this.beginEvolving(player)) {
+                stack.consume(1, player);
+            }
+            return InteractionResult.sidedSuccess(this.level().isClientSide);
+        }
+        if (this.isOwnedBy(player) && player.isSecondaryUseActive() && !food) {
+            if (!this.level().isClientSide) {
+                Dragons.openPanel(player, this);
             }
             return InteractionResult.sidedSuccess(this.level().isClientSide);
         }
@@ -446,14 +474,116 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
         InteractionResult result = super.mobInteract(player, hand);
         if (!result.consumesAction() && this.isOwnedBy(player)) {
             if (!this.level().isClientSide) {
-                this.setOrderedToSit(!this.isOrderedToSit());
-                this.jumping = false;
-                this.navigation.stop();
-                this.setTarget(null);
+                this.stay(!this.isOrderedToSit());
             }
             return InteractionResult.sidedSuccess(this.level().isClientSide);
         }
         return result;
+    }
+
+    /** Told to stay where it is, or to come along. */
+    public void stay(boolean stay) {
+        this.setOrderedToSit(stay);
+        this.jumping = false;
+        this.navigation.stop();
+        this.setTarget(null);
+    }
+
+    // ------------------------------------------------------------------ 1.96.0: becoming colossal
+
+    public boolean isEvolving() {
+        return this.entityData.get(EVOLVING);
+    }
+
+    /** Whether there is room round it for what it would become. */
+    public boolean roomToEvolve() {
+        var kind = this.isSnow() ? OtherSide.COLOSSAL_ICE_DRAGON.get() : OtherSide.COLOSSAL_RED_DRAGON.get();
+        return this.level().noCollision(this, kind.getDimensions().makeBoundingBox(this.position().add(0.0D, 0.1D, 0.0D)));
+    }
+
+    /** The heart is given to it: it begins to change, if it is grown and has the room (the player is told why not). */
+    public boolean beginEvolving(Player player) {
+        String why = this.isBaby() ? "young" : !this.roomToEvolve() ? "room" : null;
+        if (why != null) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.otherside.dragon_evolve." + why), true);
+            return false;
+        }
+        this.setFlying(false);
+        this.stay(false);
+        this.setDeltaMovement(Vec3.ZERO);
+        this.evolved = 0;
+        this.entityData.set(EVOLVING, true);
+        this.playSound(SoundEvents.BEACON_ACTIVATE, 2.0F, 0.6F);
+        this.playSound(OtherSide.DRAGON_GROWL.get(), 1.5F, 0.8F);
+        return true;
+    }
+
+    private void evolving() {
+        this.navigation.stop();
+        this.setDeltaMovement(this.getDeltaMovement().multiply(0.0D, 1.0D, 0.0D));
+        this.evolved++;
+        if (!(this.level() instanceof ServerLevel server)) {
+            return;
+        }
+        float t = this.evolved / (float) EVOLVE_TICKS;
+        if (this.evolved % 10 == 0) {
+            this.playSound(SoundEvents.WARDEN_HEARTBEAT, 1.5F + t * 2.0F, 0.8F + t * 0.6F);
+        }
+        // drawn in from all round, faster and faster
+        for (int i = 0; i < 2 + (int) (t * 6.0F); i++) {
+            double a = this.random.nextDouble() * Math.PI * 2.0D;
+            double r = 4.0D + this.random.nextDouble() * 5.0D;
+            double up = this.random.nextDouble() * 5.0D;
+            server.sendParticles(this.isSnow() ? ParticleTypes.SNOWFLAKE : ParticleTypes.FLAME, this.getX() + Math.cos(a) * r, this.getY() + up, this.getZ() + Math.sin(a) * r, 0,
+                    -Math.cos(a), (1.0D - up) / r, -Math.sin(a), r * (this.isSnow() ? 0.09D : 0.06D));
+            if (i % 3 == 0) {
+                server.sendParticles(ParticleTypes.END_ROD, this.getX() + Math.cos(a) * r, this.getY() + up, this.getZ() + Math.sin(a) * r, 0, -Math.cos(a), (1.0D - up) / r, -Math.sin(a), r * 0.055D);
+            }
+        }
+        // and a ring of it goes out along the ground with every beat
+        if (this.evolved % 20 == 0) {
+            for (int i = 0; i < 40; i++) {
+                double a = Math.PI * 2.0D * i / 40.0D;
+                server.sendParticles(this.isSnow() ? ParticleTypes.CLOUD : ParticleTypes.FLAME, this.getX() + Math.cos(a), this.getY() + 0.15D, this.getZ() + Math.sin(a), 0, Math.cos(a), 0.02D, Math.sin(a), 0.25D + 0.35D * t);
+            }
+        }
+        if (this.evolved >= EVOLVE_TICKS) {
+            this.evolve(server);
+        }
+    }
+
+    /** Now: the colossal one stands in its place, with its name and its owner. */
+    @javax.annotation.Nullable
+    public ColossalDragonEntity evolve(ServerLevel server) {
+        ColossalDragonEntity great = (this.isSnow() ? OtherSide.COLOSSAL_ICE_DRAGON.get() : OtherSide.COLOSSAL_RED_DRAGON.get()).create(server);
+        if (great == null) {
+            return null;
+        }
+        great.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
+        great.yBodyRot = great.yHeadRot = this.getYRot();
+        great.setOwnerUUID(this.getOwnerUUID());
+        great.setTame(true, true);
+        great.setCustomName(this.getCustomName());
+        great.setCustomNameVisible(this.isCustomNameVisible());
+        great.setPersistenceRequired();
+        this.discard();
+        server.addFreshEntity(great);
+        great.roar();
+        server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY() + 4.0D, this.getZ(), 2, 2.0D, 2.0D, 2.0D, 0.0D);
+        server.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 5.0D, this.getZ(), 3, 2.0D, 2.0D, 2.0D, 0.0D);
+        server.sendParticles(this.isSnow() ? ParticleTypes.SNOWFLAKE : ParticleTypes.FLAME, this.getX(), this.getY() + 4.0D, this.getZ(), 400, 3.0D, 3.0D, 3.0D, 0.4D);
+        server.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 3.0F, 0.6F);
+        return great;
+    }
+
+    /** How far it has changed (0..1), for its look. */
+    public float evolved(float partial) {
+        return this.isEvolving() ? Mth.clamp((this.evolved + partial) / EVOLVE_TICKS, 0.0F, 1.0F) : 0.0F;
+    }
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return this.isEvolving() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
     }
 
     private void eatFrom(Player player, InteractionHand hand, ItemStack stack) {
@@ -486,7 +616,7 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
 
     @Override
     public boolean canMate(Animal other) {
-        return other != this && this.isTame() && other instanceof NetherDragonEntity mate && mate.isTame() && !mate.isInSittingPose() && this.isInLove() && mate.isInLove();
+        return other != this && this.isTame() && other instanceof NetherDragonEntity mate && !(mate instanceof ColossalDragonEntity) && mate.isTame() && !mate.isInSittingPose() && this.isInLove() && mate.isInLove();
     }
 
     @Override
@@ -571,16 +701,23 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Flying", this.isFlying());
+        tag.putBoolean("Evolving", this.isEvolving());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        this.entityData.set(EVOLVING, tag.getBoolean("Evolving"));
         this.setFlying(tag.getBoolean("Flying"));
         this.setNoGravity(this.isFlying());
     }
 
     // ------------------------------------------------------------------ what it does
+
+    /** How readily it changes its course in the air. */
+    protected double agility() {
+        return 0.16D;
+    }
 
     /** On foot like any animal; on the wing it gathers speed towards where it wants to go and turns with it. */
     private class DragonMoveControl extends MoveControl {
@@ -609,9 +746,9 @@ public class NetherDragonEntity extends TamableAnimal implements FlyingAnimal {
                 return;
             }
             double speed = this.speedModifier * me.getAttributeValue(Attributes.FLYING_SPEED) * (me.isBaby() ? 0.8D : 1.0D);
-            me.setDeltaMovement(me.getDeltaMovement().lerp(way.scale(Math.min(speed, 0.12D + far * 0.3D) / far), 0.16D));
+            me.setDeltaMovement(me.getDeltaMovement().lerp(way.scale(Math.min(speed, 0.12D + far * 0.3D) / far), me.agility()));
             if (way.horizontalDistanceSqr() > 0.02D) {
-                me.setYRot(this.rotlerp(me.getYRot(), (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F, 14.0F));
+                me.setYRot(this.rotlerp(me.getYRot(), (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F, (float) (me.agility() * 88.0D)));
                 me.yBodyRot = me.getYRot();
             }
         }

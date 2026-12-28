@@ -1,6 +1,6 @@
 """1.95.0: what the scripts that work out a creature's boxes and paint its skin share (ice_monster_195_model.py,
 dragon_195_model.py). A box is painted texel by texel: its painter gets the place of the texel in the model and the side it is
-on, and gives a colour (or None: clear). mob_model.js builds the result in Blockbench.
+on, and gives a colour (#rrggbb, or #rrggbbaa; None: clear). mob_model.js builds the result in Blockbench.
 
 Blockbench space: the front is -z, up is +y, the soles at y = 0. The creature's left (+x) is "E", its right "D"."""
 import json
@@ -64,7 +64,7 @@ def draw(img, b, paint):
 
     def put(px, py, c):
         if c is not None:
-            img.putpixel((px, py), tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (255,))
+            img.putpixel((px, py), tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (int(c[7:9] or 'ff', 16),))
     p = lambda x, y, z, n: paint(b, x, y, z, n)
     for i in range(w):
         for k in range(d):
@@ -92,7 +92,7 @@ def write(name, title, groups, items, width, skins):
         for b in items:
             draw(img, b, paint)
         img.save(os.path.join(out, skin + '.png'))
-    boxes = [{k: v for k, v in b.items() if k != 'paint'} for b in items]
+    boxes = [{k: v for k, v in b.items() if k not in ('paint', 'part')} for b in items]
     with open(os.path.join(out, name + '.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump({'name': name, 'title': title, 'skins': list(skins), 'texture': [width, height], 'groups': groups, 'boxes': boxes}, f, indent=1)
     print(name, len(items), 'boxes, texture', width, 'x', height)

@@ -3,8 +3,10 @@ package com.marco.otherside.client.hearth;
 import com.marco.otherside.hearth.HearthGate;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.sounds.SoundEvents;
@@ -23,6 +25,8 @@ import java.util.List;
  *   <li>picking one draws it to the middle and up while the other falls away, a flash, and off one goes
  *       ({@link HearthGate.Chosen}); Esc keeps one where one is.</li>
  * </ul>
+ * 1.96.0: everything on a card lies in one plane and is drawn one thing over another without the depth test: leaning towards
+ * the mouse, a card's layers used to fight for the same depth and flicker.
  */
 public class WorldCardsScreen extends Screen {
 
@@ -61,12 +65,27 @@ public class WorldCardsScreen extends Screen {
             play(SoundEvents.BOOK_PAGE_TURN, 1.2F);
         }
         if (chosen >= 0 && ticks - chosenAt == 22 && !sent) {
-            sent = true;
-            if (chosen != here) {
-                PacketDistributor.sendToServer(new HearthGate.Chosen(chosen));
-            }
+            pick(chosen);
             onClose();
         }
+    }
+
+    /** Tells the server (once), also when one stays where one is: the cards are not dealt again. */
+    private void pick(int world) {
+        if (!sent) {
+            sent = true;
+            var net = Minecraft.getInstance().getConnection();
+            if (net != null && net.hasChannel(HearthGate.Chosen.TYPE)) {
+                PacketDistributor.sendToServer(new HearthGate.Chosen(world));
+            }
+        }
+    }
+
+    /** Esc: one stays where one is. */
+    @Override
+    public void onClose() {
+        pick(chosen >= 0 ? chosen : here);
+        super.onClose();
     }
 
     private void play(net.minecraft.sounds.SoundEvent sound, float pitch) {
@@ -117,7 +136,7 @@ public class WorldCardsScreen extends Screen {
         }
         // the title
         float ta = smooth((t - 4.0F) / 10.0F);
-        if (ta > 0.0F) {
+        if (ta > 0.03F) {
             g.pose().pushPose();
             g.pose().translate(width / 2.0F, 18.0F + (1.0F - ta) * -8.0F, 0.0F);
             g.pose().scale(1.5F, 1.5F, 1.0F);
@@ -136,9 +155,12 @@ public class WorldCardsScreen extends Screen {
                 hovered = i;
             }
         }
-        for (int i = 0; i < 2; i++) {
-            drawCard(g, i, t, partialTick, mouseX, mouseY);
-        }
+        // the one lifted, or picked, over the other
+        int over = chosen >= 0 ? chosen : lift[0] > lift[1] ? 0 : 1;
+        g.flush();
+        drawCard(g, 1 - over, t, partialTick, mouseX, mouseY);
+        drawCard(g, over, t, partialTick, mouseX, mouseY);
+        g.flush();
         // the flash on picking
         if (chosen >= 0) {
             float k = (ticks - chosenAt + partialTick);
@@ -186,7 +208,7 @@ public class WorldCardsScreen extends Screen {
                 alpha = 1.0F - k;
             }
         }
-        y -= lifted * 10.0F + Mth.sin(t * 0.06F + i * 2.0F) * 1.5F;
+        y -= lifted * 10.0F;
         g.pose().pushPose();
         g.pose().translate(x, y, 50.0F + lifted * 50.0F + (i == chosen ? 100.0F : 0.0F));
         g.pose().mulPose(Axis.ZP.rotationDegrees(spin + (i == 0 ? -3.0F : 3.0F) * (1.0F - lifted)));
@@ -215,23 +237,30 @@ public class WorldCardsScreen extends Screen {
         // card units are fractions of a pixel once scaled: draw in tenths
         g.pose().pushPose();
         g.pose().scale(0.1F, 0.1F, 1.0F);
-        g.fill(Math.round(x0 * 10.0F), Math.round(y0 * 10.0F), Math.round(x1 * 10.0F), Math.round(y1 * 10.0F), argb);
+        g.fill(RenderType.guiOverlay(), Math.round(x0 * 10.0F), Math.round(y0 * 10.0F), Math.round(x1 * 10.0F), Math.round(y1 * 10.0F), argb);
         g.pose().popPose();
     }
 
     private static void grad(GuiGraphics g, float x0, float y0, float x1, float y1, int top, int bottom) {
         g.pose().pushPose();
         g.pose().scale(0.1F, 0.1F, 1.0F);
-        g.fillGradient(Math.round(x0 * 10.0F), Math.round(y0 * 10.0F), Math.round(x1 * 10.0F), Math.round(y1 * 10.0F), top, bottom);
+        g.fillGradient(RenderType.guiOverlay(), Math.round(x0 * 10.0F), Math.round(y0 * 10.0F), Math.round(x1 * 10.0F), Math.round(y1 * 10.0F), top, bottom, 0);
         g.pose().popPose();
     }
 
     private void text(GuiGraphics g, Component c, float x, float y, float size, int argb, boolean centred) {
         g.pose().pushPose();
-        g.pose().translate(x, y, 1.0F);
+        g.pose().translate(x, y, 0.0F);
         g.pose().scale(size, size, 1.0F);
-        g.drawString(font, c, centred ? -font.width(c) / 2 : 0, 0, argb, false);
+        ink(g, c.getVisualOrderText(), centred ? -font.width(c) / 2.0F : 0.0F, argb);
         g.pose().popPose();
+    }
+
+    /** Letters without the depth test; none at all when all but clear (the font takes an alpha under 4 for none given: opaque). */
+    private void ink(GuiGraphics g, FormattedCharSequence line, float x, int argb) {
+        if (argb >>> 24 >= 4) {
+            font.drawInBatch(line, x, 0.0F, argb, false, g.pose().last().pose(), g.bufferSource(), Font.DisplayMode.SEE_THROUGH, 0, 0xF000F0);
+        }
     }
 
     private void back(GuiGraphics g, float t, float alpha) {
@@ -285,12 +314,12 @@ public class WorldCardsScreen extends Screen {
         // the text box, parchment
         rect(g, 3.5F, 55.5F, W - 3.5F, H - 9.0F, a(alpha, 0xE9E0CA));
         List<FormattedCharSequence> lines = font.split(FormattedText.of(Component.translatable(
-                hearth ? "screen.otherside.worlds.hearthlands.text" : "screen.otherside.worlds.overworld.text").getString()), 102);
-        for (int k = 0; k < Math.min(4, lines.size()); k++) {
+                hearth ? "screen.otherside.worlds.hearthlands.text" : "screen.otherside.worlds.overworld.text").getString()), 118);
+        for (int k = 0; k < Math.min(5, lines.size()); k++) {
             g.pose().pushPose();
-            g.pose().translate(5.5F, 57.0F + k * 4.6F, 1.0F);
-            g.pose().scale(0.5F, 0.5F, 1.0F);
-            g.drawString(font, lines.get(k), 0, 0, a(alpha, 0x2A2030), false);
+            g.pose().translate(5.5F, 56.8F + k * 4.1F, 0.0F);
+            g.pose().scale(0.43F, 0.43F, 1.0F);
+            ink(g, lines.get(k), 0.0F, a(alpha, 0x2A2030));
             g.pose().popPose();
         }
         // the foot

@@ -94,6 +94,7 @@ public class OtherSide {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, MODID);
     public static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, MODID);
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> STRUCTURE_PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
     public static final DeferredRegister<StructureType<?>> STRUCTURE_TYPES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
@@ -554,6 +555,37 @@ public class OtherSide {
                     .sized(0.95F, 2.45F).eyeHeight(2.05F).clientTrackingRange(8).build("ice_monster"));
     public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.NetherDragonEntity>> RED_DRAGON = dragon("red_dragon");
     public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.NetherDragonEntity>> SNOW_DRAGON = dragon("snow_dragon");
+    // 1.96.0: what a tame dragon becomes with a Colossal Heart, its breath, and the bastion of ice where the heart is found
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.ColossalDragonEntity>> COLOSSAL_ICE_DRAGON = colossal("colossal_ice_dragon");
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.ColossalDragonEntity>> COLOSSAL_RED_DRAGON = colossal("colossal_red_dragon");
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.DragonOrbEntity>> DRAGON_ORB = ENTITY_TYPES.register("dragon_orb",
+            () -> EntityType.Builder.<com.marco.otherside.nether.DragonOrbEntity>of(com.marco.otherside.nether.DragonOrbEntity::new, MobCategory.MISC)
+                    .sized(1.2F, 1.2F).clientTrackingRange(10).updateInterval(3).build("dragon_orb"));
+    public static final DeferredItem<Item> COLOSSAL_HEART = ITEMS.register("colossal_heart",
+            () -> new Item(new Item.Properties().stacksTo(1).fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC)) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext context, java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+                    lines.add(net.minecraft.network.chat.Component.translatable("item.otherside.colossal_heart.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            });
+    public static final DeferredItem<Item> COLOSSAL_ICE_DRAGON_SPAWN_EGG = ITEMS.register("colossal_ice_dragon_spawn_egg",
+            () -> new DeferredSpawnEggItem(COLOSSAL_ICE_DRAGON, 0x8CC0E1, 0x24477A, new Item.Properties()));
+    public static final DeferredItem<Item> COLOSSAL_RED_DRAGON_SPAWN_EGG = ITEMS.register("colossal_red_dragon_spawn_egg",
+            () -> new DeferredSpawnEggItem(COLOSSAL_RED_DRAGON, 0x85201F, 0xF3C07A, new Item.Properties()));
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRAGON_ROAR = sound("dragon.roar");
+    public static final DeferredBlock<Block> FROZEN_BRICKS = BLOCKS.registerSimpleBlock("frozen_bricks",
+            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.NETHER_BRICKS).mapColor(MapColor.COLOR_LIGHT_BLUE));
+    public static final DeferredItem<BlockItem> FROZEN_BRICKS_ITEM = ITEMS.registerSimpleBlockItem(FROZEN_BRICKS);
+    public static final DeferredHolder<StructureType<?>, StructureType<com.marco.otherside.nether.FrozenBastionStructure>> FROZEN_BASTION = STRUCTURE_TYPES.register(
+            "frozen_bastion", () -> () -> com.marco.otherside.nether.FrozenBastionStructure.CODEC);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> FROZEN_BASTION_PIECE =
+            STRUCTURE_PIECES.register("frozen_bastion", () -> com.marco.otherside.nether.FrozenBastionPiece::new);
+
+    private static DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.ColossalDragonEntity>> colossal(String name) {
+        return ENTITY_TYPES.register(name, () -> EntityType.Builder.of(com.marco.otherside.nether.ColossalDragonEntity::new, MobCategory.CREATURE)
+                .sized(5.4F, 9.4F).eyeHeight(8.6F).clientTrackingRange(16).updateInterval(2).fireImmune().build(name));
+    }
+
     public static final DeferredItem<Item> ICE_MONSTER_SPAWN_EGG = ITEMS.register("ice_monster_spawn_egg",
             () -> new DeferredSpawnEggItem(ICE_MONSTER, 0x8FB0CC, 0x1B2C40, new Item.Properties()));
     public static final DeferredItem<Item> RED_DRAGON_SPAWN_EGG = ITEMS.register("red_dragon_spawn_egg",
@@ -1484,8 +1516,12 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(ICE_MONSTER_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(RED_DRAGON_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(SNOW_DRAGON_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(COLOSSAL_ICE_DRAGON_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(COLOSSAL_RED_DRAGON_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(COLOSSAL_HEART.get()),
                             () -> new net.minecraft.world.item.ItemStack(ICE_BALL.get()),
                             () -> new net.minecraft.world.item.ItemStack(FROZEN_NETHERRACK_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(FROZEN_BRICKS_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(GLOWING_ICE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(RED_BAT_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(STONE_MIMIC_SPAWN_EGG.get()))),
@@ -1599,6 +1635,8 @@ public class OtherSide {
         com.marco.otherside.world.SoulLoot.register(modEventBus);
         com.marco.otherside.city.Bytecoins.register(modEventBus);
         com.marco.otherside.hearth.Hearthlands.register(modEventBus);
+        com.marco.otherside.nether.Dragons.register(modEventBus);
+        STRUCTURE_PIECES.register(modEventBus);
 
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.addListener(SentinelShieldItem::onIncomingDamage);
@@ -1630,6 +1668,8 @@ public class OtherSide {
         event.put(TIGER.get(), com.marco.otherside.entity.TigerEntity.createAttributes().build());
         event.put(ICE_MONSTER.get(), com.marco.otherside.nether.IceMonsterEntity.createAttributes().build());
         event.put(RED_DRAGON.get(), com.marco.otherside.nether.NetherDragonEntity.createAttributes().build());
+        event.put(COLOSSAL_ICE_DRAGON.get(), com.marco.otherside.nether.ColossalDragonEntity.createAttributes().build());
+        event.put(COLOSSAL_RED_DRAGON.get(), com.marco.otherside.nether.ColossalDragonEntity.createAttributes().build());
         event.put(SNOW_DRAGON.get(), com.marco.otherside.nether.NetherDragonEntity.createAttributes().build());
         event.put(FAIRY_ENTITY.get(), FairyEntity.createAttributes().build());
         event.put(STONE_SENTINEL.get(), StoneSentinelEntity.createAttributes().build());
@@ -1689,6 +1729,8 @@ public class OtherSide {
             event.accept(ICE_MONSTER_SPAWN_EGG);
             event.accept(RED_DRAGON_SPAWN_EGG);
             event.accept(SNOW_DRAGON_SPAWN_EGG);
+            event.accept(COLOSSAL_ICE_DRAGON_SPAWN_EGG);
+            event.accept(COLOSSAL_RED_DRAGON_SPAWN_EGG);
             event.accept(STONE_SENTINEL_SPAWN_EGG);
             event.accept(RED_BAT_SPAWN_EGG);
             event.accept(BONE_NIGHTMARE_SPAWN_EGG);

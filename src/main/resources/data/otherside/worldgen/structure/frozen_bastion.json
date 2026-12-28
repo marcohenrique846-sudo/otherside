@@ -1,0 +1,25 @@
+{
+  "type": "otherside:frozen_bastion",
+  "biomes": "#otherside:has_structure/frozen_bastion",
+  "step": "strongholds",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "piece",
+      "spawns": [
+        {
+          "type": "otherside:ice_monster",
+          "weight": 10,
+          "minCount": 1,
+          "maxCount": 2
+        },
+        {
+          "type": "minecraft:stray",
+          "weight": 8,
+          "minCount": 1,
+          "maxCount": 2
+        }
+      ]
+    }
+  }
+}

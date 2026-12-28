@@ -641,6 +641,7 @@ DATES = {
     '1.93.0': '2026-12-26',
     '1.94.0': '2026-12-26',
     '1.95.0': '2026-12-27',
+    '1.96.0': '2026-12-27',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -951,6 +952,24 @@ for _id, _pt, _en in (
      'Ice with light in it, from the heart of the giant spikes. It only comes whole with Silk Touch.'),
 ):
     DATA[(I, _id)] = (_pt, _en, [('1.95.0', 'Chegou com os Espinhos Congelados.', 'Came with the Frozen Spires.')])
+
+# 1.96.0: the colossal dragons and the Frozen Bastion
+DATA[(C, 'colossal_ice_dragon')] = (
+    'O que um dragão de neve domado vira com um Coração Colossal: uns vinte e seis blocos do focinho à ponta da cauda. O dono (e mais um atrás) sobe nas costas dele e voa: pular alça voo e sobe, W vai para onde se olha, atacar sopra gelo. Agachado e de mão vazia, o dono abre o painel com o nome e a ordem de ficar ou vir junto.',
+    'What a tame snow dragon becomes with a Colossal Heart: some twenty-six blocks from the snout to the tip of the tail. Its owner (and one more behind) climbs on its back and flies: jumping takes wing and rises, W goes where one looks, attacking breathes ice. Crouching, empty-handed, its owner opens the panel with its name and the order to stay or come along.',
+    [('1.96.0', 'Chegou com o Coração Colossal.', 'Came with the Colossal Heart.')])
+DATA[(C, 'colossal_red_dragon')] = (
+    'O que um dragão vermelho domado vira com um Coração Colossal. Tem o tamanho e o jeito do de gelo, mas sopra fogo, que queima quem estiver em volta de onde acerta, sem quebrar nem incendiar blocos.',
+    'What a tame red dragon becomes with a Colossal Heart. It has the size and the ways of the ice one, but breathes fire, which burns whoever is round where it hits and neither breaks nor lights any block.',
+    [('1.96.0', 'Chegou com o Coração Colossal.', 'Came with the Colossal Heart.')])
+DATA[(I, 'colossal_heart')] = (
+    'Use num dragão domado e adulto, num lugar aberto, e ele vira colossal, com o mesmo nome e o mesmo dono. Há sempre um no tesouro do Bastião Gelado; também se faz com estrela do Nether, gelo azul e blocos de magma. Um dragão colossal que morre deixa o dele.',
+    'Use it on a tame, grown dragon somewhere open, and it becomes colossal, with the same name and the same owner. There is always one in the treasure of the Frozen Bastion; it is also made of a nether star, blue ice and magma blocks. A colossal dragon that dies leaves its own.',
+    [('1.96.0', 'Chegou com os dragões colossais.', 'Came with the colossal dragons.')])
+DATA[(I, 'frozen_bricks')] = (
+    'Tijolos de Netherrack Congelada, das paredes do Bastião Gelado.',
+    'Bricks of Frozen Netherrack, from the walls of the Frozen Bastion.',
+    [('1.96.0', 'Chegaram com o Bastião Gelado.', 'Came with the Frozen Bastion.')])
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

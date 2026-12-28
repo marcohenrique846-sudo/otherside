@@ -6,6 +6,31 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.96.0] - 2026-12-27
+
+### Adicionado
+- **Dragão Colossal**: a evolução do dragão domado, um gigante de uns 26 blocos do focinho à cauda.
+  - Dê um **Coração Colossal** a um dragão domado e adulto, ao ar livre e com espaço em volta. Ele cresce em clarões e vira colossal, guardando o nome e o dono.
+  - O Dragão de Neve vira o **Dragão Colossal de Gelo**; o Vermelho vira o **Dragão Colossal Vermelho**.
+  - **Dá para montar**, em até duas pessoas. Andar guia o dragão, **pular** decola e sobe, olhar para baixo desce, e **atacar** solta o sopro (gelo ou fogo).
+  - Quem monta não se machuca na queda nem ao raspar em paredes. Se pular lá do alto, desce devagar.
+- **Coração Colossal**: feito com estrela do Nether, gelo azul e blocos de magma, ou achado no tesouro do Bastião Gelado.
+- **Nome para o dragão**: ao domar um dragão abre um painel para dar nome a ele. Depois, **agache e clique com a mão vazia** para mudar o nome, ver a vida e mandar ficar ou vir. A etiqueta de nome também funciona.
+- **Bastião Gelado**: uma fortaleza nos Espinhos Congelados, com ponte e portão, torres com coroas de gelo, salão do trono, cofre, quartel, arsenal, biblioteca e covil, guardada por monstros de gelo. Aparece só em partes do Nether que você ainda não visitou.
+- Bloco **Tijolos Congelados**.
+
+### Alterado
+- **Surgir nas Terras do Lar**: a animação foi refeita. O corpo é montado pedaço por pedaço, dos pés à cabeça, por fragmentos da sua própria skin que chegam voando com partículas; só então você aparece inteiro.
+
+### Corrigido
+- **Cartas de escolha do mundo** aparecem só na primeira vez que você entra num mundo ou servidor. Quem já jogava nele não é perguntado de novo.
+- **Cartas piscando** quando o mouse passava por elas, e o texto delas cortado no fim.
+- **Morrer nas Terras do Lar** levava ao Overworld. Agora você renasce lá (na sua cama, se ela estiver lá).
+- **Surgir na água** nas Terras do Lar: a chegada é sempre em terra firme.
+- **Portais do Nether nas Terras do Lar**: agora acendem, e o portal de volta leva para o mundo de onde você veio.
+
+---
+
 ## [1.95.0] - 2026-12-27
 
 ### Adicionado

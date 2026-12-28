@@ -5,12 +5,14 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractContainerMenuMixin",
+    "BaseFireBlockMixin",
     "ColossusFloatingMixin",
     "ColossusReachMixin",
     "ConfiguredFeatureMixin",
     "EntityGetterMixin",
     "BiomeSourceMixin",
-    "MultiNoiseBiomeSourceMixin"
+    "MultiNoiseBiomeSourceMixin",
+    "NetherPortalBlockMixin"
   ],
   "client": [
     "CustomHeadLayerMixin",

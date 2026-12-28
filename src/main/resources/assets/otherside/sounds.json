@@ -1895,5 +1895,16 @@
         "pitch": 0.9
       }
     ]
+  },
+  "dragon.roar": {
+    "subtitle": "subtitles.otherside.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      }
+    ]
   }
 }

@@ -18,7 +18,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -150,14 +152,7 @@ public final class Hearthlands {
             back.putFloat("yaw", player.getYRot());
             player.getPersistentData().put(RETURN, back);
         }
-        BlockPos site = Villages.site(target, 0, 0).orElse(BlockPos.ZERO);
-        // the first village stands, at its age, before the player sees it
-        Villages.prepareNear(target, site.getX(), site.getZ());
-        BlockPos spot = new BlockPos(site.getX(), 0, site.getZ() + 74);
-        target.getChunk(spot.getX() >> 4, spot.getZ() >> 4);
-        // (the ground, not the bough of a tree over it)
-        BlockPos top = spot.atY(com.marco.otherside.hearth.village.Village.groundY(target, spot.getX(), spot.getZ()) + 1);
-        Vec3 dest = Vec3.atBottomCenterOf(top);
+        Vec3 dest = arrival(target);
         ServerLevel from = player.serverLevel();
         from.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.0D, player.getZ(), 30, 0.4D, 0.9D, 0.4D, 0.0D);
         player.changeDimension(new DimensionTransition(target, dest, Vec3.ZERO, 180.0F, 5.0F,
@@ -169,6 +164,75 @@ public final class Hearthlands {
                 })));
         player.fallDistance = 0.0F;
         return true;
+    }
+
+    /** How near the first village's middle one is never set down (its buildings and streets). */
+    private static final int CLEAR_OF_VILLAGE = 70;
+
+    /** Where one arrives, or is born again: on dry land by the first village, south of it if that is land. */
+    public static Vec3 arrival(ServerLevel level) {
+        BlockPos site = Villages.site(level, 0, 0).orElse(BlockPos.ZERO);
+        // the first village stands, at its age, before the player sees it
+        Villages.prepareNear(level, site.getX(), site.getZ());
+        return Vec3.atBottomCenterOf(land(level, site.getX(), site.getZ() + 74, site));
+    }
+
+    /**
+     * 1.96.0: the nearest dry land to {@code (x, z)}, clear of the village at {@code site}: looked for in widening rings, by
+     * the terrain's noise first (cheap), then by the blocks that are there. With nothing but water for 400 blocks round, a
+     * patch of turf is laid on it.
+     */
+    public static BlockPos land(ServerLevel level, int x, int z, BlockPos site) {
+        var generator = level.getChunkSource().getGenerator();
+        var random = level.getChunkSource().randomState();
+        int looked = 0;
+        for (int ring = 0; ring <= 33 && looked < 60; ring++) {
+            int n = Math.max(1, ring * 6);
+            for (int i = 0; i < n && looked < 60; i++) {
+                double a = Math.PI * (0.5D + 2.0D * i / n);
+                int px = x + (int) Math.round(Math.cos(a) * ring * 12.0D);
+                int pz = z + (int) Math.round(Math.sin(a) * ring * 12.0D);
+                if (site != null && site.distToCenterSqr(px, site.getY(), pz) < CLEAR_OF_VILLAGE * CLEAR_OF_VILLAGE) {
+                    continue;
+                }
+                int floor = generator.getBaseHeight(px, pz, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+                if (floor <= level.getSeaLevel() || generator.getBaseHeight(px, pz, Heightmap.Types.WORLD_SURFACE_WG, level, random) != floor) {
+                    continue;
+                }
+                looked++;
+                level.getChunk(px >> 4, pz >> 4);
+                // (the ground, not the bough of a tree over it)
+                BlockPos feet = new BlockPos(px, com.marco.otherside.hearth.village.Village.groundY(level, px, pz) + 1, pz);
+                if (dry(level, feet)) {
+                    return feet;
+                }
+            }
+        }
+        BlockPos feet = new BlockPos(x, level.getSeaLevel() + 1, z);
+        for (BlockPos p : BlockPos.betweenClosed(feet.offset(-2, -1, -2), feet.offset(2, 2, 2))) {
+            level.setBlockAndUpdate(p, (p.getY() < feet.getY() ? Blocks.GRASS_BLOCK : Blocks.AIR).defaultBlockState());
+        }
+        return feet;
+    }
+
+    /** Whether one can stand with one's feet at {@code feet}: firm ground, room, and no water or lava there or next to it. */
+    public static boolean dry(ServerLevel level, BlockPos feet) {
+        if (!level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP)) {
+            return false;
+        }
+        for (BlockPos p : BlockPos.betweenClosed(feet.offset(-1, -1, -1), feet.offset(1, 1, 1))) {
+            if (!level.getFluidState(p).isEmpty()) {
+                return false;
+            }
+        }
+        return level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();
+    }
+
+    /** Dying makes a new player: where they came from goes with them. */
+    static void keepReturn(Player from, Player to) {
+        if (from.getPersistentData().contains(RETURN)) {
+            to.getPersistentData().put(RETURN, from.getPersistentData().getCompound(RETURN).copy());
+        }
     }
 
     /** Back to where one came from (the Overworld's spawn when that is not known). */

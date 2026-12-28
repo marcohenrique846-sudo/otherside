@@ -10,11 +10,14 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -24,18 +27,21 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 1.89.0: a player born again in the Hearthlands rises out of the ground in light ({@link HearthGate#rise}).
+ * 1.89.0, 1.96.0 made anew: a player born again in the Hearthlands is put together out of light ({@link HearthGate#rise}).
  * <ol>
- *   <li>the screen opens out of white; a circle of light kindles on the ground, its runes turning, and a pillar of light
- *       stands up from it (0–25%);</li>
- *   <li>the body comes up out of the ground through the light, slowly and then faster, then slows as it stands
- *       (20–80%), motes of light streaming up round it;</li>
- *   <li>a flash, a burst of sparks, and the light goes down into the ground again (75–100%).</li>
+ *   <li>the screen opens out of white; a circle of light kindles on the ground, its runes turning, and motes gather to it
+ *       from all round (0–15%);</li>
+ *   <li>the body is built: shards of it, each with its bit of the player's own skin ({@link SkinShards}), come in along
+ *       spirals and settle where they belong, each with a spark, from the feet up to the head (8–74%);</li>
+ *   <li>a flash, and there stands the player, coming down with a little give; a ring of sparks runs out and the light goes
+ *       down into the ground (76–100%).</li>
  * </ol>
  * The player who rises sees it from in front of themselves (third person) with the hotbar hidden; the others near see
  * it too.
@@ -45,6 +51,10 @@ public final class LightRebirth {
     public static final ResourceLocation FLASH_LAYER = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "rebirth_flash");
     private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/misc/rebirth_glow.png");
     private static final ResourceLocation BEAM = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/misc/rebirth_beam.png");
+
+    private static final ResourceLocation SPARK = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/misc/rebirth_spark.png");
+    /** When the body is whole: from here on the player themselves is drawn. */
+    static final float WHOLE = 0.76F;
 
     /** Who is rising: entity id → client game time it began. */
     private static final Map<Integer, Long> RISING = new HashMap<>();
@@ -57,10 +67,12 @@ public final class LightRebirth {
     /** The player's pitch while rising (looking up, so the camera in front is above and looks down on them). */
     static final float CAMERA_PITCH = HearthGate.RISE_PITCH;
 
-    /** The camera stands further off while one rises, to see the circle and the pillar whole. */
+    /** The camera stands further off at first, to see the circle and what flies in whole, and draws nearer as the body is built. */
     public static void onCameraDistance(net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent event) {
         if (mine) {
-            event.setDistance(Math.max(event.getDistance(), 7.0F));
+            Player player = Minecraft.getInstance().player;
+            float t = player == null ? 0.0F : Math.max(0.0F, progress(player, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)));
+            event.setDistance(Math.max(event.getDistance(), 6.2F - 2.4F * smooth(t / WHOLE)));
         }
     }
 
@@ -130,10 +142,10 @@ public final class LightRebirth {
         return t * t * (3.0F - 2.0F * t);
     }
 
-    /** How far below the ground the body still is (blocks): all of it at first, none once standing. */
-    static float sunk(float t) {
-        float u = smooth((t - 0.2F) / 0.6F);
-        return 2.1F * (1.0F - u);
+    /** How tall the body stands as it comes to itself (1: as ever): it gives a little and comes up again, twice, less each time. */
+    static float give(float t) {
+        float k = (t - WHOLE) / (1.0F - WHOLE);
+        return k <= 0.0F ? 1.0F : 1.0F - 0.13F * Mth.sin(k * Mth.PI * 3.0F) * (1.0F - k) * (1.0F - k);
     }
 
     /** How bright the light is (0–1): kindles, holds, and sinks back into the ground. */
@@ -145,9 +157,17 @@ public final class LightRebirth {
 
     public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
         float t = progress(event.getEntity(), event.getPartialTick());
-        if (t >= 0.0F) {
-            event.getPoseStack().translate(0.0D, -sunk(t), 0.0D);
+        if (t < 0.0F) {
+            return;
         }
+        if (t < WHOLE && event.getEntity() instanceof AbstractClientPlayer player) {
+            event.setCanceled(true);
+            SkinShards.draw(player, t, Mth.rotLerp(event.getPartialTick(), player.yBodyRotO, player.yBodyRot), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            return;
+        }
+        float tall = give(t);
+        float wide = 1.0F / Mth.sqrt(tall);
+        event.getPoseStack().scale(wide, tall, wide);
     }
 
     // ------------------------------------------------------------------ the light on the ground
@@ -189,13 +209,45 @@ public final class LightRebirth {
             for (int i = 0; i < 2; i++) {
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(age * 2.0F + i * 90.0F));
-                pillar(pose, beam, width, hgt, l * 0.4F);
+                pillar(pose, beam, width, hgt, l * 0.16F);
                 pose.popPose();
+            }
+            if (who instanceof AbstractClientPlayer player && t < WHOLE + 0.04F) {
+                sparks(player, t, pt, pose, buffers.getBuffer(RenderType.eyes(SPARK)), event.getCamera().rotation());
             }
             pose.popPose();
         }
+        buffers.endBatch(RenderType.eyes(SPARK));
         buffers.endBatch(RenderType.eyes(GLOW));
         buffers.endBatch(RenderType.eyes(BEAM));
+    }
+
+    /** A soft light on every shard in flight, and a flare as it settles. */
+    private static void sparks(AbstractClientPlayer player, float t, float pt, PoseStack pose, VertexConsumer vc, Quaternionf facing) {
+        float yaw = Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot);
+        Matrix4f m = pose.last().pose();
+        Vector3f right = new Vector3f(1.0F, 0.0F, 0.0F).rotate(facing);
+        Vector3f up = new Vector3f(0.0F, 1.0F, 0.0F).rotate(facing);
+        for (SkinShards.Shard s : SkinShards.of(player)) {
+            float k = SkinShards.along(s, t);
+            if (s.outer() || k <= 0.0F || k > 1.45F) {
+                continue;
+            }
+            float flare = Math.max(0.0F, 1.0F - Math.abs(k - 1.0F) / 0.45F);
+            float size = 0.05F + 0.13F * flare;
+            float much = 0.3F * smooth(k * 4.0F) * (k < 1.0F ? 1.0F : 0.0F) + 0.5F * flare * flare;
+            Vector3f p = SkinShards.place(s, t, yaw);
+            int a = Math.round(Mth.clamp(much, 0.0F, 1.0F) * 255.0F);
+            // cyan and violet by turns
+            boolean violet = s.turn() > 2.7F;
+            int r = violet ? 200 : 150;
+            int g = violet ? 165 : 230;
+            for (int i = 0; i < 4; i++) {
+                float x = i == 0 || i == 3 ? -size : size;
+                float y = i < 2 ? -size : size;
+                vertex(vc, m, p.x + right.x * x + up.x * y, p.y + right.y * x + up.y * y, p.z + right.z * x + up.z * y, x < 0 ? 0.0F : 1.0F, y < 0 ? 1.0F : 0.0F, r, g, 255, a);
+            }
+        }
     }
 
     private static void disc(PoseStack pose, VertexConsumer vc, float r, float spin, float alpha, float red, float green, float blue) {
@@ -269,33 +321,55 @@ public final class LightRebirth {
             double y = who.getY();
             double z = who.getZ();
             float l = light(t);
-            // a ring of light on the ground
-            for (int i = 0; i < 3 && l > 0.1F; i++) {
+            // a ring of light on the ground (few of them: what is to be seen is the body being built)
+            for (int i = age % 3 == 0 ? 0 : 1; i < 1 && l > 0.1F; i++) {
                 double ang = rand.nextDouble() * Math.PI * 2.0D;
-                double rr = 1.2D + rand.nextDouble() * 1.3D * smooth(t / 0.18F);
+                double rr = 1.9D + rand.nextDouble() * 0.7D * smooth(t / 0.18F);
                 mc.level.addParticle(ParticleTypes.END_ROD, x + Math.cos(ang) * rr, y + 0.05D, z + Math.sin(ang) * rr,
                         0.0D, 0.02D + rand.nextDouble() * 0.04D, 0.0D);
             }
-            // motes streaming up round the body as it comes out
-            if (t > 0.15F && t < 0.85F) {
-                double top = y + 2.0D - sunk(t);
+            // motes gathering from all round to where the body is being built
+            if (t < 0.66F) {
+                double at = y + 0.1D + 1.7D * smooth((t - 0.1F) / 0.55F);
                 for (int i = 0; i < 4; i++) {
                     double ang = rand.nextDouble() * Math.PI * 2.0D;
-                    double rr = 0.35D + rand.nextDouble() * 0.35D;
-                    mc.level.addParticle(i % 2 == 0 ? Hearthlands.VIOLET_MOTE.get() : ParticleTypes.GLOW,
-                            x + Math.cos(ang) * rr, y + rand.nextDouble() * Math.max(0.2D, top - y), z + Math.sin(ang) * rr,
-                            0.0D, 0.05D + rand.nextDouble() * 0.05D, 0.0D);
+                    double rr = 2.4D + rand.nextDouble() * 1.4D;
+                    double dx = Math.cos(ang) * rr;
+                    double dz = Math.sin(ang) * rr;
+                    double dy = rand.nextDouble() * 2.6D;
+                    // (inwards, and a little round it)
+                    mc.level.addParticle(i > 0 || age % 4 > 0 ? Hearthlands.VIOLET_MOTE.get() : ParticleTypes.END_ROD, x + dx, y + dy, z + dz,
+                            -dx * 0.07D - dz * 0.03D, (at - y - dy) * 0.05D, -dz * 0.07D + dx * 0.03D);
                 }
-                mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, x + (rand.nextDouble() - 0.5D) * 0.8D, top - 0.2D,
-                        z + (rand.nextDouble() - 0.5D) * 0.8D, 0.0D, 0.08D, 0.0D);
             }
-            if (age == Math.round(HearthGate.RISE_TICKS * 0.78F)) {
-                // the burst as they stand
-                for (int i = 0; i < 60; i++) {
+            if (who instanceof AbstractClientPlayer player && t < WHOLE) {
+                // a trail behind some of the shards, a spark where one settles
+                var shards = SkinShards.of(player);
+                for (int i = 0; i < 26; i++) {
+                    SkinShards.Shard s = shards.get(rand.nextInt(shards.size()));
+                    float k = SkinShards.along(s, t);
+                    if (k > 0.05F && k < 1.15F) {
+                        Vector3f p = SkinShards.place(s, t, player.yBodyRot);
+                        mc.level.addParticle(k > 0.9F ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.GLOW, x + p.x, y + p.y, z + p.z, 0.0D, 0.01D, 0.0D);
+                    }
+                }
+                // a chime climbing with the body
+                if (age % 7 == 0 && t > SkinShards.FROM) {
+                    mc.level.playLocalSound(x, y + 1.0D, z, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.7F, 0.6F + 1.2F * t, false);
+                }
+            }
+            if (age == Math.round(HearthGate.RISE_TICKS * WHOLE)) {
+                // whole: a ring of sparks running out over the ground, and light off the body
+                for (int i = 0; i < 32; i++) {
+                    double ang = Math.PI * 2.0D * i / 32.0D;
+                    mc.level.addParticle(ParticleTypes.END_ROD, x + Math.cos(ang) * 0.5D, y + 0.1D, z + Math.sin(ang) * 0.5D,
+                            Math.cos(ang) * 0.28D, 0.01D, Math.sin(ang) * 0.28D);
+                }
+                for (int i = 0; i < 40; i++) {
                     double ang = rand.nextDouble() * Math.PI * 2.0D;
-                    double sp = 0.15D + rand.nextDouble() * 0.25D;
-                    mc.level.addParticle(i % 3 == 0 ? ParticleTypes.FIREWORK : ParticleTypes.END_ROD, x, y + 1.0D, z,
-                            Math.cos(ang) * sp, (rand.nextDouble() - 0.3D) * 0.25D, Math.sin(ang) * sp);
+                    double sp = 0.05D + rand.nextDouble() * 0.12D;
+                    mc.level.addParticle(i % 3 == 0 ? ParticleTypes.FIREWORK : Hearthlands.VIOLET_MOTE.get(), x + Math.cos(ang) * 0.35D,
+                            y + rand.nextDouble() * 1.9D, z + Math.sin(ang) * 0.35D, Math.cos(ang) * sp, 0.03D + rand.nextDouble() * 0.08D, Math.sin(ang) * sp);
                 }
             }
         }
@@ -332,7 +406,7 @@ public final class LightRebirth {
         if (t < 0.0F) {
             return;
         }
-        float white = Math.max(1.0F - smooth(t / 0.12F), 0.6F * Math.max(0.0F, 1.0F - Math.abs(t - 0.79F) / 0.05F));
+        float white = Math.max(1.0F - smooth(t / 0.12F), 0.6F * Math.max(0.0F, 1.0F - Math.abs(t - WHOLE) / 0.05F));
         if (white > 0.0F) {
             g.fill(0, 0, g.guiWidth(), g.guiHeight(), Math.round(white * 255.0F) << 24 | 0xF4F8FF);
         }

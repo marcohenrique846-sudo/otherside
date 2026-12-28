@@ -12,13 +12,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -31,11 +35,13 @@ import java.util.function.Consumer;
 /**
  * 1.89.0: the way between the two worlds.
  * <ul>
- *   <li>On joining a world the player is dealt two cards, the Overworld and the Hearthlands, and picks where to be
- *       ({@link Choose} to the client, {@link Chosen} back); Esc stays where one is.</li>
- *   <li>Whoever comes into the Hearthlands that way, or is born again there (dying in the Hearthlands brings one back
- *       to the Hearthlands), rises out of the ground in light ({@link #rise}): held in place and unharmed for
- *       {@link #RISE_TICKS} ticks while every client near draws it ({@link Rise}).</li>
+ *   <li>The first time one joins a world or server (1.96.0: only then) one is dealt two cards, the Overworld and the
+ *       Hearthlands, and picks where to be ({@link Choose} to the client, {@link Chosen} back); Esc stays where one is.</li>
+ *   <li>Whoever dies in the Hearthlands comes back to them, and so does one who dies elsewhere with no bed, having come
+ *       from there ({@link #home(Player)}: the last of the two worlds one was in).</li>
+ *   <li>Whoever comes into the Hearthlands by the card, or is born again there, is put together out of light
+ *       ({@link #rise}): held in place and unharmed for {@link #RISE_TICKS} ticks while every client near draws it
+ *       ({@link Rise}).</li>
  * </ul>
  */
 public final class HearthGate {
@@ -48,7 +54,10 @@ public final class HearthGate {
      */
     public static final float RISE_PITCH = -20.0F;
 
-    private static final String DIED_HERE = "otherside_died_in_hearthlands";
+    /** Kept in the part of a player's data that outlives death: the cards were dealt; one was picked; the last world of the two. */
+    private static final String DEALT = "otherside_worlds_dealt";
+    private static final String PICKED = "otherside_worlds_picked";
+    private static final String FROM_HEARTH = "otherside_from_hearthlands";
 
     /** Players rising now: where (held there) and the game time they began; {@code null} where: on their next tick. */
     private static final Map<UUID, Rising> RISING = new HashMap<>();
@@ -111,14 +120,24 @@ public final class HearthGate {
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer player) {
-                deal(player);
+                remember(player, player.level());
+                if (firstTime(player)) {
+                    deal(player);
+                }
             }
         });
-        NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer player) {
-                player.getPersistentData().putBoolean(DIED_HERE, Hearthlands.in(player.level()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> remember(e.getEntity(), e.getEntity().level()));
+        // (dying makes a new player, with none of the old one's data but what is said to persist: where to come back to is
+        // settled here, from the one who died)
+        NeoForge.EVENT_BUS.addListener((PlayerRespawnPositionEvent e) -> {
+            if (!e.isFromEndFight() && e.getEntity() instanceof ServerPlayer player && comesBackHere(player, e.getDimensionTransition())) {
+                ServerLevel hearth = player.server.getLevel(Hearthlands.LEVEL);
+                if (hearth != null) {
+                    e.setDimensionTransition(new DimensionTransition(hearth, Hearthlands.arrival(hearth), Vec3.ZERO, 180.0F, 0.0F, DimensionTransition.DO_NOTHING));
+                }
             }
         });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.Clone e) -> Hearthlands.keepReturn(e.getOriginal(), e.getEntity()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer player && !e.isEndConquered()) {
                 reborn(player);
@@ -146,6 +165,57 @@ public final class HearthGate {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> RISING.remove(e.getEntity().getUUID()));
     }
 
+    private static CompoundTag kept(Player player) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(Player.PERSISTED_NBT_TAG)) {
+            data.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
+        }
+        return data.getCompound(Player.PERSISTED_NBT_TAG);
+    }
+
+    /**
+     * Whether {@code player} is new to this world: never picked a card, and either has not played here at all or left before
+     * picking. One who played here before the cards were kept in mind is not asked again.
+     */
+    public static boolean firstTime(ServerPlayer player) {
+        CompoundTag data = kept(player);
+        if (data.getBoolean(PICKED)) {
+            return false;
+        }
+        if (!data.getBoolean(DEALT) && player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) > 0) {
+            data.putBoolean(PICKED, true);
+            return false;
+        }
+        data.putBoolean(DEALT, true);
+        return true;
+    }
+
+    /** Remembers for {@code entity} which of the two worlds it is in ({@code level} is neither: it stays as it was). */
+    public static void remember(Entity entity, Level level) {
+        boolean hearth = Hearthlands.in(level);
+        if (hearth || level.dimension() == Level.OVERWORLD) {
+            (entity instanceof Player player ? kept(player) : entity.getPersistentData()).putBoolean(FROM_HEARTH, hearth);
+        }
+    }
+
+    /** Whether the last of the two worlds {@code entity} was in is the Hearthlands: where a portal in the Nether takes it back to. */
+    public static boolean fromHearth(Entity entity) {
+        return (entity instanceof Player player ? kept(player) : entity.getPersistentData()).getBoolean(FROM_HEARTH);
+    }
+
+    /**
+     * Whether {@code player}, who has died, is to come back where one arrives in the Hearthlands, {@code said} being what the
+     * game would do: having died there, unless their bed is there too; or having come from there, and with no bed anywhere.
+     */
+    public static boolean comesBackHere(ServerPlayer player, DimensionTransition said) {
+        boolean bed = player.getRespawnPosition() != null && !said.missingRespawnBlock();
+        if (Hearthlands.in(player.level())) {
+            return !(bed && Hearthlands.in(said.newLevel()));
+        }
+        return !bed && fromHearth(player) && player.level().dimension() != Level.OVERWORLD
+                && !com.marco.otherside.world.IslandTravel.isIsland(com.marco.otherside.world.StarAtlas.Place.of(player.level().dimension()));
+    }
+
     /** Deals the cards to {@code player}, if their client knows them (not a test's mock player) and they are in either world. */
     static void deal(ServerPlayer player) {
         int here = Hearthlands.in(player.level()) ? 1 : player.level().dimension() == net.minecraft.world.level.Level.OVERWORLD ? 0 : -1;
@@ -157,9 +227,11 @@ public final class HearthGate {
 
     /** The card {@code player} picked: off to that world (rising in light, in the Hearthlands), or nothing if already there. */
     public static void choose(ServerPlayer player, int world) {
-        if (rising(player)) {
-            return;
+        CompoundTag data = kept(player);
+        if (rising(player) || !data.getBoolean(DEALT) || data.getBoolean(PICKED)) {
+            return; // (nobody travels by sending the packet again)
         }
+        data.putBoolean(PICKED, true);
         if (world == 1 && !Hearthlands.in(player.level())) {
             if (Hearthlands.travel(player)) {
                 RISING.put(player.getUUID(), new Rising(null, 0L));
@@ -169,23 +241,15 @@ public final class HearthGate {
         }
     }
 
-    /**
-     * A player born again: one who died in the Hearthlands comes back to them (when their respawn was elsewhere), and
-     * whoever is born again in the Hearthlands rises out of the light.
-     */
+    /** A player born again: whoever is, in the Hearthlands, is put together out of light. */
     static void reborn(ServerPlayer player) {
-        CompoundTag data = player.getPersistentData();
-        boolean diedHere = data.getBoolean(DIED_HERE);
-        data.remove(DIED_HERE);
-        if (diedHere && !Hearthlands.in(player.level())) {
-            Hearthlands.travel(player);
-        }
-        if (Hearthlands.in(player.level()) || diedHere && player.server.getLevel(Hearthlands.LEVEL) != null) {
+        remember(player, player.level());
+        if (Hearthlands.in(player.level())) {
             RISING.put(player.getUUID(), new Rising(null, 0L));
         }
     }
 
-    /** {@code player} rises out of the light where they stand, now. */
+    /** {@code player} is put together out of light where they stand, now. */
     public static void rise(ServerPlayer player) {
         Vec3 at = player.position();
         player.setXRot(RISE_PITCH);

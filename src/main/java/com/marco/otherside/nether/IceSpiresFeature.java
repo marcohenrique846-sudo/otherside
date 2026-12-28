@@ -31,7 +31,11 @@ public class IceSpiresFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource random = ctx.random();
         BlockPos corner = new BlockPos(ctx.origin().getX() & ~15, 0, ctx.origin().getZ() & ~15);
         int made = 0;
-        if (random.nextInt(5) < 2) {
+        int bastion = bastion(level, corner);
+        if (bastion == 0) {
+            return false;
+        }
+        if (bastion > 1 && random.nextInt(5) < 2) {
             BlockPos foot = floor(level, random, corner.offset(5 + random.nextInt(6), 0, 5 + random.nextInt(6)));
             if (foot != null) {
                 int room = room(level, foot, 1);
@@ -80,6 +84,20 @@ public class IceSpiresFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         return made > 0;
+    }
+
+    /** How many chunks off the nearest Frozen Bastion is, at most two: nothing grows in it, and nothing great right beside it. */
+    private static int bastion(WorldGenLevel level, BlockPos corner) {
+        var structure = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "frozen_bastion"));
+        int near = 2;
+        for (int i = -1; i <= 1; i++) {
+            for (int k = -1; k <= 1; k++) {
+                if (structure != null && !level.getChunk((corner.getX() >> 4) + i, (corner.getZ() >> 4) + k, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_REFERENCES).getReferencesForStructure(structure).isEmpty()) {
+                    near = Math.min(near, i == 0 && k == 0 ? 0 : 1);
+                }
+            }
+        }
+        return near;
     }
 
     private static boolean icy(BlockState s) {
