@@ -26,6 +26,12 @@
     "otherside:spring_press",
     "otherside:frozen_netherrack",
     "otherside:glowing_ice",
-    "otherside:frozen_bricks"
+    "otherside:frozen_bricks",
+    "otherside:dune_bricks",
+    "otherside:dune_glyphs",
+    "otherside:dune_trim",
+    "otherside:dune_tile",
+    "otherside:dune_pillar",
+    "otherside:dune_lamp"
   ]
 }

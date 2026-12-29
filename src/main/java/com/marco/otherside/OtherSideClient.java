@@ -87,7 +87,6 @@ public class OtherSideClient {
         modEventBus.addListener(LevelHud::registerKeys);
         modEventBus.addListener(XRayClient::registerKeys);
         modEventBus.addListener(com.marco.otherside.client.magic.MagicClient::registerKeys);
-        modEventBus.addListener(com.marco.otherside.client.combat.CombatClient::registerKeys);
         modEventBus.addListener(com.marco.otherside.client.race.RaceClient::registerKeys);
         modEventBus.addListener(XRayMonocleLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.renderer.EtherealGogglesLayer::addLayers);
@@ -97,7 +96,6 @@ public class OtherSideClient {
         modEventBus.addListener(com.marco.otherside.client.renderer.ElectricAuraLayer::addLayers);
         // 1.41.0: wounds drawn on the body, the sub-armor under the armor
         modEventBus.addListener(com.marco.otherside.client.injury.InjuryLayer::addLayers);
-        modEventBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers e) -> com.marco.otherside.client.combat.PairedDaggerLayer.addLayers(e));
         modEventBus.addListener(com.marco.otherside.client.armor.SubArmorLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.armor.ArchmageModel::registerLayers); // (1.77.0: the Archmage's attire)
         modEventBus.addListener(com.marco.otherside.client.armor.ArchmageModel::forget);
@@ -187,7 +185,8 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SpiritRoots::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.SpiritRoots::onChunkLoad);
         XRayClient.init();
-        // Magic: F6 screen, V cast, mana and Magic XP bars
+        com.marco.otherside.item.AdventureBookItem.open = () -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.marco.otherside.client.book.BookScreen());
+        // Magic: V cast, mana and Magic XP bars
         com.marco.otherside.client.magic.MagicClient.init();
         // The Spirit Dimension's Soul Force wind
         com.marco.otherside.client.SoulWindClient.init();
@@ -198,17 +197,12 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CastAnimation::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.magic.CastAnimation::onRenderHand);
         // The combat mode (Epic Fight style): Z, R, G, the clicks, the blows posed on the bodies, the HUD
-        com.marco.otherside.client.combat.CombatClient.init();
         // 1.40.2: the races, Saf's hologram, the Spirit Dimension's music
         com.marco.otherside.client.race.RaceClient.init();
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.race.RaceClient::onClientTick);
         com.marco.otherside.computer.HologramBlock.clientTalk = pos -> net.minecraft.client.Minecraft.getInstance()
                 .setScreen(new com.marco.otherside.client.computer.HoloChatScreen(pos));
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.sound.SpiritMusic::onSelectMusic);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatClient::onClientTick);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatClient::onClick);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatClient::onMovementInput);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatAnimator::onClientTick);
         // 1.41.0: wounds and bandages, the wardrobe (sub-armor and cosmetic armor) beside the inventory
         com.marco.otherside.client.injury.InjuryClient.init();
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.injury.InjuryClient::onClientTick);
@@ -227,12 +221,6 @@ public class OtherSideClient {
         com.marco.otherside.client.reincarnation.ReincarnationClient.init();
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobePanel::onMousePressed);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobePanel::onMouseReleased);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatAnimator::onRenderHand);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatFx::onClientTick);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatFx::onCameraAngles);
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.combat.CombatFx::onRenderStage);
-        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.marco.otherside.client.combat.CombatAnimator::onRenderPre);
-        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.marco.otherside.client.combat.CombatAnimator::onRenderPost);
         com.marco.otherside.client.magic.CataclysmRenderer.init();
         com.marco.otherside.client.magic.JudgmentRenderer.init();
         com.marco.otherside.client.DamageNumbers.init();
@@ -396,6 +384,7 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AgentBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AncientBladeBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelBossBar::onBossBar);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.DuneBossBar::onBossBar);
         // 1.78.0: the colossus of the grey isle: drawn where the clock puts it, heard and felt
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.colossus.ColossusSenses::onClientTick);
@@ -566,9 +555,6 @@ public class OtherSideClient {
         if (ShowcaseDemo.enabled()) {
             NeoForge.EVENT_BUS.addListener(ShowcaseDemo::onClientTick);
         }
-        if (com.marco.otherside.client.cutscene.CombatDemo.enabled()) {
-            NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.CombatDemo::onClientTick);
-        }
     }
 
     private void onClientSetup(FMLClientSetupEvent event) {
@@ -645,8 +631,6 @@ public class OtherSideClient {
         event.registerAboveAll(com.marco.otherside.client.hearth.LightRebirth.FLASH_LAYER, com.marco.otherside.client.hearth.LightRebirth::renderFlash);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.hearth.HearthTalk.LAYER,
                 com.marco.otherside.client.hearth.HearthTalk::renderHud);
-        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, com.marco.otherside.client.combat.CombatClient.LAYER,
-                com.marco.otherside.client.combat.CombatClient::renderHud);
         event.registerAboveAll(com.marco.otherside.client.AngelEffects.LAYER, com.marco.otherside.client.AngelEffects::renderFlash);
         event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.AngelDeathCutscene.LAYER, com.marco.otherside.client.cutscene.AngelDeathCutscene::render);

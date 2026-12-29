@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "otherside:block/dune_bricks",
+    "bottom": "otherside:block/dune_bricks",
+    "side": "otherside:block/dune_glyphs_3"
+  }
+}

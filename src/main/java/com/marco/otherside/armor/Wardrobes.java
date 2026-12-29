@@ -1,7 +1,7 @@
 package com.marco.otherside.armor;
 
 import com.marco.otherside.OtherSide;
-import com.marco.otherside.combat.Combat;
+import com.marco.otherside.world.Senders;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -147,7 +147,7 @@ public final class Wardrobes {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> resync(e.getEntity()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.StartTracking e) -> {
             if (e.getTarget() instanceof Player target && e.getEntity() instanceof ServerPlayer watcher) {
-                Combat.send(watcher, sync(target));
+                Senders.send(watcher, sync(target));
             }
         });
     }
@@ -185,7 +185,7 @@ public final class Wardrobes {
             }
             wardrobe.sentModes = wardrobe.packedModes();
             apply(player, wardrobe);
-            Combat.broadcast(player, sync(player));
+            Senders.broadcast(player, sync(player));
         }
     }
 

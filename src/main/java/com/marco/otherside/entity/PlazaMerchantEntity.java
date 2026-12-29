@@ -103,10 +103,10 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
         public List<MerchantOffer> offers() {
             return switch (this) {
                 case WEAPONS -> List.of(
-                        sell(OtherSide.LONGSWORD::get, 1, 12),
-                        sell(OtherSide.GREATSWORD::get, 1, 16),
-                        sell(OtherSide.SPEAR::get, 1, 10),
-                        sell(OtherSide.DAGGERS::get, 1, 10),
+                        sell(() -> Items.IRON_SWORD, 1, 5),
+                        sell(() -> Items.IRON_AXE, 1, 6),
+                        sell(() -> Items.BOW, 1, 5),
+                        sell(() -> Items.CROSSBOW, 1, 7),
                         sell(() -> Items.SHIELD, 1, 4),
                         sell(() -> Items.ARROW, 16, 1),
                         buy(Items.IRON_INGOT, 4, 1));

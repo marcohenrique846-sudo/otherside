@@ -20,15 +20,36 @@
     const S = Math.sin, PI2 = Math.PI * 2;
 
     // ---- keys to curves
+    // 1.99.0: a curve goes through its keys without stopping at each (a monotone cubic: it never swings past them of itself).
+    // The 5th of a key: 'in': the blow lands there (it arrives at full speed); 'out': it left the last one fast and settles here.
+    const tangents = new WeakMap();
+    function shape(keys) {
+        if (tangents.has(keys)) return tangents.get(keys);
+        const n = keys.length, slope = [], came = [], goes = [];
+        for (let i = 0; i < n - 1; i++) slope.push([1, 2, 3].map(j => (keys[i + 1][j] - keys[i][j]) / Math.max(1e-6, keys[i + 1][0] - keys[i][0])));
+        for (let i = 0; i < n; i++) {
+            const m = [0, 1, 2].map(j => {
+                if (i === 0 || i === n - 1) return 0;
+                const a = slope[i - 1][j], b = slope[i][j];
+                if (a * b <= 0) return 0;
+                const h0 = keys[i][0] - keys[i - 1][0], h1 = keys[i + 1][0] - keys[i][0], w0 = 2 * h1 + h0, w1 = h1 + 2 * h0;
+                return (w0 + w1) / (w0 / a + w1 / b);
+            });
+            came.push(keys[i][4] === 'in' && i > 0 ? slope[i - 1].map(v => v * 2) : keys[i][4] === 'out' ? [0, 0, 0] : m);
+            const next = i < n - 1 ? keys[i + 1][4] : null;
+            goes.push(next === 'out' ? slope[i].map(v => v * 2.2) : next === 'in' ? [0, 0, 0] : keys[i][4] === 'in' && i < n - 1 ? slope[i].map(v => v * 1.8) : keys[i][4] === 'out' ? [0, 0, 0] : m);
+        }
+        const made = {came: came, goes: goes};
+        tangents.set(keys, made);
+        return made;
+    }
     function at(keys, t) {
-        if (t <= keys[0][0]) return keys[0].slice(1);
+        if (t <= keys[0][0]) return keys[0].slice(1, 4);
+        const s = shape(keys);
         for (let i = 1; i < keys.length; i++) {
             if (t <= keys[i][0]) {
-                const a = keys[i - 1], b = keys[i];
-                let k = (t - a[0]) / Math.max(1e-6, b[0] - a[0]);
-                // 'in' (the 5th): straight into the blow, without slowing; else eased at both ends
-                k = b[4] === 'in' ? k * k : b[4] === 'out' ? 1 - (1 - k) * (1 - k) : k * k * (3 - 2 * k);
-                return [1, 2, 3].map(j => a[j] + (b[j] - a[j]) * k);
+                const a = keys[i - 1], b = keys[i], h = Math.max(1e-6, b[0] - a[0]), k = (t - a[0]) / h, k2 = k * k, k3 = k2 * k;
+                return [1, 2, 3].map(j => a[j] * (2 * k3 - 3 * k2 + 1) + s.goes[i - 1][j - 1] * h * (k3 - 2 * k2 + k) + b[j] * (3 * k2 - 2 * k3) + s.came[i][j - 1] * h * (k3 - k2));
             }
         }
         return keys[keys.length - 1].slice(1, 4);
@@ -75,18 +96,24 @@
             });
             [['saia_D', 1], ['saia_E', -1], ['saia_tras', 0], ['saia_frente', 0]].forEach(([b, s]) => {
                 // the cloth also gives way to the legs
+                // (what a clip gives it itself is added)
+                const own = tracks[b] ? fn[b].r : () => [0, 0, 0];
                 const leg = b === 'saia_D' ? 'perna_D' : b === 'saia_E' ? 'perna_E' : null;
                 put(b, 'r', t => {
                     const l = lag(t, 0.07), a = get('perna_D', 'r', t)[0], c = get('perna_E', 'r', t)[0];
                     const front = leg ? Math.max(0, get(leg, 'r', t)[0]) * 0.55 : b === 'saia_frente' ? Math.max(0, a, c) * 0.8 : Math.min(0, a, c) * 0.5;
                     const out = s * (cap(Math.abs(l.yaw) * 0.18 + Math.max(0, -l.up * -1) * 0.8, 18) + wave * 0.8 * S(w0 * t + s));
-                    return [front + cap(l.up * (b === 'saia_tras' ? 1.6 : -1.2), 16) + wave * 0.7 * S(w0 * t - 0.8), cap(l.yaw * 0.08, 8), out];
+                    const o = own(t);
+                    return [o[0] + front + cap(l.up * (b === 'saia_tras' ? 1.6 : -1.2), 16) + wave * 0.7 * S(w0 * t - 0.8), o[1] + cap(l.yaw * 0.08, 8), o[2] + out];
                 });
             });
-            [['placa_D', 1], ['placa_E', -1]].forEach(([b, s]) => put(b, 'r', t => {
-                const l = lag(t, 0.05), g = get(s > 0 ? 'perna_D' : 'perna_E', 'r', t);
-                return [g[0] * 0.3, 0, s * (cap(Math.abs(l.yaw) * 0.12, 10) + Math.max(0, s * g[2]) * 0.8)];
-            }));
+            [['placa_D', 1], ['placa_E', -1]].forEach(([b, s]) => {
+                const own = tracks[b] ? fn[b].r : () => [0, 0, 0];
+                put(b, 'r', t => {
+                    const l = lag(t, 0.05), g = get(s > 0 ? 'perna_D' : 'perna_E', 'r', t), o = own(t);
+                    return [o[0] + g[0] * 0.3, o[1], o[2] + s * (cap(Math.abs(l.yaw) * 0.12, 10) + Math.max(0, s * g[2]) * 0.8)];
+                });
+            });
         }
         const a = new Animation({name: name, length: length, loop: loop ? 'loop' : 'hold', snapping: 20}).add(false);
         const n = Math.max(1, Math.round(length * 20));
@@ -167,6 +194,60 @@
         asa_D: {r: [[0, 0, 58, -20], [1.7, 0, 64, -24], [2.2, 0, 66, -26], [2.6, 0, -22, 34, 'out'], [2.9, 0, -14, 26], [3.6, 0, -18, 30], [4.4, 0, -2, 0], [5, 0, -2, 0]]}, asa_E: {r: [[0, 0, -58, 20], [1.7, 0, -64, 24], [2.2, 0, -66, 26], [2.6, 0, 22, -34, 'out'], [2.9, 0, 14, -26], [3.6, 0, 18, -30], [4.4, 0, 2, 0], [5, 0, 2, 0]]},
         ponta_D: {r: [[0, 0, 56, -10], [2.3, 0, 60, -10], [2.75, 0, -22, 26, 'out'], [3.1, 0, -8, 14], [4.5, 0, 0, 0], [5, 0, 0, 0]]}, ponta_E: {r: [[0, 0, -56, 10], [2.3, 0, -60, 10], [2.75, 0, 22, -26, 'out'], [3.1, 0, 8, -14], [4.5, 0, 0, 0], [5, 0, 0, 0]]}
     });
+
+    // ---- 1.99.0: on her throne, bored of the centuries: a cheek on her fist, the sword leaning by her, one leg over the other
+    const SEAT = {
+        corpo: {p: [0, -12.5, 1], r: [4, 0, 0]}, tronco: {r: [2, 6, -9]}, cabeca: {r: [-9, 6, -12]},
+        perna_D: {r: [70, 6, 3]}, canela_D: {r: [-66, 0, 0]}, pe_D: {r: [-6, 0, 0]},
+        perna_E: {r: [92, -15, 5]}, canela_E: {r: [-58, 0, 10]}, pe_E: {r: [-24, 0, 0]},
+        braco_D: {r: [34, 0, 16]}, antebraco_D: {r: [24, 0, 0]}, mao_D: {r: [-98, 0, 0]},
+        braco_E: {r: [30, 0, -12]}, antebraco_E: {r: [136, 0, 2]}, mao_E: {r: [30, 0, 0]},
+        saia_frente: {r: [2, 0, 0]}, saia_D: {r: [20, 0, 3]}, saia_E: {r: [18, 0, -3]}, saia_tras: {r: [-6, 0, 0]}, placa_D: {r: [22, 0, 4]}, placa_E: {r: [24, 0, -4]},
+        asa_D: {r: [0, 6, -14]}, asa_E: {r: [0, -6, 14]}, ponta_D: {r: [0, 10, -34]}, ponta_E: {r: [0, -10, 34]},
+        cauda1: {r: [44, -62, 0]}, cauda2: {r: [0, -26, 0]}, cauda3: {r: [-10, 0, 0]}, cauda4: {r: [-34, 0, 0]}, cauda5: {r: [-36, 8, 0]}, cauda6: {r: [0, 22, 0]}, cauda7: {r: [6, 26, 0]}, cauda8: {r: [14, 26, 0]}
+    };
+    const T = 7;
+    const breath = {corpo: [0, 0, 0, 0], tronco: [1.6, 0.5, 0.4, 0], cabeca: [-1.0, 1.4, 0.9, -0.7], braco_E: [0.7, 0, 0.4, 0], antebraco_E: [-0.6, 0, 0, -0.3], braco_D: [0.9, 0, 0.6, 0.4], asa_D: [0, 1.6, 1.2, -0.9], asa_E: [0, -1.6, -1.2, -1.1],
+        ponta_D: [0, 2.4, 1.4, -1.6], ponta_E: [0, -2.4, -1.4, -1.8], canela_E: [2.4, 0, 0, 0.6], pe_E: [5, 0, 0, 0.1]};
+    const seated = {};
+    for (const b in SEAT) {
+        seated[b] = {};
+        const w = breath[b] || (b.startsWith('cauda') ? [0.5, 1.2 + 0.7 * +b[5], 0, -0.55 * +b[5]] : [0.3, 0, 0.2, -0.5]);
+        seated[b].r = t => { const k = S(PI2 * t / T + w[3]), r = SEAT[b].r; return [r[0] + w[0] * k, r[1] + w[1] * k, r[2] + w[2] * k]; };
+        if (SEAT[b].p) seated[b].p = t => [SEAT[b].p[0], SEAT[b].p[1] + 0.18 * S(PI2 * t / T), SEAT[b].p[2]];
+    }
+    clip('trono', T, true, seated, {slow: true, wave: 0});
+
+    // the coming down (150 ticks): she lifts her cheek from her fist and looks (to 1.7 s); uncrosses her legs, a hand on the arm of the
+    // throne, rises, the wings opening (to 3.1); gathers herself (3.5) and leaps (the body flies from tick 70 to 96, see the entity);
+    // lands on a knee, the blade in the ground (4.8); rises, salutes with it (6.2), and opens wings and arms wide (6.7)
+    const from = (b, ch) => [0].concat(SEAT[b][ch || 'r']);
+    const hold = (b, t, ch) => [t].concat(SEAT[b][ch || 'r']);
+    const cleared = b => ({r: [from(b), hold(b, 1.8), [2.9, 0, 0, 0], [7.5, 0, 0, 0]]});
+    clip('levantar', 7.5, false, {
+        corpo: {p: [from('corpo', 'p'), hold('corpo', 1.75, 'p'), [2.1, 0, -14, -3], [2.75, 0, 1.2, -6], [3.1, 0, -0.3, -6], [3.5, 0, -11, -5], [3.72, 0, 3, -6, 'out'], [4.55, 0, 0, 0], [4.8, 0, -16.5, -2, 'in'], [4.95, 0, -17.5, -2], [5.3, 0, -15.5, -1], [6.0, 0, 0.6, 0], [6.3, 0, -1.4, 0], [6.7, 0, 1.2, 0], [7.5, 0, -0.35, 0]],
+            r: [from('corpo'), hold('corpo', 1.75), [2.1, -26, 0, 0], [2.75, 4, 0, 0], [3.1, 0, 4, 0], [3.5, -26, 0, 0], [3.75, 14, 0, 0, 'out'], [4.2, 4, 0, 0], [4.55, -18, 0, 0], [4.8, -28, 0, 0, 'in'], [5.3, -22, 0, 0], [6.0, 0, 8, 0], [6.3, -3, 14, 0], [6.7, 6, 0, 0], [7.5, 0, 3, 0]]},
+        tronco: {r: [from('tronco'), hold('tronco', 0.75), [1.4, 5, 0, 1], [1.75, 6, -4, 2], [2.1, -16, 4, 0], [2.75, 12, -3, 0], [3.1, 2, -6, 0], [3.5, -20, 0, 0], [3.75, 16, 0, 0, 'out'], [4.3, 8, 0, 0], [4.8, -26, 14, 0, 'in'], [5.3, -20, 10, 0], [6.0, 4, -26, 0], [6.3, 0, 22, 0], [6.7, 20, 0, 0], [7.0, 18, 0, 0], [7.5, 0, -3, 0]]},
+        cabeca: {r: [from('cabeca'), hold('cabeca', 0.5), [0.9, -11, 4, -8], [1.35, 6, 0, 1], [1.7, 3, -3, 5], [2.1, 20, 0, 0], [2.75, 2, 0, 0], [3.1, 0, 0, 3], [3.5, 26, 0, 0], [3.8, 10, 0, 0], [4.4, -14, 0, 0], [4.85, 8, 0, 0], [5.3, 24, -6, 0], [6.0, 2, 14, 0], [6.3, 0, -12, 0], [6.7, 18, 0, 0], [7.0, 16, 0, 0], [7.5, 0, 0, 0]]},
+        perna_D: {r: [from('perna_D'), hold('perna_D', 1.75), [2.1, 80, 4, 4], [2.75, 6, 4, 2], [3.1, -4, 6, 1], [3.5, 54, 0, 6], [3.72, -14, 0, 2, 'out'], [4.2, -22, 0, 2], [4.55, 20, 0, 6], [4.8, 34, 0, 10, 'in'], [5.3, 32, 0, 10], [6.0, -6, 4, 1], [6.7, -10, 4, 3], [7.5, -5, 6, 1]]},
+        canela_D: {r: [from('canela_D'), hold('canela_D', 1.75), [2.1, -84, 0, 0], [2.75, -8, 0, 0], [3.1, 0, 0, 0], [3.5, -92, 0, 0], [3.72, -4, 0, 0, 'out'], [4.2, -40, 0, 0], [4.8, -98, 0, 0, 'in'], [5.3, -96, 0, 0], [6.0, 0, 0, 0], [7.5, 2, 0, 0]]},
+        pe_D: {r: [from('pe_D'), hold('pe_D', 1.75), [2.1, 24, 0, 0], [2.75, 0, 0, 0], [3.5, 36, 0, 0], [3.75, -40, 0, 0, 'out'], [4.4, -30, 0, 0], [4.8, 0, 0, 0], [7.5, 2, 0, 0]]},
+        perna_E: {r: [from('perna_E'), hold('perna_E', 1.55), [1.85, 100, 2, -8], [2.1, 88, 0, -5], [2.75, 12, -5, -2], [3.1, 6, -7, -1], [3.5, 60, 0, -6], [3.72, -6, 0, -2, 'out'], [4.2, 30, 0, -2], [4.55, 70, 0, -8], [4.8, 114, 0, -12, 'in'], [5.3, 108, 0, -12], [6.0, 8, -5, -1], [6.7, 14, -5, -3], [7.5, 7, -7, -1]]},
+        canela_E: {r: [from('canela_E'), hold('canela_E', 1.5), [1.8, -30, 0, 4], [2.1, -90, 0, 0], [2.75, -14, 0, 0], [3.1, -6, 0, 0], [3.5, -94, 0, 0], [3.72, -8, 0, 0, 'out'], [4.2, -70, 0, 0], [4.8, -78, 0, 0, 'in'], [5.3, -82, 0, 0], [6.0, -8, 0, 0], [7.5, -6, 0, 0]]},
+        pe_E: {r: [from('pe_E'), hold('pe_E', 1.5), [2.1, 20, 0, 0], [2.75, 0, 0, 0], [3.5, 32, 0, 0], [3.75, -40, 0, 0, 'out'], [4.4, -24, 0, 0], [4.8, 8, 0, 0], [7.5, 0, 0, 0]]},
+        braco_D: {r: [from('braco_D'), hold('braco_D', 1.6), [2.1, 26, 0, 22], [2.75, 14, 0, 12], [3.1, 8, 0, 6], [3.5, -36, 0, 34], [3.75, 30, 0, 40, 'out'], [4.35, 158, 0, 14], [4.8, 66, 0, 10, 'in'], [5.3, 58, 0, 12], [5.75, 40, 0, 40], [6.05, 96, 0, -34], [6.35, 50, 0, 78, 'in'], [6.7, 24, 0, 96, 'out'], [7.0, 22, 0, 90], [7.5, 6, 0, 2]]},
+        antebraco_D: {r: [from('antebraco_D'), hold('antebraco_D', 1.6), [2.1, 44, 0, 0], [2.75, 18, 0, 0], [3.5, 20, 0, 0], [4.35, 40, 0, 0], [4.82, 2, 0, 0, 'in'], [5.3, 14, 0, 0], [6.08, 44, 0, 0], [6.4, 4, 0, 0, 'in'], [7.5, 8, 0, 0]]},
+        mao_D: {r: [from('mao_D'), hold('mao_D', 1.6), [2.2, -20, 0, 0], [2.9, -10, 0, 0], [4.35, 26, 0, 0], [4.84, -64, 0, 0, 'in'], [5.3, -58, 0, 0], [6.1, 26, 0, 0], [6.45, -28, 0, 0], [7.5, -4, 0, 0]]},
+        braco_E: {r: [from('braco_E'), hold('braco_E', 0.55), [0.95, 36, 0, -26], [1.45, 26, 0, -14], [1.8, 24, 0, -16], [2.15, -6, 0, -22], [2.75, 4, 0, -26], [3.1, 0, 0, -10], [3.5, -40, 0, -34], [3.8, 20, 0, -44, 'out'], [4.35, 50, 0, -30], [4.8, -62, 0, -44, 'in'], [5.3, -40, 0, -30], [6.0, 24, 0, -4], [6.35, -20, 0, -40], [6.75, 26, 0, -96, 'out'], [7.05, 24, 0, -90], [7.5, -4, 0, -2]]},
+        antebraco_E: {r: [from('antebraco_E'), hold('antebraco_E', 0.6), [1.05, 96, 0, 10], [1.55, 44, 0, 0], [2.15, 26, 0, 0], [2.75, 20, 0, 0], [3.5, 20, 0, 0], [4.8, 10, 0, 0], [6.0, 60, 0, 0], [6.7, 14, 0, 0], [7.5, 9, 0, 0]]},
+        mao_E: {r: [from('mao_E'), hold('mao_E', 0.6), [1.1, -16, 0, 0], [1.6, 10, 0, 0], [2.15, -30, 0, 0], [2.8, 0, 0, 0], [7.5, 0, 0, 0]]},
+        saia_frente: cleared('saia_frente'), saia_D: cleared('saia_D'), saia_E: cleared('saia_E'), saia_tras: cleared('saia_tras'), placa_D: cleared('placa_D'), placa_E: cleared('placa_E'),
+        asa_D: {r: [from('asa_D'), hold('asa_D', 1.7), [2.15, 0, 18, -22], [2.85, 0, -16, 34, 'out'], [3.2, 0, -10, 26], [3.5, 0, -16, 62], [3.8, 0, 26, -34, 'in'], [4.15, 0, -10, 46], [4.45, 0, 6, 8], [4.68, 0, -10, 52], [4.9, 0, 10, 20], [5.3, 0, -4, 34], [6.05, 0, 34, -14], [6.7, 0, -24, 44, 'out'], [7.05, 0, -18, 36], [7.5, 0, -2, 0]]},
+        asa_E: {r: [from('asa_E'), hold('asa_E', 1.7), [2.18, 0, -18, 22], [2.9, 0, 16, -34, 'out'], [3.25, 0, 10, -26], [3.5, 0, 16, -62], [3.8, 0, -26, 34, 'in'], [4.15, 0, 10, -46], [4.45, 0, -6, -8], [4.68, 0, 10, -52], [4.9, 0, -10, -20], [5.3, 0, 4, -34], [6.05, 0, -34, 14], [6.72, 0, 24, -44, 'out'], [7.07, 0, 18, -36], [7.5, 0, 2, 0]]},
+        ponta_D: {r: [from('ponta_D'), hold('ponta_D', 1.75), [2.25, 0, 20, -36], [2.98, 0, -18, 28, 'out'], [3.35, 0, -6, 12], [3.58, 0, 0, 40], [3.88, 0, 12, -28], [4.24, 0, 0, 36], [4.54, 0, 0, -4], [4.8, 0, 0, 34], [5.0, 0, 8, 6], [5.4, 0, 0, 14], [6.15, 0, 30, -10], [6.82, 0, -22, 30, 'out'], [7.15, 0, -8, 14], [7.5, 0, 0, 0]]},
+        ponta_E: {r: [from('ponta_E'), hold('ponta_E', 1.75), [2.28, 0, -20, 36], [3.02, 0, 18, -28, 'out'], [3.39, 0, 6, -12], [3.6, 0, 0, -40], [3.9, 0, -12, 28], [4.26, 0, 0, -36], [4.56, 0, 0, 4], [4.8, 0, 0, -34], [5.0, 0, -8, -6], [5.4, 0, 0, -14], [6.15, 0, -30, 10], [6.84, 0, 22, -30, 'out'], [7.17, 0, 8, -14], [7.5, 0, 0, 0]]},
+        cauda1: cleared('cauda1'), cauda2: cleared('cauda2'), cauda3: cleared('cauda3'), cauda4: cleared('cauda4'), cauda5: cleared('cauda5'), cauda6: cleared('cauda6'), cauda7: cleared('cauda7'), cauda8: cleared('cauda8')
+    }, {wave: 1});
 
     // ---- the khopesh: three blows (they land at ticks 10, 8 and 17)
     clip('golpe1', 1.0, false, {

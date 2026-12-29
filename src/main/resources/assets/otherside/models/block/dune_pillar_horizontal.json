@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "end": "otherside:block/dune_pillar_top",
+    "side": "otherside:block/dune_pillar"
+  }
+}

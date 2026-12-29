@@ -24,19 +24,16 @@ public final class SafHoloDialogue {
             node("outfit", Mood.GLITCH, BACK),
             node("work", Mood.NORMAL, new Option("trapped", "trapped"), BACK),
             node("trapped", Mood.SCARY, BACK),
-            node("chat", Mood.NORMAL, new Option("spirit", "spirit"), new Option("vampire", "vampire"), new Option("combat", "combat"),
-                    new Option("joke", "joke"), BACK),
+            node("chat", Mood.NORMAL, new Option("spirit", "spirit"), new Option("joke", "joke"), BACK),
             node("spirit", Mood.SCARY, MORE, BACK),
-            node("vampire", Mood.EVIL, MORE, BACK),
-            node("combat", Mood.HAPPY, MORE, BACK),
             node("joke", Mood.HAPPY, MORE, BACK),
             node("bye", Mood.EVIL, new Option("leave", null)));
 
     /** The pose Saf takes while saying each line. */
     public static final Map<String, String> POSES = Map.ofEntries(
             Map.entry(START, "peace"), Map.entry("outfit", "pocket_lean"), Map.entry("work", "front"), Map.entry("trapped", "shy"),
-            Map.entry("chat", "cross_legs"), Map.entry("spirit", "thinking"), Map.entry("vampire", "surprised"),
-            Map.entry("combat", "annoyed"), Map.entry("joke", "hands_head"), Map.entry("bye", "back"));
+            Map.entry("chat", "cross_legs"), Map.entry("spirit", "thinking"),
+            Map.entry("joke", "hands_head"), Map.entry("bye", "back"));
     /** Every pose drawn (one texture each). */
     public static final List<String> ALL_POSES = List.of("front", "pocket", "back", "cross_legs", "shy", "arms_crossed", "lean",
             "peace", "thinking", "annoyed", "surprised", "hands_head", "crouch", "pocket_lean");

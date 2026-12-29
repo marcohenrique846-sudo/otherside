@@ -3,7 +3,7 @@ package com.marco.otherside.client.cutscene;
 import com.marco.otherside.OtherSide;
 import com.marco.otherside.block.ArcaneDoorBlock;
 import com.marco.otherside.client.city.CityClient;
-import com.marco.otherside.client.magic.MagicScreen;
+import com.marco.otherside.client.book.BookScreen;
 import com.marco.otherside.cyber.Cyber;
 import com.marco.otherside.entity.PlazaMerchantEntity;
 import com.marco.otherside.world.FountainPlaza;
@@ -108,8 +108,8 @@ public final class CityDemo {
                 });
             }
             case 970 -> {
-                MagicScreen.show(0, 0);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.MAGIC, 0);
+                mc.setScreen(new BookScreen());
             }
             case 1010 -> shot(mc, "city_tree");
             case 1035 -> {

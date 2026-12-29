@@ -56,7 +56,8 @@ public final class WildsDemo {
 
     public static boolean enabled() {
         return demo().equals("tiger") || demo().equals("trees") || demo().equals("clearing") || demo().equals("frozen") || demo().equals("colossal")
-                || demo().equals("bastion") || demo().equals("worlds") || demo().equals("screens") || demo().equals("pyramid") || demo().equals("dune") || demo().equals("dance");
+                || demo().equals("bastion") || demo().equals("worlds") || demo().equals("screens") || demo().equals("pyramid") || demo().equals("dune") || demo().equals("dance") || demo().equals("throne")
+                || demo().equals("sketch") || demo().equals("book");
     }
 
     private interface Act {
@@ -140,6 +141,13 @@ public final class WildsDemo {
             worlds();
         } else if (demo().equals("pyramid")) {
             pyramid();
+        } else if (demo().equals("throne")) {
+            throne();
+        } else if (demo().equals("sketch")) {
+            client(40, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.book.SketchPress()));
+            client(1200, (mc, server, player) -> OtherSide.LOGGER.info("[sketch] out of time"));
+        } else if (demo().equals("book")) {
+            book();
         } else if (demo().equals("dance")) {
             dance();
         } else if (demo().equals("dune")) {
@@ -363,7 +371,7 @@ public final class WildsDemo {
             var structures = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var holder = structures.getHolderOrThrow(ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "desert_sanctuary")));
             long t0 = System.currentTimeMillis();
-            var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(holder), new BlockPos((int) (System.nanoTime() / 1000 % 24000) - 12000, 64, (int) (System.nanoTime() / 77 % 24000) - 12000), 60, false);
+            var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(holder), new BlockPos((int) (System.nanoTime() / 1000 % 400000) - 200000, 64, (int) (System.nanoTime() / 77 % 400000) - 200000), 60, false);
             OtherSide.LOGGER.info("[wilds demo] pyramid located at {} in {} ms", found == null ? null : found.getFirst(), System.currentTimeMillis() - t0);
             t0 = System.currentTimeMillis();
             var chunk = level.getChunk(found.getFirst());
@@ -387,11 +395,13 @@ public final class WildsDemo {
     private static void pyramid() {
         toPyramid();
         client(5, (mc, server, player) -> mc.options.renderDistance().set(10));
+        // (each as in the smaller pyramid of 1.98.0, moved with its part)
         double[][] views = {
-                {30, 20, 92, 0, 16, 0}, {0, 5, 78, 0, 14, 30}, {-70, 40, 60, 0, 14, 0}, {14, 5, 60, 14, 8, 48}, {0, 11, 50, 0, 16, 38}, {0, 46, 12, 0, 40, 0},
-                {0, 10.6, 37, 0, 4, 24}, {0, 3, 25, 0, 4, 17}, {5, 2.6, 21, 0, 4, 0}, {11, 2.6, 23, 24, 2, 23}, {25, 3.5, 19, 33, 2, 26}, {29, 3.6, 15, 29, 0, 6}, {24, 3.6, 2, 33, 3, -2},
-                {-24.5, 3.6, 19, -34, 2, 25}, {-23, 3.6, 2, -33, 2, -4}, {15, 3, 15, 0, 9, 0}, {-15, 14, 9, 4, 3, -4}, {0, 4, 14, 0, 6, -17}, {0, 2.6, 9, 0, 30, 0}, {0, 3, -21.6, 0, 2, -30},
-                {24, 4.5, -17, 32, 2, -24}, {-24, 4.5, -17, -32, 2, -24}, {13, -5.5, -29.5, -4, -8, -22}, {-4, -5, -12, 2, -9, -30}, {19, -1, -29.5, 11, -7, -29.5}};
+                {40, 24, 116, 0, 20, 0}, {0, 5, 94, 0, 18, 46}, {-92, 50, 80, 0, 18, 0}, {14, 5, 76, 14, 8, 64}, {0, 11, 66, 0, 16, 54}, {0, 60, 14, 0, 54, 0},
+                {0, 10.6, 53, 0, 4, 36}, {0, 3, 33, 0, 4, 17}, {5, 2.6, 24, 0, 5, -10}, {11, 2.6, 31, 24, 2, 31}, {33, 3.5, 27, 41, 2, 34}, {37, 3.6, 23, 37, 0, 14}, {32, 3.6, 2, 41, 3, -2},
+                {-32.5, 3.6, 27, -42, 2, 33}, {-31, 3.6, 2, -41, 2, -4}, {21, 3, 21, 0, 12, -6}, {-22, 20, 20, 4, 4, -10}, {0, 5, 2, 0, 9, -19}, {0, 2.6, 13, 0, 40, 0}, {0, 3, -29.6, 0, 2, -38},
+                {32, 4.5, -25, 40, 2, -32}, {-32, 4.5, -25, -40, 2, -32}, {15, -5.5, -38, -8, -8, -30}, {-6, -5, -20, 2, -9, -38}, {27, -1, -37.5, 19, -7, -37.5}, {0, 6, -9, 0, 5.2, -17}, {3.4, 5.4, -13, 0, 5, -17},
+                {24, 15, -24, 0, 2, 4}, {0, 14, 24, 0, 8, -20}};
         for (int i = 0; i < views.length; i++) {
             double[] v = views[i];
             String name = String.format(Locale.ROOT, "pyramid_%02d", i);
@@ -402,15 +412,62 @@ public final class WildsDemo {
 
     private static volatile com.marco.otherside.entity.DuneGuardianEntity guardian;
 
+    /** {@code throne}: she sleeps; someone walks in; the cutscene, tick by tick; her health bar, full, struck and burning. */
+    private static void throne() {
+        toPyramid();
+        double[][] about = {{0, 5.4, -13.2, 0, 5.0, -17}, {2.6, 5.6, -14.6, 0, 5.0, -17}, {-3.0, 5.4, -15.5, 0, 4.9, -17}, {0, 3, 2, 0, 7, -17}};
+        for (int i = 0; i < about.length; i++) {
+            double[] v = about[i];
+            String name = "throne_0" + i;
+            server(i == 0 ? 60 : 14, (mc, server, player) -> within(player, v[0], v[1], v[2], v[3], v[4], v[5]));
+            client(i == 0 ? 30 : 8, (mc, server, player) -> shot(mc, name));
+        }
+        client(5, (mc, server, player) -> {
+            mc.options.hideGui = false;
+            com.marco.otherside.magic.Bestiary.clientCutscenes.clear();
+        });
+        server(5, (mc, server, player) -> {
+            guardian = player.serverLevel().getEntitiesOfClass(com.marco.otherside.entity.DuneGuardianEntity.class, new net.minecraft.world.phys.AABB(spot).inflate(60.0D)).getFirst();
+            within(player, 0, 2.7, 9, 0, 4, -17);
+            player.setGameMode(GameType.CREATIVE);
+        });
+        for (int k = 0; k < 26; k++) {
+            String name = String.format(Locale.ROOT, "throne_1_%02d", k);
+            client(k == 0 ? 12 : 6, (mc, server, player) -> {
+                OtherSide.LOGGER.info("[wilds demo] {}: state {}, cutscene {}", name, guardian.getAttackState(), BossCutscene.age());
+                shot(mc, name);
+            });
+        }
+        server(1, (mc, server, player) -> {
+            guardian.setNoAi(true);
+            within(player, 0, 2.7, 4, 0, 3.2, -4);
+        });
+        for (int k = 0; k < 5; k++) {
+            String name = "throne_2_come" + k;
+            client(k == 0 ? 2 : 7, (mc, server, player) -> shot(mc, name));
+        }
+        float[] lives = {0.8F, 0.6F, 0.45F, 0.2F};
+        for (int k = 0; k < lives.length; k++) {
+            float life = lives[k];
+            int n = k;
+            server(40, (mc, server, player) -> {
+                guardian.setHealth(guardian.getMaxHealth() * life);
+                guardian.showLife(n >= 2);
+            });
+            client(4, (mc, server, player) -> shot(mc, "throne_3_life" + n + "a"));
+            client(12, (mc, server, player) -> shot(mc, "throne_3_life" + n + "b"));
+        }
+    }
+
     /** {@code dune}: the Dune Guardian in her hall: each move of the fight, then her face. */
     private static void dune() {
         toPyramid();
         server(20, (mc, server, player) -> {
             ServerLevel level = player.serverLevel();
+            level.getEntitiesOfClass(com.marco.otherside.entity.DuneGuardianEntity.class, new net.minecraft.world.phys.AABB(spot).inflate(60.0D)).forEach(net.minecraft.world.entity.Entity::discard);
             guardian = OtherSide.DUNE_GUARDIAN.get().create(level);
-            guardian.setHomePos(spot.above(2));
-            guardian.moveTo(spot.getX() + 0.5D, spot.getY() + 2.0D, spot.getZ() - 5.5D, 0.0F, 0.0F);
-            level.setBlock(spot.above(2), Blocks.AIR.defaultBlockState(), 3);
+            guardian.setHomePos(spot.above(1));
+            guardian.moveTo(spot.getX() + 0.5D, spot.getY() + 1.0D, spot.getZ() - 5.5D, 0.0F, 0.0F);
             level.addFreshEntity(guardian);
             var golem = EntityType.IRON_GOLEM.create(level);
             golem.setNoAi(true);
@@ -420,7 +477,7 @@ public final class WildsDemo {
             level.addFreshEntity(golem);
             prey = golem;
             guardian.awaken();
-            stage(player, 7, 4, 1);
+            stage(player, 4.5, 2.6, 0);
         });
         for (int k = 0; k < 6; k++) {
             int n = k;
@@ -432,7 +489,7 @@ public final class WildsDemo {
         int[][] acts = {{2, 6, 4, 4}, {3, 5, 4, 4}, {4, 10, 6, 4}, {5, 8, 4, 4, 6}, {6, 8, 12, 12, 12, 8, 6}, {9, 8, 8, 8, 8}, {10, 10, 10, 10, 10}, {11, 14, 14, 10}, {12, 20, 20, 20, 20},
                 {13, 12, 12, 12, 24, 24}, {14, 20, 30, 30, 15, 10}, {15, 10, 20}, {16, 14, 14, 20}};
         for (int[] act : acts) {
-            server(24, (mc, server, player) -> {
+            server(act[1], (mc, server, player) -> {
                 player.serverLevel().getEntitiesOfClass(com.marco.otherside.entity.SandworkEntity.class, new net.minecraft.world.phys.AABB(spot).inflate(60.0D)).forEach(net.minecraft.world.entity.Entity::discard);
                 guardian.setHealth(guardian.getMaxHealth());
                 guardian.moveTo(spot.getX() + 0.5D, spot.getY() + 1.0D, spot.getZ() - (act[0] >= 9 || act[0] == 6 ? 7.5D : 0.5D), 0.0F, 0.0F);
@@ -440,17 +497,17 @@ public final class WildsDemo {
                 boolean far = act[0] >= 9 || act[0] == 6;
                 prey.moveTo(spot.getX() + 0.5D, spot.getY() + 1.0D, spot.getZ() + (far ? 6.5D : 3.5D), 180.0F, 0.0F);
                 if (act[0] == 6 || act[0] == 13 || act[0] == 14) {
-                    stage(player, 9.5D, 6, 9.5D);
+                    stage(player, 8, 4.4, 7);
                 } else if (far) {
-                    stage(player, 10, 5, 8);
+                    stage(player, 7.5, 3.6, 5);
                 } else {
-                    stage(player, 6, 3, 5);
+                    stage(player, 4, 2.2, 3.4);
                 }
                 guardian.forceState(act[0], prey);
             });
             for (int k = 1; k < act.length; k++) {
                 String name = String.format(Locale.ROOT, "dune_%02d_%d", act[0], k);
-                client(act[k], (mc, server, player) -> {
+                client(k + 1 < act.length ? act[k + 1] : 26, (mc, server, player) -> {
                     OtherSide.LOGGER.info("[wilds demo] {}: state {} at {}", name, guardian.getAttackState(), guardian.position().subtract(Vec3.atBottomCenterOf(spot)));
                     shot(mc, name);
                 });
@@ -458,7 +515,7 @@ public final class WildsDemo {
         }
         looks("enraged", 3);
         server(5, (mc, server, player) -> {
-            stage(player, 6, 3, 5);
+            stage(player, 4, 2.2, 3.4);
             guardian.setNoAi(false);
             guardian.hurt(player.damageSources().genericKill(), Float.MAX_VALUE);
         });
@@ -472,18 +529,18 @@ public final class WildsDemo {
 
     /** She alone, from each side, and her face. */
     private static void looks(String name, int from) {
-        double[][] round = {{0, 2.2, 6.5}, {4.6, 2.4, 4.6}, {-6.5, 2.4, 0}, {0, 3.0, -6.5}, {0, 3.0, 2.4}, {1.4, 3.1, 2.2}};
+        double[][] round = {{0, 1.4, 3.9}, {2.7, 1.5, 2.7}, {-3.9, 1.5, 0}, {0, 1.8, -3.9}, {0, 1.8, 1.4}, {0.85, 1.85, 1.3}};
         for (int i = from; i < round.length; i++) {
             double[] v = round[i];
             String shown = "dune_90_" + name + i;
             server(i == from ? 30 : 10, (mc, server, player) -> {
                 prey.moveTo(spot.getX() + 0.5D, spot.getY() + 1.0D, spot.getZ() + 14.5D, 180.0F, 0.0F);
-                guardian.moveTo(spot.getX() + 0.5D, spot.getY() + 2.0D, spot.getZ() + 0.5D, 0.0F, 0.0F);
+                guardian.moveTo(spot.getX() + 0.5D, spot.getY() + 1.0D, spot.getZ() + 0.5D, 0.0F, 0.0F);
                 guardian.setYBodyRot(0.0F);
                 guardian.setYHeadRot(0.0F);
                 guardian.setNoAi(true);
-                Vec3 at = Vec3.atBottomCenterOf(spot.above(2));
-                view(player, at.add(v[0], v[1], v[2]), at.add(0.0D, v[2] < 3.0D && v[2] > 0.0D && v[0] < 2.0D ? 2.85D : 1.7D, 0.0D));
+                Vec3 at = Vec3.atBottomCenterOf(spot.above(1));
+                view(player, at.add(v[0], v[1], v[2]), at.add(0.0D, v[2] < 2.0D && v[2] > 0.0D && v[0] < 1.0D ? 1.68D : 1.0D, 0.0D));
             });
             client(6, (mc, server, player) -> shot(mc, shown));
         }
@@ -492,7 +549,7 @@ public final class WildsDemo {
     /** The camera at {@code x, y, z} from the middle of the hall, on the midst of what happens there. */
     private static void stage(ServerPlayer player, double x, double y, double z) {
         Vec3 at = Vec3.atBottomCenterOf(spot);
-        view(player, at.add(x, y, z), at.add(0.0D, 2.6D, -1.0D));
+        view(player, at.add(x, y, z), at.add(0.0D, 1.9D, -1.0D));
     }
 
     /** {@code dance}: two young dragons by a note block, each note a hop. */
@@ -747,6 +804,73 @@ public final class WildsDemo {
         server(1, (mc, server, player) -> player.serverLevel().removeBlock(player.blockPosition().north(2), false));
     }
 
+    /** {@code book}: the Adventure Book: its cover opening, every chapter, a leaf turning, one page read. */
+    private static void book() {
+        server(30, (mc, server, player) -> {
+            var data = com.marco.otherside.magic.Bestiary.of(player);
+            for (EntityType<?> type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
+                if (type.create(player.serverLevel()) instanceof LivingEntity living && !(living instanceof net.minecraft.world.entity.player.Player)) {
+                    var id = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type);
+                    data.see(id);
+                    if (!id.getPath().equals("bone_nightmare") && !id.getPath().equals("stone_sentinel")) {
+                        data.kill(id);
+                    }
+                }
+            }
+            for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+                if (com.marco.otherside.magic.Bestiary.survivalItem(item) && item.hashCode() % 5 != 0) {
+                    data.find(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item));
+                }
+            }
+            com.marco.otherside.magic.Magic.unlock(player);
+            com.marco.otherside.reincarnation.Reincarnation.of(player).addPoints(12);
+            com.marco.otherside.reincarnation.Reincarnation.syncNow(player);
+            player.addItem(new net.minecraft.world.item.ItemStack(OtherSide.GRIMOIRE.get()));
+        });
+        client(40, (mc, server, player) -> {
+            com.marco.otherside.client.book.BookScreen.show(0, 0);
+            com.marco.otherside.item.AdventureBookItem.open.run();
+        });
+        float[] holds = {0.12F, 0.42F, 0.52F, 0.62F, 0.74F, 0.9F};
+        for (int k = 0; k < holds.length; k++) {
+            String name = "book_open_" + k;
+            float hold = holds[k];
+            client(6, (mc, server, player) -> com.marco.otherside.client.book.BookScreen.held = hold);
+            client(2, (mc, server, player) -> shot(mc, name));
+        }
+        client(1, (mc, server, player) -> com.marco.otherside.client.book.BookScreen.held = -1.0F);
+        for (int size = 0; size < 2; size++) {
+            int scale = size == 0 ? 0 : 1;
+            String big = size == 0 ? "book_" : "book_big_";
+            client(110, (mc, server, player) -> {
+                mc.options.guiScale().set(scale);
+                mc.resizeDisplay();
+                com.marco.otherside.client.book.BookScreen.show(0, 0);
+                mc.setScreen(new com.marco.otherside.client.book.BookScreen());
+            });
+            client(2, (mc, server, player) -> shot(mc, big + "chapter_0"));
+            for (int n = 1; n < 6; n++) {
+                int chapter = n;
+                client(95, (mc, server, player) -> ((com.marco.otherside.client.book.BookScreen) mc.screen).go(chapter));
+                client(2, (mc, server, player) -> shot(mc, big + "chapter_" + chapter));
+            }
+            for (String entry : new String[]{"dune_guardian", "item/grappling_hook"}) {
+                boolean item = entry.startsWith("item/");
+                var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, entry.substring(item ? 5 : 0));
+                client(100, (mc, server, player) -> {
+                    com.marco.otherside.client.book.BookScreen.showEntry(id, item);
+                    mc.setScreen(new com.marco.otherside.client.book.BookScreen());
+                });
+                client(2, (mc, server, player) -> shot(mc, big + "entry_" + id.getPath()));
+            }
+        }
+        client(2, (mc, server, player) -> {
+            mc.options.guiScale().set(0);
+            mc.resizeDisplay();
+            mc.setScreen(null);
+        });
+    }
+
     /** {@code screens}: every menu of the mod that can be opened by itself, each coming in, under the mouse and leaving. */
     private static void screens() {
         server(30, (mc, server, player) -> {
@@ -757,12 +881,6 @@ public final class WildsDemo {
                 player.serverLevel().setBlockAndUpdate(p, Blocks.SMOOTH_QUARTZ.defaultBlockState());
             }
             player.teleportTo(player.serverLevel(), floor.getX() + 0.5D, floor.getY(), floor.getZ() + 0.5D, 180.0F, 5.0F);
-            var fight = com.marco.otherside.combat.Combat.data(player);
-            fight.addPoints(30);
-            fight.learn(com.marco.otherside.combat.CombatSkill.PARRY);
-            com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.VAMPIRE);
-            com.marco.otherside.race.Races.of(player).addBlood(60);
-            com.marco.otherside.race.Races.syncNow(player);
             com.marco.otherside.reincarnation.Reincarnation.of(player).addPoints(12);
             com.marco.otherside.reincarnation.Reincarnation.syncNow(player);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(OtherSide.BANDAGE.get()));
@@ -770,19 +888,19 @@ public final class WildsDemo {
             com.marco.otherside.injury.Injuries.wound(player, com.marco.otherside.injury.BodyPart.LEGS, 1);
         });
         client(60, (mc, server, player) -> OtherSide.LOGGER.info("[wilds demo] no menu: {} fps", mc.getFps()));
-        String[] tabs = {"combat", "race", "soul"};
+        String[] tabs = {"missions", "beasts", "items", "magic", "body", "soul"};
         for (int n = 0; n < tabs.length; n++) {
-            int tab = 3 + n;
+            int tab = n;
             client(8, (mc, server, player) -> {
-                com.marco.otherside.client.magic.MagicScreen.show(tab, 0);
-                mc.setScreen(new com.marco.otherside.client.magic.MagicScreen());
+                com.marco.otherside.client.book.BookScreen.show(tab, 0);
+                mc.setScreen(new com.marco.otherside.client.book.BookScreen());
             });
             shots(tabs[n], 0.3D, 0.6D, 0.7D, 0.62D);
         }
         // from one tab to another
         client(8, (mc, server, player) -> {
-            com.marco.otherside.client.magic.MagicScreen.show(1, 0);
-            mc.setScreen(new com.marco.otherside.client.magic.MagicScreen());
+            com.marco.otherside.client.book.BookScreen.show(com.marco.otherside.client.book.BookScreen.BEASTS, 0);
+            mc.setScreen(new com.marco.otherside.client.book.BookScreen());
         });
         client(12, (mc, server, player) -> mc.screen.mouseClicked(mc.getWindow().getGuiScaledWidth() * 0.68D, 10.0D, 0));
         for (int k = 0; k < 4; k++) {

@@ -63,20 +63,28 @@ public final class CutsceneOverlay {
             }
         }
 
+        if (kind == CutsceneKind.DUNE_GUARDIAN) {
+            // the dark takes us from the player's eyes to hers
+            float age = BossCutscene.age() + partial;
+            float dark = age < BossCutscene.DUNE_DARK ? BossCutscene.ease(age / (BossCutscene.DUNE_DARK - 1.0F)) : 1.0F - BossCutscene.ease((age - BossCutscene.DUNE_DARK - 2.0F) / 12.0F);
+            if (dark > 0.01F) {
+                g.fill(0, 0, w, h, (int) (255 * dark * skip) << 24);
+            }
+        }
         // White flash on the hard cut to the close-up
-        float sinceCut = (t - BossCutscene.CUT_AT) * kind.duration;
+        float sinceCut = (t - kind.cutAt) * kind.duration;
         if (sinceCut >= 0.0F && sinceCut < 7.0F) {
             int a = (int) (230 * (1.0F - sinceCut / 7.0F) * skip);
             g.fill(0, 0, w, h, (a << 24) | 0xFFFFFF);
         }
 
         // Title card: BOSS badge pops, logo slides in under it, subtitle fades in
-        float titleOut = 1.0F - BossCutscene.ease((t - (BossCutscene.RETURN_AT - 0.02F)) / 0.07F);
+        float titleOut = 1.0F - BossCutscene.ease((t - (kind.returnAt - 0.02F)) / 0.07F);
         // leaving, the texts lift a little as they fade
         int lift = Math.round((1.0F - titleOut) * -h * 0.04F);
-        float badgeIn = (t - BossCutscene.CUT_AT - 0.03F) * kind.duration / 6.0F;
-        float logoIn = (t - BossCutscene.CUT_AT - 0.07F) * kind.duration / 9.0F;
-        float subIn = (t - BossCutscene.CUT_AT - 0.16F) * kind.duration / 10.0F;
+        float badgeIn = (t - kind.cutAt - 0.03F) * kind.duration / 6.0F;
+        float logoIn = (t - kind.cutAt - 0.07F) * kind.duration / 9.0F;
+        float subIn = (t - kind.cutAt - 0.16F) * kind.duration / 10.0F;
         int centerX = w / 2;
 
         int logoW = Math.round(w * kind.titleScreenWidth);
@@ -99,7 +107,7 @@ public final class CutsceneOverlay {
             float slam = 1.0F + 0.35F * (1.0F - backOut(k));
             float cx = centerX, cy = logoY, lw = logoW * slam, lh = logoH * slam;
             // then up to its place over the health bar, a little smaller
-            float up = BossCutscene.ease((t - (BossCutscene.RETURN_AT - 0.04F)) / 0.12F);
+            float up = BossCutscene.ease((t - (kind.returnAt - 0.04F)) / 0.12F);
             if (up > 0.0F) {
                 float[] bar = AgentBossBar.titleRect(w);
                 cx = Mth.lerp(up, cx, bar[0]);
@@ -111,7 +119,7 @@ public final class CutsceneOverlay {
             ElectricTitle.draw(g, kind.title, kind.titleWidth, kind.titleHeight, cx, cy, lw, lh, k * skip, time, beat, surge);
         } else if (kind == CutsceneKind.ANCIENT_BLADE && titleOut > 0.0F) {
             // slashed onto the screen: the sound as the blade of light sets off
-            float ticks = (t - BossCutscene.CUT_AT - 0.07F) * kind.duration;
+            float ticks = (t - kind.cutAt - 0.07F) * kind.duration;
             if (ticks < 0.0F) {
                 slashed = false;
             } else if (!slashed) {

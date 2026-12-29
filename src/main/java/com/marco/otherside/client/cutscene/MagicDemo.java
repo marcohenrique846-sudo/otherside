@@ -1,7 +1,7 @@
 package com.marco.otherside.client.cutscene;
 
 import com.marco.otherside.OtherSide;
-import com.marco.otherside.client.magic.MagicScreen;
+import com.marco.otherside.client.book.BookScreen;
 import com.marco.otherside.magic.Magic;
 import com.marco.otherside.magic.MagicData;
 import com.marco.otherside.magic.Spell;
@@ -99,7 +99,7 @@ public final class MagicDemo {
                     Magic.sync(player);
                 }
             });
-            case 118 -> mc.setScreen(new MagicScreen());
+            case 118 -> mc.setScreen(new BookScreen());
             case 128 -> shot(mc, "magic_screen");
             case 130 -> {
                 mc.setScreen(null);
@@ -146,7 +146,7 @@ public final class MagicDemo {
             case 380 -> shot(mc, "magic_hud_hidden");
             case 382 -> {
                 mc.options.hideGui = true;
-                mc.setScreen(new MagicScreen());
+                mc.setScreen(new BookScreen());
             }
             case 390 -> shot(mc, "magic_tree");
             case 392 -> {
@@ -187,20 +187,20 @@ public final class MagicDemo {
                 mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             }
             case 462 -> shot(mc, "grimoire_inventory");
-            case 463 -> MagicScreen.showTab(1);
+            case 463 -> BookScreen.show(BookScreen.MAGIC, 1);
             case 464 -> {
                 mc.options.hideGui = true;
-                mc.setScreen(new MagicScreen());
+                mc.setScreen(new BookScreen());
             }
             case 474 -> shot(mc, "grimoire_tree");
             case 476 -> {
-                MagicScreen.showTab(0);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.MAGIC, 0);
+                mc.setScreen(new BookScreen());
             }
             case 486 -> shot(mc, "magic_tab_spells");
             case 488 -> {
-                MagicScreen.showTab(2);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.BEASTS, 0);
+                mc.setScreen(new BookScreen());
             }
             case 500 -> shot(mc, "magic_tab_bestiary");
             case 501 -> {
@@ -212,7 +212,7 @@ public final class MagicDemo {
                         OtherSide.LOGGER.info("[magic demo] bestiary: {}", met);
                     }
                 });
-                if (mc.screen instanceof MagicScreen screen) {
+                if (mc.screen instanceof BookScreen screen) {
                     for (int i = 0; i < 12; i++) {
                         screen.mouseScrolled(100, 200, 0, -1);
                     }

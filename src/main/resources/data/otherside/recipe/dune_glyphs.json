@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "BB",
+    "BB"
+  ],
+  "key": {
+    "B": {
+      "item": "otherside:dune_bricks"
+    }
+  },
+  "result": {
+    "id": "otherside:dune_glyphs",
+    "count": 4
+  }
+}

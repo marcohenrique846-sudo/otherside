@@ -87,6 +87,24 @@ public class DuneGuardianEntity extends Monster {
     public static final int STATE_SUN = 14;
     public static final int STATE_STUNNED = 15;
     public static final int STATE_ENRAGE = 16;
+    /** 1.99.0: asleep on her throne, until someone walks into the hall; and coming down from it. */
+    public static final int STATE_THRONE = 17;
+    public static final int STATE_DESCEND = 18;
+
+    /** A pixel of her model, in blocks: as tall as a player (1.84 to the top of her hair), her horns over that. */
+    public static final float PIXEL = 0.0215F;
+    /** How high over her feet she holds the sun. */
+    public static final double SUN_HEIGHT = 4.6D;
+    /** Coming down: her eyes open; she steps out of the throne; she leaps, and lands; the blade's salute; the roar. */
+    public static final int DESCEND_EYES = 12;
+    public static final int DESCEND_STEP = 38;
+    public static final int DESCEND_STAND = 56;
+    public static final int DESCEND_LEAP = 72;
+    public static final int DESCEND_FALL = 96;
+    public static final int DESCEND_ROAR = 132;
+    public static final int DESCEND_LENGTH = 150;
+    /** How far from her throne one may stand before she wakes. */
+    private static final double THRONE_REACH = 30.0D;
 
     public static final int AWAKEN_LENGTH = 100;
     /** The tick of her awakening at which her wings burst open. */
@@ -119,10 +137,10 @@ public class DuneGuardianEntity extends Monster {
 
     public static final String MINION_TAG = "otherside_sand_servant";
     private static final int MAX_MINIONS = 6;
-    /** She stays within this of her altar (the great hall's corners are 23 blocks off). */
-    private static final double LEASH_RADIUS = 27.0D;
+    /** She stays within this of her altar (the great hall's corners are 36 blocks off). */
+    private static final double LEASH_RADIUS = 38.0D;
     /** How far from the altar the vault's seals may be. */
-    private static final int VAULT_REACH = 36;
+    private static final int VAULT_REACH = 46;
     private static final ParticleOptions SAND = SandworkEntity.SAND;
     private static final ParticleOptions SAND_DUST = new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.SAND.defaultBlockState());
     private static final int SUN_COOLDOWN = 620;
@@ -135,6 +153,11 @@ public class DuneGuardianEntity extends Monster {
 
     @Nullable
     private BlockPos homePos;
+    /** The throne she sits on, and which way it faces. */
+    @Nullable
+    private BlockPos throne;
+    private float throneYaw;
+    private Vec3 leapFrom = Vec3.ZERO;
     private int stateTicks;
     private int attackCooldown = 20;
     private int summonCooldown = 300;
@@ -255,7 +278,152 @@ public class DuneGuardianEntity extends Monster {
         this.entityData.set(STATE, state);
         this.stateTicks = 0;
         this.hitThisAttack.clear();
-        this.setNoGravity(this.isAloft());
+        this.setNoGravity(this.isAloft() || state == STATE_THRONE || state == STATE_DESCEND);
+        this.bossEvent.setVisible(state != STATE_THRONE);
+    }
+
+    /** She sits down on the throne at {@code pos}, looking {@code yaw}; {@code home}: the block under the middle of her hall. */
+    public void sit(BlockPos pos, float yaw, BlockPos home) {
+        this.throne = pos.immutable();
+        this.throneYaw = yaw;
+        this.homePos = home.immutable();
+        this.entityData.set(ENRAGED, false);
+        this.setHealth(this.getMaxHealth());
+        this.setTarget(null);
+        this.setState(STATE_THRONE);
+        this.pinToThrone();
+    }
+
+    private void pinToThrone() {
+        this.setDeltaMovement(Vec3.ZERO);
+        this.fallDistance = 0.0F;
+        if (this.throne != null) {
+            this.setPos(this.throne.getX() + 0.5D, this.throne.getY(), this.throne.getZ() + 0.5D);
+        }
+        this.turnTo(this.throneYaw);
+    }
+
+    private void turnTo(float yaw) {
+        this.setYRot(yaw);
+        this.setXRot(0.0F);
+        this.yBodyRot = yaw;
+        this.yHeadRot = yaw;
+    }
+
+    public boolean isSeated() {
+        return this.getAttackState() == STATE_THRONE;
+    }
+
+    @Nullable
+    public BlockPos getHomePos() {
+        return this.homePos;
+    }
+
+    @Nullable
+    public BlockPos getThrone() {
+        return this.throne;
+    }
+
+    /** She opens her eyes, rises and comes down into the hall. */
+    public void rouse() {
+        if (this.isSeated()) {
+            this.setState(STATE_DESCEND);
+        }
+    }
+
+    /** (for the demo, which keeps her still: her bar as it would be) */
+    public void showLife(boolean burning) {
+        this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
+        this.bossEvent.setColor(burning ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW);
+    }
+
+    private Vec3 seat() {
+        return this.throne == null ? this.position() : Vec3.atBottomCenterOf(this.throne);
+    }
+
+    /** Where she lands when she leaps from her throne. */
+    private Vec3 landing(ServerLevel level) {
+        Vec3 way = Vec3.directionFromRotation(0.0F, this.throneYaw);
+        Vec3 to = this.homePos != null ? Vec3.atBottomCenterOf(this.homePos.above()) : this.seat().add(way.scale(8.0D));
+        return to.distanceToSqr(this.seat()) < 9.0D ? this.seat().add(way.scale(3.0D)) : to;
+    }
+
+    private void tickThrone(ServerLevel level) {
+        this.pinToThrone();
+        this.stateTicks++;
+        if (this.stateTicks % 10 != 0) {
+            return;
+        }
+        Vec3 look = Vec3.directionFromRotation(0.0F, this.throneYaw);
+        for (Player player : level.players()) {
+            Vec3 to = player.position().subtract(this.position());
+            if (!player.isSpectator() && player.isAlive() && to.length() < THRONE_REACH && Math.abs(to.y) < 8.0D && to.dot(look) > -2.0D && this.hasLineOfSight(player)) {
+                this.rouse();
+                return;
+            }
+        }
+    }
+
+    private void tickDescend(ServerLevel level, int t) {
+        this.fallDistance = 0.0F;
+        Vec3 look = Vec3.directionFromRotation(0.0F, this.throneYaw);
+        Vec3 stand = this.seat().add(look.scale(1.15D));
+        if (t < DESCEND_LEAP) {
+            this.setDeltaMovement(Vec3.ZERO);
+            Vec3 at = this.seat().lerp(stand, Mth.smoothstep(Mth.clamp((t - DESCEND_STEP) / (double) (DESCEND_STAND - DESCEND_STEP), 0.0D, 1.0D)));
+            this.setPos(at.x, at.y, at.z);
+            this.turnTo(this.throneYaw);
+            this.leapFrom = at;
+        }
+        switch (t) {
+            case 2 -> this.say(OtherSide.DUNE_AMBIENT.get(), 2.4F, 0.8F);
+            case 30 -> this.say(OtherSide.DUNE_AWAKEN.get(), 3.0F, 1.0F);
+            case 52, 76, 88 -> this.say(OtherSide.DUNE_FLAP.get(), 2.0F, t == 52 ? 0.8F : 1.0F);
+            case DESCEND_LEAP -> {
+                this.crash(level, this.position(), 0.8F);
+                this.say(OtherSide.DUNE_DIVE.get(), 2.0F, 1.1F);
+            }
+            case 122 -> this.say(OtherSide.DUNE_SWING.get(), 1.6F, 0.9F);
+            default -> {
+            }
+        }
+        if (t < DESCEND_LEAP && t % 3 == 0) {
+            // the sand of centuries runs off her
+            level.sendParticles(SAND_DUST, this.getX(), this.getY() + 1.3D, this.getZ(), t < DESCEND_STEP ? 3 : 7, 0.35D, 0.4D, 0.35D, 0.0D);
+        }
+        if (t >= DESCEND_LEAP && t <= DESCEND_FALL) {
+            Vec3 to = this.landing(level);
+            double k = (t - DESCEND_LEAP) / (double) (DESCEND_FALL - DESCEND_LEAP);
+            // up quickly, hanging a moment, down like a stone
+            double along = Mth.lerp(0.5D, k, Mth.smoothstep(k));
+            double arc = k < 0.5D ? 1.0D - (1.0D - 2.0D * k) * (1.0D - 2.0D * k) : 1.0D - Math.pow(2.0D * k - 1.0D, 3.0D);
+            double high = Math.min(5.5D, Math.max(1.0D, this.headroom(this.leapFrom) - 2.6D));
+            this.setDeltaMovement(Vec3.ZERO);
+            this.setPos(Mth.lerp(along, this.leapFrom.x, to.x), Mth.lerp(k * k, this.leapFrom.y, to.y) + arc * high, Mth.lerp(along, this.leapFrom.z, to.z));
+            level.sendParticles(SAND, this.getX(), this.getY() + 0.8D, this.getZ(), 5, 0.3D, 0.4D, 0.3D, 0.04D);
+            level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0D, this.getZ(), 2, 0.3D, 0.5D, 0.3D, 0.02D);
+            if (t == DESCEND_FALL) {
+                this.floor = this.getY();
+                this.crash(level, this.position(), 1.8F);
+                level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 0.4D, this.getZ(), 3, 0.8D, 0.2D, 0.8D, 0.0D);
+                this.put(SandworkEntity.Kind.WAVE, this.position(), 10.0F, 0, 60, 0.0F);
+            }
+        }
+        if (t > DESCEND_FALL) {
+            this.setNoGravity(false);
+            this.still();
+            Player near = level.getNearestPlayer(this, 40.0D);
+            if (near != null) {
+                this.face(near.position(), 5.0F);
+            }
+        }
+        if (t == DESCEND_ROAR) {
+            this.burst(level, 9.0D, 0.0F);
+        }
+        if (t >= DESCEND_LENGTH) {
+            this.setState(STATE_IDLE);
+            this.attackCooldown = 14;
+        }
     }
 
     /** For the tests and the demos: she does this now. */
@@ -290,6 +458,10 @@ public class DuneGuardianEntity extends Monster {
         super.customServerAiStep();
         ServerLevel level = (ServerLevel) this.level();
         int state = this.getAttackState();
+        if (state == STATE_THRONE) {
+            this.tickThrone(level);
+            return;
+        }
         this.bossEvent.setProgress(state == STATE_AWAKEN ? Mth.clamp(this.stateTicks / 70.0F, 0.0F, 1.0F) : this.getHealth() / this.getMaxHealth());
 
         if (this.summonCooldown > 0) {
@@ -319,6 +491,18 @@ public class DuneGuardianEntity extends Monster {
             if (this.noTargetTicks > 200 && this.tickCount % 20 == 0 && this.getHealth() < this.getMaxHealth()) {
                 this.heal(2.0F);
             }
+            // nobody left in her hall: back to her throne, to sleep
+            if (this.throne != null && this.noTargetTicks > 500 && state == STATE_IDLE && level.getNearestPlayer(this, 44.0D) == null) {
+                this.noTargetTicks = 0;
+                level.sendParticles(SAND, this.getX(), this.getY() + 1.0D, this.getZ(), 80, 0.6D, 0.9D, 0.6D, 0.2D);
+                var speed = this.getAttribute(Attributes.MOVEMENT_SPEED);
+                if (speed != null) {
+                    speed.setBaseValue(0.29D);
+                }
+                this.bossEvent.setColor(BossEvent.BossBarColor.YELLOW);
+                this.sit(this.throne, this.throneYaw, this.homePos == null ? this.throne.below() : this.homePos);
+                return;
+            }
         } else {
             this.noTargetTicks = 0;
         }
@@ -335,7 +519,7 @@ public class DuneGuardianEntity extends Monster {
         if (this.attackCooldown > 0) {
             this.attackCooldown--;
             // someone right in front of her does not wait for long
-            if (this.attackCooldown > 12 || this.distanceTo(target) > 3.8F || !this.hasLineOfSight(target)) {
+            if (this.attackCooldown > 12 || this.distanceTo(target) > 3.0F || !this.hasLineOfSight(target)) {
                 return;
             }
         }
@@ -347,7 +531,7 @@ public class DuneGuardianEntity extends Monster {
         double above = target.getY() - this.getY();
         boolean unreachable = above > 3.0D || this.getNavigation().createPath(target, 1) == null;
         boolean enraged = this.isEnraged();
-        boolean room = this.headroom(this.position()) > 7.0D;
+        boolean room = this.headroom(this.position()) > 6.0D;
         float roll = this.random.nextFloat();
 
         int next;
@@ -357,7 +541,7 @@ public class DuneGuardianEntity extends Monster {
             next = STATE_SUMMON;
         } else if (unreachable || far > 14.0D) {
             next = roll < 0.4F && room ? STATE_RISE : roll < 0.6F && enraged && room ? STATE_RAY : roll < 0.8F ? STATE_FEATHERS : STATE_OBELISKS;
-        } else if (far < 5.0D) {
+        } else if (far < 4.2D) {
             next = roll < 0.62F ? STATE_COMBO_1 : roll < 0.84F ? STATE_TAIL : room ? STATE_RISE : STATE_OBELISKS;
         } else {
             next = roll < 0.22F ? STATE_FEATHERS : roll < 0.42F ? STATE_OBELISKS : roll < 0.64F && room ? STATE_RISE
@@ -378,6 +562,7 @@ public class DuneGuardianEntity extends Monster {
         int t = this.stateTicks;
         switch (state) {
             case STATE_AWAKEN -> this.tickAwaken(level, t);
+            case STATE_DESCEND -> this.tickDescend(level, t);
             case STATE_COMBO_1, STATE_COMBO_2, STATE_COMBO_3 -> this.tickCombo(level, state, t, target);
             case STATE_TAIL -> this.tickTail(level, t, target);
             case STATE_RISE -> this.tickRise(level, t, target);
@@ -498,9 +683,9 @@ public class DuneGuardianEntity extends Monster {
     private void burst(ServerLevel level, double reach, float damage) {
         this.say(OtherSide.DUNE_ROAR.get(), 3.0F, this.isEnraged() ? 0.85F : 1.0F);
         this.say(OtherSide.DUNE_SLAM.get(), 1.6F, 1.2F);
-        level.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 2.2D, this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        level.sendParticles(SAND, this.getX(), this.getY() + 1.6D, this.getZ(), 140, 1.4D, 1.4D, 1.4D, 0.5D);
-        level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 2.2D, this.getZ(), 40, 0.6D, 1.0D, 0.6D, 0.25D);
+        level.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 1.2D, this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        level.sendParticles(SAND, this.getX(), this.getY() + 1.0D, this.getZ(), 140, 0.9D, 0.9D, 0.9D, 0.5D);
+        level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.2D, this.getZ(), 40, 0.6D, 1.0D, 0.6D, 0.25D);
         this.put(SandworkEntity.Kind.WAVE, this.position(), (float) reach, 0, 60, 0.0F);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(reach, 4.0D, reach), this::canHarm)) {
             Vec3 push = victim.position().subtract(this.position()).multiply(1.0D, 0.0D, 1.0D).normalize().scale(1.5D);
@@ -527,7 +712,7 @@ public class DuneGuardianEntity extends Monster {
                 speed.setBaseValue(0.33D);
             }
             this.burst(level, 11.0D, 6.0F);
-            level.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY() + 2.0D, this.getZ(), 90, 0.8D, 1.2D, 0.8D, 0.3D);
+            level.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY() + 1.1D, this.getZ(), 90, 0.5D, 0.7D, 0.5D, 0.3D);
             this.sunCooldown = 100;
             this.summonCooldown = 0;
         }
@@ -545,10 +730,10 @@ public class DuneGuardianEntity extends Monster {
             this.face(target, state == STATE_COMBO_1 ? 24.0F : 16.0F);
         }
         double far = target == null ? 0.0D : this.distanceTo(target);
-        if (t >= hit - 6 && t < hit && far > 2.6D && far < 11.0D) {
+        if (t >= hit - 6 && t < hit && far > 1.9D && far < 11.0D) {
             // into the blow
             double push = state == STATE_COMBO_3 ? 0.62D : 0.5D;
-            Vec3 way = this.ahead().scale(Math.min(push, (far - 2.2D) * 0.3D));
+            Vec3 way = this.ahead().scale(Math.min(push, (far - 1.6D) * 0.3D));
             this.setDeltaMovement(way.x, this.getDeltaMovement().y, way.z);
             this.hasImpulse = true;
         } else {
@@ -563,13 +748,13 @@ public class DuneGuardianEntity extends Monster {
         }
         if (t == hit) {
             float damage = state == STATE_COMBO_3 ? this.hurts(13.0F, 17.0F) : this.hurts(9.0F, 12.0F);
-            this.slash(level, state == STATE_COMBO_3 ? 4.6D : 5.0D, state == STATE_COMBO_3 ? 0.45D : 0.1D, damage, state == STATE_COMBO_3);
+            this.slash(level, state == STATE_COMBO_3 ? 3.5D : 3.7D, state == STATE_COMBO_3 ? 0.45D : 0.1D, damage, state == STATE_COMBO_3);
             if (state == STATE_COMBO_3) {
-                this.crash(level, this.position().add(this.ahead().scale(3.0D)), 1.0F);
+                this.crash(level, this.position().add(this.ahead().scale(1.9D)), 1.0F);
                 int half = this.isEnraged() ? 1 : 0;
                 for (int i = -half; i <= half; i++) {
                     Vec3 way = Vec3.directionFromRotation(0.0F, this.getYRot() + i * 26.0F);
-                    this.put(SandworkEntity.Kind.CRESCENT, this.position().add(way.scale(2.4D)).add(0.0D, 0.15D, 0.0D), 1.7F, 0, 26, this.hurts(9.0F, 12.0F)).flying(way.scale(0.95D));
+                    this.put(SandworkEntity.Kind.CRESCENT, this.position().add(way.scale(1.5D)).add(0.0D, 0.1D, 0.0D), 1.5F, 0, 26, this.hurts(9.0F, 12.0F)).flying(way.scale(0.95D));
                 }
                 this.say(OtherSide.DUNE_CRESCENT.get(), 1.6F, 1.0F);
             }
@@ -624,11 +809,11 @@ public class DuneGuardianEntity extends Monster {
             this.say(OtherSide.DUNE_SWING.get(), 1.8F, 0.6F);
         }
         if (t >= TAIL_HIT && t <= TAIL_HIT + 5) {
-            double reach = 5.4D;
+            double reach = 4.0D;
             double a0 = (t - TAIL_HIT) / 6.0D * Math.PI * 2.0D;
             for (int i = 0; i < 8; i++) {
                 double a = a0 + i * Math.PI / 24.0D;
-                level.sendParticles(SAND, this.getX() + Math.cos(a) * 4.4D, this.getY() + 0.2D, this.getZ() + Math.sin(a) * 4.4D, 4, 0.3D, 0.1D, 0.3D, 0.2D);
+                level.sendParticles(SAND, this.getX() + Math.cos(a) * 3.2D, this.getY() + 0.2D, this.getZ() + Math.sin(a) * 3.2D, 4, 0.3D, 0.1D, 0.3D, 0.2D);
             }
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(reach, 0.5D, reach), this::canHarm)) {
                 Vec3 out = victim.position().subtract(this.position()).multiply(1.0D, 0.0D, 1.0D);
@@ -700,8 +885,8 @@ public class DuneGuardianEntity extends Monster {
         }
         this.setDeltaMovement(way.normalize().scale(speed));
         this.hasImpulse = true;
-        level.sendParticles(SAND, this.getX(), this.getY() + 1.8D, this.getZ(), 6, 0.4D, 0.8D, 0.4D, 0.05D);
-        level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.8D, this.getZ(), 3, 0.3D, 0.8D, 0.3D, 0.02D);
+        level.sendParticles(SAND, this.getX(), this.getY() + 1.0D, this.getZ(), 6, 0.3D, 0.5D, 0.3D, 0.05D);
+        level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0D, this.getZ(), 3, 0.2D, 0.5D, 0.2D, 0.02D);
     }
 
     private void land(ServerLevel level) {
@@ -710,7 +895,7 @@ public class DuneGuardianEntity extends Monster {
         level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 0.5D, this.getZ(), 4, 1.2D, 0.2D, 1.2D, 0.0D);
         this.put(SandworkEntity.Kind.WAVE, this.position(), this.isEnraged() ? 11.0F : 8.0F, 0, 60, this.hurts(8.0F, 11.0F));
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(2.4D, 1.0D, 2.4D), this::canHarm)) {
-            if (victim.position().subtract(this.position()).horizontalDistance() < 3.2D) {
+            if (victim.position().subtract(this.position()).horizontalDistance() < 2.8D) {
                 Vec3 out = victim.position().subtract(this.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
                 this.hitThisAttack.add(victim.getId());
                 victim.hurt(this.damageSources().mobAttack(this), this.hurts(15.0F, 20.0F));
@@ -741,14 +926,14 @@ public class DuneGuardianEntity extends Monster {
             this.say(OtherSide.DUNE_FLAP.get(), 1.4F, 1.2F);
         }
         if (t == FEATHERS_OUT || this.isEnraged() && t == FEATHERS_OUT + 5) {
-            Vec3 from = this.position().add(0.0D, 2.4D, 0.0D);
+            Vec3 from = this.position().add(0.0D, 1.35D, 0.0D);
             Vec3 at = target == null ? from.add(this.ahead().scale(8.0D)) : target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
             Vec3 way = at.subtract(from).normalize();
             int count = t == FEATHERS_OUT ? 7 : 6;
             for (int i = 0; i < count; i++) {
                 float turn = (i - (count - 1) / 2.0F) * 11.0F;
                 Vec3 mine = way.yRot(turn * Mth.DEG_TO_RAD);
-                this.put(SandworkEntity.Kind.FEATHER, from.add(mine.scale(1.6D)), 0.4F, 0, 70, this.hurts(6.0F, 8.0F)).flying(mine.scale(this.isEnraged() ? 1.25D : 1.05D));
+                this.put(SandworkEntity.Kind.FEATHER, from.add(mine.scale(1.0D)), 0.4F, 0, 70, this.hurts(6.0F, 8.0F)).flying(mine.scale(this.isEnraged() ? 1.25D : 1.05D));
             }
             this.say(OtherSide.DUNE_FEATHERS.get(), 1.8F, t == FEATHERS_OUT ? 1.0F : 1.15F);
         }
@@ -763,7 +948,7 @@ public class DuneGuardianEntity extends Monster {
             this.face(target, 12.0F);
         }
         if (t == OBELISK_PLANT) {
-            this.crash(level, this.position().add(this.ahead().scale(1.6D)), 1.2F);
+            this.crash(level, this.position().add(this.ahead().scale(1.0D)), 1.2F);
             this.say(OtherSide.DUNE_CALL.get(), 1.8F, 1.0F);
         }
         int waves = this.isEnraged() ? 4 : 3;
@@ -879,7 +1064,7 @@ public class DuneGuardianEntity extends Monster {
 
     /** The jewel of her crown, from which the ray comes. */
     public Vec3 brow() {
-        return this.position().add(0.0D, 3.25D, 0.0D).add(Vec3.directionFromRotation(0.0F, this.getYRot()).scale(0.45D));
+        return this.position().add(0.0D, 81.0D * PIXEL, 0.0D).add(Vec3.directionFromRotation(0.0F, this.getYRot()).scale(0.22D));
     }
 
     private void tickRay(ServerLevel level, int t, @Nullable LivingEntity target) {
@@ -934,12 +1119,12 @@ public class DuneGuardianEntity extends Monster {
 
     /** Where she holds the sun. */
     public Vec3 sun() {
-        return this.position().add(0.0D, 6.2D, 0.0D);
+        return this.position().add(0.0D, SUN_HEIGHT, 0.0D);
     }
 
     private void tickSun(ServerLevel level, int t) {
         Vec3 home = this.homePos == null ? new Vec3(this.getX(), this.floor, this.getZ()) : Vec3.atBottomCenterOf(this.homePos.above());
-        double height = Math.min(5.0D, this.headroom(home) - 8.0D);
+        double height = Math.min(5.0D, this.headroom(home) - 7.0D);
         this.drift(home.add(0.0D, Math.max(1.0D, height), 0.0D), 0.7D);
         if (t == 1) {
             this.say(OtherSide.DUNE_SUN.get(), 3.2F, 1.0F);
@@ -996,13 +1181,13 @@ public class DuneGuardianEntity extends Monster {
     // --- The rest
 
     private void handleLeash(ServerLevel level) {
-        if (this.homePos == null || this.tickCount % 20 != 0 || this.getAttackState() == STATE_DIVE) {
+        if (this.homePos == null || this.getAttackState() == STATE_DESCEND || this.tickCount % 20 != 0 || this.getAttackState() == STATE_DIVE) {
             return;
         }
         Vec3 home = Vec3.atBottomCenterOf(this.homePos.above());
         double distSq = this.position().distanceToSqr(home);
         if (distSq > LEASH_RADIUS * LEASH_RADIUS) {
-            // lured too far from her hall: she falls to sand and stands again at the altar
+            // lured too far from her hall: she falls to sand and stands again in the middle of it
             level.sendParticles(SAND, this.getX(), this.getY() + 2.0D, this.getZ(), 80, 1.0D, 1.5D, 1.0D, 0.2D);
             this.setState(STATE_IDLE);
             this.teleportTo(home.x, home.y, home.z);
@@ -1034,7 +1219,10 @@ public class DuneGuardianEntity extends Monster {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         int state = this.getAttackState();
-        if ((state == STATE_AWAKEN || state == STATE_ENRAGE) && !source.is(DamageTypes.GENERIC_KILL)) {
+        if ((state == STATE_AWAKEN || state == STATE_ENRAGE || state == STATE_THRONE || state == STATE_DESCEND) && !source.is(DamageTypes.GENERIC_KILL)) {
+            if (state == STATE_THRONE && !this.level().isClientSide && source.getEntity() instanceof Player) {
+                this.rouse();
+            }
             return false;
         }
         if (source.getEntity() instanceof Husk husk && husk.getTags().contains(MINION_TAG)) {
@@ -1057,6 +1245,25 @@ public class DuneGuardianEntity extends Monster {
     }
 
     @Override
+    public boolean isPushable() {
+        return !this.isSeated() && super.isPushable();
+    }
+
+    @Override
+    protected void doPush(Entity entity) {
+        if (!this.isSeated()) {
+            super.doPush(entity);
+        }
+    }
+
+    /** (the throne is round her: it does not smother her) */
+    @Override
+    public boolean isInWall() {
+        int s = this.getAttackState();
+        return s != STATE_THRONE && s != STATE_DESCEND && super.isInWall();
+    }
+
+    @Override
     protected boolean canRide(Entity vehicle) {
         return false;
     }
@@ -1075,7 +1282,7 @@ public class DuneGuardianEntity extends Monster {
     public AABB getBoundingBoxForCulling() {
         // her wings, her horns; the ray and the sun reach across the hall
         int s = this.getAttackState();
-        return super.getBoundingBoxForCulling().inflate(s == STATE_RAY || s == STATE_SUN ? 24.0D : 3.0D);
+        return super.getBoundingBoxForCulling().inflate(s == STATE_RAY || s == STATE_SUN ? 24.0D : 2.0D);
     }
 
     // --- What hangs about her (client)
@@ -1093,7 +1300,7 @@ public class DuneGuardianEntity extends Monster {
         this.aimNow = aim;
         ParticleOptions light = this.isEnraged() ? ParticleTypes.SMALL_FLAME : new DustParticleOptions(new Vector3f(1.0F, 0.8F, 0.32F), 0.8F);
         if (this.random.nextInt(this.isEnraged() ? 2 : 5) == 0) {
-            this.level().addParticle(light, this.getRandomX(0.9D), this.getY() + this.random.nextDouble() * 3.4D, this.getRandomZ(0.9D), 0.0D, 0.03D, 0.0D);
+            this.level().addParticle(light, this.getRandomX(0.9D), this.getY() + this.random.nextDouble() * 1.9D, this.getRandomZ(0.9D), 0.0D, 0.03D, 0.0D);
         }
         if (state == STATE_VORTEX) {
             // walls of sand winding in
@@ -1116,7 +1323,7 @@ public class DuneGuardianEntity extends Monster {
             }
         } else if (state == STATE_STUNNED && t % 4 == 0) {
             double a = t * 0.35D;
-            this.level().addParticle(ParticleTypes.CRIT, this.getX() + Math.cos(a) * 0.7D, this.getY() + 3.3D, this.getZ() + Math.sin(a) * 0.7D, 0.0D, 0.05D, 0.0D);
+            this.level().addParticle(ParticleTypes.CRIT, this.getX() + Math.cos(a) * 0.4D, this.getY() + 1.75D, this.getZ() + Math.sin(a) * 0.4D, 0.0D, 0.05D, 0.0D);
         }
     }
 
@@ -1165,15 +1372,15 @@ public class DuneGuardianEntity extends Monster {
                 this.crash(level, this.position(), 0.6F);
             }
             if (this.deathTime > 52) {
-                level.sendParticles(SAND_DUST, this.getX(), this.getY() + 1.6D, this.getZ(), 14, 0.7D, 0.9D, 0.7D, 0.0D);
-                level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.2D, this.getZ(), 2, 0.6D, 0.7D, 0.6D, 0.05D);
+                level.sendParticles(SAND_DUST, this.getX(), this.getY() + 0.9D, this.getZ(), 14, 0.45D, 0.5D, 0.45D, 0.0D);
+                level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 0.7D, this.getZ(), 2, 0.4D, 0.4D, 0.4D, 0.05D);
                 if (this.deathTime % 8 == 0) {
                     this.playSound(SoundEvents.SAND_BREAK, 1.6F, 0.6F);
                 }
             }
             if (this.deathTime >= DEATH_DURATION && !this.isRemoved()) {
-                level.sendParticles(SAND, this.getX(), this.getY() + 1.2D, this.getZ(), 180, 0.8D, 1.0D, 0.8D, 0.25D);
-                level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.2D, this.getZ(), 50, 0.4D, 0.6D, 0.4D, 0.2D);
+                level.sendParticles(SAND, this.getX(), this.getY() + 0.7D, this.getZ(), 180, 0.5D, 0.6D, 0.5D, 0.25D);
+                level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 0.7D, this.getZ(), 50, 0.3D, 0.4D, 0.3D, 0.2D);
                 this.say(OtherSide.DUNE_BURST.get(), 2.0F, 0.7F);
                 level.broadcastEntityEvent(this, (byte) 60);
                 this.remove(RemovalReason.KILLED);
@@ -1207,6 +1414,11 @@ public class DuneGuardianEntity extends Monster {
         if (this.homePos != null) {
             tag.put("HomePos", NbtUtils.writeBlockPos(this.homePos));
         }
+        if (this.throne != null) {
+            tag.put("Throne", NbtUtils.writeBlockPos(this.throne));
+            tag.putFloat("ThroneYaw", this.throneYaw);
+            tag.putBoolean("Seated", this.isSeated());
+        }
     }
 
     @Override
@@ -1217,6 +1429,13 @@ public class DuneGuardianEntity extends Monster {
             this.bossEvent.setColor(BossEvent.BossBarColor.RED);
         }
         NbtUtils.readBlockPos(tag, "HomePos").ifPresent(pos -> this.homePos = pos);
+        NbtUtils.readBlockPos(tag, "Throne").ifPresent(pos -> {
+            this.throne = pos;
+            this.throneYaw = tag.getFloat("ThroneYaw");
+            if (tag.getBoolean("Seated")) {
+                this.setState(STATE_THRONE);
+            }
+        });
         if (this.hasCustomName()) {
             this.bossEvent.setName(this.getDisplayName());
         }
@@ -1232,6 +1451,7 @@ public class DuneGuardianEntity extends Monster {
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
         this.bossEvent.addPlayer(player);
+        this.bossEvent.setVisible(!this.isSeated());
     }
 
     @Override
@@ -1242,9 +1462,10 @@ public class DuneGuardianEntity extends Monster {
 
     // --- Her voice
 
+    @Nullable
     @Override
     protected SoundEvent getAmbientSound() {
-        return OtherSide.DUNE_AMBIENT.get();
+        return this.isSeated() ? null : OtherSide.DUNE_AMBIENT.get();
     }
 
     @Override
@@ -1301,7 +1522,7 @@ public class DuneGuardianEntity extends Monster {
                 return;
             }
             this.guardian.getLookControl().setLookAt(target, 30.0F, 30.0F);
-            if (this.guardian.distanceTo(target) < 2.8F) {
+            if (this.guardian.distanceTo(target) < 2.0F) {
                 this.guardian.getNavigation().stop();
             } else if (--this.again <= 0) {
                 this.again = 6;

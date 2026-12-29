@@ -3,12 +3,11 @@ package com.marco.otherside.race;
 import java.util.Locale;
 
 /**
- * What a player is: a human (as everyone starts), a vampire (after drinking the Vampire Blood) or, since 1.42.0, a
- * cyber-human (with an implant put in at the Surgery Table, {@link com.marco.otherside.cyber.Cyber}).
+ * What a player is: a human (as everyone starts) or, since 1.42.0, a cyber-human (with an implant put in at the Surgery
+ * Table, {@link com.marco.otherside.cyber.Cyber}). The vampire was taken out in 1.99.0: who was one is a human again.
  */
 public enum Race {
     HUMAN,
-    VAMPIRE,
     CYBER;
 
     public String key() {

@@ -2,7 +2,7 @@ package com.marco.otherside.client.cutscene;
 
 import com.marco.otherside.OtherSide;
 import com.marco.otherside.accessory.Accessories;
-import com.marco.otherside.client.magic.MagicScreen;
+import com.marco.otherside.client.book.BookScreen;
 import com.marco.otherside.magic.Bestiary;
 import com.marco.otherside.magic.Magic;
 import com.marco.otherside.magic.MagicData;
@@ -101,11 +101,11 @@ public final class DruidDemo {
             case 255 -> shot(mc, "druid_grimoire_3");
             case 257 -> {
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
-                MagicScreen.showTab(2);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.BEASTS, 0);
+                mc.setScreen(new BookScreen());
             }
             case 262 -> {
-                if (mc.screen instanceof MagicScreen screen) {
+                if (mc.screen instanceof BookScreen screen) {
                     for (int i = 0; i < 8; i++) {
                         screen.mouseScrolled(100, 200, 0, -1);
                     }
@@ -114,7 +114,7 @@ public final class DruidDemo {
             case 272 -> shot(mc, "druid_bestiary");
             case 274 -> {
                 mc.setScreen(null);
-                MagicScreen.showTab(0);
+                BookScreen.show(BookScreen.MAGIC, 0);
                 mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
                 server.execute(() -> Magic.cast(server.getPlayerList().getPlayer(uuid)));
             }
@@ -160,13 +160,13 @@ public final class DruidDemo {
             }
             case 330 -> shot(mc, "druid_morph_health");
             case 332 -> {
-                MagicScreen.showTab(1);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.MAGIC, 1);
+                mc.setScreen(new BookScreen());
             }
             case 342 -> shot(mc, "druid_practice_shop");
             case 344 -> {
                 mc.setScreen(null);
-                MagicScreen.showTab(0);
+                BookScreen.show(BookScreen.MAGIC, 0);
                 server.execute(() -> restore(server.getPlayerList().getPlayer(uuid)));
             }
             case 346 -> server.execute(() -> {

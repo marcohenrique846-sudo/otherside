@@ -35,14 +35,13 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
     public static final ResourceLocation TEXTURE_ENRAGED = rl("dune_guardian_enraged");
     private static final ResourceLocation GLOW = rl("dune_guardian_glow");
     private static final ResourceLocation GLOW_ENRAGED = rl("dune_guardian_glow_enraged");
-    /** A pixel of her model, in blocks: 3.5 to the top of her hair, 4.3 to her horns. */
-    public static final float SCALE = 0.041F;
+    public static final float SCALE = DuneGuardianEntity.PIXEL;
     private static final int GOLD = 0xFFD257;
     private static final int EMBER = 0xFF6A20;
 
     public DuneGuardianRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.shadowRadius = 0.9F;
+        this.shadowRadius = 0.45F;
     }
 
     private static ResourceLocation rl(String name) {
@@ -69,7 +68,7 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
         float gazePitch = 0.0F;
         var viewer = Minecraft.getInstance().player;
         if (viewer != null && viewer.isAlive() && viewer.distanceToSqr(entity) < 24.0D * 24.0D) {
-            Vec3 to = viewer.getEyePosition(partial).subtract(entity.getPosition(partial).add(0.0D, 3.0D, 0.0D));
+            Vec3 to = viewer.getEyePosition(partial).subtract(entity.getPosition(partial).add(0.0D, 1.6D, 0.0D));
             float toYaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F;
             float toPitch = (float) (Mth.atan2(to.y, to.horizontalDistance()) * Mth.RAD_TO_DEG);
             float off = Mth.wrapDegrees(toYaw - yaw);
@@ -97,7 +96,7 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
             // the sand takes her: she sinks into it as she crumbles
             float gone = Mth.clamp((doing.death() - 58.0F) / 22.0F, 0.0F, 1.0F);
             if (gone > 0.0F) {
-                stack.translate(0.0F, -gone * gone * 1.9F, 0.0F);
+                stack.translate(0.0F, -gone * gone * 1.05F, 0.0F);
             }
             stack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
             stack.scale(SCALE, SCALE, SCALE);
@@ -118,7 +117,7 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
                     this.ray(entity, mesh, mats, bodyYaw, doing, partial, stack, buffers);
                 } else if (state == DuneGuardianEntity.STATE_SUN) {
                     this.sun(doing, stack, buffers);
-                } else if (state == DuneGuardianEntity.STATE_AWAKEN || state == DuneGuardianEntity.STATE_ENRAGE) {
+                } else if (state == DuneGuardianEntity.STATE_AWAKEN || state == DuneGuardianEntity.STATE_ENRAGE || state == DuneGuardianEntity.STATE_DESCEND) {
                     this.burst(doing, stack, buffers);
                 } else if (state == DuneGuardianEntity.STATE_DIVE) {
                     this.falling(entity, partial, stack, buffers);
@@ -131,6 +130,13 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
     /** How bright what shines on her is (0..255): breathing; dark until she wakes, and going out as she falls. */
     private static int glow(DuneGuardianEntity entity, GuardianPose.Doing d) {
         float level = 0.5F + 0.12F * Mth.sin(d.age() * 0.11F) + (d.enraged() ? 0.35F : 0.0F);
+        if (d.state() == DuneGuardianEntity.STATE_THRONE) {
+            level *= 0.22F;
+        } else if (d.state() == DuneGuardianEntity.STATE_DESCEND) {
+            // her jewels light up as her eyes open, and blaze as she lands and as she roars
+            level *= 0.22F + 0.78F * Mth.clamp((d.stateAge() - DuneGuardianEntity.DESCEND_EYES) / 26.0F, 0.0F, 1.0F);
+            level += flare(d.stateAge(), DuneGuardianEntity.DESCEND_FALL, 16.0F) * 0.5F + flare(d.stateAge(), DuneGuardianEntity.DESCEND_ROAR, 16.0F) * 0.7F;
+        }
         if (d.state() == DuneGuardianEntity.STATE_AWAKEN) {
             level *= Mth.clamp((d.stateAge() - 18.0F) / 20.0F, 0.0F, 1.0F);
             level += Math.max(0.0F, 1.0F - Math.abs(d.stateAge() - DuneGuardianEntity.AWAKEN_BURST - 2.0F) / 14.0F) * 0.6F;
@@ -139,6 +145,10 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
             level *= 1.0F - Mth.clamp((d.death() - 40.0F) / 25.0F, 0.0F, 1.0F);
         }
         return (int) (255.0F * Mth.clamp(level, 0.0F, 1.0F));
+    }
+
+    private static float flare(float t, float at, float length) {
+        return t < at - 2.0F ? 0.0F : Math.max(0.0F, 1.0F - Math.abs(t - at) / length);
     }
 
     // --- Trails
@@ -178,6 +188,7 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
             case DuneGuardianEntity.STATE_COMBO_2 -> t > DuneGuardianEntity.COMBO_2_HIT - 4 && t < DuneGuardianEntity.COMBO_2_HIT + 6;
             case DuneGuardianEntity.STATE_COMBO_3 -> t > DuneGuardianEntity.COMBO_3_HIT - 4 && t < DuneGuardianEntity.COMBO_3_HIT + 6;
             case DuneGuardianEntity.STATE_AWAKEN -> t > 64.0F && t < 80.0F;
+            case DuneGuardianEntity.STATE_DESCEND -> t > 88.0F && t < 102.0F || t > 119.0F && t < 138.0F;
             default -> false;
         };
         boolean tail = d.state() == DuneGuardianEntity.STATE_TAIL && t > 9.0F && t < 26.0F;
@@ -195,7 +206,7 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
         for (int i = 0; i < steps; i++) {
             Matrix4f m = mesh.matrices(GuardianPose.pose(mesh, anims, d.back(i * each)))[bone];
             tip[i] = place(m.transformPosition(new Vector3f(blade ? bladeTip : tailTip)), bodyYaw);
-            root[i] = blade ? place(m.transformPosition(new Vector3f(bladeRoot)), bodyYaw) : new Vector3f(tip[i]).add(0.0F, 0.75F, 0.0F);
+            root[i] = blade ? place(m.transformPosition(new Vector3f(bladeRoot)), bodyYaw) : new Vector3f(tip[i]).add(0.0F, 0.4F, 0.0F);
         }
         VertexConsumer out = buffers.getBuffer(RenderType.lightning());
         Matrix4f pose = stack.last().pose();
@@ -244,12 +255,12 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
             beam(out, m, from, to, 0.02F + 0.03F * warm, 0xFFB040, 0.25F + 0.5F * warm * (Mth.sin(t * 1.6F) > 0.0F ? 1.0F : 0.6F));
         } else {
             float open = Mth.clamp((t - DuneGuardianEntity.RAY_AIM) / 3.0F, 0.0F, 1.0F) * end * flick;
-            beam(out, m, from, to, 0.10F * open, 0xFFFFF0, 1.0F);
-            beam(out, m, from, to, 0.22F * open, 0xFFC040, 0.6F);
-            beam(out, m, from, to, 0.42F * open, 0xFF5A10, 0.28F);
+            beam(out, m, from, to, 0.07F * open, 0xFFFFF0, 1.0F);
+            beam(out, m, from, to, 0.15F * open, 0xFFC040, 0.6F);
+            beam(out, m, from, to, 0.3F * open, 0xFF5A10, 0.28F);
         }
         // the jewel flares, and where it falls the ground does
-        star(out, m, from, (burning ? 0.8F : 0.55F * warm) * flick, t, burning ? 0xFFE9A0 : 0xFFB040, burning ? 0.85F : 0.6F * warm);
+        star(out, m, from, (burning ? 0.6F : 0.4F * warm) * flick, t, burning ? 0xFFE9A0 : 0xFFB040, burning ? 0.85F : 0.6F * warm);
         stack.pushPose();
         stack.translate(to.x, to.y + 0.03F, to.z);
         Matrix4f g = stack.last().pose();
@@ -304,7 +315,7 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
             return;
         }
         VertexConsumer out = buffers.getBuffer(RenderType.lightning());
-        Vector3f at = new Vector3f(0.0F, 6.2F, 0.0F);
+        Vector3f at = new Vector3f(0.0F, (float) DuneGuardianEntity.SUN_HEIGHT, 0.0F);
         Matrix4f m = stack.last().pose();
         ball(out, stack, at, size * 0.62F, 0xFFF8DC, 1.0F, t * 0.05F);
         ball(out, stack, at, size * 0.8F, 0xFFC040, 0.45F, -t * 0.04F);
@@ -367,6 +378,13 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
     /** Her awakening: a seal of light under her, and the ring and shafts of the burst. */
     private void burst(GuardianPose.Doing d, PoseStack stack, MultiBufferSource buffers) {
         float t = d.stateAge() + (d.state() == DuneGuardianEntity.STATE_ENRAGE ? DuneGuardianEntity.ENRAGE_FROM : 0.0F);
+        if (d.state() == DuneGuardianEntity.STATE_DESCEND) {
+            // the seal opens under her as she lands, and bursts as she roars
+            t = d.stateAge() < DuneGuardianEntity.DESCEND_FALL ? -1.0F : 14.0F + (d.stateAge() - DuneGuardianEntity.DESCEND_FALL);
+            if (t < 0.0F) {
+                return;
+            }
+        }
         int c = d.state() == DuneGuardianEntity.STATE_ENRAGE || d.enraged() ? 0xFF6420 : 0xFFD257;
         VertexConsumer out = buffers.getBuffer(RenderType.lightning());
         Matrix4f m = stack.last().pose();
@@ -383,7 +401,7 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
                 float a = i * 2.39996F;
                 float up = 0.15F + 1.1F * Mth.frac(i * 0.618F);
                 float reach = (3.0F + 6.0F * Mth.frac(i * 0.37F)) * smooth(k * 3.0F);
-                Vector3f from = new Vector3f(0.0F, 2.2F, 0.0F);
+                Vector3f from = new Vector3f(0.0F, 1.15F, 0.0F);
                 Vector3f to = new Vector3f(Mth.cos(a) * Mth.cos(up), Mth.sin(up), Mth.sin(a) * Mth.cos(up)).mul(reach).add(from);
                 Vector3f side = new Vector3f(-Mth.sin(a), 0.0F, Mth.cos(a)).mul(0.35F);
                 float alpha = 0.55F * (1.0F - k);
@@ -405,9 +423,9 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
         Vector3f up = new Vector3f((float) back.x, (float) back.y, (float) back.z).cross(side).normalize();
         for (int i = 0; i < 10; i++) {
             float a = Mth.TWO_PI * i / 10.0F;
-            Vector3f o = new Vector3f(side).mul(Mth.cos(a) * 0.9F).add(new Vector3f(up).mul(Mth.sin(a) * 0.9F)).add(0.0F, 1.6F, 0.0F);
-            Vector3f w = new Vector3f(side).mul(0.16F);
-            Vector3f far = new Vector3f(o).mul(0.6F).add((float) back.x, (float) back.y + 0.6F, (float) back.z);
+            Vector3f o = new Vector3f(side).mul(Mth.cos(a) * 0.5F).add(new Vector3f(up).mul(Mth.sin(a) * 0.5F)).add(0.0F, 0.9F, 0.0F);
+            Vector3f w = new Vector3f(side).mul(0.1F);
+            Vector3f far = new Vector3f(o).mul(0.6F).add((float) back.x, (float) back.y + 0.35F, (float) back.z);
             band(out, m, i % 2 == 0 ? 0xFFF2C0 : entity.isEnraged() ? EMBER : GOLD, new Vector3f(o).sub(w), new Vector3f(o).add(w), far, far, 0.7F, 0.7F, 0.0F, 0.0F);
         }
     }

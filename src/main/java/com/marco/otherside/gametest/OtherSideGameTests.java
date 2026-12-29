@@ -9,7 +9,6 @@ import com.marco.otherside.accessory.XRayVision;
 import com.marco.otherside.entity.SpiritRiftEntity;
 import com.marco.otherside.world.SpiritDimension;
 import com.marco.otherside.block.CageGlassBlock;
-import com.marco.otherside.block.DuneAltarBlock;
 import com.marco.otherside.block.KeycardReaderBlock;
 import com.marco.otherside.entity.AgentB75Entity;
 import com.marco.otherside.entity.AncientBladeEntity;
@@ -58,20 +57,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(OtherSide.MODID)
 @PrefixGameTestTemplate(false)
 public class OtherSideGameTests {
-
-    @GameTest(template = "empty3x3")
-    public static void testDuneAltarPlacement(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, OtherSide.DUNE_ALTAR.get());
-        helper.assertBlockPresent(OtherSide.DUNE_ALTAR.get(), pos);
-
-        BlockState state = helper.getBlockState(pos);
-        helper.assertTrue(
-            !state.getValue(DuneAltarBlock.AWAKENED),
-            "Dune Altar must initially be placed in dormant (not awakened) state"
-        );
-        helper.succeed();
-    }
 
     @GameTest(template = "empty3x3")
     public static void testDuneGuardianBossAttributes(GameTestHelper helper) {
@@ -473,6 +458,7 @@ public class OtherSideGameTests {
     @GameTest(template = "empty3x3")
     public static void testPetStayAndRecall(GameTestHelper helper) {
         var player = helper.makeMockServerPlayerInLevel();
+        player.getInventory().clearContent(); // (the Adventure Book everyone joins with: the hand must be empty)
         BladeFamiliarEntity pet = spawnPet(helper, player, new BlockPos(1, 2, 1));
 
         pet.interact(player, InteractionHand.MAIN_HAND);
@@ -2276,6 +2262,30 @@ public class OtherSideGameTests {
         BlockPos at = helper.absolutePos(pos);
         player.moveTo(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
         return player;
+    }
+
+    /** 1.99.0: everyone is given one Adventure Book, once; it opens on the client only, and every creature it tells of has its drawing. */
+    @GameTest(template = "flat17")
+    public static void testAdventureBook(GameTestHelper helper) {
+        var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
+        player.getInventory().clearContent();
+        player.getPersistentData().remove(Player.PERSISTED_NBT_TAG);
+        helper.assertTrue(com.marco.otherside.item.AdventureBookItem.welcome(player, OtherSide.ADVENTURE_BOOK.get()), "Given on the first visit");
+        helper.assertTrue(player.getInventory().countItem(OtherSide.ADVENTURE_BOOK.get()) == 1, "One book");
+        helper.assertFalse(com.marco.otherside.item.AdventureBookItem.welcome(player, OtherSide.ADVENTURE_BOOK.get()), "Not given twice");
+        helper.assertTrue(player.getInventory().countItem(OtherSide.ADVENTURE_BOOK.get()) == 1, "Still one book");
+        helper.assertTrue(helper.getLevel().getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("otherside", "adventure_book")).isPresent(), "It can be crafted");
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (EntityType<?> type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
+            var id = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type);
+            boolean told = id.getNamespace().equals("otherside") || id.getNamespace().equals("minecraft");
+            if (told && type != EntityType.ARMOR_STAND && type.create(helper.getLevel()) instanceof net.minecraft.world.entity.LivingEntity
+                    && OtherSideGameTests.class.getResource("/assets/otherside/textures/gui/book/sketch/" + id.getNamespace() + "/" + id.getPath() + ".png") == null) {
+                missing.add(id.toString());
+            }
+        }
+        helper.assertTrue(missing.isEmpty(), "No drawing (run the sketch demo and tools/book_199_sketches.py): " + missing);
+        helper.succeed();
     }
 
     /** Reading the Magic Book unlocks magic for good: the first spell known and chosen, the mana bar full. */
@@ -5814,53 +5824,6 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
-    /**
-     * 1.66.0: the combat mode's weapons are 3D models (made in Blockbench, blockbench/<weapon>.bbmodel): cubes, not the flat
-     * handheld sprite; their own 64x64 texture; held, framed and shown in the inventory by their own displays; tipped 45
-     * degrees in the hand (the vanilla handheld turn minus 45 on z); the greatsword and the spear longer than the longsword,
-     * the dagger the shortest.
-     */
-    @GameTest(template = "empty3x3")
-    public static void testCombatWeaponModels(GameTestHelper helper) {
-        java.util.Map<String, Float> length = new java.util.HashMap<>();
-        try {
-            for (String name : new String[]{"longsword", "greatsword", "spear", "daggers"}) {
-                com.google.gson.JsonObject model = com.google.gson.JsonParser.parseString(
-                        resource("/assets/otherside/models/item/" + name + ".json")).getAsJsonObject();
-                helper.assertFalse(model.has("parent"), name + ": no flat sprite parent");
-                var elements = model.getAsJsonArray("elements");
-                helper.assertTrue(elements != null && elements.size() >= 6, name + ": made of cubes");
-                helper.assertTrue(("otherside:item/" + name + "_3d").equals(model.getAsJsonObject("textures").get("0").getAsString()), name + ": its 3D texture");
-                helper.assertTrue(OtherSideGameTests.class.getResource("/assets/otherside/textures/item/" + name + "_3d.png") != null, name + ": texture file");
-                var display = model.getAsJsonObject("display");
-                for (String key : new String[]{"thirdperson_righthand", "firstperson_righthand", "gui", "ground", "fixed"}) {
-                    helper.assertTrue(display.has(key), name + ": display " + key);
-                }
-                helper.assertTrue(display.getAsJsonObject("thirdperson_righthand").getAsJsonArray("rotation").get(2).getAsFloat() == 10.0F,
-                        name + ": tipped in the hand");
-                float lo = Float.MAX_VALUE;
-                float hi = -Float.MAX_VALUE;
-                for (var e : elements) {
-                    var o = e.getAsJsonObject();
-                    for (String k : new String[]{"from", "to"}) {
-                        for (var v : o.getAsJsonArray(k)) {
-                            helper.assertTrue(v.getAsFloat() >= -16.0F && v.getAsFloat() <= 32.0F, name + ": inside the model's bounds");
-                        }
-                        float y = o.getAsJsonArray(k).get(1).getAsFloat();
-                        lo = Math.min(lo, y);
-                        hi = Math.max(hi, y);
-                    }
-                }
-                length.put(name, hi - lo);
-            }
-        } catch (java.io.IOException e) {
-            throw new net.minecraft.gametest.framework.GameTestAssertException("Missing model: " + e.getMessage());
-        }
-        helper.assertTrue(length.get("daggers") < length.get("longsword") && length.get("longsword") < length.get("greatsword")
-                && length.get("greatsword") < length.get("spear"), "Sizes: dagger < longsword < greatsword < spear, " + length);
-        helper.succeed();
-    }
-
     /** 1.65.0: a charge into a pillar of its arena cracks it, and stone already cracked crumbles. */
     @GameTest(template = "flat17")
     public static void testGuardianChargeCracksPillar(GameTestHelper helper) {
@@ -6810,10 +6773,10 @@ public class OtherSideGameTests {
     }
 
     // ---------------------------------------------------------------------
-    // 1.40.0: the combat mode (Epic Fight style)
+    // Players of the tests
     // ---------------------------------------------------------------------
 
-    /** A player in the combat mode, at the middle of the structure, looking toward +z (south). */
+    /** A player in survival, at the middle of the structure, looking toward +z (south). */
     private static net.minecraft.server.level.ServerPlayer fighter(GameTestHelper helper, ItemStack weapon) {
         var player = helper.makeMockServerPlayerInLevel();
         player.setGameMode(GameType.SURVIVAL);
@@ -6822,347 +6785,12 @@ public class OtherSideGameTests {
         Vec3 at = helper.absoluteVec(new Vec3(1.5D, 1.0D, 0.5D));
         player.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
         player.setYHeadRot(0.0F);
-        com.marco.otherside.combat.Combat.setMode(player, true);
         return player;
     }
 
-    @GameTest(template = "empty3x3")
-    public static void testCombatComboStrikesInFront(GameTestHelper helper) {
-        var player = fighter(helper, new ItemStack(OtherSide.LONGSWORD.get()));
-        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
-        zombie.moveTo(player.getX(), player.getY(), player.getZ() + 1.6D, 0.0F, 0.0F);
-        float before = zombie.getHealth();
-        com.marco.otherside.combat.Combat.attack(player);
-        var state = com.marco.otherside.combat.Combat.data(player).state();
-        helper.assertTrue(state.move() == com.marco.otherside.combat.Move.LONGSWORD_1, "The first blow of the longsword, got " + state.move());
-        // a second click during the blow is queued: the second blow follows at once
-        com.marco.otherside.combat.Combat.attack(player);
-        for (int i = 0; i < 13; i++) {
-            com.marco.otherside.combat.Combat.tick(player);
-        }
-        helper.assertTrue(zombie.getHealth() < before, "The blow hurts what is in front");
-        helper.assertTrue(state.move() == com.marco.otherside.combat.Move.LONGSWORD_2, "The queued click strikes the next blow, got " + state.move());
-        helper.assertTrue(com.marco.otherside.combat.Combat.data(player).stamina() < com.marco.otherside.combat.CombatData.BASE_STAMINA, "Blows spend stamina");
-        helper.assertTrue(com.marco.otherside.combat.Combat.data(player).fury() > 0.0F, "A blow that lands fills the fury");
-        // nothing behind is hit
-        var behind = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 0));
-        behind.moveTo(player.getX(), player.getY(), player.getZ() - 1.6D, 0.0F, 0.0F);
-        for (int i = 0; i < 20; i++) {
-            com.marco.otherside.combat.Combat.tick(player);
-        }
-        helper.assertTrue(behind.getHealth() == behind.getMaxHealth(), "A cut in front misses what is behind");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty3x3")
-    public static void testCombatOffDoesNothing(GameTestHelper helper) {
-        var player = fighter(helper, new ItemStack(OtherSide.LONGSWORD.get()));
-        com.marco.otherside.combat.Combat.setMode(player, false);
-        com.marco.otherside.combat.Combat.attack(player);
-        helper.assertTrue(!com.marco.otherside.combat.Combat.data(player).state().busy(), "No combo outside the mode");
-        helper.assertTrue(!com.marco.otherside.combat.Combat.dodge(player, 0.0F), "No dodge outside the mode");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty3x3")
-    public static void testCombatDodgeAvoidsDamage(GameTestHelper helper) {
-        var player = fighter(helper, ItemStack.EMPTY);
-        float health = player.getHealth();
-        helper.assertTrue(com.marco.otherside.combat.Combat.dodge(player, 180.0F), "The roll starts");
-        helper.assertTrue(com.marco.otherside.combat.Combat.data(player).dodging(), "Invulnerable while rolling");
-        player.hurt(player.damageSources().generic(), 4.0F);
-        helper.assertTrue(player.getHealth() == health, "Nothing hurts during the roll");
-        helper.assertTrue(!com.marco.otherside.combat.Combat.dodge(player, 0.0F), "No second dodge during the first");
-        for (int i = 0; i < 14; i++) {
-            com.marco.otherside.combat.Combat.tick(player);
-        }
-        player.invulnerableTime = 0;
-        player.hurt(player.damageSources().generic(), 4.0F);
-        helper.assertTrue(player.getHealth() < health, "Hurt again once the roll is over");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty3x3")
-    public static void testCombatGuardFromTheFront(GameTestHelper helper) {
-        var player = fighter(helper, new ItemStack(OtherSide.GREATSWORD.get()));
-        var front = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
-        front.moveTo(player.getX(), player.getY(), player.getZ() + 1.5D, 0.0F, 0.0F);
-        player.startUsingItem(InteractionHand.MAIN_HAND);
-        helper.assertTrue(com.marco.otherside.combat.Combat.guarding(player), "Holding the weapon up guards");
-        float health = player.getHealth();
-        player.hurt(player.damageSources().mobAttack(front), 8.0F);
-        float taken = health - player.getHealth();
-        helper.assertTrue(taken > 0.0F && taken <= 2.5F, "The guard stops most of a blow from the front, took " + taken);
-        helper.assertTrue(com.marco.otherside.combat.Combat.data(player).stamina() < com.marco.otherside.combat.CombatData.BASE_STAMINA, "The guard spends stamina");
-        // from behind it does not help
-        var back = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 0));
-        back.moveTo(player.getX(), player.getY(), player.getZ() - 1.5D, 0.0F, 0.0F);
-        player.setHealth(player.getMaxHealth());
-        player.invulnerableTime = 0;
-        float before = player.getHealth();
-        boolean hit = player.hurt(player.damageSources().mobAttack(back), 6.0F);
-        helper.assertTrue(before - player.getHealth() >= 5.0F, "No guard from behind, took " + (player.getMaxHealth() - player.getHealth()) + " before " + before + " max " + player.getMaxHealth() + " hit " + hit + " absorb " + player.getAbsorptionAmount() + " yhead " + player.getYHeadRot() + " armor " + player.getArmorValue() + " effects " + player.getActiveEffects() + " difficulty " + helper.getLevel().getDifficulty() + " at " + player.position() + " back " + back.position());
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty3x3")
-    public static void testCombatParry(GameTestHelper helper) {
-        var player = fighter(helper, new ItemStack(OtherSide.LONGSWORD.get()));
-        var data = com.marco.otherside.combat.Combat.data(player);
-        data.addPoints(com.marco.otherside.combat.CombatSkill.PARRY.cost);
-        helper.assertTrue(data.learn(com.marco.otherside.combat.CombatSkill.PARRY), "Parry learned");
-        var front = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
-        front.moveTo(player.getX(), player.getY(), player.getZ() + 1.5D, 0.0F, 0.0F);
-        player.startUsingItem(InteractionHand.MAIN_HAND);
-        float health = player.getHealth();
-        player.hurt(player.damageSources().mobAttack(front), 8.0F);
-        helper.assertTrue(player.getHealth() == health, "A guard raised just in time parries the whole blow");
-        helper.assertTrue(front.getPersistentData().getLong("otherside_stagger") > helper.getLevel().getGameTime(), "The attacker is staggered");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty3x3")
-    public static void testCombatSkillsLearnAndEquip(GameTestHelper helper) {
-        var data = new com.marco.otherside.combat.CombatData();
-        helper.assertTrue(data.knows(com.marco.otherside.combat.CombatSkill.ROLL) && data.dodge() == com.marco.otherside.combat.CombatSkill.ROLL, "The roll is known from the start");
-        helper.assertTrue(!data.learn(com.marco.otherside.combat.CombatSkill.STEP), "No skill without points");
-        data.addPoints(30);
-        helper.assertTrue(data.learn(com.marco.otherside.combat.CombatSkill.STEP), "Step bought");
-        helper.assertTrue(data.points() == 25, "It cost its points");
-        helper.assertTrue(data.equip(com.marco.otherside.combat.CombatSkill.STEP, 0) && data.dodge() == com.marco.otherside.combat.CombatSkill.STEP, "Step equipped");
-        helper.assertTrue(data.learn(com.marco.otherside.combat.CombatSkill.ENDURANCE) && data.has(com.marco.otherside.combat.CombatSkill.ENDURANCE), "A passive bought goes into a free slot");
-        helper.assertTrue(data.maxStamina() > com.marco.otherside.combat.CombatData.BASE_STAMINA, "Endurance: more stamina");
-        helper.assertTrue(data.learn(com.marco.otherside.combat.CombatSkill.BERSERKER), "Second passive");
-        helper.assertTrue(data.equip(com.marco.otherside.combat.CombatSkill.BERSERKER, 0) && data.passive(0) == com.marco.otherside.combat.CombatSkill.BERSERKER
-                && data.passive(1) == null, "Equipped in the first slot, out of the second");
-        helper.assertTrue(data.equip(com.marco.otherside.combat.CombatSkill.BERSERKER, 0) && !data.has(com.marco.otherside.combat.CombatSkill.BERSERKER), "Clicked again: off");
-        helper.assertTrue(!data.equip(com.marco.otherside.combat.CombatSkill.PARRY, 1), "Not known: cannot be equipped");
-        var copy = new com.marco.otherside.combat.CombatData();
-        copy.deserializeNBT(helper.getLevel().registryAccess(), data.serializeNBT(helper.getLevel().registryAccess()));
-        helper.assertTrue(copy.points() == data.points() && copy.dodge() == com.marco.otherside.combat.CombatSkill.STEP
-                && copy.knows(com.marco.otherside.combat.CombatSkill.BERSERKER) && copy.has(com.marco.otherside.combat.CombatSkill.ENDURANCE) == data.has(com.marco.otherside.combat.CombatSkill.ENDURANCE),
-                "Saved and loaded");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty3x3")
-    public static void testCombatWeaponsStyles(GameTestHelper helper) {
-        helper.assertTrue(com.marco.otherside.combat.Style.of(new ItemStack(OtherSide.LONGSWORD.get())) == com.marco.otherside.combat.Style.LONGSWORD, "Longsword");
-        helper.assertTrue(com.marco.otherside.combat.Style.of(new ItemStack(OtherSide.GREATSWORD.get())) == com.marco.otherside.combat.Style.GREATSWORD, "Greatsword");
-        helper.assertTrue(com.marco.otherside.combat.Style.of(new ItemStack(OtherSide.SPEAR.get())) == com.marco.otherside.combat.Style.SPEAR, "Spear");
-        helper.assertTrue(com.marco.otherside.combat.Style.of(new ItemStack(OtherSide.DAGGERS.get())) == com.marco.otherside.combat.Style.DAGGERS, "Daggers");
-        helper.assertTrue(com.marco.otherside.combat.Style.of(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD)) == com.marco.otherside.combat.Style.SWORD, "Any sword");
-        helper.assertTrue(com.marco.otherside.combat.Style.of(ItemStack.EMPTY) == com.marco.otherside.combat.Style.FISTS, "Fists");
-        helper.assertTrue(new ItemStack(OtherSide.SPEAR.get()).is(net.minecraft.tags.ItemTags.SWORDS), "In the swords tag (the sword enchantments)");
-        boolean[] reach = {false};
-        new ItemStack(OtherSide.SPEAR.get()).getAttributeModifiers().forEach(net.minecraft.world.entity.EquipmentSlot.MAINHAND, (attribute, modifier) -> {
-            if (attribute.equals(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE) && modifier.amount() > 1.0D) {
-                reach[0] = true;
-            }
-        });
-        helper.assertTrue(reach[0], "The spear reaches farther");
-        for (var style : com.marco.otherside.combat.Style.values()) {
-            helper.assertTrue(style.combo.size() >= 2 && style.special.hits.length > 0, "Each style has a combo and a special: " + style);
-        }
-        for (var move : com.marco.otherside.combat.Move.values()) {
-            for (int hit : move.hits) {
-                helper.assertTrue(hit > 0 && hit < move.duration, "Each blow strikes within its time: " + move);
-            }
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty3x3")
-    public static void testCombatPointsForDefeats(GameTestHelper helper) {
-        var player = fighter(helper, new ItemStack(OtherSide.LONGSWORD.get()));
-        var data = com.marco.otherside.combat.Combat.data(player);
-        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
-        zombie.getPersistentData().remove(com.marco.otherside.combat.Combat.FIGHTER_TAG); // it may spawn armed by chance
-        zombie.hurt(player.damageSources().playerAttack(player), 1000.0F);
-        helper.assertTrue(data.points() == 1, "A monster: 1 point, got " + data.points());
-        var armed = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
-        com.marco.otherside.combat.Combat.arm(armed, new ItemStack(OtherSide.DAGGERS.get()));
-        armed.hurt(player.damageSources().playerAttack(player), 1000.0F);
-        helper.assertTrue(data.points() == 4, "An armed monster: 3 points, got " + data.points());
-        com.marco.otherside.combat.Combat.setMode(player, false);
-        var other = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
-        other.getPersistentData().remove(com.marco.otherside.combat.Combat.FIGHTER_TAG);
-        other.hurt(player.damageSources().playerAttack(player), 1000.0F);
-        helper.assertTrue(data.points() == 4, "None outside the mode");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty3x3", timeoutTicks = 200)
-    public static void testArmedMonstersFightInCombos(GameTestHelper helper) {
-        var zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 0));
-        com.marco.otherside.combat.Combat.arm(zombie, new ItemStack(OtherSide.SPEAR.get()));
-        helper.assertTrue(zombie.getPersistentData().getBoolean(com.marco.otherside.combat.Combat.FIGHTER_TAG), "Marked as a fighter");
-        helper.assertTrue(zombie.getMainHandItem().is(OtherSide.SPEAR.get()), "Holding the weapon");
-        helper.assertTrue(zombie.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.getGoal() instanceof com.marco.otherside.combat.FighterGoal),
-                "Fights in combos");
-        helper.assertTrue(zombie.goalSelector.getAvailableGoals().stream().noneMatch(g -> g.getGoal() instanceof net.minecraft.world.entity.ai.goal.MeleeAttackGoal),
-                "Not the vanilla melee attack");
-        helper.assertTrue(com.marco.otherside.combat.Combat.armChance(zombie) > 0.0F, "Zombies may be born armed");
-        var pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(1, 1, 2));
-        zombie.setTarget(pig);
-        helper.succeedWhen(() -> helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "The armed zombie strikes its prey"));
-    }
-
-    /**
-     * {@code /ots} holds the mod's commands: {@code magic} (no longer a command of its own) and {@code combat}: the mode
-     * on and off, the points set and added, a skill taught (and all of them), forgotten with the points given back, the
-     * stamina and the fury filled, a monster armed.
-     */
-    @GameTest(template = "empty3x3")
-    public static void testOtsCombatCommands(GameTestHelper helper) {
-        var server = helper.getLevel().getServer();
-        var dispatcher = server.getCommands().getDispatcher();
-        var ots = dispatcher.getRoot().getChild("ots");
-        helper.assertTrue(ots != null && ots.getChild("magic") != null && ots.getChild("combat") != null, "/ots magic and /ots combat");
-        helper.assertTrue(dispatcher.getRoot().getChild("magic") == null, "/magic lives under /ots now");
-        var player = mockPlayerAt(helper, new BlockPos(1, 2, 1));
-        var data = com.marco.otherside.combat.Combat.data(player);
-        var source = player.createCommandSourceStack().withPermission(4).withSuppressedOutput();
-        var commands = server.getCommands();
-        commands.performPrefixedCommand(source, "ots combat mode on");
-        helper.assertTrue(data.mode(), "Mode on");
-        commands.performPrefixedCommand(source, "ots combat points set 25");
-        helper.assertTrue(data.points() == 25, "25 points, got " + data.points());
-        commands.performPrefixedCommand(source, "ots combat points add 5");
-        helper.assertTrue(data.points() == 30, "30 points, got " + data.points());
-        commands.performPrefixedCommand(source, "ots combat learn parry");
-        helper.assertTrue(data.knows(com.marco.otherside.combat.CombatSkill.PARRY) && data.has(com.marco.otherside.combat.CombatSkill.PARRY),
-                "Parry taught (and equipped) for free");
-        helper.assertTrue(data.points() == 30, "Teaching costs no points, got " + data.points());
-        commands.performPrefixedCommand(source, "ots combat learn all");
-        int spent = 0;
-        for (var skill : com.marco.otherside.combat.CombatSkill.values()) {
-            helper.assertTrue(data.knows(skill), "Every skill known: " + skill);
-            spent += skill == com.marco.otherside.combat.CombatSkill.ROLL ? 0 : skill.cost;
-        }
-        commands.performPrefixedCommand(source, "ots combat forget");
-        helper.assertTrue(data.knows(com.marco.otherside.combat.CombatSkill.ROLL) && !data.knows(com.marco.otherside.combat.CombatSkill.PARRY)
-                && data.dodge() == com.marco.otherside.combat.CombatSkill.ROLL && data.passive(0) == null, "Forgotten, but the roll");
-        helper.assertTrue(data.points() == 30 + spent, "The points of the skills given back: " + data.points());
-        commands.performPrefixedCommand(source, "ots combat fill");
-        helper.assertTrue(data.fury() >= com.marco.otherside.combat.CombatData.MAX_FURY && data.stamina() >= data.maxStamina(), "Stamina and fury full");
-        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
-        zombie.setCustomName(net.minecraft.network.chat.Component.literal("ots_target"));
-        commands.performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "ots combat arm @e[type=zombie,name=ots_target]");
-        helper.assertTrue(zombie.getPersistentData().getBoolean(com.marco.otherside.combat.Combat.FIGHTER_TAG) && !zombie.getMainHandItem().isEmpty(),
-                "The zombie armed");
-        commands.performPrefixedCommand(source, "ots combat mode off");
-        helper.assertTrue(!data.mode(), "Mode off");
-        helper.assertTrue(com.marco.otherside.command.OtsCommand.skillNamed("LIGHT_FEET") == com.marco.otherside.combat.CombatSkill.LIGHT_FEET
-                && com.marco.otherside.command.OtsCommand.skillNamed("nothing") == null, "Skills by name");
-        helper.succeed();
-    }
-
-    /**
-     * The marks the blows leave (a cut for the slashes and spins, a stab for the thrusts, a burst for the fists), told to
-     * the clients through the network as they are.
-     */
-    @GameTest(template = "empty3x3")
-    public static void testCombatImpacts(GameTestHelper helper) {
-        helper.assertTrue(com.marco.otherside.combat.CombatPayloads.Impact.kindOf(com.marco.otherside.combat.Move.LONGSWORD_1)
-                == com.marco.otherside.combat.CombatPayloads.Impact.CUT, "A slash cuts");
-        helper.assertTrue(com.marco.otherside.combat.CombatPayloads.Impact.kindOf(com.marco.otherside.combat.Move.SPEAR_1)
-                == com.marco.otherside.combat.CombatPayloads.Impact.PIERCE, "A thrust pierces");
-        helper.assertTrue(com.marco.otherside.combat.CombatPayloads.Impact.kindOf(com.marco.otherside.combat.Move.BLADE_STORM)
-                == com.marco.otherside.combat.CombatPayloads.Impact.PIERCE, "The flurry stabs");
-        helper.assertTrue(com.marco.otherside.combat.CombatPayloads.Impact.kindOf(com.marco.otherside.combat.Move.JAB)
-                == com.marco.otherside.combat.CombatPayloads.Impact.BLUNT, "A punch is blunt");
-        helper.assertTrue(com.marco.otherside.combat.CombatPayloads.Impact.kindOf(com.marco.otherside.combat.Move.WHIRLWIND)
-                == com.marco.otherside.combat.CombatPayloads.Impact.CUT, "A spin cuts");
-        var sent = new com.marco.otherside.combat.CombatPayloads.Impact(7, 9, 1.0F, 2.0F, 3.0F, 1.5F,
-                com.marco.otherside.combat.CombatPayloads.Impact.GROUND, com.marco.otherside.combat.Move.LONGSWORD_3.ordinal());
-        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
-        com.marco.otherside.combat.CombatPayloads.Impact.CODEC.encode(buf, sent);
-        var back = com.marco.otherside.combat.CombatPayloads.Impact.CODEC.decode(buf);
-        helper.assertTrue(back.equals(sent), "The impact goes through the network as it is: " + back);
-        helper.succeed();
-    }
-
     // ---------------------------------------------------------------------
-    // 1.40.2: the races (Vampire Blood), Saf's hologram, the clash, the Stone Mimic
+    // 1.40.2: Saf's hologram, the Stone Mimic
     // ---------------------------------------------------------------------
-
-    /** Drinking the Vampire Blood makes a vampire (stronger, tougher); another goblet only adds Blood. */
-    @GameTest(template = "empty3x3")
-    public static void testVampireBloodMakesAVampire(GameTestHelper helper) {
-        var player = mockPlayerAt(helper, new BlockPos(1, 2, 1));
-        player.setGameMode(GameType.SURVIVAL);
-        double attack = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
-        double armor = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
-        helper.assertFalse(com.marco.otherside.race.Races.isVampire(player), "Everyone starts human");
-        var goblet = new ItemStack(OtherSide.VAMPIRE_BLOOD.get(), 2);
-        player.setItemInHand(InteractionHand.MAIN_HAND, goblet);
-        ItemStack left = goblet.finishUsingItem(helper.getLevel(), player);
-        helper.assertTrue(com.marco.otherside.race.Races.isVampire(player), "A vampire after drinking");
-        helper.assertTrue(left.getCount() == 1, "One goblet drunk, got " + left.getCount());
-        var data = com.marco.otherside.race.Races.of(player);
-        helper.assertTrue(data.has(com.marco.otherside.race.RaceSkill.FANGS) && data.has(com.marco.otherside.race.RaceSkill.NIGHT_SKIN)
-                && !data.has(com.marco.otherside.race.RaceSkill.BAT_FORM), "The innate gifts, not the bat yet");
-        helper.assertTrue(Math.abs(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) - attack
-                - com.marco.otherside.race.Races.STRENGTH) < 1.0E-3, "More strength");
-        helper.assertTrue(Math.abs(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) - armor
-                - com.marco.otherside.race.Races.ARMOR) < 1.0E-3, "More armor");
-        int blood = data.blood();
-        left.finishUsingItem(helper.getLevel(), player);
-        helper.assertTrue(data.blood() == blood + com.marco.otherside.race.Races.BLOOD_PER_DRINK, "The second goblet: Blood, got " + data.blood());
-        // the race (and what was learned) survives a save
-        var copy = new com.marco.otherside.race.RaceData();
-        copy.deserializeNBT(helper.getLevel().registryAccess(), data.serializeNBT(helper.getLevel().registryAccess()));
-        helper.assertTrue(copy.race() == com.marco.otherside.race.Race.VAMPIRE && copy.blood() == data.blood(), "Saved and loaded");
-        com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.HUMAN);
-        helper.assertTrue(Math.abs(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) - attack) < 1.0E-3,
-                "Human again: the strength goes");
-        helper.succeed();
-    }
-
-    /** The gifts cost Blood; the Bat Form turns into a red bat with no necklace and no mana, for a while, then waits. */
-    @GameTest(template = "empty3x3")
-    public static void testVampireBatForm(GameTestHelper helper) {
-        var player = mockPlayerAt(helper, new BlockPos(1, 2, 1));
-        player.setGameMode(GameType.SURVIVAL);
-        com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.VAMPIRE);
-        var data = com.marco.otherside.race.Races.of(player);
-        helper.assertFalse(com.marco.otherside.race.Races.bat(player), "No Bat Form learned: no bat");
-        helper.assertFalse(data.learn(com.marco.otherside.race.RaceSkill.BAT_FORM), "Not enough Blood");
-        data.setBlood(com.marco.otherside.race.RaceSkill.BAT_FORM.cost + 1);
-        helper.assertTrue(data.learn(com.marco.otherside.race.RaceSkill.BAT_FORM) && data.blood() == 1, "Learned, the Blood spent, got " + data.blood());
-        helper.assertTrue(com.marco.otherside.race.Races.bat(player), "Turns into a bat");
-        var bat = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(OtherSide.RED_BAT.get());
-        helper.assertTrue(bat.equals(com.marco.otherside.magic.Morph.formOf(player)) && com.marco.otherside.magic.Morph.isFree(player), "A red bat (the race's own)");
-        helper.assertTrue(com.marco.otherside.magic.Morph.of(player).left() == com.marco.otherside.race.Races.BAT_TICKS, "For the bat's time");
-        player.doTick();
-        helper.assertTrue(com.marco.otherside.magic.Morph.isMorphed(player), "No necklace needed");
-        helper.assertTrue(com.marco.otherside.race.Races.bat(player) && !com.marco.otherside.magic.Morph.isMorphed(player), "B again: back early");
-        helper.assertFalse(com.marco.otherside.race.Races.bat(player), "Then it waits");
-        helper.succeed();
-    }
-
-    /** {@code /ots race set}, {@code /ots race blood} and {@code /ots race learn}. */
-    @GameTest(template = "empty3x3")
-    public static void testRaceCommands(GameTestHelper helper) {
-        var player = mockPlayerAt(helper, new BlockPos(1, 2, 1));
-        var server = helper.getLevel().getServer();
-        var source = player.createCommandSourceStack().withPermission(4).withSuppressedOutput();
-        server.getCommands().performPrefixedCommand(source, "ots race set vampire");
-        helper.assertTrue(com.marco.otherside.race.Races.isVampire(player), "Made a vampire");
-        server.getCommands().performPrefixedCommand(source, "ots race blood set 12");
-        helper.assertTrue(com.marco.otherside.race.Races.of(player).blood() == 12, "Blood 12, got " + com.marco.otherside.race.Races.of(player).blood());
-        server.getCommands().performPrefixedCommand(source, "ots race blood add 3");
-        helper.assertTrue(com.marco.otherside.race.Races.of(player).blood() == 15, "Blood 15");
-        server.getCommands().performPrefixedCommand(source, "ots race learn all");
-        for (var skill : com.marco.otherside.race.RaceSkill.values()) {
-            helper.assertTrue(com.marco.otherside.race.Races.of(player).has(skill), "Learned " + skill);
-        }
-        server.getCommands().performPrefixedCommand(source, "ots race set human");
-        helper.assertFalse(com.marco.otherside.race.Races.isVampire(player) || com.marco.otherside.race.Races.of(player).has(com.marco.otherside.race.RaceSkill.BAT_FORM),
-                "Human again, the gifts gone");
-        helper.succeed();
-    }
 
     /** The projector lights up only joined to a Data Server that is joined to a Computer with Saf's processor. */
     @GameTest(template = "flat17", timeoutTicks = 80)
@@ -7202,7 +6830,7 @@ public class OtherSideGameTests {
 
     /**
      * At the Surgery Table an implant goes in (one spent from the inventory) and makes a human a cyber-human with its
-     * effect; a vampire is refused; taking the last one out makes a human again.
+     * effect; taking the last one out makes a human again.
      */
     @GameTest(template = "flat17", timeoutTicks = 40)
     public static void testCyberImplants(GameTestHelper helper) {
@@ -7214,10 +6842,6 @@ public class OtherSideGameTests {
         helper.assertTrue(com.marco.otherside.cyber.Cyber.atTable(player, table), "Beside the table");
         helper.assertFalse(com.marco.otherside.cyber.Cyber.atTable(player, table.offset(40, 0, 0)), "No table there");
         player.getInventory().setItem(3, new ItemStack(OtherSide.SUBDERMAL_PLATING.get()));
-        // a vampire's blood rejects the metal
-        com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.VAMPIRE);
-        helper.assertFalse(com.marco.otherside.cyber.Cyber.install(player, 3), "A vampire is refused");
-        com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.HUMAN);
         double armor = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
         helper.assertTrue(com.marco.otherside.cyber.Cyber.install(player, 3), "Put in");
         var data = com.marco.otherside.cyber.Cyber.of(player);
@@ -7227,10 +6851,6 @@ public class OtherSideGameTests {
                 - com.marco.otherside.cyber.Cyber.PLATING_ARMOR) < 1.0E-3, "The plates protect");
         player.getInventory().setItem(4, new ItemStack(OtherSide.SUBDERMAL_PLATING.get()));
         helper.assertFalse(com.marco.otherside.cyber.Cyber.install(player, 4), "Only one per part");
-        // the vampire blood is refused by the metal (and not spent)
-        ItemStack goblet = new ItemStack(OtherSide.VAMPIRE_BLOOD.get());
-        goblet.finishUsingItem(helper.getLevel(), player);
-        helper.assertTrue(com.marco.otherside.race.Races.of(player).race() == com.marco.otherside.race.Race.CYBER && goblet.getCount() == 1, "The blood is rejected");
         // saved and loaded
         var copy = new com.marco.otherside.cyber.CyberData();
         copy.deserializeNBT(helper.getLevel().registryAccess(), data.serializeNBT(helper.getLevel().registryAccess()));
@@ -7320,13 +6940,12 @@ public class OtherSideGameTests {
         player.setGameMode(GameType.SURVIVAL);
         var provider = helper.getLevel().registryAccess();
         var data = com.marco.otherside.reincarnation.Reincarnation.of(player);
-        com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.VAMPIRE);
-        com.marco.otherside.race.Races.of(player).setBlood(9);
+        player.getInventory().setItem(5, new ItemStack(OtherSide.SUBDERMAL_PLATING.get()));
+        helper.assertTrue(com.marco.otherside.cyber.Cyber.install(player, 5), "A cyber-human");
         helper.assertFalse(com.marco.otherside.reincarnation.Reincarnation.seal(player, com.marco.otherside.reincarnation.Memory.RACE), "No points: nothing sealed");
         data.setPoints(30);
         helper.assertTrue(com.marco.otherside.reincarnation.Reincarnation.seal(player, com.marco.otherside.reincarnation.Memory.RACE), "The race sealed");
         helper.assertTrue(data.points() == 30 - com.marco.otherside.reincarnation.Memory.RACE.cost, "Its price paid");
-        helper.assertFalse(com.marco.otherside.reincarnation.Reincarnation.seal(player, com.marco.otherside.reincarnation.Memory.COMBAT_SKILLS), "Nothing learned: nothing to seal");
         player.getInventory().setItem(2, new ItemStack(OtherSide.GRIMOIRE.get()));
         player.getInventory().setItem(3, new ItemStack(Blocks.DIRT));
         helper.assertFalse(com.marco.otherside.reincarnation.Reincarnation.sealItem(player, 3), "Not a special item");
@@ -7339,8 +6958,8 @@ public class OtherSideGameTests {
         archive.save(player.getUUID(), provider);
         com.marco.otherside.race.Races.setRace(player, com.marco.otherside.race.Race.HUMAN);
         helper.assertTrue(com.marco.otherside.reincarnation.Reincarnation.awaken(player), "Awakened");
-        helper.assertTrue(com.marco.otherside.race.Races.of(player).race() == com.marco.otherside.race.Race.VAMPIRE
-                && com.marco.otherside.race.Races.of(player).blood() == 9, "The vampire is back, with its Blood");
+        helper.assertTrue(com.marco.otherside.race.Races.of(player).race() == com.marco.otherside.race.Race.CYBER
+                && com.marco.otherside.cyber.Cyber.of(player).has(com.marco.otherside.cyber.Implant.SUBDERMAL_PLATING), "The cyber-human is back, with the implant");
         helper.assertTrue(player.getInventory().countItem(OtherSide.GRIMOIRE.get()) == 1, "The Grimoire is back");
         helper.assertTrue(com.marco.otherside.reincarnation.Reincarnation.archive(player).isEmpty() && data.awakened(), "The soul is empty now");
         helper.assertFalse(com.marco.otherside.reincarnation.Reincarnation.awaken(player), "Only once");
@@ -7404,7 +7023,7 @@ public class OtherSideGameTests {
 
     /**
      * In the combat mode a monster's blow wounds a part of the body; wounds hinder (legs: slower; torso: less health) and
-     * a bandage heals the part it is put on. Outside the combat mode nothing is wounded.
+     * a bandage heals the part it is put on. Only bosses wound.
      */
     @GameTest(template = "empty3x3", timeoutTicks = 60)
     public static void testWoundsAndBandage(GameTestHelper helper) {
@@ -7416,8 +7035,10 @@ public class OtherSideGameTests {
                 && com.marco.otherside.injury.BodyPart.at(0.6F, 0.9F) == com.marco.otherside.injury.BodyPart.TORSO
                 && com.marco.otherside.injury.BodyPart.at(0.3F, 0.5F) == com.marco.otherside.injury.BodyPart.LEGS
                 && com.marco.otherside.injury.BodyPart.at(0.05F, 0.5F) == com.marco.otherside.injury.BodyPart.FEET, "Where a blow lands picks the part");
-        player.hurt(helper.getLevel().damageSources().mobAttack(zombie), 7.0F);
-        helper.assertTrue(injuries.any(), "A hard blow from a monster in the combat mode wounds");
+        var boss = OtherSide.DUNE_GUARDIAN.get().create(helper.getLevel());
+        boss.moveTo(zombie.position());
+        player.hurt(helper.getLevel().damageSources().mobAttack(boss), 7.0F);
+        helper.assertTrue(injuries.any(), "A hard blow from a boss wounds");
         injuries.clear();
         com.marco.otherside.injury.Injuries.apply(player, injuries);
         double speed = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
@@ -7431,14 +7052,13 @@ public class OtherSideGameTests {
         helper.assertTrue(injuries.level(com.marco.otherside.injury.BodyPart.LEGS) == 0 && injuries.bandaged(com.marco.otherside.injury.BodyPart.LEGS), "Healed, the bandage shows");
         helper.assertTrue(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) == speed, "Steps back to normal");
         helper.assertTrue(injuries.level(com.marco.otherside.injury.BodyPart.TORSO) == 3, "Only the bandaged part heals");
-        // outside the combat mode a monster's blow wounds nothing
+        // a common monster's blow wounds nothing
         injuries.clear();
         com.marco.otherside.injury.Injuries.apply(player, injuries);
-        com.marco.otherside.combat.Combat.setMode(player, false);
         player.invulnerableTime = 0;
         player.setHealth(player.getMaxHealth());
         player.hurt(helper.getLevel().damageSources().mobAttack(zombie), 7.0F);
-        helper.assertFalse(injuries.any(), "No wounds outside the combat mode");
+        helper.assertFalse(injuries.any(), "No wounds from a zombie");
         helper.assertTrue(OtherSide.BANDAGE.get() instanceof com.marco.otherside.injury.BandageItem, "The Bandage exists");
         helper.succeed();
     }
@@ -7450,7 +7070,6 @@ public class OtherSideGameTests {
     @GameTest(template = "empty3x3", timeoutTicks = 60)
     public static void testWardrobeSubAndCosmeticArmor(GameTestHelper helper) {
         var player = fighter(helper, ItemStack.EMPTY);
-        com.marco.otherside.combat.Combat.setMode(player, false);
         var wardrobe = com.marco.otherside.armor.Wardrobes.of(player);
         var chest = net.minecraft.world.entity.EquipmentSlot.CHEST;
         var head = net.minecraft.world.entity.EquipmentSlot.HEAD;
@@ -7487,35 +7106,6 @@ public class OtherSideGameTests {
         // hiding is only a look: the helmet is still worn (and protects)
         helper.assertTrue(player.getItemBySlot(head) == real, "The hidden helmet is still worn");
         helper.succeed();
-    }
-
-    /**
-     * An armed monster (or a boss) can dodge: for a moment no blow reaches it, then it may be hit again; one without its
-     * AI does not try.
-     */
-    @GameTest(template = "flat17", timeoutTicks = 80)
-    public static void testFightersDodge(GameTestHelper helper) {
-        var player = fighter(helper, new ItemStack(OtherSide.LONGSWORD.get()));
-        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 2, 3));
-        com.marco.otherside.combat.Combat.arm(zombie, new ItemStack(OtherSide.LONGSWORD.get()));
-        zombie.setTarget(player);
-        helper.assertTrue(com.marco.otherside.combat.Tactics.canDodge(zombie), "An armed monster can dodge");
-        com.marco.otherside.combat.Tactics.dodge(zombie, player, com.marco.otherside.combat.Move.LONGSWORD_1);
-        helper.assertTrue(com.marco.otherside.combat.Tactics.dodging(zombie), "Dodging");
-        helper.assertTrue(zombie.getDeltaMovement().horizontalDistance() > 0.3D, "It leaps out of the way");
-        zombie.hurt(helper.getLevel().damageSources().playerAttack(player), 5.0F);
-        helper.assertTrue(zombie.getHealth() == zombie.getMaxHealth(), "No blow reaches it mid-dodge");
-        var plain = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(5, 2, 5));
-        plain.setNoAi(true);
-        com.marco.otherside.combat.Combat.arm(plain, new ItemStack(OtherSide.LONGSWORD.get()));
-        helper.assertFalse(com.marco.otherside.combat.Tactics.canDodge(plain), "Without its AI it never dodges");
-        helper.runAfterDelay(com.marco.otherside.combat.Tactics.DODGE_TICKS + 2, () -> {
-            helper.assertFalse(com.marco.otherside.combat.Tactics.dodging(zombie), "The dodge is over");
-            zombie.invulnerableTime = 0;
-            zombie.hurt(helper.getLevel().damageSources().playerAttack(player), 5.0F);
-            helper.assertTrue(zombie.getHealth() < zombie.getMaxHealth(), "Then it can be hit");
-            helper.succeed();
-        });
     }
 
     /**
@@ -8271,42 +7861,6 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
-    /**
-     * Two blows meeting at the same instant clash: sparks, both thrown back, nobody hurt (against an armed monster: the
-     * GameTest server has no PvP); out of time, the blow lands.
-     */
-    @GameTest(template = "empty3x3")
-    public static void testCombatClashHurtsNobody(GameTestHelper helper) {
-        var player = fighter(helper, new ItemStack(OtherSide.LONGSWORD.get()));
-        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
-        com.marco.otherside.combat.Combat.arm(zombie, new ItemStack(OtherSide.LONGSWORD.get()));
-        zombie.moveTo(player.getX(), player.getY(), player.getZ() + 1.6D, 180.0F, 0.0F);
-        zombie.setYHeadRot(180.0F);
-        zombie.setYBodyRot(180.0F);
-        com.marco.otherside.combat.Combat.attack(player);
-        helper.assertTrue(com.marco.otherside.combat.Combat.startMove(zombie, com.marco.otherside.combat.Move.LONGSWORD_1), "The zombie swings too");
-        var theirs = com.marco.otherside.combat.Combat.moveOf(zombie);
-        for (int i = 0; i < 6; i++) {
-            com.marco.otherside.combat.Combat.tick(player);
-            com.marco.otherside.combat.Combat.stepMove(zombie);
-        }
-        helper.assertTrue(zombie.getHealth() == zombie.getMaxHealth() && player.getHealth() == player.getMaxHealth(),
-                "Nobody hurt, got " + zombie.getHealth() + " and " + player.getHealth());
-        helper.assertFalse(com.marco.otherside.combat.Combat.data(player).state().busy() || theirs.busy(), "Both blows thrown back");
-        helper.assertTrue(com.marco.otherside.combat.Combat.data(player).fury() > 0.0F, "Some fury for the clash");
-        // a blow on someone not swinging lands
-        zombie.moveTo(player.getX(), player.getY(), player.getZ() + 1.6D, 180.0F, 0.0F);
-        for (int i = 0; i < 20; i++) {
-            com.marco.otherside.combat.Combat.tick(player);
-        }
-        com.marco.otherside.combat.Combat.attack(player);
-        for (int i = 0; i < 6; i++) {
-            com.marco.otherside.combat.Combat.tick(player);
-        }
-        helper.assertTrue(zombie.getHealth() < zombie.getMaxHealth(), "Out of time, the blow lands");
-        helper.succeed();
-    }
-
     /** The Stone Mimic waits hidden like a block (solid, on the grid), and wakes when hit. */
     @GameTest(template = "flat17", timeoutTicks = 60)
     public static void testStoneMimicWakesUp(GameTestHelper helper) {
@@ -8481,7 +8035,7 @@ public class OtherSideGameTests {
             helper.assertTrue(com.marco.otherside.world.FountainPlaza.isProtected(m), "Nobody can strike a shopkeeper");
             m.discard();
         }
-        helper.assertTrue(all.contains(OtherSide.LONGSWORD.get()) && all.contains(OtherSide.STAR_ATLAS.get()) && all.contains(OtherSide.SOUL.get()),
+        helper.assertTrue(all.contains(OtherSide.STAR_ATLAS.get()) && all.contains(OtherSide.SOUL.get()),
                 "The mod's own wares are sold");
         // (1.80.0: the four trades of the colossus's hotel have no stall in the plaza; 1.83.0: nor the three of the retro-future city, whose stalls are PlazaCity's)
         helper.assertTrue(com.marco.otherside.worldgen.plaza.PlazaPlan.STALLS.length == com.marco.otherside.entity.PlazaMerchantEntity.Shop.values().length
@@ -9897,77 +9451,6 @@ public class OtherSideGameTests {
             var shot = com.marco.otherside.client.cutscene.AngelDeathPath.at(t);
             helper.assertTrue(shot.distance() > 5.0F && shot.distance() < 30.0F, "The camera stands off at " + t);
         }
-    }
-
-    /** 1.78.0: every blow of the combat mode begins and ends on guard, moves without a leap and strikes where it should. */
-    @GameTest(template = "flat17")
-    public static void testCombatBlowsAreSmoothKeys(GameTestHelper helper) {
-        var styles = com.marco.otherside.combat.Style.values();
-        int built = 0;
-        for (var move : com.marco.otherside.combat.Move.values()) {
-            for (var style : styles) {
-                if (!style.combo.contains(move) && style.special != move && style != com.marco.otherside.combat.Style.SWORD) {
-                    continue;
-                }
-                for (boolean right : new boolean[]{true, false}) {
-                    boolean two = style == com.marco.otherside.combat.Style.LONGSWORD || style == com.marco.otherside.combat.Style.GREATSWORD
-                            || style == com.marco.otherside.combat.Style.SPEAR;
-                    var clip = com.marco.otherside.combat.CombatClips.build(move, style, right, two, null);
-                    var guard = com.marco.otherside.combat.CombatClips.guard(style, right, two);
-                    String name = move + " of " + style + (right ? "" : " (left)");
-                    built++;
-                    helper.assertTrue(clip.size() >= 5 && Math.abs(clip.length() - move.duration) < 1.0E-4F, name + ": keys to its end");
-                    for (int i = 1; i < clip.size(); i++) {
-                        helper.assertTrue(clip.time(i) > clip.time(i - 1), name + ": keys in order at " + i);
-                    }
-                    var start = clip.sample(0.0F);
-                    var end = clip.sample(move.duration);
-                    for (int c = 0; c < com.marco.otherside.combat.CombatPose.SIZE; c++) {
-                        boolean turn = c == com.marco.otherside.combat.CombatPose.YAW || c == com.marco.otherside.combat.CombatPose.TUMBLE;
-                        float back = turn ? net.minecraft.util.Mth.wrapDegrees(end.get(c) - guard.get(c)) : end.get(c) - guard.get(c);
-                        helper.assertTrue(Math.abs(start.get(c) - guard.get(c)) < 1.0E-3F, name + ": starts on guard, channel " + c);
-                        helper.assertTrue(Math.abs(back) < 1.0E-3F, name + ": ends on guard, channel " + c);
-                    }
-                    var last = start;
-                    for (float t = 0.05F; t <= move.duration; t += 0.05F) {
-                        var pose = clip.sample(t);
-                        for (int arm : new int[]{com.marco.otherside.combat.CombatPose.RIGHT_ARM, com.marco.otherside.combat.CombatPose.LEFT_ARM}) {
-                            double turned = pose.dir(arm).distanceTo(last.dir(arm));
-                            helper.assertTrue(turned < 0.4D, name + ": the arm leaps at " + t + " by " + turned);
-                        }
-                        helper.assertTrue(Math.abs(pose.get(com.marco.otherside.combat.CombatPose.YAW) - last.get(com.marco.otherside.combat.CombatPose.YAW)) < 20.0F,
-                                name + ": the body leaps round at " + t);
-                        helper.assertTrue(Math.abs(pose.get(com.marco.otherside.combat.CombatPose.LEAN) - last.get(com.marco.otherside.combat.CombatPose.LEAN)) < 0.15F,
-                                name + ": the torso leaps at " + t);
-                        last = pose;
-                    }
-                    // a stab or a punch points ahead on the tick it strikes
-                    var anim = move.anim;
-                    if (anim == com.marco.otherside.combat.Move.Anim.THRUST || anim == com.marco.otherside.combat.Move.Anim.PUNCH) {
-                        boolean strikes = right != move.offHand;
-                        var hit = clip.sample(move.hits[move.hits.length - 1]);
-                        var arm = hit.dir(strikes ? com.marco.otherside.combat.CombatPose.RIGHT_ARM : com.marco.otherside.combat.CombatPose.LEFT_ARM);
-                        helper.assertTrue(arm.normalize().z > 0.85D, name + ": reaching ahead as it strikes " + arm);
-                    }
-                }
-            }
-        }
-        helper.assertTrue(built > 70, "Every blow built: " + built);
-        // a blow struck before the one before is over starts from where that one is
-        var sword = com.marco.otherside.combat.Style.SWORD;
-        var first = com.marco.otherside.combat.CombatClips.build(com.marco.otherside.combat.Move.SWORD_1, sword, true, false, null);
-        var midway = first.sample(6.5F);
-        var second = com.marco.otherside.combat.CombatClips.build(com.marco.otherside.combat.Move.SWORD_2, sword, true, false, midway);
-        for (int c = 0; c < com.marco.otherside.combat.CombatPose.SIZE; c++) {
-            helper.assertTrue(Math.abs(second.sample(0.0F).get(c) - midway.get(c)) < 1.0E-3F, "The combo flows on, channel " + c);
-        }
-        // the wind-up goes the other way from the strike (anticipation), and the strike carries past the contact
-        int yaw = com.marco.otherside.combat.CombatPose.YAW;
-        float wound = first.sample(com.marco.otherside.combat.CombatClips.windUp(com.marco.otherside.combat.Move.SWORD_1)).get(yaw);
-        float struck = first.sample(com.marco.otherside.combat.Move.SWORD_1.firstHit()).get(yaw);
-        float past = first.sample(com.marco.otherside.combat.Move.SWORD_1.firstHit() + 1.7F).get(yaw);
-        helper.assertTrue(wound > 8.0F && struck < -8.0F && past < struck - 5.0F, "Coil, strike, follow-through: " + wound + " " + struck + " " + past);
-        helper.succeed();
     }
 
     /** 1.78.0: the Little Angel's boss bar is compact, its lettering at the top of the screen and resting on the frame. */

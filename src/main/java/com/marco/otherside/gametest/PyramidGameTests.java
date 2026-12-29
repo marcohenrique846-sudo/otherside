@@ -1,7 +1,6 @@
 package com.marco.otherside.gametest;
 
 import com.marco.otherside.OtherSide;
-import com.marco.otherside.block.DuneAltarBlock;
 import com.marco.otherside.block.SandSealBlock;
 import com.marco.otherside.entity.DuneGuardianEntity;
 import com.marco.otherside.entity.SandworkEntity;
@@ -97,25 +96,40 @@ public class PyramidGameTests {
             }
         }
         StringBuilder wrong = new StringBuilder();
-        BlockPos altar = piece.world(new BlockPos(0, 2, 0));
-        BlockState stone = nether.getBlockState(altar);
-        if (!stone.is(OtherSide.DUNE_ALTAR.get()) || stone.getValue(DuneAltarBlock.AWAKENED)) {
-            wrong.append("no sleeping altar in the hall: ").append(stone).append("; ");
+        BlockPos altar = piece.world(new BlockPos(0, 0, 0));
+        BlockPos throne = piece.world(piece.marks(SunPyramidPlan.What.THRONE).getFirst());
+        BlockState stone = nether.getBlockState(throne);
+        Direction ahead = turn.rotate(Direction.SOUTH);
+        if (!stone.is(OtherSide.SUN_THRONE.get()) || stone.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) != ahead) {
+            wrong.append("no throne in the hall: ").append(stone).append("; ");
+        }
+        var asleep = nether.getEntitiesOfClass(DuneGuardianEntity.class, AABB.of(box));
+        if (asleep.size() != 1 || !asleep.getFirst().isSeated() || !throne.equals(asleep.getFirst().getThrone()) || !altar.equals(asleep.getFirst().getHomePos())) {
+            wrong.append("she is not on it: ").append(asleep).append("; ");
+        }
+        // nothing in the way of her leap
+        for (int far = 1; far <= SunPyramidPlan.THRONE_WAY; far++) {
+            for (int y = far < 5 ? 0 : 2; y <= 8; y++) {
+                BlockPos way = throne.relative(ahead, far).above(y);
+                if (!nether.getBlockState(way).getCollisionShape(nether, way).isEmpty()) {
+                    wrong.append("in the way of her leap, ").append(far).append(" ahead and ").append(y).append(" up; ");
+                }
+            }
         }
         for (int y = 1; y <= 4; y++) {
-            BlockState seal = nether.getBlockState(piece.world(new BlockPos(0, y, -19)));
+            BlockState seal = nether.getBlockState(piece.world(new BlockPos(0, y, -27)));
             if (!seal.is(OtherSide.SAND_SEAL.get()) || !seal.getValue(SandSealBlock.DOOR)) {
                 wrong.append("no seal on the vault: ").append(seal).append("; ");
             }
         }
-        // room for her over the altar
-        for (int y = 1; y <= 14; y++) {
+        // room for her over the middle of the hall
+        for (int y = 1; y <= 26; y++) {
             if (!nether.getBlockState(altar.above(y)).getCollisionShape(nether, altar.above(y)).isEmpty()) {
-                wrong.append("something hangs low over the altar at ").append(y).append("; ");
+                wrong.append("something hangs low over the hall at ").append(y).append("; ");
             }
         }
         BlockPos gate = null;
-        for (int z = 60; z > 40 && gate == null; z--) {
+        for (int z = 76; z > 56 && gate == null; z--) {
             BlockPos p = piece.world(new BlockPos(0, 1, z));
             if (open(nether, p) && open(nether, p.above()) && !open(nether, p.below())) {
                 gate = p;
@@ -125,20 +139,18 @@ public class PyramidGameTests {
         Set<BlockPos> seen = walk(nether, box, gate);
         boolean hall = false;
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            hall |= seen.contains(altar.relative(d)) || seen.contains(altar.relative(d).below());
+            hall |= seen.contains(throne.relative(d)) || seen.contains(throne.relative(d).below());
         }
-        if (!hall) {
-            wrong.append("cannot walk to the altar; ");
+        if (!hall || !seen.contains(altar.above())) {
+            wrong.append("cannot walk to the throne; ");
         }
         int chests = chests(nether, piece, seen, SunPyramidPlan.What.CHEST, true, wrong);
         int vault = chests(nether, piece, seen, SunPyramidPlan.What.VAULT, false, wrong);
         var husks = nether.getEntitiesOfClass(Mob.class, AABB.of(box), Mob::isPersistenceRequired);
 
         // she falls: the seals with her
-        DuneGuardianEntity boss = OtherSide.DUNE_GUARDIAN.get().create(nether);
-        boss.setPos(Vec3.atBottomCenterOf(altar.above()));
-        boss.setHomePos(altar);
-        nether.addFreshEntity(boss);
+        helper.assertTrue(wrong.isEmpty(), wrong.toString());
+        DuneGuardianEntity boss = asleep.getFirst();
         boss.kill();
         helper.runAfterDelay(1, () -> {
             for (BlockPos p : BlockPos.betweenClosed(box.minX(), at.getY(), box.minZ(), box.maxX(), at.getY() + 20, box.maxZ())) {
@@ -196,6 +208,41 @@ public class PyramidGameTests {
         golem.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000.0D);
         golem.setHealth(1000.0F);
         return golem;
+    }
+
+    /** On her throne she sleeps, through a save too; a blow wakes her, she comes down into the hall, and only then fights. */
+    @GameTest(template = "flat17", timeoutTicks = 300, batch = "duneGuardian0", skyAccess = true)
+    public static void testGuardianOnHerThrone(GameTestHelper helper) {
+        BlockPos seat = new BlockPos(8, 3, 2);
+        helper.setBlock(seat.below(), Blocks.SANDSTONE);
+        helper.setBlock(seat, OtherSide.SUN_THRONE.get().defaultBlockState());
+        BlockPos throne = helper.absolutePos(seat);
+        Direction ahead = helper.getTestRotation().rotate(Direction.SOUTH);
+        BlockPos home = helper.absolutePos(new BlockPos(8, 1, 11));
+        DuneGuardianEntity guardian = com.marco.otherside.block.SunThroneBlock.seat(helper.getLevel(), throne, ahead, home);
+        IronGolem golem = prey(helper, new BlockPos(13, 2, 14));
+        helper.assertTrue(guardian.getBbHeight() < 2.0F && guardian.getBbWidth() < 0.8F, "As big as a player: " + guardian.getBbHeight());
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(guardian.isSeated() && guardian.position().distanceTo(Vec3.atBottomCenterOf(throne)) < 0.01D, "She stays on it: " + guardian.position());
+            var tag = guardian.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            DuneGuardianEntity back = OtherSide.DUNE_GUARDIAN.get().create(helper.getLevel());
+            back.load(tag);
+            helper.assertTrue(back.isSeated() && throne.equals(back.getThrone()) && home.equals(back.getHomePos()), "And after a save");
+            var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            helper.assertTrue(!guardian.hurt(guardian.damageSources().playerAttack(player), 50.0F) && guardian.getHealth() == guardian.getMaxHealth(), "Not to be hurt in her sleep");
+            helper.assertTrue(guardian.getAttackState() == DuneGuardianEntity.STATE_DESCEND, "But that wakes her: " + guardian.getAttackState());
+        });
+        double[] top = {0.0D};
+        helper.onEachTick(() -> top[0] = Math.max(top[0], guardian.getY() - throne.getY()));
+        helper.runAfterDelay(40 + DuneGuardianEntity.DESCEND_FALL + 6, () -> helper.assertTrue(
+                guardian.position().distanceTo(Vec3.atBottomCenterOf(home.above())) < 0.8D && top[0] > 3.0D, "She lands in the middle: " + guardian.position() + ", from " + top[0]));
+        helper.runAfterDelay(40 + DuneGuardianEntity.DESCEND_LENGTH + 6, () -> {
+            helper.assertTrue(guardian.getAttackState() != DuneGuardianEntity.STATE_DESCEND && !guardian.isNoGravity(), "And fights: " + guardian.getAttackState());
+            guardian.invulnerableTime = 0;
+            helper.assertTrue(guardian.hurt(guardian.damageSources().mobAttack(golem), 20.0F), "She can be hurt now");
+            guardian.discard();
+            helper.succeed();
+        });
     }
 
     /** Nothing hurts her while she wakes; then she fights. At half her life she burns. */

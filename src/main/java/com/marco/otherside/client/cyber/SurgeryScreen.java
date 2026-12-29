@@ -3,8 +3,6 @@ package com.marco.otherside.client.cyber;
 import com.marco.otherside.cyber.Cyber;
 import com.marco.otherside.cyber.Implant;
 import com.marco.otherside.cyber.ImplantItem;
-import com.marco.otherside.client.race.RaceClient;
-import com.marco.otherside.race.Race;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -457,11 +455,6 @@ public class SurgeryScreen extends Screen {
         int bpm = 68 + (int) (6 * Mth.sin(t / 2300.0F));
         String readout = phase + "  //  BPM " + bpm + "  //  SYNC " + Math.min(100, (int) (t / 18L)) + "%";
         g.drawString(this.font, readout, this.width - 12 - this.font.width(readout), 7, alpha | 0x3AD8FF, false);
-        if (RaceClient.race() == Race.VAMPIRE) {
-            Component warn = Component.translatable("cyber.otherside.vampire_rejects");
-            g.fill(0, 23, this.width, 36, 0xB0400010);
-            g.drawString(this.font, warn, (this.width - this.font.width(warn)) / 2, 26, 0xFFFF8090, false);
-        }
     }
 
     /** Each part's label in its column, with a line to the body. */
@@ -633,7 +626,7 @@ public class SurgeryScreen extends Screen {
                 int s = slot;
                 g.renderItem(stack, x + 8, ty);
                 this.button(g, x + 28, ty + 2, w - 36, Component.translatable("cyber.otherside.install").getString(), 0xFF40FF90, mouseX, mouseY,
-                        !busy && RaceClient.race() != Race.VAMPIRE, () -> this.send(Cyber.Action.INSTALL, s, this.selected));
+                        !busy, () -> this.send(Cyber.Action.INSTALL, s, this.selected));
                 ty += 20;
                 break;
             }

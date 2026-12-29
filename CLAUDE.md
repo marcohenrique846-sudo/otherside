@@ -70,7 +70,7 @@ entre as contas do Claude.
 - Efeitos visuais respeitam `client/ParticleSettings` (config de cliente, padrão Desativado).
 - O servidor de GameTest não tem a Dimensão Espiritual (os testes usam o Nether no lugar dela).
 - Desde a 1.41.0 a Dimensão Espiritual **não** copia mais os blocos do Overworld (o `LevelMixin` foi removido).
-  A config `otherside.core.mixins.json` (obrigatória) tem os mixins de cliente (pose do combate, armaduras cosméticas
+  A config `otherside.core.mixins.json` (obrigatória) tem os mixins de cliente (armaduras cosméticas
   e sub-armadura em `HumanoidArmorLayerMixin`/`CustomHeadLayerMixin`).
 - Item ou criatura nova: registre a versão em `magic/Additions.java` (o bestiário mostra "Adicionado na X";
   o GameTest `testEverythingHasItsUpdate` falha se faltar). O "Sobre" e o histórico de versões de cada
@@ -96,7 +96,6 @@ entre as contas do Claude.
   a 1.79.0 são peças de células (`colossus/ColossusParts`; escultura em `ColossusIsland`/`ColossusAnatomy`) usadas pelo
   desenho (`client/colossus/ColossusMesh`) e pela colisão (`ColossusRide`); os blocos postos nele são blocos reais num
   terreno oculto (`world/ColossusBuild`, x/z +1.000.000). Assets: `tools/colossus_178_assets.py` e `colossus_179_assets.py`.
-  As animações de combate são quadros-chave em `combat/CombatClips`.
 - Desde a 1.80.0: o colosso tem um **hotel** na barriga (`colossus/ColossusHotel`: salão, galerias, túneis e sacadas; as pessoas são
   `PlazaMerchantEntity` com `keep(slot)` que andam junto, mantidas por `ColossusIsle.staff`) e um **parkour** numa perna
   (`colossus/ColossusParkour`: degraus e garras acham-se numa pose de referência; `client/colossus/ColossusGrip` é o agarrar). Os
@@ -164,6 +163,10 @@ entre as contas do Claude.
 - Desde a 1.98.0: a Mit mais velha em blocos vem de `tools/mit_block/` (`build.py` → `model.js` → `export.js`; o `tools/mit_adult_export.js` é do modelo antigo, não rode) e o **Guardião das Areias** de `tools/dune_guardian/` (`build.py` →
   `model.js` → `motion.js` → `export.js`; os tempos dos golpes estão também em `DuneGuardianEntity`: mude os dois). O jogo desenha um lado só das faces desses modelos. A **Pirâmide do Sol** é `worldgen/pyramid/SunPyramidPlan` (estrutura ainda com o id
   `desert_sanctuary`; `testSunPyramid` cobra que tudo seja alcançável a pé). Assets: `tools/dune_198_assets.py` e `dune_198_sounds.py`. Demos: `dune`, `pyramid`, `dance`.
+- Desde a 1.99.0 **não há mais** sistema de combate (`combat/`), raça vampiro nem menu F6. No lugar do menu há o **Livro de Aventuras** (`item/AdventureBookItem`, `client/book/`): `BookScreen` é o livro (capa, folhas que se curvam, fitas),
+  `BookChapters` os seis capítulos, `BookPage` a escrita e `BookArt` as peças. Arte e textos: `tools/book_199_assets.py`. **Criatura nova pede desenho**: `-PcutsceneDemo=sketch` fotografa todas e `python tools/book_199_sketches.py` faz os
+  desenhos a tinta (`testAdventureBook` cobra). Os ícones dos itens (32×32) vêm todos de `tools/items_199_sprites.py` (item novo: acrescente uma função lá; os `tools/*_assets.py` antigos ainda sabem gerar os velhos: não os rode para isso).
+  A guardiã dorme no trono (`block/SunThroneBlock`, estados `STATE_THRONE`/`STATE_DESCEND`), tem a altura do jogador, e a barra dela é `client/cutscene/DuneBossBar`. Blocos: `tools/dune_199_blocks.py`. Demos: `book`, `throne`, `dune`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

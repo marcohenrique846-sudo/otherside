@@ -4,6 +4,7 @@ import com.marco.otherside.OtherSide;
 import com.marco.otherside.entity.AgentB75Entity;
 import com.marco.otherside.entity.AncientBladeEntity;
 import com.marco.otherside.entity.BoneNightmareEntity;
+import com.marco.otherside.entity.DuneGuardianEntity;
 import com.marco.otherside.entity.StoneSentinelEntity;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
@@ -41,9 +42,8 @@ public final class BossCutscene {
 
     public static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "boss_cutscene");
     private static final double TRIGGER_RANGE = 40.0D;
-    /** Fractions of the cutscene: hard cut to the close-up, start of the return to the player. */
-    static final float CUT_AT = 0.42F;
-    static final float RETURN_AT = 0.86F;
+    /** The tick at which the dark that opens the Dune Guardian's cutscene is whole, and the camera jumps to her. */
+    static final float DUNE_DARK = 7.0F;
     private static final float BLEND_IN = 0.10F;
     /** Sneak may skip after this many ticks. */
     static final int SKIP_AFTER = 20;
@@ -53,6 +53,8 @@ public final class BossCutscene {
     private static int bossId = -1;
     private static int age;
     private static int skipFade = -1;
+    /** Where the boss stood as it began. */
+    private static Vec3 baseAt = Vec3.ZERO;
     private static Vec3 baseDir = new Vec3(0.0D, 0.0D, 1.0D);
     private static final Int2IntMap LAST_STATE = new Int2IntOpenHashMap();
     private static int scanTimer;
@@ -113,7 +115,7 @@ public final class BossCutscene {
             if (age >= kind.duration || skipFade == 0 || boss == null || !boss.isAlive()) {
                 stop();
             } else {
-                if (age == SKIP_AFTER / 2 || age == (int) (kind.duration * CUT_AT)) {
+                if (age == SKIP_AFTER / 2 || age == (int) (kind.duration * kind.cutAt)) {
                     play(mc, age == SKIP_AFTER / 2 ? kind.startSound : kind.titleSound, age == SKIP_AFTER / 2 ? 1.2F : 0.7F);
                 }
                 if (skipFade < 0 && age > SKIP_AFTER && mc.options.keyShift.isDown()) {
@@ -175,6 +177,13 @@ public final class BossCutscene {
                 start(mc, CutsceneKind.SILHOUETTE, shadow);
             }
         }
+        for (DuneGuardianEntity guardian : mc.level.getEntitiesOfClass(DuneGuardianEntity.class, area.inflate(16.0D))) {
+            int state = guardian.getAttackState();
+            seen.put(guardian.getId(), state);
+            if (state == DuneGuardianEntity.STATE_DESCEND && justWoke(guardian, DuneGuardianEntity.STATE_THRONE)) {
+                start(mc, CutsceneKind.DUNE_GUARDIAN, guardian);
+            }
+        }
         LAST_STATE.clear();
         LAST_STATE.putAll(seen);
     }
@@ -198,6 +207,10 @@ public final class BossCutscene {
         age = 0;
         skipFade = -1;
         Vec3 toPlayer = mc.player.position().subtract(boss.position()).multiply(1.0D, 0.0D, 1.0D);
+        baseAt = boss.position();
+        if (next == CutsceneKind.DUNE_GUARDIAN) {
+            toPlayer = Vec3.directionFromRotation(0.0F, boss.getYRot());
+        }
         baseDir = toPlayer.lengthSqr() > 1.0E-4D ? toPlayer.normalize() : Vec3.directionFromRotation(0.0F, boss.getYRot());
         play(mc, net.minecraft.sounds.SoundEvents.ELYTRA_FLYING, 1.6F);
     }
@@ -243,14 +256,19 @@ public final class BossCutscene {
         Vec3 focus = boss.getPosition(partial).add(0.0D, boss.getBbHeight() * kind.focusHeight, 0.0D);
         Vec3 shot;
         float roll;
-        if (t < CUT_AT) {
+        if (kind == CutsceneKind.DUNE_GUARDIAN) {
+            Vec3[] made = duneShot(age + partial, boss.getPosition(partial));
+            focus = made[0];
+            shot = made[1];
+            roll = (float) made[2].x;
+        } else if (t < kind.cutAt) {
             // Shot 1: low, wide, slowly orbiting: the boss towers over the frame
-            float k = ease(t / CUT_AT);
+            float k = ease(t / kind.cutAt);
             shot = orbit(focus, Mth.lerp(k, 38.0F, 12.0F), Mth.lerp(k, 10.0F, 7.0F) * kind.cameraDistance, Mth.lerp(k, -1.2F, -0.5F));
             roll = Mth.lerp(k, -5.0F, -2.0F);
         } else {
             // Shot 2: hard cut to a close push-in from the other side, for the title card
-            float k = ease((t - CUT_AT) / (1.0F - CUT_AT));
+            float k = ease((t - kind.cutAt) / (1.0F - kind.cutAt));
             shot = orbit(focus, Mth.lerp(k, -24.0F, -32.0F), Mth.lerp(k, 4.8F, 3.6F) * kind.cameraDistance, Mth.lerp(k, 0.4F, 0.6F));
             roll = Mth.lerp(k, 2.0F, 0.0F);
         }
@@ -261,15 +279,20 @@ public final class BossCutscene {
 
         // Blend from / back to the player's own eyes (and out early if skipped)
         float blend = 1.0F;
-        if (t < BLEND_IN) {
+        if (kind == CutsceneKind.DUNE_GUARDIAN && t < kind.returnAt) {
+            blend = age + partial < DUNE_DARK ? 0.0F : 1.0F;
+        } else if (t < BLEND_IN) {
             blend = ease(t / BLEND_IN);
-        } else if (t > RETURN_AT) {
-            blend = 1.0F - ease((t - RETURN_AT) / (1.0F - RETURN_AT));
+        } else if (t > kind.returnAt) {
+            blend = 1.0F - ease((t - kind.returnAt) / (1.0F - kind.returnAt));
         }
         blend *= skipFade(partial);
 
         // Impact shake when the boss breaks free / stands up, and on the cut
-        float shake = shakeAt(age + partial, kind.impactTick, 10.0F, 1.6F) + shakeAt(age + partial, kind.duration * CUT_AT, 6.0F, 0.8F);
+        float shake = shakeAt(age + partial, kind.impactTick, 10.0F, 1.6F) + shakeAt(age + partial, kind.duration * kind.cutAt, 6.0F, 0.8F);
+        if (kind == CutsceneKind.DUNE_GUARDIAN) {
+            shake += shakeAt(age + partial, DuneGuardianEntity.DESCEND_LEAP, 7.0F, 0.7F) + shakeAt(age + partial, DuneGuardianEntity.DESCEND_ROAR, 16.0F, 1.3F);
+        }
         float sx = Mth.sin((age + partial) * 2.9F) * shake;
         float sy = Mth.cos((age + partial) * 3.7F) * shake;
 
@@ -298,10 +321,57 @@ public final class BossCutscene {
         }
         if (kind != null && event.usedConfiguredFov()) {
             float t = progress((float) event.getPartialTick());
-            float zoom = t < CUT_AT ? 1.0F : Mth.lerp(ease((t - CUT_AT) / (1.0F - CUT_AT)), 0.92F, 0.82F);
-            float blend = t > RETURN_AT ? 1.0F - ease((t - RETURN_AT) / (1.0F - RETURN_AT)) : 1.0F;
+            float zoom = kind == CutsceneKind.DUNE_GUARDIAN ? duneZoom(age + (float) event.getPartialTick()) : t < kind.cutAt ? 1.0F : Mth.lerp(ease((t - kind.cutAt) / (1.0F - kind.cutAt)), 0.92F, 0.82F);
+            float blend = t > kind.returnAt ? 1.0F - ease((t - kind.returnAt) / (1.0F - kind.returnAt)) : 1.0F;
             event.setFOV(event.getFOV() * Mth.lerp(blend, 1.0F, zoom));
         }
+    }
+
+    // --- The Dune Guardian's four shots
+
+    private static final float DUNE_RISE = 34.0F;
+    private static final float DUNE_FLIGHT = 68.0F;
+    private static final float DUNE_TITLE = 100.0F;
+
+    /**
+     * What is looked at, from where, and the roll (x), {@code t} ticks into it: (1) her face, close, drifting in as her eyes
+     * open; (2) from the foot of the steps, looking up, as she rises and her wings spread; (3) from the side of the hall,
+     * following her leap, a little late; (4) low, where she landed, drawing back before her roar.
+     */
+    static Vec3[] duneShot(float t, Vec3 now) {
+        Vec3 f = baseDir;
+        Vec3 r = new Vec3(-f.z, 0.0D, f.x);
+        if (t < DUNE_RISE) {
+            float k = ease((t - DUNE_DARK) / (DUNE_RISE + 6.0F - DUNE_DARK));
+            Vec3 face = baseAt.add(f.scale(0.12D)).add(0.0D, Mth.lerp(k, 1.12F, 1.24F), 0.0D);
+            return new Vec3[]{face, baseAt.add(f.scale(Mth.lerp(k, 2.3F, 1.45F))).add(r.scale(Mth.lerp(k, 0.75F, 0.35F))).add(0.0D, Mth.lerp(k, 1.0F, 1.2F), 0.0D), new Vec3(Mth.lerp(k, 3.0F, 0.0F), 0.0D, 0.0D)};
+        }
+        if (t < DUNE_FLIGHT) {
+            float k = ease((t - DUNE_RISE + 4.0F) / (DUNE_FLIGHT - DUNE_RISE + 8.0F));
+            return new Vec3[]{now.add(0.0D, Mth.lerp(k, 1.2F, 1.5F), 0.0D), baseAt.add(f.scale(Mth.lerp(k, 6.6F, 5.4F))).add(r.scale(Mth.lerp(k, -2.6F, -1.2F))).add(0.0D, Mth.lerp(k, -1.7F, -1.1F), 0.0D), new Vec3(-2.5D, 0.0D, 0.0D)};
+        }
+        if (t < DUNE_TITLE) {
+            float k = (t - DUNE_FLIGHT) / (DUNE_TITLE - DUNE_FLIGHT);
+            Vec3 at = baseAt.add(f.scale(Mth.lerp(k, 9.0F, 12.0F))).add(r.scale(Mth.lerp(k, 10.5F, 8.0F))).add(0.0D, Mth.lerp(k, 0.2F, -1.4F), 0.0D);
+            return new Vec3[]{now.add(0.0D, 1.0D, 0.0D), at, new Vec3(1.5D, 0.0D, 0.0D)};
+        }
+        float k = ease((t - DUNE_TITLE) / 34.0F);
+        // (drawing back as she spreads her wings)
+        return new Vec3[]{now.add(0.0D, Mth.lerp(k, 0.75F, 1.0F), 0.0D), now.add(f.scale(Mth.lerp(k, 2.6F, 4.4F))).add(r.scale(Mth.lerp(k, -1.7F, -0.7F))).add(0.0D, Mth.lerp(k, 0.35F, 0.55F), 0.0D),
+                new Vec3(Mth.lerp(k, -4.0F, 0.0F), 0.0D, 0.0D)};
+    }
+
+    private static float duneZoom(float t) {
+        if (t < DUNE_DARK) {
+            return 1.0F;
+        }
+        if (t < DUNE_RISE) {
+            return 0.72F;
+        }
+        if (t < DUNE_FLIGHT) {
+            return 0.95F;
+        }
+        return t < DUNE_TITLE ? Mth.lerp(ease((t - DUNE_FLIGHT) / 26.0F), 0.9F, 0.58F) : 0.9F;
     }
 
     private static Vec3 orbit(Vec3 focus, float angleDeg, double distance, double height) {

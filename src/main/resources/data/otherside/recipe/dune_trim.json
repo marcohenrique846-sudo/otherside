@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "BBB",
+    "TGL",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "otherside:dune_bricks"
+    },
+    "T": {
+      "item": "minecraft:cyan_dye"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "L": {
+      "item": "minecraft:lapis_lazuli"
+    }
+  },
+  "result": {
+    "id": "otherside:dune_trim",
+    "count": 8
+  }
+}

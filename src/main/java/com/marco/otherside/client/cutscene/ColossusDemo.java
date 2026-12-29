@@ -6,7 +6,7 @@ import com.marco.otherside.client.colossus.ColossusBuilding;
 import com.marco.otherside.client.colossus.ColossusEffects;
 import com.marco.otherside.client.colossus.ColossusMesh;
 import com.marco.otherside.client.colossus.ColossusSenses;
-import com.marco.otherside.client.magic.MagicScreen;
+import com.marco.otherside.client.book.BookScreen;
 import com.marco.otherside.client.colossus.ColossusGrip;
 import com.marco.otherside.colossus.ColossusHotel;
 import com.marco.otherside.colossus.ColossusIsland;
@@ -441,8 +441,8 @@ public final class ColossusDemo {
                 Bestiary.of(player).see(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(OtherSide.ISLAND_COLOSSUS.get()));
             });
             case 2870 -> {
-                MagicScreen.showPage(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(OtherSide.ISLAND_COLOSSUS.get()), false);
-                mc.setScreen(new MagicScreen());
+                BookScreen.showEntry(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(OtherSide.ISLAND_COLOSSUS.get()), false);
+                mc.setScreen(new BookScreen());
             }
             case 2910 -> {
                 shot(mc, "bestiary");

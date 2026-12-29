@@ -2,7 +2,6 @@ package com.marco.otherside;
 
 import com.marco.otherside.accessory.Accessories;
 import com.marco.otherside.block.CageGlassBlock;
-import com.marco.otherside.block.DuneAltarBlock;
 import com.marco.otherside.block.KeycardReaderBlock;
 import com.marco.otherside.block.MysticCauldronBlock;
 import com.marco.otherside.block.SapLogBlock;
@@ -265,16 +264,46 @@ public class OtherSide {
     );
 
     // Desert Boss & Structure Content
-    public static final DeferredBlock<DuneAltarBlock> DUNE_ALTAR = BLOCKS.registerBlock(
-            "dune_altar",
-            DuneAltarBlock::new,
+    /** 1.99.0: the throne of the Dune Guardian (in place of the Dune Altar). */
+    public static final DeferredBlock<com.marco.otherside.block.SunThroneBlock> SUN_THRONE = BLOCKS.registerBlock(
+            "sun_throne",
+            com.marco.otherside.block.SunThroneBlock::new,
             BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.SAND)
-                    .strength(5.0F, 1200.0F)
+                    .mapColor(MapColor.GOLD)
+                    .strength(-1.0F, 3600000.0F)
                     .sound(SoundType.STONE)
-                    .requiresCorrectToolForDrops()
+                    .noLootTable()
+                    .noOcclusion()
+                    .lightLevel(state -> 6)
     );
-    public static final DeferredItem<BlockItem> DUNE_ALTAR_ITEM = ITEMS.registerSimpleBlockItem("dune_altar", DUNE_ALTAR);
+    public static final DeferredItem<BlockItem> SUN_THRONE_ITEM = ITEMS.registerSimpleBlockItem("sun_throne", SUN_THRONE);
+
+    static {
+        // (altars of older worlds become empty thrones)
+        ResourceLocation altar = ResourceLocation.fromNamespaceAndPath(MODID, "dune_altar");
+        BLOCKS.addAlias(altar, ResourceLocation.fromNamespaceAndPath(MODID, "sun_throne"));
+        ITEMS.addAlias(altar, ResourceLocation.fromNamespaceAndPath(MODID, "sun_throne"));
+    }
+
+    // 1.99.0: what the Pyramid of the Sun is built of (textures: tools/dune_199_blocks.py)
+    public static final DeferredBlock<Block> DUNE_BRICKS = BLOCKS.registerBlock("dune_bricks", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(1.2F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops());
+    public static final DeferredItem<BlockItem> DUNE_BRICKS_ITEM = ITEMS.registerSimpleBlockItem("dune_bricks", DUNE_BRICKS);
+    public static final DeferredBlock<Block> DUNE_GLYPHS = BLOCKS.registerBlock("dune_glyphs", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(1.2F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops());
+    public static final DeferredItem<BlockItem> DUNE_GLYPHS_ITEM = ITEMS.registerSimpleBlockItem("dune_glyphs", DUNE_GLYPHS);
+    public static final DeferredBlock<Block> DUNE_TRIM = BLOCKS.registerBlock("dune_trim", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(1.2F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops());
+    public static final DeferredItem<BlockItem> DUNE_TRIM_ITEM = ITEMS.registerSimpleBlockItem("dune_trim", DUNE_TRIM);
+    public static final DeferredBlock<Block> DUNE_TILE = BLOCKS.registerBlock("dune_tile", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(1.2F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops());
+    public static final DeferredItem<BlockItem> DUNE_TILE_ITEM = ITEMS.registerSimpleBlockItem("dune_tile", DUNE_TILE);
+    public static final DeferredBlock<net.minecraft.world.level.block.RotatedPillarBlock> DUNE_PILLAR = BLOCKS.registerBlock("dune_pillar", net.minecraft.world.level.block.RotatedPillarBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(1.2F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops());
+    public static final DeferredItem<BlockItem> DUNE_PILLAR_ITEM = ITEMS.registerSimpleBlockItem("dune_pillar", DUNE_PILLAR);
+    public static final DeferredBlock<Block> DUNE_LAMP = BLOCKS.registerBlock("dune_lamp", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(1.2F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops().lightLevel(state -> 15));
+    public static final DeferredItem<BlockItem> DUNE_LAMP_ITEM = ITEMS.registerSimpleBlockItem("dune_lamp", DUNE_LAMP);
 
     // Unbreakable vault seal: dissolves when the Dune Guardian dies
     public static final DeferredBlock<SandSealBlock> SAND_SEAL = BLOCKS.registerBlock(
@@ -298,7 +327,8 @@ public class OtherSide {
     public static final DeferredHolder<EntityType<?>, EntityType<DuneGuardianEntity>> DUNE_GUARDIAN = ENTITY_TYPES.register(
             "dune_guardian",
             () -> EntityType.Builder.of(DuneGuardianEntity::new, MobCategory.MONSTER)
-                    .sized(1.6F, 3.6F)
+                    .sized(0.7F, 1.95F)
+                    .eyeHeight(1.62F)
                     .fireImmune()
                     .clientTrackingRange(10)
                     .updateInterval(1)
@@ -424,15 +454,6 @@ public class OtherSide {
             () -> new DeferredSpawnEggItem(ANCIENT_BLADE, 0x8A8F96, 0x4FE3FF, new Item.Properties())
     );
 
-    // The combat mode's weapons (Epic Fight style): each with its own combo, special and heft
-    public static final DeferredItem<com.marco.otherside.combat.CombatWeaponItem> LONGSWORD = ITEMS.register("longsword",
-            () -> new com.marco.otherside.combat.CombatWeaponItem(com.marco.otherside.combat.Style.LONGSWORD, 4.0F, -2.6F, 0.5F, new Item.Properties()));
-    public static final DeferredItem<com.marco.otherside.combat.CombatWeaponItem> GREATSWORD = ITEMS.register("greatsword",
-            () -> new com.marco.otherside.combat.CombatWeaponItem(com.marco.otherside.combat.Style.GREATSWORD, 6.0F, -3.0F, 0.75F, new Item.Properties()));
-    public static final DeferredItem<com.marco.otherside.combat.CombatWeaponItem> SPEAR = ITEMS.register("spear",
-            () -> new com.marco.otherside.combat.CombatWeaponItem(com.marco.otherside.combat.Style.SPEAR, 2.5F, -2.5F, 1.5F, new Item.Properties()));
-    public static final DeferredItem<com.marco.otherside.combat.CombatWeaponItem> DAGGERS = ITEMS.register("daggers",
-            () -> new com.marco.otherside.combat.CombatWeaponItem(com.marco.otherside.combat.Style.DAGGERS, 0.5F, -1.6F, 0.0F, new Item.Properties()));
 
     // Reward: placed on the ground it becomes a pet blade that follows its owner
     public static final DeferredItem<CompanionItem> ANCIENT_SWORD = ITEMS.register(
@@ -933,6 +954,12 @@ public class OtherSide {
                     .fireResistant(), 1.3F)
     );
 
+    // 1.99.0: the Adventure Book, in place of the menu of key F6
+    public static final DeferredItem<com.marco.otherside.item.AdventureBookItem> ADVENTURE_BOOK = ITEMS.register(
+            "adventure_book",
+            () -> new com.marco.otherside.item.AdventureBookItem(new Item.Properties().stacksTo(1))
+    );
+
     // Magic Book: found in the abandoned taiga house; reading it unlocks magic
     public static final DeferredItem<com.marco.otherside.item.MagicBookItem> MAGIC_BOOK = ITEMS.register(
             "magic_book",
@@ -1387,18 +1414,14 @@ public class OtherSide {
         return ITEMS.register(name, () -> new com.marco.otherside.cyber.ImplantItem(implant, new Item.Properties().stacksTo(1).rarity(rarity)));
     }
 
-    // 1.41.0: the Bandage (wounds of the combat mode); the sub-armors are in armor.SubArmor
+    // 1.41.0: the Bandage (for the wounds bosses' blows leave); the sub-armors are in armor.SubArmor
     public static final DeferredItem<com.marco.otherside.injury.BandageItem> BANDAGE = ITEMS.register(
             "bandage",
             () -> new com.marco.otherside.injury.BandageItem(new Item.Properties().stacksTo(16))
     );
 
-    // 1.40.2: the Vampire Blood (the vampire race), Saf's hologram (Data Server + Holographic Projector), the Stone Mimic,
+    // 1.40.2: Saf's hologram (Data Server + Holographic Projector), the Stone Mimic,
     // the Spirit Dimension's music
-    public static final DeferredItem<com.marco.otherside.race.VampireBloodItem> VAMPIRE_BLOOD = ITEMS.register(
-            "vampire_blood",
-            () -> new com.marco.otherside.race.VampireBloodItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE))
-    );
 
     public static final DeferredBlock<com.marco.otherside.computer.DataServerBlock> DATA_SERVER = BLOCKS.registerBlock(
             "data_server",
@@ -1464,6 +1487,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(SOUL.get()),
                             () -> new net.minecraft.world.item.ItemStack(SOLID_SOUL.get()),
                             () -> new net.minecraft.world.item.ItemStack(ETHEREAL_GOGGLES.get()),
+                            () -> new net.minecraft.world.item.ItemStack(ADVENTURE_BOOK.get()),
                             () -> new net.minecraft.world.item.ItemStack(MAGIC_BOOK.get()),
                             () -> new net.minecraft.world.item.ItemStack(GRIMOIRE.get()),
                             () -> new net.minecraft.world.item.ItemStack(PORTAL_KEY.get()),
@@ -1479,10 +1503,6 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(SERAPH_WING_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(TENTACLE_PACK.get()),
                             () -> new net.minecraft.world.item.ItemStack(ANCIENT_SWORD.get()),
-                            () -> new net.minecraft.world.item.ItemStack(LONGSWORD.get()),
-                            () -> new net.minecraft.world.item.ItemStack(GREATSWORD.get()),
-                            () -> new net.minecraft.world.item.ItemStack(SPEAR.get()),
-                            () -> new net.minecraft.world.item.ItemStack(DAGGERS.get()),
                             () -> new net.minecraft.world.item.ItemStack(POWER_BRIBE.get()),
                             () -> new net.minecraft.world.item.ItemStack(SENTINEL_SHIELD.get()),
                             () -> new net.minecraft.world.item.ItemStack(GRAPPLING_HOOK.get()),
@@ -1490,7 +1510,6 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(DUNE_CORE.get()),
                             () -> new net.minecraft.world.item.ItemStack(CELESTIAL_FEATHER.get()),
                             () -> new net.minecraft.world.item.ItemStack(SAF_PROCESSOR.get()),
-                            () -> new net.minecraft.world.item.ItemStack(VAMPIRE_BLOOD.get()),
                             () -> new net.minecraft.world.item.ItemStack(BANDAGE.get()),
                             () -> new net.minecraft.world.item.ItemStack(CYBER_OPTICS.get()),
                             () -> new net.minecraft.world.item.ItemStack(NEURAL_ACCELERATOR.get()),
@@ -1514,7 +1533,13 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_BODY.get()),
                             () -> new net.minecraft.world.item.ItemStack(RED_BAT_WING.get()),
                             () -> new net.minecraft.world.item.ItemStack(MYSTIC_SAP.get()),
-                            () -> new net.minecraft.world.item.ItemStack(DUNE_ALTAR_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(SUN_THRONE_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DUNE_BRICKS_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DUNE_GLYPHS_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DUNE_TRIM_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DUNE_TILE_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DUNE_PILLAR_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(DUNE_LAMP_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(SAND_SEAL_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(CAGE_GLASS_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(KEYCARD_READER_ITEM.get()),
@@ -1624,7 +1649,6 @@ public class OtherSide {
         com.marco.otherside.computer.Computers.register(modEventBus);
         com.marco.otherside.magic.Morph.register(modEventBus);
         com.marco.otherside.magic.Missions.register(modEventBus);
-        com.marco.otherside.combat.Combat.register(modEventBus);
         com.marco.otherside.race.Races.register(modEventBus);
         com.marco.otherside.injury.Injuries.register(modEventBus);
         com.marco.otherside.armor.Wardrobes.register(modEventBus);
@@ -1662,6 +1686,7 @@ public class OtherSide {
         com.marco.otherside.city.Bytecoins.register(modEventBus);
         com.marco.otherside.hearth.Hearthlands.register(modEventBus);
         com.marco.otherside.nether.Dragons.register(modEventBus);
+        com.marco.otherside.item.AdventureBookItem.register();
         STRUCTURE_PIECES.register(modEventBus);
 
         NeoForge.EVENT_BUS.register(this);
@@ -1736,13 +1761,15 @@ public class OtherSide {
 
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
-            event.accept(DUNE_ALTAR_ITEM);
+            event.accept(SUN_THRONE_ITEM);
+            event.accept(DUNE_BRICKS_ITEM);
+            event.accept(DUNE_GLYPHS_ITEM);
+            event.accept(DUNE_TRIM_ITEM);
+            event.accept(DUNE_TILE_ITEM);
+            event.accept(DUNE_PILLAR_ITEM);
+            event.accept(DUNE_LAMP_ITEM);
         } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(DUNE_CORE);
-            event.accept(LONGSWORD);
-            event.accept(GREATSWORD);
-            event.accept(SPEAR);
-            event.accept(DAGGERS);
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(DUNE_GUARDIAN_SPAWN_EGG);
             event.accept(AGENT_B75_SPAWN_EGG);

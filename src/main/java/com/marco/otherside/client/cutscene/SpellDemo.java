@@ -143,13 +143,13 @@ public final class SpellDemo {
                 }
             });
             case 182 -> {
-                com.marco.otherside.client.magic.MagicScreen.showTab(0);
-                mc.setScreen(new com.marco.otherside.client.magic.MagicScreen());
+                com.marco.otherside.client.book.BookScreen.show(com.marco.otherside.client.book.BookScreen.MAGIC, 0);
+                mc.setScreen(new com.marco.otherside.client.book.BookScreen());
             }
             case 206 -> shot(mc, "spells_cards");
             case 208 -> {
-                com.marco.otherside.client.magic.MagicScreen.showTab(1);
-                mc.setScreen(new com.marco.otherside.client.magic.MagicScreen());
+                com.marco.otherside.client.book.BookScreen.show(com.marco.otherside.client.book.BookScreen.MAGIC, 1);
+                mc.setScreen(new com.marco.otherside.client.book.BookScreen());
             }
             case 232 -> shot(mc, "spells_card_panel");
             case 234 -> {

@@ -21,7 +21,6 @@
     "HumanoidModelCastMixin",
     "LevelRendererRainMixin",
     "LightTextureMixin",
-    "LivingEntityRendererCombatMixin",
     "PlayerRendererGlideMixin"
   ],
   "injectors": {

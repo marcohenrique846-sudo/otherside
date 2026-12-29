@@ -51,7 +51,7 @@ import java.util.function.Supplier;
 
 /**
  * The cyber-human race (since 1.42.0). At the Surgery Table a player puts implants in their body, one per part: the first
- * one makes them a cyber-human (a vampire's blood rejects the metal: they must be human), taking the last one out makes
+ * one makes them a cyber-human, taking the last one out makes
  * them human again. The implants work all the time (optics, arms, plating, tendons) but the Neural Accelerator, which
  * runs on the race key (B): for {@link #ACCEL_TICKS} the world around slows down while the player moves and strikes
  * faster, leaving coloured after-images behind (client). Since 1.44.0 the slowing is time itself within
@@ -235,7 +235,7 @@ public final class Cyber {
 
     /**
      * Puts in the implant held in inventory slot {@code slot}: one is spent, the one already in that part (if any) comes
-     * back to the inventory. A vampire cannot; a human becomes a cyber-human.
+     * back to the inventory. A human becomes a cyber-human.
      */
     public static boolean install(ServerPlayer player, int slot) {
         if (slot < 0 || slot >= player.getInventory().getContainerSize()) {
@@ -243,10 +243,6 @@ public final class Cyber {
         }
         ItemStack stack = player.getInventory().getItem(slot);
         if (!(stack.getItem() instanceof ImplantItem item)) {
-            return false;
-        }
-        if (Races.of(player).race() == Race.VAMPIRE) {
-            player.displayClientMessage(Component.translatable("cyber.otherside.vampire_rejects").withStyle(ChatFormatting.DARK_RED), true);
             return false;
         }
         Implant implant = item.implant;

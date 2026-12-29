@@ -3,7 +3,7 @@ package com.marco.otherside.client.gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 
-/** 1.97.0: the body of the cards that lie on the F6 screen's pages: it comes in turning up, lifts on a spring under the mouse, and is lit while what it tells of is had. */
+/** 1.97.0: the body of the cards that lie on the menus's pages: it comes in turning up, lifts on a spring under the mouse, and is lit while what it tells of is had. */
 public final class MotionCard {
 
     private MotionCard() {

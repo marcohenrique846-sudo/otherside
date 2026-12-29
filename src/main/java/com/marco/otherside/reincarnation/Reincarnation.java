@@ -1,7 +1,6 @@
 package com.marco.otherside.reincarnation;
 
 import com.marco.otherside.OtherSide;
-import com.marco.otherside.combat.Combat;
 import com.marco.otherside.cyber.Cyber;
 import com.marco.otherside.magic.Bestiary;
 import com.marco.otherside.magic.Magic;
@@ -49,9 +48,9 @@ import java.util.function.Supplier;
 /**
  * The reincarnation (since 1.42.0). In each world a player earns reincarnation points ({@link #BOSS_POINTS} for each boss
  * defeated the first time, 1 for every {@link #KILLS_PER_POINT} monsters) and spends them sealing memories in their soul
- * ({@link Memory}: the race, the spells, the magic's growth, the combat points and skills, and up to {@link #MAX_ITEMS}
+ * ({@link Memory}: the race, the spells, the magic's growth, and up to {@link #MAX_ITEMS}
  * special items). The soul's archive ({@link SoulArchive}) lives outside the worlds: in another world the player awakens
- * it once, from the F6 screen's Reincarnation tab, and gets back all it holds (the archive is then empty).
+ * it once, from the Adventure Book's last chapter, and gets back all it holds (the archive is then empty).
  */
 public final class Reincarnation {
 
@@ -275,29 +274,6 @@ public final class Reincarnation {
                 }
                 return tag;
             }
-            case COMBAT_POINTS -> {
-                int points = Combat.data(player).serializeNBT(provider).getInt("points");
-                if (points <= 0) {
-                    return null;
-                }
-                CompoundTag tag = new CompoundTag();
-                tag.putInt("points", points);
-                return tag;
-            }
-            case COMBAT_SKILLS -> {
-                CompoundTag combat = Combat.data(player).serializeNBT(provider);
-                // the Roll is known by everyone from the start
-                if ((combat.getInt("learned") & ~(1 << com.marco.otherside.combat.CombatSkill.ROLL.ordinal())) == 0) {
-                    return null;
-                }
-                CompoundTag tag = new CompoundTag();
-                for (String key : combat.getAllKeys()) {
-                    if (key.equals("learned") || key.equals("dodge") || key.startsWith("passive")) {
-                        tag.put(key, combat.get(key).copy());
-                    }
-                }
-                return tag;
-            }
             default -> {
                 return null;
             }
@@ -411,17 +387,6 @@ public final class Reincarnation {
                 now.putBoolean("Unlocked", true);
                 magic.deserializeNBT(provider, now);
                 Magic.sync(player);
-            }
-            case COMBAT_POINTS, COMBAT_SKILLS -> {
-                var combat = Combat.data(player);
-                CompoundTag now = combat.serializeNBT(provider);
-                if (memory == Memory.COMBAT_POINTS) {
-                    now.putInt("points", now.getInt("points") + tag.getInt("points"));
-                } else {
-                    now.merge(tag);
-                }
-                combat.deserializeNBT(provider, now);
-                Combat.syncNow(player);
             }
             default -> {
             }

@@ -25,36 +25,44 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 1.98.0: the great pyramid of the Dune Guardian as it is drawn, whole, from its seed. Its gate faces south (+z); y 0 is the
- * floor, one walks at y 1.
+ * 1.98.0: the great pyramid of the Dune Guardian as it is drawn, whole, from its seed (1.99.0: larger by half, its altar gone and
+ * a throne hall in its place). Its gate faces south (+z); y 0 is the floor, one walks at y 1.
  * <pre>
- *   outside    95 x 95 and 45 high, three great steps of worn casing, two bands of colour, a point of gold and light; a causeway
+ *   outside    127 x 127 and 58 high, four great steps of worn casing, bands of colour, a point of gold and light; a causeway
  *              with obelisks, two seated falcons 16 high, a stair of nine steps up to the gate
- *   gate y 8   the gallery comes down to the antechamber (z 20..25), from which one sees the altar through bars
+ *   gate y 8   the long gallery comes down to the antechamber (z 28..33), from which one sees the throne through bars
  *   east       a corridor of tripwires, the guards' room, a pit crossed on a beam, the hall of the scales; its door to the great hall
  *   west       a corridor with tripwires, the scribes' room, the armoury; its door to the great hall
  *   north      east the tomb (from it a stair to the crypt, under the vault), west the embalmers' room
- *   great hall 35 x 35, 33 high, its ceiling stepping in to the sun that hangs in it; eight pillars, the altar in the middle
- *   vault      north of the great hall, behind the Sand Seal, that only the guardian's fall opens
+ *   great hall 51 x 51, 42 high, its ceiling stepping in to the sun that hangs in it; two rows of pillars, and at its north end,
+ *              on a dais, under a winged sun, the throne, and she on it, asleep
+ *   vault      north of the great hall, its door behind the throne: the Sand Seal, that only the guardian's fall opens
  * </pre>
+ * Each part is drawn as it was in the smaller pyramid and moved as a whole ({@link #move}): the wings by {@link #OUT}, the gate and
+ * the causeway by {@link #FAR}.
  */
 public final class SunPyramidPlan {
 
-    static final int X0 = -50;
-    static final int X1 = 50;
+    static final int X0 = -68;
+    static final int X1 = 68;
     static final int Y0 = -13;
-    static final int Y1 = 48;
-    static final int Z0 = -50;
-    static final int Z1 = 66;
+    static final int Y1 = 62;
+    static final int Z0 = -68;
+    static final int Z1 = 84;
 
     /** Half the great hall's floor; its walls stand straight up to {@link #SPRING}, then step in. */
-    static final int HALL = 17;
-    static final int SPRING = 15;
+    static final int HALL = 25;
+    static final int SPRING = 17;
     /** The floor of the gate, and of the crypt. */
     static final int GATE = 8;
     static final int CRYPT = -10;
+    private static final int OUT = 8;
+    private static final int FAR = 16;
+    /** How far the middle of the hall is before the throne, and how high it stands. */
+    public static final int THRONE_WAY = 17;
+    static final int THRONE_Y = 4;
 
-    public enum What { CHEST, VAULT, SPAWN_HUSK, HUSK, DISPENSER, SAND, POT }
+    public enum What { CHEST, VAULT, SPAWN_HUSK, HUSK, DISPENSER, SAND, POT, THRONE }
 
     record Mark(BlockPos at, What what) {
     }
@@ -67,6 +75,9 @@ public final class SunPyramidPlan {
     private final BlockState[] cells = new BlockState[NX * NY * NZ];
     private final boolean[] stands = new boolean[NX * NZ];
     private final int salt;
+    /** Where the part being drawn is moved to. */
+    private int ox;
+    private int oz;
 
     private static final BlockState AIR = Blocks.CAVE_AIR.defaultBlockState();
     private static final BlockState SANDSTONE = Blocks.SANDSTONE.defaultBlockState();
@@ -82,6 +93,12 @@ public final class SunPyramidPlan {
     private static final BlockState DARK = Blocks.BROWN_TERRACOTTA.defaultBlockState();
     private static final BlockState GOLD = Blocks.GOLD_BLOCK.defaultBlockState();
     private static final BlockState GLOW = Blocks.OCHRE_FROGLIGHT.defaultBlockState();
+    private static final BlockState BRICK = OtherSide.DUNE_BRICKS.get().defaultBlockState();
+    private static final BlockState SIGNS = OtherSide.DUNE_GLYPHS.get().defaultBlockState();
+    private static final BlockState TRIM = OtherSide.DUNE_TRIM.get().defaultBlockState();
+    private static final BlockState TILE = OtherSide.DUNE_TILE.get().defaultBlockState();
+    private static final BlockState SHAFT = OtherSide.DUNE_PILLAR.get().defaultBlockState();
+    private static final BlockState LAMP = OtherSide.DUNE_LAMP.get().defaultBlockState();
     private static final BlockState LIMESTONE = Blocks.CALCITE.defaultBlockState();
     private static final BlockState FIRE = Blocks.CAMPFIRE.defaultBlockState();
     private static final BlockState WALL = Blocks.SANDSTONE_WALL.defaultBlockState();
@@ -90,17 +107,29 @@ public final class SunPyramidPlan {
     SunPyramidPlan(long seed) {
         this.salt = (int) (seed ^ seed >>> 32) & 0xFFFF;
         this.mass();
+        this.move(0, FAR);
         this.causeway();
         this.gate();
+        this.move(0, 0);
         this.hall();
+        this.move(0, OUT);
         this.gallery();
         // (the rooms before the wings, whose doors are cut through these rooms' walls)
+        this.move(OUT, -OUT);
         this.tomb();
+        this.move(-OUT, -OUT);
         this.embalmers();
         this.eastWing();
         this.westWing();
         this.crypt();
+        this.move(0, -OUT);
         this.vault();
+    }
+
+    /** What is drawn from now on is moved by so much. */
+    private void move(int x, int z) {
+        this.ox = x;
+        this.oz = z;
     }
 
     // ------------------------------------------------------------------ the sheet it is drawn on
@@ -123,7 +152,20 @@ public final class SunPyramidPlan {
         return on(x, 0, z) && this.stands[(x - X0) * NZ + z - Z0];
     }
 
+    /** What has been drawn there. */
+    private BlockState there(int x, int y, int z) {
+        return this.get(x + this.ox, y, z + this.oz);
+    }
+
+    private void stand(int x, int z) {
+        if (on(x + this.ox, 0, z + this.oz)) {
+            this.stands[(x + this.ox - X0) * NZ + z + this.oz - Z0] = true;
+        }
+    }
+
     private void set(int x, int y, int z, BlockState state) {
+        x += this.ox;
+        z += this.oz;
         if (on(x, y, z)) {
             this.cells[index(x, y, z)] = state;
         }
@@ -148,7 +190,7 @@ public final class SunPyramidPlan {
     }
 
     private void mark(int x, int y, int z, What what) {
-        this.marks.add(new Mark(new BlockPos(x, y, z), what));
+        this.marks.add(new Mark(new BlockPos(x + this.ox, y, z + this.oz), what));
     }
 
     private double hash(int x, int y, int z, int more) {
@@ -205,12 +247,12 @@ public final class SunPyramidPlan {
             return CUT;
         }
         if (up == 4 && height >= 6) {
-            return Math.floorMod(along, 6) == 0 ? OCHRE : Math.floorMod(along, 6) == 3 ? CARVED : TEAL;
+            return SIGNS;
         }
         if (up == height - 1) {
-            return CARVED;
+            return TRIM;
         }
-        return Math.floorMod(along + (up % 2) * 2, 5) == 0 ? CUT : SMOOTH;
+        return BRICK;
     }
 
     private BlockState paving(int x, int z) {
@@ -218,7 +260,7 @@ public final class SunPyramidPlan {
         if (Math.floorMod(x, 4) == 0 || Math.floorMod(z, 4) == 0) {
             return odd < 0.1D ? SANDSTONE : CUT;
         }
-        return odd < 0.08D ? SANDSTONE : SMOOTH;
+        return Math.floorMod(x, 4) == 2 && Math.floorMod(z, 4) == 2 ? TILE : odd < 0.08D ? SANDSTONE : SMOOTH;
     }
 
     /**
@@ -250,11 +292,11 @@ public final class SunPyramidPlan {
     }
 
     private void pilaster(int x, int floor, int z, int height) {
-        this.set(x, floor + 1, z, CARVED);
+        this.set(x, floor + 1, z, TRIM);
         for (int y = 2; y < height; y++) {
-            this.set(x, floor + y, z, WALL.setValue(WallBlock.UP, true));
+            this.set(x, floor + y, z, SHAFT);
         }
-        this.set(x, floor + height, z, CUT);
+        this.set(x, floor + height, z, TRIM);
     }
 
     /** A passage: like a room, narrow, a lantern hanging every so often. */
@@ -275,9 +317,9 @@ public final class SunPyramidPlan {
                 boolean jamb = Math.abs(a) > half;
                 this.set(px, floor, pz, RED);
                 for (int y = 1; y <= height; y++) {
-                    this.set(px, floor + y, pz, jamb ? y == height ? GOLD : CARVED : AIR);
+                    this.set(px, floor + y, pz, jamb ? y == height ? GOLD : SHAFT : AIR);
                 }
-                this.set(px, floor + height + 1, pz, Math.abs(a) <= half ? TEAL : OCHRE);
+                this.set(px, floor + height + 1, pz, Math.abs(a) <= half ? TRIM : LAMP);
             }
         }
     }
@@ -308,24 +350,24 @@ public final class SunPyramidPlan {
 
     // ------------------------------------------------------------------ outside
 
-    /** Half its width at height {@code y}: three steps, each two blocks further in. */
+    /** Half its width at height {@code y}: four steps, each two blocks further in. */
     static int half(int y) {
-        return y <= 0 ? 47 : 47 - y - (y >= 15 ? 2 : 0) - (y >= 30 ? 2 : 0);
+        return y <= 0 ? 63 : 63 - y - (y >= 15 ? 2 : 0) - (y >= 30 ? 2 : 0) - (y >= 45 ? 2 : 0);
     }
 
     private void mass() {
-        for (int x = -48; x <= 48; x++) {
-            for (int z = -48; z <= 48; z++) {
+        for (int x = -64; x <= 64; x++) {
+            for (int z = -64; z <= 64; z++) {
                 int a = Math.max(Math.abs(x), Math.abs(z));
-                this.stands[(x - X0) * NZ + z - Z0] = true;
+                this.stand(x, z);
                 for (int y = Y0; y <= Y1; y++) {
                     int half = half(y);
                     if (y < 0) {
                         // the foundations: only what the crypt is dug in
-                        if (Math.abs(x) <= 32 && z <= 0 && z >= -36) {
+                        if (Math.abs(x) <= 42 && z <= 0 && z >= -46) {
                             this.set(x, y, z, this.rock(x, y, z));
                         }
-                    } else if (a == 48 && y == 0) {
+                    } else if (a == 64 && y == 0) {
                         this.set(x, y, z, SMOOTH);
                     } else if (a < half) {
                         this.set(x, y, z, this.rock(x, y, z));
@@ -336,7 +378,7 @@ public final class SunPyramidPlan {
             }
         }
         // on the ledges of the steps: a low wall, and fires
-        for (int ledge : new int[]{15, 30}) {
+        for (int ledge : new int[]{15, 30, 45}) {
             int out = half(ledge - 1) - 1;
             for (int i = -out; i <= out; i++) {
                 for (int side = 0; side < 4; side++) {
@@ -357,18 +399,18 @@ public final class SunPyramidPlan {
             }
         }
         // the point: light held in gold
-        for (int y = 38; y <= 43; y++) {
+        for (int y = 52; y <= 57; y++) {
             int half = half(y);
             for (int x = -half; x <= half; x++) {
                 for (int z = -half; z <= half; z++) {
                     if (Math.max(Math.abs(x), Math.abs(z)) == half) {
                         boolean corner = Math.abs(x) == half && Math.abs(z) == half;
-                        this.set(x, y, z, corner || y == 43 ? GOLD : y == 38 ? TURQUOISE : GLOW);
+                        this.set(x, y, z, corner || y == 57 ? GOLD : y == 52 ? TURQUOISE : LAMP);
                     }
                 }
             }
         }
-        this.set(0, 44, 0, Blocks.LIGHTNING_ROD.defaultBlockState());
+        this.set(0, 58, 0, Blocks.LIGHTNING_ROD.defaultBlockState());
     }
 
     /** The casing: a smooth slope of stairs, painted in two bands, broken where the wind has had it (more of it the lower one goes). */
@@ -378,13 +420,13 @@ public final class SunPyramidPlan {
         if (corner) {
             return y % 5 == 0 ? CARVED : CUT;
         }
-        if (y == 14 || y == 29) {
-            return Math.floorMod(along, 6) == 0 ? OCHRE : Math.floorMod(along, 3) == 0 ? CARVED : TEAL;
+        if (y == 14 || y == 29 || y == 44) {
+            return Math.floorMod(along, 6) == 0 ? OCHRE : Math.floorMod(along, 3) == 0 ? SIGNS : TRIM;
         }
-        if (y == 13 || y == 28) {
+        if (y == 13 || y == 28 || y == 43) {
             return PRISM;
         }
-        double worn = this.noise(x, y * 1.4D, z, 5.5D, 21) + (22 - y) * 0.006D;
+        double worn = this.noise(x, y * 1.4D, z, 5.5D, 21) + (30 - y) * 0.005D;
         if (worn > 0.79D && y > 0) {
             return null;
         }
@@ -396,9 +438,9 @@ public final class SunPyramidPlan {
     }
 
     private void causeway() {
-        for (int z = 48; z <= Z1; z++) {
+        for (int z = 48; z <= Z1 - FAR; z++) {
             for (int x = -9; x <= 9; x++) {
-                this.stands[(x - X0) * NZ + z - Z0] = true;
+                this.stand(x, z);
                 int a = Math.abs(x);
                 this.set(x, 0, z, a == 9 ? CUT : a == 8 ? RED : a == 3 ? RED_SMOOTH : this.paving(x, z));
                 for (int y = 1; y <= 14; y++) {
@@ -410,8 +452,8 @@ public final class SunPyramidPlan {
             }
         }
         for (int side = -1; side <= 1; side += 2) {
-            this.obelisk(7 * side, 62, 15);
-            this.falcon(15 * side, 49);
+            this.obelisk(7 * side, 62, 21);
+            this.falcon(17 * side, 49);
             this.sphinx(6 * side, 56, side);
         }
     }
@@ -420,7 +462,7 @@ public final class SunPyramidPlan {
         this.fill(x - 1, 1, z - 1, x + 1, 1, z + 1, CUT);
         this.fill(x - 1, 2, z - 1, x + 1, 2, z + 1, (px, py, pz) -> px == x && pz == z ? CUT : px == x || pz == z ? stair(Blocks.SMOOTH_SANDSTONE_STAIRS, px < x ? Direction.EAST : px > x ? Direction.WEST : pz < z ? Direction.SOUTH : Direction.NORTH) : SLAB);
         for (int y = 2; y <= high; y++) {
-            this.set(x, y, z, y == high ? GOLD : y % 4 == 0 ? CARVED : y % 4 == 2 ? TEAL : CUT);
+            this.set(x, y, z, y == high ? GOLD : y == 3 || y == high - 1 ? TRIM : y % 2 == 0 ? SIGNS : BRICK);
         }
         this.set(x, high + 1, z, WALL);
     }
@@ -448,7 +490,7 @@ public final class SunPyramidPlan {
     private void falcon(int cx, int cz) {
         for (int x = cx - 4; x <= cx + 4; x++) {
             for (int z = cz - 5; z <= cz + 5; z++) {
-                this.stands[(x - X0) * NZ + z - Z0] = true;
+                this.stand(x, z);
                 for (int y = 1; y <= 17; y++) {
                     this.set(x, y, z, AIR);
                 }
@@ -501,7 +543,7 @@ public final class SunPyramidPlan {
             for (int x = -7; x <= 7; x++) {
                 int a = Math.abs(x);
                 if (z >= 48) {
-                    this.stands[(x - X0) * NZ + z - Z0] = true;
+                    this.stand(x, z);
                 }
                 int high = a >= 6 ? Math.min(GATE + 1, Math.max(2, top + 2)) : top;
                 for (int y = 1; y <= high; y++) {
@@ -528,7 +570,7 @@ public final class SunPyramidPlan {
                 for (int z = 34; z <= 40 - y / 8; z++) {
                     boolean face = z == 40 - y / 8;
                     boolean edge = Math.abs(x) == wide;
-                    BlockState made = face && edge ? CARVED : face ? y == 13 ? TEAL : y == 0 ? RED : Math.floorMod(x, 5) == 0 && y < 11 ? CUT : SMOOTH : this.rock(x, y, z);
+                    BlockState made = face && edge ? CARVED : face ? y == 13 ? TRIM : y == 0 ? RED : Math.floorMod(x, 5) == 0 && y < 11 ? SHAFT : y == 7 ? SIGNS : BRICK : this.rock(x, y, z);
                     this.set(x, GATE + y, z, made);
                 }
             }
@@ -547,7 +589,7 @@ public final class SunPyramidPlan {
                 boolean disc = a * a + (y - 10) * (y - 10) <= 5;
                 boolean wing = a > 2 && y <= 12 - (a > 6 ? 1 : 0) && y >= 9 + (a - 3) / 2;
                 if (disc) {
-                    this.set(x, GATE + y, face + 1, a == 0 && y == 10 ? GLOW : a * a + (y - 10) * (y - 10) <= 2 ? GOLD : OCHRE);
+                    this.set(x, GATE + y, face + 1, a == 0 && y == 10 ? LAMP : a * a + (y - 10) * (y - 10) <= 2 ? GOLD : OCHRE);
                 } else if (wing) {
                     this.set(x, GATE + y, face + 1, y == 12 - (a > 6 ? 1 : 0) ? OCHRE : (a + y) % 2 == 0 ? TEAL : PRISM);
                 }
@@ -557,7 +599,7 @@ public final class SunPyramidPlan {
         for (int z = 34; z <= 41; z++) {
             for (int x = -3; x <= 3; x++) {
                 for (int y = 1; y <= 7; y++) {
-                    this.set(x, GATE + y, z, Math.abs(x) == 3 || y == 7 ? z >= 39 ? (y % 3 == 0 ? OCHRE : CARVED) : this.inner(z, y, 7) : AIR);
+                    this.set(x, GATE + y, z, Math.abs(x) == 3 || y == 7 ? z >= 39 ? (y % 3 == 0 ? LAMP : SIGNS) : this.inner(z, y, 7) : AIR);
                 }
                 this.set(x, GATE, z, x == 0 ? RED_SMOOTH : CUT);
             }
@@ -584,7 +626,7 @@ public final class SunPyramidPlan {
 
     /** From the gate a tall gallery steps down to the antechamber. */
     private void gallery() {
-        for (int z = 26; z <= 37; z++) {
+        for (int z = 26; z <= 45; z++) {
             int floor = z >= 34 ? GATE : GATE - (34 - z);
             int high = 7;
             for (int x = -4; x <= 4; x++) {
@@ -617,7 +659,7 @@ public final class SunPyramidPlan {
             for (int i = 0; i < 9; i++) {
                 char c = eye[j].charAt(i);
                 if (c != '.' && Math.abs(i - 4) <= 3) {
-                    this.set(i - 4, 7 - j, 19, c == 'k' ? i == 4 && j == 2 ? GLOW : PRISM : OCHRE);
+                    this.set(i - 4, 7 - j, 19, c == 'k' ? i == 4 && j == 2 ? LAMP : PRISM : OCHRE);
                 }
             }
         }
@@ -647,10 +689,13 @@ public final class SunPyramidPlan {
 
     private void eastWing() {
         // antechamber, wires, the guards
-        this.passage(10, 22, 22, 24, 0, 5);
+        this.move(0, OUT);
+        this.passage(10, 22, 30, 24, 0, 5);
         this.door(9, 23, false, 1, 1, 0, 4);
         this.trap(13, 22, 24);
-        this.trap(18, 22, 24);
+        this.trap(19, 22, 24);
+        this.trap(25, 22, 24);
+        this.move(OUT, OUT);
         this.room(24, 17, 34, 27, 0, 6);
         this.door(23, 23, false, 1, 1, 0, 4);
         this.brazier(25, 1, 26);
@@ -665,8 +710,11 @@ public final class SunPyramidPlan {
             this.set(26 + i, 1, 26, i == 1 ? Blocks.GRINDSTONE.defaultBlockState() : Blocks.HAY_BLOCK.defaultBlockState());
         }
         // the pit, and the beam that winds across it
-        this.passage(28, 5, 30, 15, 0, 6);
+        this.move(OUT, 0);
+        this.passage(28, 5, 30, 15 + OUT, 0, 6);
+        this.move(OUT, OUT);
         this.door(29, 16, true, 1, 1, 0, 4);
+        this.move(OUT, 0);
         for (int z = 7; z <= 13; z++) {
             for (int x = 28; x <= 30; x++) {
                 for (int y = -6; y <= 0; y++) {
@@ -713,8 +761,9 @@ public final class SunPyramidPlan {
         this.door(21, 0, false, 1, 1, 0, 4);
         this.door(18, 0, false, 1, 1, 0, 5);
         // and north
-        this.passage(28, -14, 30, -8, 0, 5);
+        this.passage(28, -14 - OUT, 30, -8, 0, 5);
         this.door(29, -7, true, 1, 1, 0, 4);
+        this.move(OUT, -OUT);
         this.door(29, -15, true, 1, 1, 0, 4);
     }
 
@@ -732,9 +781,12 @@ public final class SunPyramidPlan {
     }
 
     private void westWing() {
-        this.passage(-22, 22, -10, 24, 0, 5);
+        this.move(0, OUT);
+        this.passage(-30, 22, -10, 24, 0, 5);
         this.door(-9, 23, false, 1, 1, 0, 4);
-        this.trap(-16, 22, 24);
+        this.trap(-15, 22, 24);
+        this.trap(-23, 22, 24);
+        this.move(-OUT, OUT);
         // the scribes' room
         this.room(-34, 17, -24, 27, 0, 6);
         this.door(-23, 23, false, 1, 1, 0, 4);
@@ -755,8 +807,11 @@ public final class SunPyramidPlan {
         this.brazier(-25, 1, 18);
         this.pot(-25, 1, 26);
         this.pot(-26, 1, 26);
-        this.passage(-30, 5, -28, 15, 0, 6);
+        this.move(-OUT, 0);
+        this.passage(-30, 5, -28, 15 + OUT, 0, 6);
+        this.move(-OUT, OUT);
         this.door(-29, 16, true, 1, 1, 0, 4);
+        this.move(-OUT, 0);
         // the armoury
         this.room(-34, -6, -22, 3, 0, 7);
         this.door(-29, 4, true, 1, 1, 0, 4);
@@ -777,8 +832,9 @@ public final class SunPyramidPlan {
         this.passage(-20, -1, -19, 1, 0, 5);
         this.door(-21, 0, false, 1, 1, 0, 4);
         this.door(-18, 0, false, 1, 1, 0, 5);
-        this.passage(-30, -14, -28, -8, 0, 5);
+        this.passage(-30, -14 - OUT, -28, -8, 0, 5);
         this.door(-29, -7, true, 1, 1, 0, 4);
+        this.move(-OUT, -OUT);
         this.door(-29, -15, true, 1, 1, 0, 4);
     }
 
@@ -847,7 +903,7 @@ public final class SunPyramidPlan {
         this.lantern(-28, 7, -21, 2);
         for (int x = -32; x <= -24; x++) {
             for (int z = -24; z <= -18; z++) {
-                if (this.hash(x, 7, z, 12) < 0.08D && this.get(x, 7, z) == AIR) {
+                if (this.hash(x, 7, z, 12) < 0.08D && this.there(x, 7, z) == AIR) {
                     this.set(x, 7, z, Blocks.COBWEB.defaultBlockState());
                 }
             }
@@ -856,11 +912,12 @@ public final class SunPyramidPlan {
 
     /** Under the vault: columns, a channel of black water between two walks, three coffins, what the sand still hides. */
     private void crypt() {
-        this.room(-12, -32, 11, -10, CRYPT, 7);
+        this.move(0, -OUT);
+        this.room(-20, -32, 19, -10, CRYPT, 7);
         for (int z = -30; z <= -12; z += 6) {
-            for (int x : new int[]{-7, 6}) {
+            for (int x : new int[]{-14, -7, 6, 13}) {
                 for (int y = 1; y <= 7; y++) {
-                    this.set(x, CRYPT + y, z, y == 1 || y == 7 ? CARVED : y == 4 ? TEAL : y == 6 ? OCHRE : CUT);
+                    this.set(x, CRYPT + y, z, y == 1 || y == 7 ? TRIM : y == 4 ? SIGNS : SHAFT);
                 }
                 for (Direction d : Direction.Plane.HORIZONTAL) {
                     this.set(x + d.getStepX(), CRYPT + 7, z + d.getStepZ(), under(Blocks.SMOOTH_SANDSTONE_STAIRS, d.getOpposite()));
@@ -877,22 +934,22 @@ public final class SunPyramidPlan {
             this.set(-3, CRYPT, z, RED);
             this.set(2, CRYPT, z, RED);
         }
-        this.coffin(-10, CRYPT + 1, -20);
-        this.coffin(-10, CRYPT + 1, -27);
-        this.coffin(-10, CRYPT + 1, -13);
+        this.coffin(-18, CRYPT + 1, -20);
+        this.coffin(-18, CRYPT + 1, -27);
+        this.coffin(-18, CRYPT + 1, -13);
         this.chest(-5, CRYPT + 1, -32, Direction.SOUTH, What.CHEST);
-        this.chest(9, CRYPT + 1, -11, Direction.NORTH, What.CHEST);
-        this.set(10, CRYPT + 1, -21, Blocks.SPAWNER.defaultBlockState());
-        this.mark(10, CRYPT + 1, -21, What.SPAWN_HUSK);
+        this.chest(17, CRYPT + 1, -11, Direction.NORTH, What.CHEST);
+        this.set(18, CRYPT + 1, -21, Blocks.SPAWNER.defaultBlockState());
+        this.mark(18, CRYPT + 1, -21, What.SPAWN_HUSK);
         for (int x : new int[]{-6, 4}) {
             this.lantern(x == -6 ? -4 : 4, CRYPT + 7, -21, 2);
             this.lantern(x == -6 ? -4 : 4, CRYPT + 7, -13, 2);
             this.lantern(x == -6 ? -4 : 4, CRYPT + 7, -29, 2);
         }
         // drifts of sand on the floor; some of it hides things
-        for (int x = 3; x <= 11; x++) {
+        for (int x = 3; x <= 19; x++) {
             for (int z = -20; z <= -12; z++) {
-                if (this.noise(x, 0, z, 3.0D, 40) > 0.55D && this.get(x, CRYPT + 1, z) == AIR) {
+                if (this.noise(x, 0, z, 3.0D, 40) > 0.55D && this.there(x, CRYPT + 1, z) == AIR) {
                     boolean hides = this.hash(x, 1, z, 41) < 0.2D;
                     this.set(x, CRYPT, z, hides ? Blocks.SUSPICIOUS_SAND.defaultBlockState() : Blocks.SAND.defaultBlockState());
                     this.set(x, CRYPT - 1, z, CUT);
@@ -903,6 +960,7 @@ public final class SunPyramidPlan {
             }
         }
         // the way in from the stair
+        this.move(OUT, -OUT);
         for (int x = 12; x <= 13; x++) {
             for (int z = -31; z <= -28; z++) {
                 boolean wall = z == -31 || z == -28;
@@ -929,7 +987,7 @@ public final class SunPyramidPlan {
                         if (y > SPRING) {
                             // the ribs of the ceiling shine
                             boolean rib = Math.abs(along) == 0 || Math.abs(along) == half / 2 + 1 && y % 2 == 0;
-                            this.set(x, y, z, rib && y % 3 == 0 ? GLOW : y % 4 == 0 ? TEAL : (y + along) % 7 == 0 ? CARVED : SMOOTH);
+                            this.set(x, y, z, rib && y % 3 == 0 ? LAMP : y % 4 == 0 ? TRIM : y % 4 == 2 ? SIGNS : BRICK);
                         } else {
                             this.set(x, y, z, this.mural(along, y));
                         }
@@ -946,72 +1004,132 @@ public final class SunPyramidPlan {
             this.set(-HALL, SPRING, i, under(Blocks.SMOOTH_SANDSTONE_STAIRS, Direction.WEST));
             this.set(HALL, SPRING, i, under(Blocks.SMOOTH_SANDSTONE_STAIRS, Direction.EAST));
         }
-        // eight pillars, three thick: what one hides behind
+        // two rows of pillars, three thick: what one hides behind
         for (int s = -1; s <= 1; s += 2) {
-            for (int t = -1; t <= 1; t += 2) {
-                this.pillar(13 * s, 6 * t);
-                this.pillar(6 * s, 13 * t);
+            for (int z : new int[]{-14, -5, 5, 14}) {
+                this.pillar(16 * s, z);
             }
         }
         // the corners: fires
         for (int s = -1; s <= 1; s += 2) {
             for (int t = -1; t <= 1; t += 2) {
-                this.fill(15 * s, 1, 15 * t, 16 * s, 1, 16 * t, CUT);
-                this.brazier(16 * s, 2, 16 * t);
-                this.set(15 * s, 2, 15 * t, SLAB);
+                this.fill(23 * s, 1, 23 * t, 24 * s, 1, 24 * t, CUT);
+                this.brazier(24 * s, 2, 24 * t);
+                this.set(23 * s, 2, 23 * t, SLAB);
             }
         }
+        this.dais();
         // light with no lamp to it, so that the whole floor can be seen in the fight
-        for (int x = -15; x <= 15; x += 6) {
-            for (int z = -15; z <= 15; z += 6) {
-                for (int y = 5; y <= 21; y += 8) {
-                    if (this.get(x, y, z) == AIR) {
+        for (int x = -24; x <= 24; x += 6) {
+            for (int z = -24; z <= 24; z += 6) {
+                for (int y = 5; y <= 29; y += 8) {
+                    if (this.there(x, y, z) == AIR) {
                         this.set(x, y, z, Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, y == 5 ? 12 : 9));
                     }
                 }
             }
         }
-        // the dais and the altar
-        for (int x = -3; x <= 3; x++) {
-            for (int z = -3; z <= 3; z++) {
-                int a = Math.max(Math.abs(x), Math.abs(z));
-                if (a == 3) {
-                    this.set(x, 1, z, Math.abs(x) == 3 && Math.abs(z) == 3 ? SLAB : stair(Blocks.SMOOTH_SANDSTONE_STAIRS, Math.abs(x) == 3 ? x > 0 ? Direction.WEST : Direction.EAST : z > 0 ? Direction.NORTH : Direction.SOUTH));
-                } else {
-                    this.set(x, 1, z, a == 2 ? Math.abs(x) == Math.abs(z) ? GOLD : TEAL : RED_SMOOTH);
-                }
-            }
-        }
-        this.set(0, 2, 0, OtherSide.DUNE_ALTAR.get().defaultBlockState());
         // the sun: a disc of light in a ring of gold, on chains
-        for (int y = 27; y <= 30; y++) {
+        for (int y = 35; y <= 41; y++) {
             this.set(0, y, 0, Blocks.CHAIN.defaultBlockState());
         }
-        for (int x = -3; x <= 3; x++) {
-            for (int z = -3; z <= 3; z++) {
+        for (int x = -5; x <= 5; x++) {
+            for (int z = -5; z <= 5; z++) {
                 int d = x * x + z * z;
-                if (d <= 10) {
-                    this.set(x, 26, z, d <= 2 ? GLOW : d <= 5 ? OCHRE : d == 9 ? GOLD : GLOW);
+                if (d <= 29) {
+                    this.set(x, 34, z, d <= 5 ? LAMP : d <= 10 ? OCHRE : d <= 18 ? LAMP : GOLD);
                 }
             }
         }
     }
 
+    /** At the north end: a dais of three steps, the throne on it, and behind it a wall with the sun and its wings. */
+    private void dais() {
+        for (int y = 1; y <= 3; y++) {
+            int wide = 9 - y;
+            int front = -10 - y;
+            int back = -23 + y;
+            for (int x = -wide; x <= wide; x++) {
+                for (int z = back; z <= front; z++) {
+                    boolean side = Math.abs(x) == wide;
+                    BlockState made;
+                    if (side && (z == front || z == back)) {
+                        made = SLAB;
+                    } else if (z == front) {
+                        made = stair(Math.abs(x) <= 1 ? Blocks.SMOOTH_RED_SANDSTONE_STAIRS : Blocks.SMOOTH_SANDSTONE_STAIRS, Direction.NORTH);
+                    } else if (z == back) {
+                        made = stair(Blocks.SMOOTH_SANDSTONE_STAIRS, Direction.SOUTH);
+                    } else if (side) {
+                        made = stair(Blocks.SMOOTH_SANDSTONE_STAIRS, x > 0 ? Direction.WEST : Direction.EAST);
+                    } else {
+                        made = y < 3 ? BRICK : Math.abs(x) <= 1 ? RED_SMOOTH : Math.abs(x) == 2 || z == front - 1 ? TILE : BRICK;
+                    }
+                    this.set(x, y, z, made);
+                }
+            }
+        }
+        // the wall behind her: stepped at its top, a niche of signs in it
+        for (int x = -5; x <= 5; x++) {
+            int a = Math.abs(x);
+            int top = a <= 1 ? 18 : a <= 3 ? 17 : 15;
+            for (int y = THRONE_Y; y <= top; y++) {
+                BlockState made = y == top ? GOLD : y == top - 1 ? TRIM : a == 5 ? SHAFT : a == 4 ? SIGNS : y % 5 == 3 ? TRIM : a == 3 ? BRICK : y % 2 == 0 ? SIGNS : BRICK;
+                this.set(x, y, -20, made);
+                this.set(x, y, -19, a >= 4 || y >= top - 1 ? made : AIR);
+            }
+            // (the niche glows from below, behind the throne)
+            if (a == 3) {
+                this.set(x, THRONE_Y, -19, LAMP);
+                this.set(x, THRONE_Y + 9, -19, LAMP);
+            }
+        }
+        // the sun over it, and its wings: feathers in three rows, gold, turquoise and lapis
+        int sy = 14;
+        for (int x = -12; x <= 12; x++) {
+            int a = Math.abs(x);
+            for (int y = sy - 5; y <= sy + 4; y++) {
+                int d = x * x + (y - sy) * (y - sy);
+                if (d <= 10) {
+                    this.set(x, y, -18, d <= 2 ? LAMP : d <= 5 ? OCHRE : GOLD);
+                } else if (a >= 3) {
+                    int under = sy + 1 + (a - 3) / 4 - y;
+                    int deep = 5 - (a - 3) / 2;
+                    if (under >= 0 && under <= deep) {
+                        this.set(x, y, -18, under == 0 ? GOLD : under <= 1 ? OCHRE : under <= 3 ? TEAL : Blocks.LAPIS_BLOCK.defaultBlockState());
+                    }
+                }
+            }
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            this.brazier(5 * s, THRONE_Y, -14);
+            // two seated beasts at the foot of the steps
+            this.fill(10 * s, 1, -13, 11 * s, 1, -10, CUT);
+            this.fill(10 * s, 2, -13, 11 * s, 2, -11, SMOOTH);
+            this.fill(10 * s, 3, -13, 11 * s, 3, -12, SMOOTH);
+            this.fill(10 * s, 4, -12, 11 * s, 4, -12, TEAL);
+            this.fill(10 * s, 4, -11, 11 * s, 4, -11, GOLD);
+            this.fill(10 * s, 3, -11, 11 * s, 3, -11, TRIM);
+            this.fill(10 * s, 2, -10, 11 * s, 2, -10, SLAB);
+        }
+        this.set(0, THRONE_Y, -THRONE_WAY, OtherSide.SUN_THRONE.get().defaultBlockState());
+        this.mark(0, THRONE_Y, -THRONE_WAY, What.THRONE);
+    }
+
     /** The floor: a sun twelve blocks across, its rays reaching to the pillars. */
     private BlockState mosaic(int x, int z) {
-        double r = Math.sqrt(x * x + z * z);
+        double r = Math.sqrt(x * x + z * z) * 17.0D / HALL;
         double a = Math.atan2(z, x);
         double ray = Math.abs(Mth.positiveModulo(a / (Math.PI / 8.0D) + 0.5D, 1.0D) - 0.5D) * 2.0D;
         if (r > 16.2D) {
-            return Math.floorMod(x + z, 2) == 0 ? TEAL : CUT;
+            return TILE;
         }
         int ax = Math.abs(x);
         int az = Math.abs(z);
-        if (ax == 10 && az == 0 || ax == 0 && az == 10 || ax == 8 && az == 8 || Math.max(ax, az) == 4 && Math.min(ax, az) == 4) {
-            return GLOW; // lamps let into the floor, at the rays' ends
+        if (ax == 14 && az == 0 || ax == 0 && az == 14 || ax == 10 && az == 10 || ax == 6 && az == 6 || ax == 22 && az % 10 == 0) {
+            return LAMP; // lamps let into the floor, at the rays' ends
         }
         if (r < 5.2D) {
-            return r > 4.3D ? TEAL : RED_SMOOTH;
+            return r > 4.3D ? TILE : RED_SMOOTH;
         }
         if (r < 6.2D) {
             return OCHRE;
@@ -1020,7 +1138,7 @@ public final class SunPyramidPlan {
             return r < 9.0D ? OCHRE : RED;
         }
         if (r >= 14.0D && r < 15.0D) {
-            return TEAL;
+            return TILE;
         }
         return this.hash(x, 0, z, 14) < 0.1D ? SANDSTONE : (x + z) % 2 == 0 ? SMOOTH : CUT;
     }
@@ -1044,10 +1162,13 @@ public final class SunPyramidPlan {
             return RED;
         }
         if (y == 2 || y == 14) {
-            return Math.floorMod(along, 3) == 0 ? OCHRE : TEAL;
+            return TRIM;
         }
-        if (y == 13) {
-            return CARVED;
+        if (y == 13 || y == 16) {
+            return SIGNS;
+        }
+        if (y > 14) {
+            return y == SPRING ? TRIM : BRICK;
         }
         int row = 12 - y;
         if (row >= 0 && row < FIGURE.length - 1) {
@@ -1058,10 +1179,10 @@ public final class SunPyramidPlan {
                     return c == 'g' ? OCHRE : c == 'd' ? DARK : c == 'w' ? LIMESTONE : TEAL;
                 }
             } else {
-                return CUT;
+                return SHAFT;
             }
         }
-        return SMOOTH;
+        return BRICK;
     }
 
     private void pillar(int cx, int cz) {
@@ -1069,9 +1190,9 @@ public final class SunPyramidPlan {
             for (int x = -1; x <= 1; x++) {
                 for (int z = -1; z <= 1; z++) {
                     boolean corner = x != 0 && z != 0;
-                    BlockState made = y == 1 || y == 11 ? RED : y == 12 || y == 4 ? TEAL : corner ? CUT : y % 3 == 0 ? CARVED : SMOOTH;
+                    BlockState made = y == 1 || y == 11 ? RED : y == 12 || y == 4 ? TRIM : y == 5 || y == 10 ? SIGNS : corner ? SHAFT : BRICK;
                     if ((y == 12 || y == 4) && !corner) {
-                        made = GLOW;
+                        made = LAMP;
                     }
                     this.set(cx + x, y, cz + z, made);
                 }
@@ -1086,15 +1207,17 @@ public final class SunPyramidPlan {
                 }
                 if (a <= 2) {
                     this.set(cx + x, 14, cz + z, a == 2 ? OCHRE : CUT);
+                    this.set(cx + x, 16, cz + z, SHAFT);
+                    this.set(cx + x, 17, cz + z, TRIM);
                     this.set(cx + x, 15, cz + z, CUT);
                 }
             }
         }
-        for (int y = SPRING + 1; y <= SPRING + 4; y++) {
+        for (int y = SPRING + 1; y <= SPRING + 9; y++) {
             for (int x = -1; x <= 1; x++) {
                 for (int z = -1; z <= 1; z++) {
-                    if (this.get(cx + x, y, cz + z) == AIR) {
-                        this.set(cx + x, y, cz + z, CUT);
+                    if (this.there(cx + x, y, cz + z) == AIR) {
+                        this.set(cx + x, y, cz + z, SHAFT);
                     }
                 }
             }
@@ -1109,7 +1232,7 @@ public final class SunPyramidPlan {
                 for (int z = -20; z <= -18; z++) {
                     boolean way = Math.abs(x) <= 1 && y >= 1 && y <= 4;
                     boolean frame = Math.abs(x) <= 2 && y <= 5;
-                    this.set(x, y, z, way ? z == -19 ? OtherSide.SAND_SEAL.get().defaultBlockState() : AIR : frame ? y == 0 ? RED : Math.abs(x) == 2 && y == 5 ? GOLD : CARVED : TEAL);
+                    this.set(x, y, z, way ? z == -19 ? OtherSide.SAND_SEAL.get().defaultBlockState() : AIR : frame ? y == 0 ? RED : Math.abs(x) == 2 && y == 5 ? GOLD : SHAFT : TRIM);
                 }
             }
         }

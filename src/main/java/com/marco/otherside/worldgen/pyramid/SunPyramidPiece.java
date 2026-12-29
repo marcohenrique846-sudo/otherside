@@ -151,6 +151,7 @@ public class SunPyramidPiece extends StructurePiece {
                         spawner.setEntityId(EntityType.HUSK, random);
                     }
                 }
+                case THRONE -> com.marco.otherside.block.SunThroneBlock.seat(level, pos, this.rotation.rotate(net.minecraft.core.Direction.SOUTH), this.world(BlockPos.ZERO));
                 case HUSK -> this.put(level, EntityType.HUSK, pos, random);
                 case DISPENSER -> {
                     if (level.getBlockEntity(pos) instanceof DispenserBlockEntity dispenser) {

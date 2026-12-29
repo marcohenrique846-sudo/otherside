@@ -3835,26 +3835,7 @@ public final class AssetGenerator {
     // Blocks of the structures
     // ------------------------------------------------------------------
 
-    public static final int SIZE = 33;
-    public static final int HEIGHT = 25;
-    public static final int C = 16;
-    public static final int ROOF_Y = 22;
-    public static final int[] ALTAR = {C, 2, C};
-
     private static final String AIR = "minecraft:air";
-    private static final String SANDSTONE_B = "minecraft:sandstone";
-    private static final String CUT = "minecraft:cut_sandstone";
-    private static final String SMOOTH = "minecraft:smooth_sandstone";
-    private static final String CHISELED = "minecraft:chiseled_sandstone";
-    private static final String ORANGE_TC = "minecraft:orange_terracotta";
-    private static final String BLUE_TC = "minecraft:blue_terracotta";
-    private static final String GOLD_BLOCK = "minecraft:gold_block";
-    private static final String LIGHT = "minecraft:ochre_froglight[axis=y]";
-    private static final String ALTAR_STATE = "otherside:dune_altar[awakened=false]";
-    private static final String SEAL_WALL = "otherside:sand_seal[door=false]";
-    private static final String SEAL_DOOR = "otherside:sand_seal[door=true]";
-    private static final String CHEST = "minecraft:chest[facing=south,type=single,waterlogged=false]";
-    private static final String SUS_SAND = "minecraft:suspicious_sand[dusted=0]";
 
     // ------------------------------------------------------------------
     // Training Dummy

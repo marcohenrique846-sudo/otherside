@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * The Magic Book, found in the abandoned taiga house. Right-click: reading it unlocks magic for good (the magic
- * screen on F6, the mana and Magic XP bars, the first spell). The book is kept.
+ * chapter of the Adventure Book, the mana and Magic XP bars, the first spell). The book is kept.
  */
 public class MagicBookItem extends Item {
 

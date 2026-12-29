@@ -324,7 +324,7 @@ public final class CyberClient {
 
     /** The race key's name, as bound. */
     private static String keyName() {
-        var mapping = com.marco.otherside.client.race.RaceClient.BAT_KEY;
+        var mapping = com.marco.otherside.client.race.RaceClient.POWER_KEY;
         return mapping == null ? "B" : mapping.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT);
     }
 

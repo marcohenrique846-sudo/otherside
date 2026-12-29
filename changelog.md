@@ -6,6 +6,39 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.99.0] - 2026-12-28
+
+### Adicionado
+- **Livro de Aventuras**: um livro de couro com cantos de ouro que substitui o menu da tecla F6. Você ganha um ao entrar num mundo pela primeira vez; outro se faz com um livro, uma pepita de ouro e uma pena. Clique direito para abrir.
+  - Seis capítulos, marcados por fitas nas laterais: **Missões**, **Bestiário**, **Itens**, **Magias**, **Implantes** e **Alma** (a reencarnação).
+  - As criaturas aparecem em **desenhos a tinta, em preto e branco**, com o traço tremendo como num desenho animado à mão. São 113, do mod e do Minecraft.
+  - A capa abre, as folhas se curvam ao virar, o texto é escrito letra por letra, os vistos das missões se desenham sozinhos e uma bússola aponta para o chefe.
+  - Vire as páginas com as setas, a rolagem do mouse, as teclas ← e →, ou pule de capítulo com 1 a 6.
+- **Barra de chefe da Guardiã das Areias**: barra egípcia com Anúbis, o ankh, fogo correndo por dentro e três joias, que se apagam a cada terço da vida. Ela se monta na entrada, racha e treme nos golpes, e arde na fúria.
+- **Cutscene da Guardiã**: ela dorme sentada no trono; quando você entra no salão, abre os olhos, levanta e desce os degraus.
+
+### Alterado
+- **Guardiã das Areias refeita** pela folha de referência: modelo novo, animações mais suaves e agora do **tamanho de um jogador**.
+- **Pirâmide do Sol maior**, com um salão do trono e blocos próprios: tijolos, hieróglifos, frisos, ladrilhos, pilares, lâmpadas e o trono, todos com textura nova.
+- **Todos os ícones de itens em pixel art foram redesenhados** (98), em 32×32, no estilo do Livro de Aventuras.
+- A revanche agora se pede colocando um **Núcleo das Dunas no trono vazio**.
+- Só os golpes dos chefes causam ferimentos. O curativo continua igual.
+- A tecla B agora serve só para o Acelerador Neural do ciber-humano.
+- O mercador de armas vende espada e machado de ferro, arco e besta.
+
+### Removido
+- **Menu da tecla F6** (tudo o que havia nele está no livro).
+- **Sistema de combate**, com os pontos, habilidades e as armas dele: espada longa, montante, lança e adagas.
+- **Raça vampiro** e o Sangue de Vampiro. Quem era vampiro volta a ser humano.
+- **Altar das Dunas**. Os que já existem nos seus mundos viram tronos vazios.
+
+### Corrigido
+- O tecido do torso da Guardiã das Areias ficava invisível no jogo.
+
+> As armas de combate e o Sangue de Vampiro que estiverem em baús ou inventários somem ao carregar o mundo. A pirâmide nova só aparece em partes do deserto que você ainda não visitou.
+
+---
+
 ## [1.98.0] - 2026-12-28
 
 ### Adicionado

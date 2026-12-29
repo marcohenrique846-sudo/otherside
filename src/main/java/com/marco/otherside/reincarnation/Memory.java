@@ -7,16 +7,12 @@ import java.util.Locale;
  * Items are sealed one by one ({@link #ITEM}, at most {@link Reincarnation#MAX_ITEMS}).
  */
 public enum Memory {
-    /** The race (vampire with its Blood and gifts, or cyber-human with the implants). */
+    /** The race (cyber-human, with the implants). */
     RACE(8),
     /** The spells bought and their levels. */
     SPELLS(6),
     /** The magic's growth: maximum mana, magic XP and Magic Practice. */
     MAGIC(5),
-    /** The combat points. */
-    COMBAT_POINTS(4),
-    /** The combat skills learned and those equipped. */
-    COMBAT_SKILLS(5),
     /** One of a few special items of the mod (the tag {@code otherside:reincarnation_items}). */
     ITEM(4);
 

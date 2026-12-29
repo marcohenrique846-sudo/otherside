@@ -4,7 +4,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
 /**
- * The spells of the Magic Book. Each is learned with Magic XP in the magic screen (F6) and trained up to
+ * The spells of the Magic Book. Each is learned with Magic XP in the Adventure Book and trained up to
  * {@link #MAX_LEVEL}; casting it costs {@link #manaCost} mana and starts its cooldown. A spell can only be learned
  * once the Magic Practice reaches {@link #practice} (one new spell every 5 practice levels), and each further level
  * of it needs 5 practice levels more. The spells form a tree in the magic screen ({@link #parent()}, {@link #treeX},

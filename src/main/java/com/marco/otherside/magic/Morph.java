@@ -87,8 +87,6 @@ public final class Morph {
         int drainTicks;
         /** The flight was given by the form (taken back with it). */
         boolean gaveFlight;
-        /** A race's shape (the vampire's bat): no necklace needed, no mana spent. */
-        boolean free;
         boolean dirty = true;
 
         @Nullable
@@ -115,7 +113,6 @@ public final class Morph {
                 tag.putBoolean("swims", this.swims);
                 tag.putBoolean("fireproof", this.fireproof);
                 tag.putBoolean("gave_flight", this.gaveFlight);
-                tag.putBoolean("free", this.free);
             }
             if (this.chosen != null) {
                 tag.putString("chosen", this.chosen.toString());
@@ -132,7 +129,6 @@ public final class Morph {
             this.swims = tag.getBoolean("swims");
             this.fireproof = tag.getBoolean("fireproof");
             this.gaveFlight = tag.getBoolean("gave_flight");
-            this.free = tag.getBoolean("free");
             this.dirty = true;
         }
     }
@@ -386,17 +382,6 @@ public final class Morph {
         player.displayClientMessage(Component.translatable("message.otherside.morph_into", type.getDescription(), ticks / 20).withStyle(ChatFormatting.GREEN), true);
     }
 
-    /** A race's shape ({@code form} for {@code ticks}): it needs no necklace and spends no mana. */
-    public static void becomeFree(ServerPlayer player, ResourceLocation form, int ticks) {
-        become(player, form, ticks);
-        of(player).free = true;
-    }
-
-    /** Whether {@code player} is in a race's shape (server side). */
-    public static boolean isFree(Player player) {
-        return player.hasData(DATA) && of(player).form != null && of(player).free;
-    }
-
     /** Turns {@code player} back into themselves. */
     public static void revert(ServerPlayer player) {
         Data data = of(player);
@@ -405,7 +390,6 @@ public final class Morph {
         }
         data.form = null;
         data.left = 0;
-        data.free = false;
         if (data.gaveFlight) {
             data.gaveFlight = false;
             if (!player.isCreative() && !player.isSpectator()) {
@@ -459,15 +443,15 @@ public final class Morph {
         Data data = of(player);
         if (data.form != null) {
             MagicData magic = Magic.of(player);
-            if (!data.free && ++data.drainTicks >= 20 && !player.getAbilities().instabuild) {
+            if (++data.drainTicks >= 20 && !player.getAbilities().instabuild) {
                 data.drainTicks = 0;
                 // the shape costs mana while it lasts
                 magic.setMana(magic.getMana() - DRAIN);
                 Magic.sync(player);
             }
-            if (!player.isAlive() || (!data.free && !hasNecklace(player)) || --data.left <= 0) {
+            if (!player.isAlive() || !hasNecklace(player) || --data.left <= 0) {
                 revert(player);
-            } else if (!data.free && magic.getMana() < 0.01F && !player.getAbilities().instabuild) {
+            } else if (magic.getMana() < 0.01F && !player.getAbilities().instabuild) {
                 revert(player);
                 player.displayClientMessage(Component.translatable("message.otherside.morph_no_mana").withStyle(ChatFormatting.AQUA), true);
             } else {
@@ -485,7 +469,7 @@ public final class Morph {
                     player.onUpdateAbilities();
                     data.gaveFlight = true;
                 }
-                if (data.left == 100 && !data.free) {
+                if (data.left == 100) {
                     player.displayClientMessage(Component.translatable("message.otherside.morph_ending").withStyle(ChatFormatting.GREEN), true);
                 }
             }

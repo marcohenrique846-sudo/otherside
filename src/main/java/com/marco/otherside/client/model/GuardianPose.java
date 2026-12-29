@@ -16,7 +16,7 @@ public final class GuardianPose {
     /** Ticks of easing from one thing into the next. */
     private static final float EASE = 5.0F;
     /** Ticks of her stride for each unit the game counts her walk by. */
-    private static final float STRIDE = 1.8F;
+    private static final float STRIDE = 3.0F;
 
     /**
      * What she is doing.
@@ -58,7 +58,7 @@ public final class GuardianPose {
         body(mesh, anims, p, d, d.state(), d.stateAge(), in);
 
         // her head follows whoever she watches, less while her body has a move of its own to make
-        float free = d.state() == DuneGuardianEntity.STATE_IDLE ? 1.0F : aloft(d.state()) ? 0.7F : 0.25F;
+        float free = d.state() == DuneGuardianEntity.STATE_IDLE ? 1.0F : aloft(d.state()) ? 0.7F : d.state() == DuneGuardianEntity.STATE_THRONE ? 0.0F : 0.25F;
         float yaw = Mth.clamp(d.headYaw(), -65.0F, 65.0F) * Mth.DEG_TO_RAD * free;
         float pitch = Mth.clamp(d.headPitch(), -40.0F, 40.0F) * Mth.DEG_TO_RAD * free;
         p.rotate(mesh.bone("tronco"), 0.0F, -yaw * 0.2F, 0.0F);
@@ -75,7 +75,8 @@ public final class GuardianPose {
             // struck out of the last move, no time to lose
             case DuneGuardianEntity.STATE_COMBO_2, DuneGuardianEntity.STATE_COMBO_3 -> 3.0F;
             case DuneGuardianEntity.STATE_LAND -> 1.5F;
-            case DuneGuardianEntity.STATE_AWAKEN -> 0.5F;
+            case DuneGuardianEntity.STATE_AWAKEN, DuneGuardianEntity.STATE_THRONE -> 0.5F;
+            case DuneGuardianEntity.STATE_DESCEND -> 12.0F;
             case DuneGuardianEntity.STATE_STUNNED, DuneGuardianEntity.STATE_ENRAGE -> 9.0F;
             default -> EASE;
         };
@@ -91,6 +92,8 @@ public final class GuardianPose {
         }
         switch (state) {
             case DuneGuardianEntity.STATE_AWAKEN -> play(mesh, anims, p, "despertar", t, w);
+            case DuneGuardianEntity.STATE_THRONE -> play(mesh, anims, p, "trono", d.age(), w);
+            case DuneGuardianEntity.STATE_DESCEND -> play(mesh, anims, p, "levantar", t, w);
             case DuneGuardianEntity.STATE_ENRAGE -> play(mesh, anims, p, "despertar", t + DuneGuardianEntity.ENRAGE_FROM, w);
             case DuneGuardianEntity.STATE_COMBO_1 -> play(mesh, anims, p, "golpe1", t, w);
             case DuneGuardianEntity.STATE_COMBO_2 -> play(mesh, anims, p, "golpe2", t, w);
@@ -137,6 +140,9 @@ public final class GuardianPose {
     private static String expressionOf(Doing d, int state, float t) {
         return switch (state) {
             case DuneGuardianEntity.STATE_AWAKEN -> t < 30.0F ? null : t < 44.0F ? "rosto_bravo" : t < 66.0F ? "rosto_grito" : t < 92.0F ? "rosto_sorriso" : "rosto_bravo";
+            case DuneGuardianEntity.STATE_THRONE -> null;
+            case DuneGuardianEntity.STATE_DESCEND -> t < 26.0F ? null : t < 58.0F ? "rosto_sorriso" : t < 86.0F ? "rosto_bravo" : t < 104.0F ? "rosto_ataque"
+                    : t < 126.0F ? "rosto_sorriso" : t < 146.0F ? "rosto_grito" : "rosto_bravo";
             case DuneGuardianEntity.STATE_ENRAGE -> t < 15.0F ? "rosto_dor" : t < 44.0F ? "rosto_grito" : "rosto_ataque";
             case DuneGuardianEntity.STATE_COMBO_1 -> t < 6.0F ? "rosto_bravo" : "rosto_ataque";
             case DuneGuardianEntity.STATE_COMBO_2, DuneGuardianEntity.STATE_TAIL -> "rosto_ataque";
@@ -178,6 +184,12 @@ public final class GuardianPose {
         float shut = 0.0F;
         if (d.state() == DuneGuardianEntity.STATE_AWAKEN) {
             shut = 1.0F - smooth((d.stateAge() - 22.0F) / 7.0F);
+        } else if (d.state() == DuneGuardianEntity.STATE_THRONE) {
+            shut = 1.0F;
+        } else if (d.state() == DuneGuardianEntity.STATE_DESCEND) {
+            // open: a slit first, then all the way
+            float t = d.stateAge() - DuneGuardianEntity.DESCEND_EYES;
+            shut = 1.0F - 0.4F * smooth(t / 5.0F) - 0.6F * smooth((t - 9.0F) / 5.0F);
         }
         // she blinks now and then, sometimes twice
         float beat = d.age() % 97.0F;

@@ -27,8 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The magic system on the client: the player's magic as last sent by the server, the keys (F6: magic screen,
- * V: cast the chosen spell, Alt: the spell menu in front of the player, picked with a right-click; see SpellMenuRenderer) and the HUD beside the hotbar (or in the bottom-left corner when the GUI is too wide for
+ * The magic system on the client: the player's magic as last sent by the server, the keys (V: cast the chosen spell, Alt: the spell menu in front of the player, picked with a right-click; see SpellMenuRenderer) and the HUD beside the hotbar (or in the bottom-left corner when the GUI is too wide for
  * that), shown once magic is unlocked: the chosen spell (darkened while it recharges) with the mana bar and the
  * Magic XP (only its number). It slides away below the screen when magic has not been used for {@link #HUD_IDLE_TICKS} (mana full,
  * nothing recharging, nothing changed) and comes back as soon as it is.
@@ -36,8 +35,6 @@ import java.util.List;
 public final class MagicClient {
 
     public static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "magic_hud");
-    public static final KeyMapping SCREEN_KEY = new KeyMapping("key.otherside.magic_screen", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6, "key.categories.otherside");
     public static final KeyMapping CAST_KEY = new KeyMapping("key.otherside.magic_cast", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.otherside");
 
@@ -85,14 +82,13 @@ public final class MagicClient {
     }
 
     public static void registerKeys(RegisterKeyMappingsEvent event) {
-        event.register(SCREEN_KEY);
         event.register(CAST_KEY);
         event.register(BuildClicks.UNDO_KEY);
         event.register(BuildClicks.REDO_KEY);
     }
 
     @Nullable
-    static MagicPayloads.Sync state() {
+    public static MagicPayloads.Sync state() {
         return state;
     }
 
@@ -101,7 +97,7 @@ public final class MagicClient {
     }
 
     /** Ticks until {@code spell} can be cast again. */
-    static int cooldownLeft(Spell spell) {
+    public static int cooldownLeft(Spell spell) {
         Minecraft mc = Minecraft.getInstance();
         if (state == null || mc.level == null) {
             return 0;
@@ -110,14 +106,14 @@ public final class MagicClient {
     }
 
     /** Ticks {@code spell} recharges for us after a cast (shorter with Magic Practice; 0 with the cooldowns off). */
-    static int cooldownOf(Spell spell) {
+    public static int cooldownOf(Spell spell) {
         if (state == null) {
             return spell.cooldown;
         }
         return state.noCooldown() ? 0 : spell.cooldownAt(com.marco.otherside.magic.MagicData.practiceLevel(state.practice()));
     }
 
-    static void send(int action, Spell spell) {
+    public static void send(int action, Spell spell) {
         PacketDistributor.sendToServer(new MagicPayloads.Action(action, spell.ordinal()));
     }
 
@@ -127,10 +123,6 @@ public final class MagicClient {
             state = null;
             com.marco.otherside.magic.Missions.client.clear(); // another world: its own structures
             return;
-        }
-        while (SCREEN_KEY.consumeClick()) {
-            // opens without the book too: the magic tab is locked until it is read
-            mc.setScreen(new MagicScreen());
         }
         // the spell menu: in front of the player while Alt is held (everyone around sees it)
         boolean menu = unlocked() && mc.screen == null && !mc.player.isSpectator() && (altDown(mc) || menuForced);
@@ -291,7 +283,7 @@ public final class MagicClient {
     }
 
     /** False for a grimoire spell while no grimoire is equipped, and for every spell while a shield is held up. */
-    static boolean castable(Minecraft mc, Spell spell) {
+    public static boolean castable(Minecraft mc, Spell spell) {
         return mc.player != null && !Magic.defending(mc.player) && Magic.canUse(mc.player, spell);
     }
 

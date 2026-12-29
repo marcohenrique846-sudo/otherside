@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "otherside:block/dune_glyphs_0"
+      },
+      {
+        "model": "otherside:block/dune_glyphs_1"
+      },
+      {
+        "model": "otherside:block/dune_glyphs_2"
+      },
+      {
+        "model": "otherside:block/dune_glyphs_3"
+      }
+    ]
+  }
+}

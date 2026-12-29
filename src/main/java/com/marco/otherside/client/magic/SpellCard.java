@@ -23,7 +23,7 @@ import org.joml.Matrix4f;
 import java.util.List;
 
 /**
- * A spell drawn as a playing card, the same in the magic screen (F6) and in the spell menu in the world (Alt). In card
+ * A spell drawn as a playing card, the same in the Adventure Book and in the spell menu in the world (Alt). In card
  * units ({@link #W} by {@link #H}, y down), from the top:
  * <ul>
  *   <li>a dark frame and, inside it, a frame in its group's colour ({@link SpellGroup#frame});</li>

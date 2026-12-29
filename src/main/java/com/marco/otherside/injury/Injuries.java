@@ -1,7 +1,8 @@
 package com.marco.otherside.injury;
 
 import com.marco.otherside.OtherSide;
-import com.marco.otherside.combat.Combat;
+import com.marco.otherside.magic.Bestiary;
+import com.marco.otherside.world.Senders;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
@@ -41,7 +42,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Wounds (1.41.0): in the combat mode, a monster's or a boss's blow wounds the part of the body it lands on (by its
+ * Wounds (1.41.0; since 1.99.0, without the combat mode, from bosses alone): a boss's blow wounds the part of the body it lands on (by its
  * height: head, torso or arms, legs, feet), worse with each blow (up to {@link InjuryData#MAX}). Wounds do not heal on
  * their own: a {@link BandageItem} heals the part it is put on (picked in its screen). Each wounded part bleeds where
  * everyone sees it and hinders:
@@ -145,7 +146,7 @@ public final class Injuries {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> of(e.getEntity()).dirty = true);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.StartTracking e) -> {
             if (e.getTarget() instanceof Player other && e.getEntity() instanceof ServerPlayer watcher) {
-                Combat.send(watcher, sync(other));
+                Senders.send(watcher, sync(other));
             }
         });
     }
@@ -159,13 +160,13 @@ public final class Injuries {
         return new Sync(player.getId(), data.packedLevels(), data.bandageMask());
     }
 
-    /** A monster's or boss's blow on a player in the combat mode wounds the part it lands on. */
+    /** A boss's blow on a player wounds the part it lands on. */
     private static void onDamage(LivingDamageEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || event.getNewDamage() <= 0.0F || !Combat.inMode(player)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getNewDamage() <= 0.0F) {
             return;
         }
         DamageSource source = event.getSource();
-        if (!(source.getEntity() instanceof LivingEntity attacker) || attacker instanceof Player) {
+        if (!(source.getEntity() instanceof LivingEntity attacker) || !Bestiary.isBoss(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(attacker.getType()))) {
             return;
         }
         float chance = 0.5F + event.getNewDamage() * 0.08F;
@@ -250,7 +251,7 @@ public final class Injuries {
         }
         if (data.dirty) {
             data.dirty = false;
-            Combat.broadcast(player, sync(player));
+            Senders.broadcast(player, sync(player));
         }
     }
 

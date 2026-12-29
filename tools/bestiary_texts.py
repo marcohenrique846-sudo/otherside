@@ -7,8 +7,8 @@ I = 'item'
 # (kind, id): (about_pt, about_en, [(version, pt, en), ...])  -- the first version is when it came
 DATA = {
  (C, 'dune_guardian'): (
-  'O primeiro chefe do mod: guarda a Pirâmide do Sol, no deserto, e desperta no altar do grande salão. Tem chifres, asas de penas de ouro e um khopesh. Luta com golpes em sequência, mergulha como um falcão, lança penas e ergue obeliscos; na metade da vida arde, dispara um raio de sol e chama o próprio sol: só escapa quem se esconde atrás de um obelisco ou de um pilar.',
-  'The mod\'s first boss: it guards the Pyramid of the Sun, in the desert, and wakes on the altar of the great hall. It has horns, wings of golden feathers and a khopesh. It strikes blow after blow, dives like a falcon, throws its feathers and raises obelisks; at half its life it burns, fires a ray of the sun and calls down the sun itself: only those behind an obelisk or a pillar are spared.',
+  'O primeiro chefe do mod: guarda a Pirâmide do Sol, no deserto, e dorme no trono do grande salão até alguém entrar. Do tamanho de um jogador, tem chifres, asas de penas de ouro e um khopesh. Luta com golpes em sequência, mergulha como um falcão, lança penas e ergue obeliscos; na metade da vida arde, dispara um raio de sol e chama o próprio sol: só escapa quem se esconde atrás de um obelisco ou de um pilar.',
+  'The mod\'s first boss: it guards the Pyramid of the Sun, in the desert, and sleeps on the throne of its great hall until someone walks in. As tall as a player, it has horns, wings of golden feathers and a khopesh. It strikes blow after blow, dives like a falcon, throws its feathers and raises obelisks; at half its life it burns, fires a ray of the sun and calls down the sun itself: only those behind an obelisk or a pillar are spared.',
   [('1.1.0', 'Chegou como chefe de um pequeno templo de arenito, invocado no Altar das Dunas.', 'Came as the boss of a small sandstone temple, summoned at the Dune Altar.'),
    ('1.2.0', 'Refeito por inteiro: Santuário das Dunas com cofre selado, modelo novo, rochas, Chamado das Areias e revanche com um Núcleo das Dunas.', 'Remade from scratch: the Dune Sanctuary with a sealed vault, a new model, boulders, Call of the Sands and a rematch with a Dune Core.'),
    ('1.31.0', 'Virou a 1ª missão do mapa de Missões; a vitória conta para todos os jogadores a até 64 blocos.', 'Became the 1st mission on the Missions map; the win counts for every player within 64 blocks.')]),
@@ -142,18 +142,13 @@ DATA = {
   [('1.38.0', 'Chegou com o sistema da Saf.', "Came with Saf's system."),
    ('1.39.0', 'Aceita um Chip de Eficiência, que aumenta o alcance para 50 mil blocos.', 'Takes an Efficiency Chip, raising its reach to 50,000 blocks.')]),
 
- (I, 'dune_altar'): (
-  'O altar do grande salão da Pirâmide do Sol. É nele que se desperta o Guardião das Areias; para uma revanche, ponha um Núcleo das Dunas.',
-  'The altar in the great hall of the Pyramid of the Sun. The Dune Guardian is woken on it; for a rematch, place a Dune Core.',
-  [('1.1.0', 'Chegou com o Guardião das Areias.', 'Came with the Dune Guardian.'),
-   ('1.2.0', 'Um altar já usado aceita outro Núcleo para a revanche.', 'A used altar takes another Core for a rematch.')]),
  (I, 'dune_core'): (
-  'O coração do Guardião das Areias. Invoca o chefe no altar; com clique direito solta uma explosão de areia que empurra os inimigos.',
-  'The Dune Guardian\'s heart. It summons the boss at the altar; right-click to release a sand blast that pushes enemies away.',
+  'O coração da Guardiã das Areias. Posto no trono vazio da Pirâmide do Sol, traz a chefe de volta; com clique direito solta uma explosão de areia que empurra os inimigos.',
+  'The Dune Guardian\'s heart. Laid on the empty throne of the Pyramid of the Sun, it brings the boss back; right-click to release a sand blast that pushes enemies away.',
   [('1.1.0', 'Chegou como drop garantido do Guardião.', 'Came as the Guardian\'s guaranteed drop.'),
    ('1.2.0', 'Serve para a revanche num altar já usado.', 'Used for a rematch at a used altar.')]),
  (I, 'sand_seal'): (
-  'O bloco que tranca o cofre da Pirâmide do Sol. Some quando o Guardião das Areias cai.',
+  'O bloco que tranca o cofre da Pirâmide do Sol. Some quando a Guardiã das Areias cai.',
   'The block that seals the vault of the Pyramid of the Sun. It vanishes when the Dune Guardian falls.',
   [('1.2.0', 'Chegou com o Santuário das Dunas.', 'Came with the Dune Sanctuary.')]),
  (I, 'cage_glass'): (
@@ -243,7 +238,7 @@ DATA = {
   [('1.23.0', 'Chegaram com os animais invisíveis da Espiritual.', 'Came with the Spirit Dimension\'s invisible animals.'),
    ('1.30.2', 'Receita: 2 vidros, 1 ouro e 1 Alma.', 'Recipe: 2 glass, 1 gold and 1 Soul.')]),
  (I, 'magic_book'): (
-  'Achado num baú do castelo da Saf, na taiga. Lido, libera a magia e a guia Magia do F6.', 'Found in a chest in Saf\'s castle, in the taiga. Once read, it unlocks magic and the F6 Magic tab.',
+  'Achado num baú do castelo da Saf, na taiga. Lido, libera a magia, que passa a ocupar um capítulo do Livro de Aventuras.', 'Found in a chest in Saf\'s castle, in the taiga. Once read, it unlocks magic, which then fills a chapter of the Adventure Book.',
   [('1.24.0', 'Chegou com o sistema de magia e a Casa Abandonada.', 'Came with the magic system and the Abandoned House.'),
    ('1.31.0', 'O F6 abre sem ele; só a guia Magia precisa do livro.', 'F6 opens without it; only the Magic tab needs the book.')]),
  (I, 'portal_key'): (
@@ -467,8 +462,8 @@ DATA[(I, 'computer')][2].append(('1.40.2', 'Ligado a um Servidor de Dados e a um
 
 # 1.41.0: wounds and the Bandage, the wardrobe's sub-armors, Saf's hologram in 2D
 DATA[(I, 'bandage')] = (
-  'Uma tira de pano limpo, feita de lã branca e linha. No modo combate, os golpes de monstros e chefes ferem a parte do corpo onde acertam (cabeça, tronco, braços, pernas ou pés), e o ferimento não sara sozinho. Clique com o botão direito para ver o corpo e clique na parte ferida para enfaixá-la e curá-la.',
-  'A strip of clean cloth, made of white wool and string. In the combat mode, blows from monsters and bosses wound the part of the body they land on (head, torso, arms, legs or feet), and the wound does not heal on its own. Right-click to see the body and click the wounded part to bandage and heal it.',
+  'Uma tira de pano limpo, feita de lã branca e linha. Os golpes dos chefes ferem a parte do corpo onde acertam (cabeça, tronco, braços, pernas ou pés), e o ferimento não sara sozinho. Clique com o botão direito para ver o corpo e clique na parte ferida para enfaixá-la e curá-la.',
+  'A strip of clean cloth, made of white wool and string. The blows of bosses wound the part of the body they land on (head, torso, arms, legs or feet), and the wound does not heal on its own. Right-click to see the body and click the wounded part to bandage and heal it.',
   [('1.41.0', 'Chegou com os ferimentos do modo combate.', "Came with the combat mode's wounds.")])
 SUB_SETS = [
   ('padded', 'acolchoada', 'padded', 'lã e couro', 'wool and leather', 'barata e leve', 'cheap and light'),
@@ -644,6 +639,7 @@ DATES = {
     '1.96.0': '2026-12-27',
     '1.97.0': '2026-12-28',
     '1.98.0': '2026-12-28',
+    '1.99.0': '2026-12-28',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -971,7 +967,7 @@ DATA[(C, 'colossal_red_dragon')] = (
 # 1.98.0: the Dune Guardian redone, its great pyramid, the young dragons dance
 DATA[(C, 'dune_guardian')][2].append(('1.98.0', 'Refeito por inteiro: modelo novo com rosto que muda de expressão e olhos que seguem você, golpes novos com efeitos e sons próprios, e uma pirâmide gigante no lugar do santuário.',
                                       'Remade from scratch: a new model whose face changes and whose eyes follow you, new moves with effects and sounds of their own, and a giant pyramid in place of the sanctuary.'))
-for _id in ('dune_altar', 'sand_seal'):
+for _id in ('sand_seal',):
     DATA[(I, _id)][2].append(('1.98.0', 'Agora fica na Pirâmide do Sol, uma pirâmide gigante no deserto.', 'Now in the Pyramid of the Sun, a giant pyramid in the desert.'))
 for _id in ('red_dragon', 'snow_dragon'):
     DATA[(C, _id)][2].append(('1.98.0', 'Dança com a música de blocos musicais e toca-discos por perto.', 'Dances to the music of note blocks and jukeboxes near it.'))
@@ -983,6 +979,35 @@ DATA[(I, 'frozen_bricks')] = (
     'Tijolos de Netherrack Congelada, das paredes do Bastião Gelado.',
     'Bricks of Frozen Netherrack, from the walls of the Frozen Bastion.',
     [('1.96.0', 'Chegaram com o Bastião Gelado.', 'Came with the Frozen Bastion.')])
+
+# 1.99.0: the guardian on her throne, the size of a player; the blocks of her pyramid
+DATA[(C, 'dune_guardian')][2].append(('1.99.0', 'Modelo e animações refeitos pela folha original, agora do tamanho de um jogador. Espera sentada no trono de uma pirâmide maior (não há mais altar), desce dele numa cutscene e ganhou uma barra de vida própria.',
+                                      'Model and animations redone after the original sheet, now as tall as a player. Waits seated on the throne of a larger pyramid (there is no altar any more), comes down from it in a cutscene and got a health bar of its own.'))
+DATA[(I, 'dune_core')][2].append(('1.99.0', 'O altar saiu: agora a revanche se pede no trono vazio.', 'The altar is gone: a rematch is now asked for at the empty throne.'))
+DATA[(I, 'sand_seal')][2].append(('1.99.0', 'Textura nova: um escaravelho sob o sol, com luz correndo em volta.', 'New texture: a scarab under the sun, light running round it.'))
+DATA[(I, 'sun_throne')] = (
+    'O trono do grande salão da Pirâmide do Sol. A Guardiã das Areias dorme nele até alguém entrar; depois que ela cai, ponha um Núcleo das Dunas no trono vazio para uma revanche.',
+    'The throne in the great hall of the Pyramid of the Sun. The Dune Guardian sleeps on it until someone walks in; once she has fallen, lay a Dune Core on the empty throne for a rematch.',
+    [('1.99.0', 'Chegou no lugar do Altar das Dunas.', 'Came in place of the Dune Altar.')])
+for _id, _pt, _en in (
+    ('dune_bricks', 'Tijolos claros, das paredes da Pirâmide do Sol. Feitos de arenito cortado.', 'Pale bricks from the walls of the Pyramid of the Sun. Made of cut sandstone.'),
+    ('dune_glyphs', 'Uma faixa de hieróglifos entre dois filetes de ouro. Há quatro desenhos, escolhidos conforme o lugar.', 'A band of hieroglyphs between two lines of gold. There are four designs, picked by where it stands.'),
+    ('dune_trim', 'Um friso de pétalas de lótus, turquesa e lápis-lazúli.', 'A frieze of lotus petals, turquoise and lapis lazuli.'),
+    ('dune_tile', 'Um ladrilho com uma estrela turquesa em ouro.', 'A tile with a turquoise star set in gold.'),
+    ('dune_pillar', 'Um feixe de juncos de pedra, preso com ouro e turquesa. Gira como os troncos.', 'A bundle of stone reeds, bound with gold and turquoise. It turns like logs do.'),
+    ('dune_lamp', 'Um disco do sol que ilumina como uma pedra luminosa.', 'A disc of the sun that gives as much light as glowstone.'),
+):
+    DATA[(I, _id)] = (_pt, _en, [('1.99.0', 'Chegou com a nova Pirâmide do Sol.', 'Came with the new Pyramid of the Sun.')])
+
+DATA[(I, 'adventure_book')] = (
+    'Um livro de couro com cantos de ouro que reúne tudo: missões, bestiário com desenhos a tinta, itens, magias, implantes e a alma. Cada um ganha o seu ao entrar num mundo pela primeira vez; outro se faz com um livro, uma pepita de ouro e uma pena.',
+    'A leather book with golden corners that gathers everything: missions, a bestiary with ink drawings, items, spells, implants and the soul. Everyone gets one on first joining a world; another is made of a book, a gold nugget and a feather.',
+    [('1.99.0', 'Chegou no lugar do menu da tecla F6.', 'Came in place of the menu of key F6.')])
+DATA[(I, 'magic_book')][2].append(('1.99.0', 'As magias agora ficam no Livro de Aventuras.', 'The spells are now in the Adventure Book.'))
+DATA[(I, 'bandage')][2].append(('1.99.0', 'Sem o modo combate, só os golpes dos chefes ferem.', "With the combat mode gone, only bosses' blows wound."))
+# the combat mode and the vampire race left in 1.99.0, and what came with them
+for _id in ('longsword', 'greatsword', 'spear', 'daggers', 'vampire_blood'):
+    del DATA[(I, _id)]
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

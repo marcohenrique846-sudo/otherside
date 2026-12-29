@@ -28,8 +28,7 @@ import java.util.List;
  * The accessory panel drawn to the left of the inventory (survival and the creative inventory tab): a small spirit
  * reliquary (since 1.40.2): a dark frame with a light running round its rim and a gem on top, soul motes drifting up
  * inside, the four slots as sockets joined by a chain, each one glowing in its own colour while something is worn in
- * it; below them, the player's race (a drop of blood for a vampire, a heart for a human, with their Blood) and their
- * Combat Points, explained on hover. Its slots are not menu slots: clicks go to the server ({@link AccessoryPayloads.Click}), or in
+ * it; below them, the player's race (a heart, of light for a cyber-human), explained on hover. Its slots are not menu slots: clicks go to the server ({@link AccessoryPayloads.Click}), or in
  * creative are applied here and sent as {@link AccessoryPayloads.CreativeSet}, like vanilla creative slots.
  * Shift-clicking an accessory in the inventory equips it; shift-clicking a panel slot sends it back.
  */
@@ -127,46 +126,24 @@ public final class AccessoryPanel {
         drawInfo(g, o[0], o[1] + SLOTS_HEIGHT, time);
     }
 
-    /** The race and the combat below the slots: a drop of blood (vampire) or a heart (human), and crossed swords. */
+    /** The race below the slots: a heart, of light for a cyber-human. */
     private static void drawInfo(GuiGraphics g, int x, int y, float time) {
         var font = Minecraft.getInstance().font;
         g.fill(x + 5, y, x + WIDTH - 5, y + 1, 0x602E8C9A);
         g.fill(x + WIDTH / 2 - 1, y - 1, x + WIDTH / 2 + 1, y + 2, 0xFF7FE8F0);
-        boolean vampire = com.marco.otherside.client.race.RaceClient.race() == com.marco.otherside.race.Race.VAMPIRE;
+        boolean cyber = com.marco.otherside.client.race.RaceClient.race() == com.marco.otherside.race.Race.CYBER;
         int cx = x + WIDTH / 2;
         int iy = y + 5;
         float beat = Math.max(0.0F, Mth.sin(time * 0.25F)) * (Mth.sin(time * 0.25F) > 0.85F ? 1.0F : 0.0F);
-        if (vampire) {
-            int red = 0xFFC81E3A;
-            g.fill(cx - 1, iy, cx + 1, iy + 2, red);
-            g.fill(cx - 2, iy + 2, cx + 2, iy + 4, red);
-            g.fill(cx - 3, iy + 4, cx + 3, iy + 8, red);
-            g.fill(cx - 2, iy + 8, cx + 2, iy + 9, red);
-            g.fill(cx - 2, iy + 4, cx - 1, iy + 6, 0xFFFF8090);
-        } else {
-            int pink = beat > 0.0F ? 0xFFFF8AA0 : 0xFFE05A70;
-            g.fill(cx - 3, iy + 1, cx - 1, iy + 2, pink);
-            g.fill(cx + 1, iy + 1, cx + 3, iy + 2, pink);
-            g.fill(cx - 4, iy + 2, cx + 4, iy + 5, pink);
-            g.fill(cx - 3, iy + 5, cx + 3, iy + 6, pink);
-            g.fill(cx - 2, iy + 6, cx + 2, iy + 7, pink);
-            g.fill(cx - 1, iy + 7, cx + 1, iy + 8, pink);
-        }
-        String label = vampire ? String.valueOf(com.marco.otherside.client.race.RaceClient.state() != null ? com.marco.otherside.client.race.RaceClient.state().blood() : 0)
-                : Component.translatable("race.otherside.race.human.short").getString();
-        tiny(g, font, label, cx, iy + 11, vampire ? 0xFFFF7088 : 0xFFC8B8C0);
-        // the combat points under crossed swords
-        int sy = y + 26;
-        var combat = com.marco.otherside.client.combat.CombatClient.state();
-        boolean mode = com.marco.otherside.client.combat.CombatClient.mode();
-        int steel = mode ? 0xFFFFB08A : 0xFFB8C0C8;
-        for (int d = 0; d < 6; d++) {
-            g.fill(cx - 3 + d, sy + d, cx - 2 + d, sy + d + 1, steel);
-            g.fill(cx + 2 - d, sy + d, cx + 3 - d, sy + d + 1, steel);
-        }
-        g.fill(cx - 4, sy + 5, cx - 2, sy + 6, 0xFF8A6A40);
-        g.fill(cx + 2, sy + 5, cx + 4, sy + 6, 0xFF8A6A40);
-        tiny(g, font, String.valueOf(combat != null ? combat.points() : 0), cx, sy + 8, mode ? 0xFFFFC08A : 0xFFB8C0C8);
+        int pink = cyber ? (beat > 0.0F ? 0xFFA8FFE0 : 0xFF40D8A8) : beat > 0.0F ? 0xFFFF8AA0 : 0xFFE05A70;
+        g.fill(cx - 3, iy + 1, cx - 1, iy + 2, pink);
+        g.fill(cx + 1, iy + 1, cx + 3, iy + 2, pink);
+        g.fill(cx - 4, iy + 2, cx + 4, iy + 5, pink);
+        g.fill(cx - 3, iy + 5, cx + 3, iy + 6, pink);
+        g.fill(cx - 2, iy + 6, cx + 2, iy + 7, pink);
+        g.fill(cx - 1, iy + 7, cx + 1, iy + 8, pink);
+        String label = Component.translatable("race.otherside.race." + (cyber ? "cyber" : "human") + ".short").getString();
+        tiny(g, font, label, cx, iy + 11, cyber ? 0xFFA8F0D8 : 0xFFC8B8C0);
     }
 
     private static void tiny(GuiGraphics g, net.minecraft.client.gui.Font font, String text, int cx, int y, int color) {
@@ -282,15 +259,9 @@ public final class AccessoryPanel {
             int mx = event.getMouseX();
             if (mx >= o[0] && mx < o[0] + WIDTH && my >= o[1] + SLOTS_HEIGHT && my < o[1] + HEIGHT) {
                 var race = com.marco.otherside.client.race.RaceClient.race();
-                var raceState = com.marco.otherside.client.race.RaceClient.state();
-                var combat = com.marco.otherside.client.combat.CombatClient.state();
                 java.util.List<Component> lines = new java.util.ArrayList<>();
                 lines.add(Component.translatable("race.otherside.panel.race", Component.translatable("race.otherside.race." + race.key()))
-                        .withStyle(race == com.marco.otherside.race.Race.VAMPIRE ? ChatFormatting.RED : ChatFormatting.WHITE));
-                if (race == com.marco.otherside.race.Race.VAMPIRE) {
-                    lines.add(Component.translatable("race.otherside.blood", raceState != null ? raceState.blood() : 0).withStyle(ChatFormatting.DARK_RED));
-                }
-                lines.add(Component.translatable("race.otherside.panel.combat", combat != null ? combat.points() : 0).withStyle(ChatFormatting.GOLD));
+                        .withStyle(ChatFormatting.WHITE));
                 lines.add(Component.translatable("race.otherside.panel.hint").withStyle(ChatFormatting.GRAY));
                 event.getGuiGraphics().renderComponentTooltip(mc.font, lines, mx, my);
             }

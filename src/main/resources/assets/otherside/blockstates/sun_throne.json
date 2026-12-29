@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "otherside:block/sun_throne"
+    },
+    "facing=west": {
+      "model": "otherside:block/sun_throne",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "otherside:block/sun_throne",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "otherside:block/sun_throne",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "BBB",
+    "BTB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "otherside:dune_bricks"
+    },
+    "T": {
+      "item": "minecraft:cyan_dye"
+    }
+  },
+  "result": {
+    "id": "otherside:dune_tile",
+    "count": 8
+  }
+}

@@ -2,7 +2,7 @@ package com.marco.otherside.client.cutscene;
 
 import com.marco.otherside.OtherSide;
 import com.marco.otherside.accessory.Accessories;
-import com.marco.otherside.client.magic.MagicScreen;
+import com.marco.otherside.client.book.BookScreen;
 import com.marco.otherside.magic.Bestiary;
 import com.marco.otherside.magic.Magic;
 import com.marco.otherside.magic.MagicData;
@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=menu}): the F6 screen of 1.31.0. Opens it before the
+ * Development aid only ({@code ./gradlew runClient -PcutsceneDemo=menu}): the Adventure Book. Opens it before the
  * Magic Book is read (the magic tab locked), fills the bestiary (creatures met and defeated, a boss, items found), reads
  * the book and trains a few spells, then shows each tab and sub-tab (one shot while the letters appear, one after), the
  * missions; the HUD with the Magic XP number; the grimoire seen in third person (solid) and first person (ghostly); the
@@ -69,22 +69,22 @@ public final class MenuDemo {
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
             }
             case 30 -> server.execute(() -> setUp(server.getPlayerList().getPlayer(uuid)));
-            case 60 -> mc.setScreen(new MagicScreen());
+            case 60 -> mc.setScreen(new BookScreen());
             case 62 -> shot(mc, "menu_no_book_letters");
             case 100 -> shot(mc, "menu_no_book");
             case 102 -> {
-                MagicScreen.show(1, 1);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.BEASTS, 1);
+                mc.setScreen(new BookScreen());
             }
             case 130 -> shot(mc, "menu_bestiary_defeated");
             case 132 -> {
-                MagicScreen.show(1, 2);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.ITEMS, 0);
+                mc.setScreen(new BookScreen());
             }
             case 160 -> shot(mc, "menu_bestiary_items");
             case 162 -> {
-                MagicScreen.show(2, 0);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.MISSIONS, 0);
+                mc.setScreen(new BookScreen());
             }
             case 200 -> shot(mc, "menu_missions");
             case 202 -> {
@@ -92,19 +92,19 @@ public final class MenuDemo {
                 server.execute(() -> readBook(server.getPlayerList().getPlayer(uuid)));
             }
             case 210 -> {
-                MagicScreen.show(0, 0);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.MAGIC, 0);
+                mc.setScreen(new BookScreen());
             }
             case 213 -> shot(mc, "menu_magic_shop_letters");
             case 240 -> shot(mc, "menu_magic_shop");
             case 242 -> {
-                MagicScreen.show(0, 1);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.MAGIC, 1);
+                mc.setScreen(new BookScreen());
             }
             case 270 -> shot(mc, "menu_magic_spells");
             case 272 -> {
-                MagicScreen.show(1, 0);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.BEASTS, 0);
+                mc.setScreen(new BookScreen());
             }
             case 300 -> shot(mc, "menu_bestiary_met");
             case 302 -> {
@@ -137,40 +137,40 @@ public final class MenuDemo {
             case 382 -> {
                 mc.options.hideGui = false;
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
-                MagicScreen.showPage(Bestiary.id(OtherSide.AGENT_B75.get()), false);
-                mc.setScreen(new MagicScreen());
+                BookScreen.showEntry(Bestiary.id(OtherSide.AGENT_B75.get()), false);
+                mc.setScreen(new BookScreen());
             }
             case 385 -> shot(mc, "menu_page_turning");
             case 420 -> shot(mc, "menu_page_boss");
             case 422 -> {
-                MagicScreen.showPage(Bestiary.id(OtherSide.FLESH_FISH.get()), false);
-                mc.setScreen(new MagicScreen());
+                BookScreen.showEntry(Bestiary.id(OtherSide.FLESH_FISH.get()), false);
+                mc.setScreen(new BookScreen());
             }
             case 455 -> shot(mc, "menu_page_creature");
             case 457 -> {
-                MagicScreen.showPage(Bestiary.id(EntityType.ZOMBIE), false);
-                mc.setScreen(new MagicScreen());
+                BookScreen.showEntry(Bestiary.id(EntityType.ZOMBIE), false);
+                mc.setScreen(new BookScreen());
             }
             case 490 -> shot(mc, "menu_page_vanilla");
             case 492 -> {
-                MagicScreen.showPage(BuiltInRegistries.ITEM.getKey(OtherSide.GRAPPLING_HOOK.get()), true);
-                mc.setScreen(new MagicScreen());
+                BookScreen.showEntry(BuiltInRegistries.ITEM.getKey(OtherSide.GRAPPLING_HOOK.get()), true);
+                mc.setScreen(new BookScreen());
             }
             case 525 -> shot(mc, "menu_page_item");
             case 527 -> {
-                MagicScreen.show(1, 2);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.ITEMS, 0);
+                mc.setScreen(new BookScreen());
             }
             case 533 -> shot(mc, "menu_items_popping");
             case 567 -> shot(mc, "menu_items_after");
             case 570 -> {
-                MagicScreen.show(2, 0);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.MISSIONS, 0);
+                mc.setScreen(new BookScreen());
             }
             case 576 -> shot(mc, "menu_missions_popping");
             case 580 -> {
-                MagicScreen.show(0, 0);
-                mc.setScreen(new MagicScreen());
+                BookScreen.show(BookScreen.MAGIC, 0);
+                mc.setScreen(new BookScreen());
             }
             case 586 -> shot(mc, "menu_magic_popping");
             case 600 -> {

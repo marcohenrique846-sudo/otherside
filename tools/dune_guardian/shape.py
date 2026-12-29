@@ -12,12 +12,12 @@ SHEET = 'F:/Mod/assets/DuneGuardianFolha.png'
 DENSITY = 2
 
 RAMP = {
-    'pele': ['#7d4f42', '#a87262', '#c28f7b', '#d4a48d', '#e2b8a0', '#efcdb6'],
-    'ouro': ['#4d2c10', '#7a4d18', '#a67228', '#c8963e', '#dfb75a', '#efd584', '#faf0ba'],
-    'teal': ['#0b2b36', '#10484f', '#1b6b6b', '#2b9184', '#5cb99f', '#a9e0c4'],
+    'pele': ['#77503f', '#9d705c', '#b98b75', '#cea089', '#deb49c', '#ecc9b2'],
+    'ouro': ['#4a2f16', '#6f4a22', '#956a34', '#b98c49', '#d3ac65', '#e6c988', '#f6e6b6'],
+    'teal': ['#0d2a33', '#12434c', '#1c6068', '#2a807f', '#57a795', '#a6d6bf'],
     'couro': ['#130d10', '#211719', '#302326', '#413033', '#564144', '#6d5658'],
     'cabelo': ['#0a0a0f', '#121219', '#1b1b25', '#272733', '#363645', '#4a4a5a'],
-    'linho': ['#6f6358', '#958a7b', '#b5ab99', '#cfc7b5', '#e4decf', '#f6f2e6'],
+    'linho': ['#6b5f55', '#8f8374', '#aea28f', '#c9beaa', '#dfd6c4', '#f0eadb'],
     'chifre': ['#1b1114', '#2b1d20', '#3d2b2e', '#503a3d', '#684f51', '#816668'],
     'teia': ['#1f1512', '#33231d', '#4a3427', '#6b4b2c', '#936a34', '#bd9046', '#dcb665'],
 }
@@ -87,12 +87,58 @@ CLASS = _classes()
 _CACHE = {}
 
 
+def _outside():
+    """What is not her on the sheet: the dark ground, reached from its border, and the blurred pixel along her outline."""
+    dark = (IMAGE.max(-1) < 36)
+    out = np.zeros_like(dark)
+    out[0], out[-1], out[:, 0], out[:, -1] = True, True, True, True
+    while True:
+        p = np.pad(out, 1)
+        more = (p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]) & dark & ~out
+        if not more.any():
+            break
+        out |= more
+    p = np.pad(out, 1)
+    return out, out | p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
+
+
+GROUND, EDGE = _outside()
+
+
+def _crisp():
+    """The sheet as pixel art: her colours carried a little over her outline, her edges sharpened, her colours few."""
+    from PIL import ImageFilter
+    a, known = IMAGE.copy(), ~EDGE
+    for _ in range(9):
+        p, k = np.pad(a, ((1, 1), (1, 1), (0, 0))), np.pad(known, 1)
+        n, c = np.zeros(known.shape), np.zeros(a.shape)
+        for y, x in ((0, 1), (2, 1), (1, 0), (1, 2)):
+            q = k[y:y + a.shape[0], x:x + a.shape[1]]
+            n += q
+            c += p[y:y + a.shape[0], x:x + a.shape[1]] * q[..., None]
+        new = ~known & (n > 0)
+        a[new] = c[new] / n[new][:, None]
+        known = known | new
+    a = np.asarray(Image.fromarray(a.astype('uint8')).filter(ImageFilter.UnsharpMask(0.9, 75, 0))).astype(float)
+    grey = a @ [0.3, 0.59, 0.11]
+    a = (a - grey[..., None]) * 1.10 + grey[..., None]
+    a = np.clip(a * 1.05 + 1, 0, 255)
+    few = Image.fromarray(a[known].astype('uint8')[None]).quantize(96, Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE)
+    a[known] = np.asarray(few.convert('RGB'))[0]
+    return a
+
+
+ART = _crisp()
+CLASS['corpo'] = ~GROUND
+CLASS['qualquer'] = IMAGE.max(-1) >= 0
+
+
 def filled(allowed, box):
     """The sheet with only {allowed} stuffs kept inside {box} (x0, y0, x1, y1); every other pixel takes the nearest one kept."""
     key = (allowed, box)
     if key not in _CACHE:
         keep = np.zeros(IMAGE.shape[:2], bool)
-        for c in allowed.split():
+        for c in allowed.strip('!').split():
             keep |= CLASS[c]
         inside = np.zeros_like(keep)
         inside[box[1]:box[3], box[0]:box[2]] = True
@@ -100,15 +146,16 @@ def filled(allowed, box):
         # a pixel with hardly a neighbour of its kind is a stray
         pad = np.pad(keep.astype(int), 1)
         near = sum(pad[1 + i:pad.shape[0] - 1 + i, 1 + j:pad.shape[1] - 1 + j] for i in (-1, 0, 1) for j in (-1, 0, 1))
-        keep &= near >= 4
+        if not allowed.startswith('!') and 'qualquer' not in allowed:
+            keep &= near >= 4
         assert keep.any(), key
-        img = IMAGE.copy()
+        img = ART.copy()
         ky, kx = np.nonzero(keep)
         ys, xs = np.nonzero(inside & ~keep)
         for i in range(0, len(ys), 400):
             d = (ys[i:i + 400, None] - ky[None]) ** 2 + (xs[i:i + 400, None] - kx[None]) ** 2
             at = d.argmin(1)
-            img[ys[i:i + 400], xs[i:i + 400]] = IMAGE[ky[at], kx[at]]
+            img[ys[i:i + 400], xs[i:i + 400]] = ART[ky[at], kx[at]]
         _CACHE[key] = img
     return _CACHE[key]
 
@@ -117,8 +164,9 @@ def filled(allowed, box):
 VIEW = {'f': (69.8, 366.0), 's': (257.0, 364.0), 'b': (443.0, 363.4)}
 
 
-def sheet(view, allowed, box, half=None, dy=0.0, lift=1.06, dx=0.0):
-    """Takes the colour from a view of the sheet. {half}: 'L' or 'R', the half of the picture that both sides of her take."""
+def sheet(view, allowed, box, half=None, dy=0.0, dx=0.0, gain=1.0, back=0):
+    """Takes the colour from a view of the sheet. {half}: 'L' or 'R', the half of the picture that both sides of her take.
+    {back}: how much darker away from the light."""
     img = filled(allowed, box)
     cx, sole = VIEW[view]
 
@@ -131,8 +179,7 @@ def sheet(view, allowed, box, half=None, dy=0.0, lift=1.06, dx=0.0):
                 u = cx + (2 if half == 'R' else -2) * abs(x)
         px, py = int(math.floor(u + dx)), int(math.floor(sole - 2 * (y + dy)))
         px, py = max(box[0], min(box[2] - 1, px)), max(box[1], min(box[3] - 1, py))
-        c = img[py, px]
-        return tuple(int(max(0, min(255, (v - 118) * lift + 124))) for v in c)
+        return tuple(int(max(0, min(255, v * gain - back))) for v in img[py, px])
     return paint
 
 
@@ -238,7 +285,7 @@ def tube(name, group, path, paint, yaw=0.0, caps=True):
     return mesh(name, group, verts, faces, paint, outward=False)
 
 
-def skin(name, group, rows, paint, inner=None, closed=False):
+def skin(name, group, rows, paint, inner=None, closed=False, away=None):
     """A cloth hung on rows of points, each row as long as the next; {inner} paints the other side of it (None: not there)."""
     w = len(rows[0])
     v = [np.array(p, float) for r in rows for p in r]
@@ -247,6 +294,12 @@ def skin(name, group, rows, paint, inner=None, closed=False):
         for j in range(w - (0 if closed else 1)):
             k = (j + 1) % w
             faces.append([i * w + j, i * w + k, (i + 1) * w + k, (i + 1) * w + j])
+    if away is not None:
+        # (one-sided in the game: every face must look away from {away})
+        for i, f in enumerate(faces):
+            p = [v[k] for k in f]
+            if np.dot(np.cross(p[2] - p[0], p[3] - p[1]), sum(p) / 4 - np.array(away, float)) < 0:
+                faces[i] = f[::-1]
     mesh(name, group, v, faces, paint, outward=False)
     if inner:
         mesh(name + '_avesso', group, v, [f[::-1] for f in faces], inner, outward=False)

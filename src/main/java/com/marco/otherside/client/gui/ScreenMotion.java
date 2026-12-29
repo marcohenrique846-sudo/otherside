@@ -21,7 +21,7 @@ import com.marco.otherside.client.hearth.HearthTalk;
 import com.marco.otherside.client.hearth.WorldCardsScreen;
 import com.marco.otherside.client.injury.BandageScreen;
 import com.marco.otherside.client.magic.BuildModeScreen;
-import com.marco.otherside.client.magic.MagicScreen;
+import com.marco.otherside.client.book.BookScreen;
 import com.marco.otherside.client.magic.MorphMenuScreen;
 import com.marco.otherside.client.nether.DragonScreen;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -85,7 +85,7 @@ public final class ScreenMotion {
 
     /** Whether the menu opens in a way of its own. */
     private static boolean ownEntrance(Screen s) {
-        return s instanceof MagicScreen || s instanceof CityShopScreen || s instanceof PlazaShopScreen || s instanceof StarAtlasScreen
+        return s instanceof BookScreen || s instanceof CityShopScreen || s instanceof PlazaShopScreen || s instanceof StarAtlasScreen
                 || s instanceof AtlasPagesScreen || s instanceof SurgeryScreen || s instanceof ComputerScreen || s instanceof HoloChatScreen
                 || s instanceof BuildModeScreen || s instanceof WorldCardsScreen || s instanceof MitDialogueScreen || s instanceof SafChatScreen
                 || s instanceof MorphMenuScreen;
@@ -93,15 +93,15 @@ public final class ScreenMotion {
 
     /** Whether the menu can be drawn once more after it closed (it only draws, and holds nothing that is gone by then). */
     private static boolean leaves(Screen s) {
-        return s instanceof MagicScreen || s instanceof PlazaShopScreen || s instanceof CamScreen || s instanceof ClockMachineScreen
+        return s instanceof BookScreen || s instanceof PlazaShopScreen || s instanceof CamScreen || s instanceof ClockMachineScreen
                 || s instanceof ComputerCaseScreen || s instanceof ElectricFurnaceScreen || s instanceof SolarPanelScreen || s instanceof BandageScreen
                 || s instanceof MorphMenuScreen || s instanceof DragonScreen || s instanceof ParticleSettingsScreen || s instanceof HearthTalk.TradeScreen;
     }
 
     /** The menu's own colour, for its buttons and what a click leaves. */
     public static int accent(@Nullable Screen s) {
-        if (s instanceof MagicScreen) {
-            return MagicScreen.accent();
+        if (s instanceof BookScreen) {
+            return 0xF39A2C;
         }
         if (s instanceof CamScreen || s instanceof ClockMachineScreen) {
             return 0xF7D486;

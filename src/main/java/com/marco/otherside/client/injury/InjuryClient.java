@@ -2,7 +2,6 @@ package com.marco.otherside.client.injury;
 
 import com.marco.otherside.OtherSide;
 import com.marco.otherside.client.ParticleSettings;
-import com.marco.otherside.client.combat.CombatClient;
 import com.marco.otherside.injury.BandageItem;
 import com.marco.otherside.injury.BodyPart;
 import com.marco.otherside.injury.Injuries;
@@ -97,7 +96,7 @@ public final class InjuryClient {
         }
     }
 
-    /** The little body in the bottom left corner: shown while wounded or in the combat mode. */
+    /** The little body in the bottom left corner: shown while wounded. */
     public static void renderHud(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator()) {
@@ -105,7 +104,7 @@ public final class InjuryClient {
         }
         Injuries.Sync s = of(mc.player);
         boolean any = s != null && (s.levels() != 0 || s.bandaged() != 0);
-        if (!any && !CombatClient.mode()) {
+        if (!any) {
             return;
         }
         int x = 6;

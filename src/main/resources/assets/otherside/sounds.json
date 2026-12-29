@@ -639,22 +639,6 @@
       }
     ]
   },
-  "voice.saf.pt_br.holo.vampire": {
-    "sounds": [
-      {
-        "name": "otherside:voice/saf/pt_br/holo/vampire",
-        "stream": true
-      }
-    ]
-  },
-  "voice.saf.pt_br.holo.combat": {
-    "sounds": [
-      {
-        "name": "otherside:voice/saf/pt_br/holo/combat",
-        "stream": true
-      }
-    ]
-  },
   "voice.saf.pt_br.holo.joke": {
     "sounds": [
       {
@@ -1219,22 +1203,6 @@
     "sounds": [
       {
         "name": "otherside:voice/saf/en_us/holo/spirit",
-        "stream": true
-      }
-    ]
-  },
-  "voice.saf.en_us.holo.vampire": {
-    "sounds": [
-      {
-        "name": "otherside:voice/saf/en_us/holo/vampire",
-        "stream": true
-      }
-    ]
-  },
-  "voice.saf.en_us.holo.combat": {
-    "sounds": [
-      {
-        "name": "otherside:voice/saf/en_us/holo/combat",
         "stream": true
       }
     ]

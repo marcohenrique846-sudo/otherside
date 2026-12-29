@@ -60,66 +60,6 @@ def fill_face(img, rect, fn):
 # The Vampire Blood: a goblet of blood
 # ---------------------------------------------------------------------------
 
-def vampire_blood():
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-    out = hexc('#3E2508')
-    mid = hexc('#B8862A')
-    light = hexc('#F2CF6A')
-    dark = hexc('#7A5414')
-    blood = hexc('#9A0C1E')
-    blood_light = hexc('#D8203A')
-    shine = hexc('#FF7A8A')
-    c = 8
-    bowl = {2: 6, 3: 6, 4: 6, 5: 5, 6: 5, 7: 4, 8: 3}
-    for r, w in bowl.items():
-        for x in range(c - w, c + w):
-            edge = x == c - w or x == c + w - 1
-            if r == 2:
-                col = light if x < c else mid
-            elif edge:
-                col = out
-            elif r == 8:
-                col = dark
-            else:
-                col = blood_light if r == 3 else blood
-                if r == 3 and x in (c - 3, c - 2):
-                    col = shine
-            img.putpixel((x, r), col)
-        # the metal's side gleam
-        if 3 <= r <= 7:
-            img.putpixel((c - w + 1, r), light if r < 6 else mid)
-            img.putpixel((c + w - 2, r), dark)
-    # the rim's outline on top, a drop running down the outside
-    for x in range(c - 6, c + 6):
-        img.putpixel((x, 1), out if x in (c - 6, c + 5) else (0, 0, 0, 0))
-    img.putpixel((c + 6, 3), blood_light)
-    img.putpixel((c + 6, 4), blood)
-    img.putpixel((c + 5, 5), blood)
-    # the stem with a knot, the foot
-    for r in (9, 11):
-        img.putpixel((c - 1, r), mid)
-        img.putpixel((c, r), dark)
-    for x in range(c - 2, c + 2):
-        img.putpixel((x, 10), light if x < c else mid)
-    img.putpixel((c - 3, 10), out)
-    img.putpixel((c + 2, 10), out)
-    for x in range(c - 3, c + 3):
-        img.putpixel((x, 12), light if x < c - 1 else mid)
-    for x in range(c - 4, c + 4):
-        img.putpixel((x, 13), mid if x < c else dark)
-    for x in range(c - 4, c + 4):
-        img.putpixel((x, 14), out)
-    img.putpixel((c - 4, 12), out)
-    img.putpixel((c + 3, 12), out)
-    save_png(img, 'item/vampire_blood.png')
-    save_json(os.path.join(ASSETS, 'models/item/vampire_blood.json'),
-              {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'otherside:item/vampire_blood'}})
-
-
-# ---------------------------------------------------------------------------
-# The Data Server and the Holographic Projector
-# ---------------------------------------------------------------------------
-
 def panel(base, edge, size=16):
     img = Image.new('RGBA', (size, size), hexc(base))
     for i in range(size):
@@ -478,12 +418,6 @@ def data():
                                                                                          'conditions': [{'condition': 'minecraft:block_state_property', 'block': 'otherside:holo_projector',
                                                                                                          'properties': {'half': 'lower'}}]}],
                                               'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
-    save_json(os.path.join(DATA, 'recipe/vampire_blood.json'), {
-        'type': 'minecraft:crafting_shaped', 'category': 'misc',
-        'pattern': ['WRW', 'GFG', ' G '],
-        'key': {'W': {'item': 'otherside:red_bat_wing'}, 'R': {'item': 'minecraft:redstone'}, 'G': {'item': 'minecraft:gold_ingot'},
-                'F': {'item': 'minecraft:fermented_spider_eye'}},
-        'result': {'count': 1, 'id': 'otherside:vampire_blood'}})
     save_json(os.path.join(DATA, 'recipe/data_server.json'), {
         'type': 'minecraft:crafting_shaped', 'category': 'redstone',
         'pattern': ['IPI', 'RCR', 'IPI'],
@@ -510,7 +444,6 @@ def data():
 
 if __name__ == '__main__':
     vanilla = sys.argv[1] if len(sys.argv) > 1 else None
-    vampire_blood()
     data_server()
     # projector(): since 1.42.0 tools/holo_projector_base.py (only the base)
     if vanilla:

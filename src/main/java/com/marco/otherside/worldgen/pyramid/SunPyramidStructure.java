@@ -31,16 +31,16 @@ public class SunPyramidStructure extends Structure {
         Rotation rotation = Rotation.getRandom(context.random());
         int[] heights = new int[14];
         for (int i = 0; i < 9; i++) {
-            heights[i] = height(context, x + (i % 3 - 1) * 44, z + (i / 3 - 1) * 44);
+            heights[i] = height(context, x + (i % 3 - 1) * 58, z + (i / 3 - 1) * 58);
         }
         // the causeway matters most: one walks in there
         for (int i = 0; i < 5; i++) {
-            BlockPos way = new BlockPos((i % 2) * 8 - 4, 0, 48 + i * 4).rotate(rotation);
+            BlockPos way = new BlockPos((i % 2) * 8 - 4, 0, 64 + i * 4).rotate(rotation);
             heights[9 + i] = height(context, x + way.getX(), z + way.getZ());
         }
         int[] sorted = heights.clone();
         Arrays.sort(sorted);
-        if (sorted[0] < context.chunkGenerator().getSeaLevel() - 2 || sorted[13] - sorted[0] > 22) {
+        if (sorted[0] < context.chunkGenerator().getSeaLevel() - 2 || sorted[13] - sorted[0] > 24) {
             return Optional.empty();
         }
         BlockPos at = new BlockPos(x, Math.max(context.chunkGenerator().getSeaLevel(), (sorted[6] + heights[10] + heights[12]) / 3 - 1), z);

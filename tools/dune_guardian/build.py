@@ -37,6 +37,19 @@ def bands(marks, base):
     return paint
 
 
+# 1.99.0: what each stuff looks like on the sheet itself: a view, the kinds of stuff kept, where on it
+BRACO_F = sheet('f', 'qualquer', (85, 250, 107, 293), 'R', dx=-2)
+BRACO_S = sheet('s', 'qualquer', (251, 240, 263, 294))
+MAO_F = sheet('f', 'pele', (95, 280, 107, 295), 'R', dx=-2)
+PES_F = sheet('f', 'pele ouro', (52, 355, 67, 364), 'L', dy=1)
+PERNA_B = sheet('b', 'qualquer', (446, 331, 461, 364), 'R')
+PERNA_F = sheet('f', 'qualquer', (52, 316, 67, 364), 'L', dy=1)
+PERNA_S = sheet('s', 'qualquer', (235, 316, 264, 365))
+SAIA_F = sheet('f', 'linho', (46, 286, 92, 320), 'R')
+SAIA_S = sheet('s', 'linho', (244, 298, 268, 324))
+SAIA_B = sheet('b', 'linho', (417, 280, 470, 322), 'R')
+
+
 GROUPS = [
     ['guardia', None, [0, 0, 0]], ['corpo', 'guardia', [0, 43, 0]], ['tronco', 'corpo', [0, 47, 0]], ['pescoco', 'tronco', [0, 62, 0]], ['cabeca', 'pescoco', [0, 66, 0]],
     ['cabelo', 'cabeca', [0, 66, 4]], ['saia_frente', 'corpo', [0, 41.5, -6]], ['saia_tras', 'corpo', [0, 43, 3]],
@@ -60,7 +73,7 @@ def head():
             return rgb('#6e4238')
         if a < 1 and 3 <= row < 3.5:
             return rgb('#c9977f')
-        t = 3.75 + 0.7 * (soft(x / 3, y / 2.5, 11) - 0.5) - (0.9 if row < 0.5 else 0) - (0.7 if row > 9 else 0)
+        t = 3.25 + 0.7 * (soft(x / 3, y / 2.5, 11) - 0.5) - (0.9 if row < 0.5 else 0) - (0.7 if row > 9 else 0)
         c = tone('pele', t)
         if a > 4.6 and 1 <= row < 3:
             c = rgb('#dda592') if a > 5.4 else c
@@ -98,12 +111,12 @@ def head():
         plate(m, m, -w, w, 67.6 + len(rows) / 4, -8.06 if i == 0 else -7.0, rows, key)
 
     # hair: the crown of the head, the sides before the ears, the back
-    back = hair
-    crown = [[(-w, y, z0), (w, y, z0), (w, y, z1), (-w, y, z1)] for y, w, z0, z1 in ((78, 9.9, -9, 9), (81.6, 9.7, -8.9, 8.9), (84.0, 7.4, -7.0, 7.4), (84.8, 4.4, -4.4, 5))]
+    back = sheet('b', 'cabelo', (426, 196, 461, 238), gain=0.95)
+    crown = [[(-w, y, z0), (w, y, z0), (w, y, z1), (-w, y, z1)] for y, w, z0, z1 in ((78, 9.4, -9, 9), (81.6, 9.2, -8.9, 8.9), (84.0, 7.4, -7.0, 7.4), (84.8, 4.4, -4.4, 5))]
     v = [p for r in crown for p in r]
     mesh('cabelo_topo', 'cabeca', v, [(i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j) for i in range(3) for j in range(4)] + [(12, 13, 14, 15), (0, 1, 2, 3)],
          sides(b=back, other=hair))
-    box('cabelo_tras', 'cabelo', (-10.2, 64, 1), (10.2, 78, 9.6), sides(b=back, other=hair), top=(-9.8, 9.8, 1, 9))
+    box('cabelo_tras', 'cabelo', (-9.7, 64, 1), (9.7, 78, 9.6), sides(b=back, other=hair), top=(-9.4, 9.4, 1, 9))
     # the fringe, as the sheet cuts it: how far down each half unit hangs, from her right to her left
     HANG = [16, 14, 12, 10, 9, 9, 8, 8, 8, 9, 10, 8, 7, 8, 11, 12, 8, 6, 7, 9, 9, 8, 7, 8, 9, 9, 10, 12, 14, 16]
 
@@ -117,10 +130,10 @@ def head():
     mesh('franja', 'cabeca', [(7.6, 79, -8.7), (-7.6, 79, -8.7), (-7.6, 70, -8.45), (7.6, 70, -8.45)], [(0, 1, 2, 3)], fringe, outward=False, side='f')
     for s, k in ((1, 'D'), (-1, 'E')):
         lo = lambda a, b: (a, b) if s > 0 else (-b, -a)
-        x0, x1 = lo(7.4, 10)
+        x0, x1 = lo(7.4, 9.3)
         box('cabelo_lado_' + k, 'cabeca', (x0, 66, -9), (x1, 78, 1), hair)
         GROUPS.append(['tranca_' + k, 'cabeca', [s * 8.8, 66, -6.5]])
-        x0, x1 = lo(7.6, 10)
+        x0, x1 = lo(7.6, 9.9)
         box('tranca_' + k, 'tranca_' + k, (x0, 57.6, -8.4), (x1, 66.2, -4.6), hair)
         for i, y in enumerate((64.8, 63, 61.2)):
             box('anel%d_%s' % (i, k), 'tranca_' + k, (x0 - 0.3, y - 0.45, -8.7), (x1 + 0.3, y + 0.45, -4.3), OSSO)
@@ -143,7 +156,7 @@ def head():
 
         # horns: a square stick turned a corner to the front, banded twice, bent out, in and out again
         hr = CHIFRE
-        path = [(7.6, 77.5, -5.2, 2.9), (8.0, 82, -4.6, 2.9), (8.4, 87, -2.6, 2.75), (10.0, 91.4, 0.8, 2.7), (8.6, 95.6, 3.8, 2.2), (9.0, 98.4, 5.6, 1.7), (10.2, 101, 7.2, 1.2), (11.8, 104.6, 8.8, 0.7)]
+        path = [(7.4, 77.5, -5.2, 2.7), (7.9, 82, -4.6, 2.65), (8.4, 86.4, -2.6, 2.5), (10.0, 90.2, 0.8, 2.4), (8.7, 93.2, 3.4, 1.85), (9.0, 95.4, 5.0, 1.45), (10.1, 97.8, 6.8, 1.05), (11.5, 101.2, 8.8, 0.7)]
         GROUPS.append(['chifre_' + k, 'cabeca', [s * 8, 78, -2.6]])
         tube('chifre_' + k, 'chifre_' + k, [(s * p[0],) + p[1:] for p in path], hr, yaw=s * 28)
 
@@ -153,12 +166,12 @@ def head():
             for i, (t0, t1, paint, w) in enumerate(((0, 0.24, OSSO, wide + 0.12), (0.2, 0.8, TEAL, wide), (0.76, 1, OSSO, wide + 0.12))):
                 q = [(s * (ax + (bx - ax) * t), ay + (by - ay) * t, az + (bz - az) * t, w) for t in (t0, t1)]
                 tube('%s%d_%s' % (name, i, k), group, q, paint, yaw=turn)
-        ringed(0, 0, 'faixa_a', 'chifre_' + k, 3.1, ((8.0, 82.4, -4.4), (8.5, 87.6, -2.2)), s * 28)
-        ringed(0, 0, 'faixa_b', 'chifre_' + k, 2.6, ((9.1, 94.0, 2.7), (8.7, 97.5, 5.1)), s * 28)
-        path = [(8.6, 77.2, -0.5, 2.5), (12.0, 77.0, 1.8, 2.4), (14.6, 79.4, 4.8, 2.0), (15.4, 82.4, 6.8, 1.7), (15.5, 85.6, 8.0, 1.3), (15.6, 88.8, 9.0, 0.6)]
+        ringed(0, 0, 'faixa_a', 'chifre_' + k, 2.85, ((7.95, 82.2, -4.5), (8.45, 86.8, -2.2)), s * 28)
+        ringed(0, 0, 'faixa_b', 'chifre_' + k, 2.15, ((9.0, 92.3, 2.6), (8.9, 95.4, 5.0)), s * 28)
+        path = [(8.4, 77.4, -0.5, 2.3), (11.8, 77.2, 1.8, 2.15), (14.2, 79.4, 4.8, 1.8), (15.0, 82.2, 6.8, 1.5), (15.1, 85.0, 8.0, 1.15), (15.2, 88.0, 9.0, 0.55)]
         tube('chifrinho_' + k, 'chifre_' + k, [(s * p[0],) + p[1:] for p in path], hr, yaw=s * 10)
-        tube('aro_' + k, 'chifre_' + k, [(s * 12.5, 77.4, 2.4, 2.6), (s * 13.2, 78.1, 3.2, 2.5)], OURO, yaw=s * 10)
-        ringed(0, 0, 'faixa_c', 'chifre_' + k, 1.85, ((15.3, 82.2, 6.7), (15.5, 85.6, 8.0)), s * 10)
+        tube('aro_' + k, 'chifre_' + k, [(s * 12.3, 77.6, 2.4, 2.35), (s * 12.9, 78.2, 3.2, 2.25)], OURO, yaw=s * 10)
+        ringed(0, 0, 'faixa_c', 'chifre_' + k, 1.65, ((14.95, 82.0, 6.7), (15.1, 84.9, 8.0)), s * 10)
 
     # braids behind, the middle ones lower, each with two rings
     for i in range(7):
@@ -172,33 +185,17 @@ def head():
     g = sides(other=OSSO)
     for s in (1, -1):
         lo = lambda a, b: (a, b) if s > 0 else (-b, -a)
-        box('diadema1', 'cabeca', (lo(3, 7.4)[0], 78.6, -9.7), (lo(3, 7.4)[1], 80, -8.8), g)
-        box('diadema2', 'cabeca', (lo(7.2, 10.5)[0], 77.8, -9.7), (lo(7.2, 10.5)[1], 79.1, -8.8), g)
-        box('diadema3', 'cabeca', (lo(9.8, 10.5)[0], 77.8, -9.6), (lo(9.8, 10.5)[1], 79.1, 9.6), g)
-        box('diadema4', 'cabeca', (lo(3, 10.5)[0], 77.9, 9), (lo(3, 10.5)[1], 79.2, 9.8), g)
+        box('diadema3', 'cabeca', (lo(9.2, 9.9)[0], 77.8, -9.6), (lo(9.2, 9.9)[1], 79.1, 9.6), g)
+        box('diadema4', 'cabeca', (lo(3, 9.9)[0], 77.9, 9), (lo(3, 9.9)[1], 79.2, 9.8), g)
     box('diadema5', 'cabeca', (-3.2, 76.9, 9), (3.2, 78.4, 9.9), g)
-    CROWN = ["yo.........yo",
-             "yo.........yo",
-             "yo.........yo",
-             "yo.........yo",
-             "yo.........yo",
-             "yo.........yo",
-             "yoyyyyyyyyyyo",
-             "yooooTttooooO",
-             "ooyyoTUtoyyoO",
-             ".OyyoTUtoyyO.",
-             ".OooOTtTOooO.",
-             "yoOOOTttOOOoo",
-             "oOOooTttooOOO",
-             ".OOooTtTooOO.",
-             "...OooooooO..".replace("ooooooO", "oyyoO.")[:13],
-             "....OoyoO....",
-             ".....OoO.....",
-             "......O......"]
-    CROWN = [(q + '.' * 13)[:13] for q in CROWN]
-    ck = {'o': RAMP['ouro'][4], 'O': RAMP['ouro'][2], 'y': RAMP['ouro'][5], 'T': RAMP['teal'][3], 't': RAMP['teal'][1], 'u': rgb('#0d4c63'), 'U': RAMP['teal'][5], '.': None}
-    # ((the picture is seen from before her: its left is her right))
-    sprite('coroa', 'cabeca', [[ck[c] for c in r] for r in CROWN], 0.62, (13 * 0.31, 86.6, -10.6), (-1, 0, 0), (0, -1, 0), (0, 0, 1.0))
+    cut = lambda x0, y0, x1, y1, ok: [[tuple(int(v) for v in shape.ART[py, px]) if (shape.CLASS['ouro'][py, px] or shape.CLASS['teal'][py, px]) and ok(px, py) else None
+                                      for px in range(x0, x1)] for py in range(y0, y1)]
+    crown = cut(48, 193, 92, 214, lambda px, py: py >= 205 or abs(px - 69.5) < 6 and py >= 199)
+    for i in range(14):
+        for x0 in (61, 76):
+            for d in range(2):
+                crown[i][x0 - 48 + d] = RAMP['ouro'][5 if d == 0 else 3] if i else RAMP['ouro'][6]
+    sprite('coroa', 'cabeca', crown, 0.5, ((69.8 - 48) / 2, (366 - 193) / 2, -10.6), (-1, 0, 0), (0, -1, 0), (0, 0, 1.0))
     box('joia_coroa', 'cabeca', (-0.95, 78.7, -11.0), (0.95, 82, -10.4), cloth('teal', 2.4, 2.2, 1.5, 1.2, 9), top=(-0.7, 0.7, -10.9, -10.4))
 
 
@@ -223,23 +220,23 @@ def trunk():
     chest = lambda x, y, z, n: tone('pele', 3.6 + 0.06 * (y - 58) - 0.1 * abs(x) + 0.5 * (soft(x / 2, y / 2, 6) - 0.5))
     rear = lambda x, y, z, n: tone('pele', 3.4 - 0.13 * abs(x) - (0.8 if abs(x) < 0.5 else 0) + 0.5 * (soft(x / 2, y / 2, 16) - 0.5))
     belly = lambda x, y, z, n: tone('pele', 3.7 - 0.14 * abs(x) + (0.5 if abs(x) < 0.5 and y > 47 else 0) - (0.8 if y > 50.5 else 0) + 0.5 * (soft(x / 2, y / 2, 6) - 0.5) - (0.9 if abs(x) < 0.5 and 46 < y < 47 else 0))
-    box('peito', 'tronco', (-7.3, 52, -5), (7.3, 64.4, 3.6), sides(f=chest, b=rear, other=PELE), top=(-8.6, 8.6, -4, 3.2))
+    box('peito', 'tronco', (-7.3, 52, -5), (7.3, 64.4, 3.6), sides(f=chest, b=rear, other=PELE), top=(-8.0, 8.0, -4, 3.2))
     v = shape.ring(-7.6, 7.6, 43, -4.8, 3.6) + shape.ring(-6.2, 6.2, 47.5, -4.3, 3.2) + shape.ring(-7.0, 7.0, 52.4, -4.8, 3.5)
     mesh('cintura', 'tronco', v, [(i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j) for i in range(2) for j in range(4)] + [(0, 1, 2, 3), (8, 9, 10, 11)],
-         sides(f=belly, b=rear, other=PELE))
+         sides(f=sheet('f', 'pele', (55, 262, 85, 270)), b=sheet('b', 'pele', (428, 260, 460, 274)), other=PELE))
 
     # the linen top: a faceted cup each side, a leather piece between them, a gold band below
-    linen = lambda x, y, z, n: tone('linho', 4.4 - 0.36 * math.hypot(abs(x) - 4.6, (y - 57) * 1.3) - (0.5 if y < 53.4 else 0) + 0.7 * (soft(x / 1.5, y / 3, 12) - 0.5))
+    linen = lambda x, y, z, n: tone('linho', 4.0 - 0.4 * math.hypot(abs(x) - 4.4, (y - 57.2) * 1.2) - (0.5 if y < 53.4 else 0) + 0.7 * (soft(x / 1.5, y / 3, 12) - 0.5))
     for s, k in ((1, 'D'), (-1, 'E')):
         xs, ys = (1.6, 3.4, 6.2, 8.0), (52.3, 54, 57, 59.6)
         out = [[-4.9, -5.4, -5.4, -4.4], [-5.6, -6.9, -6.8, -4.8], [-5.4, -6.7, -6.4, -4.6], [-4.6, -4.8, -4.6, -4.0]]
         rows = [[(s * xs[j], ys[i], out[i][j]) for j in range(4)] for i in range(4)]
         if s > 0:
             rows = [r[::-1] for r in rows]
-        skin('linho_' + k, 'tronco', rows[::-1], linen)
+        skin('linho_' + k, 'tronco', rows, linen, away=(s * 4.6, 56, 0))
         lo = (8.0, 8.8) if s > 0 else (-8.8, -8.0)
-        box('linho_lado_' + k, 'tronco', (lo[0], 52.4, -4.6), (lo[1], 58, 3.4), LINHO)
-    box('couro_peito', 'tronco', (-2.2, 53, -6.2), (2.2, 58, -4.6), COURO)
+        box('linho_lado_' + k, 'tronco', (lo[0], 52.4, -4.6), (lo[1], 58, 3.4), linen)
+    box('couro_peito', 'tronco', (-2.0, 53, -6.2), (2.0, 58, -4.6), COURO)
     box('faixa_peito', 'tronco', (-7.7, 51.2, -5.5), (7.7, 52.6, 4), OURO)
     box('linho_costas', 'tronco', (-2.6, 52.8, 3.2), (2.6, 56.4, 4.3), LINHO)
     PEND = [".oyo.", "yTTTo", "oTUTO", "oTtTO", "yoTtO", ".oOO.", "..O.."]
@@ -263,38 +260,26 @@ def trunk():
             a = math.atan2(x, -z)
             return tone(what, at + (0.5 if math.floor(a * 9) % 2 else -0.4) + (1.0 if abs(x) < 2.2 and n_ == 'f' else 0))
         r = [[(p[0], p[1], p[2]) for p in rows[i]], [(p[0], p[1], p[2]) for p in rows[i + 1]]]
-        skin('colar%d' % i, 'tronco', [r[0], r[1]], bead, closed=True)
-    skin('colar_borda', 'tronco', [rows[5], [(p[0] * 0.95, p[1] - 0.7, p[2] * 0.95) for p in rows[5]]], cloth('ouro', 2.6), closed=True)
+        skin('colar%d' % i, 'tronco', [r[0], r[1]], sides(f=sheet('f', 'qualquer', (54, 236, 86, 253)), other=bead), closed=True, away=(0, 50, 0))
+    skin('colar_borda', 'tronco', [rows[5], [(p[0] * 0.95, p[1] - 0.7, p[2] * 0.95) for p in rows[5]]], cloth('ouro', 2.6), closed=True, away=(0, 60, 0))
 
 
 def hips():
     # the girdle: teal between gold, dipping before and behind
     def y(top):
         return lambda a: top - (2.6 if math.cos(a) > 0 else 1.6) * abs(math.cos(a)) ** 1.5
-    rows = [around(7.7, 5.5, 4.4, y(46.6), 20), around(8.0, 5.9, 4.7, y(45.8), 20), around(8.0, 5.9, 4.7, y(43.8), 20), around(8.1, 6.0, 4.8, y(42.8), 20)]
-    skin('cinto1', 'corpo', rows[:2], OSSO, closed=True)
-    skin('cinto2', 'corpo', rows[1:3], cloth('teal', 2.7, 2.0, 1.5, 3), closed=True)
-    skin('cinto3', 'corpo', rows[2:], OURO, closed=True)
+    rows = [around(7.5, 5.7, 4.4, y(48.0), 20), around(8.1, 6.2, 4.7, y(47.2), 20), around(8.2, 6.3, 4.7, y(44.8), 20), around(8.3, 6.4, 4.8, y(43.8), 20)]
+    cf, cb = sheet('f', '!teal ouro', (51, 268, 89, 281), 'R'), sheet('b', '!teal ouro', (423, 268, 464, 280))
+    skin('cinto1', 'corpo', rows[:2], sides(b=cb, other=OSSO), closed=True, away=(0, 44, 0))
+    skin('cinto2', 'corpo', rows[1:3], sides(b=cb, other=cloth('teal', 2.7, 2.0, 1.5, 3)), closed=True, away=(0, 44, 0))
+    skin('cinto3', 'corpo', rows[2:], OURO, closed=True, away=(0, 44, 0))
     box('quadril', 'corpo', (-6.6, 36, -4.4), (6.6, 44, 3.4), PELE)
 
     # the scarab: a jewel between two sprays of golden feathers
-    SCARAB = ["....y.....y...y.....y....",
-              ".y..oy....oy.yo....yo..y.",
-              ".oy..oy...yo.oy...yo..yo.",
-              "..oy..oy..oOoOo..yo..yo..",
-              "...ooy.oyooOTOooyo.yoo...",
-              "yy...oooooOTUTOooooo...yy",
-              ".ooyy.OoooOTUTOoooO.yyoo.",
-              "...ooooOooOTTTOooOoooo...",
-              "yyy...OoooOTTtOoooO...yyy",
-              ".oooooooOoOTttOoOooooooo.",
-              ".....OOoooOTttOoooOO.....",
-              "..yyoo.OOooOtOooOO.ooyy..",
-              "..........ooOoo..........",
-              "...........oOo..........."]
-    ck = {'o': RAMP['ouro'][4], 'O': RAMP['ouro'][2], 'y': RAMP['ouro'][5], 'T': RAMP['teal'][3], 't': RAMP['teal'][1], 'U': RAMP['teal'][5], '.': None}
-    sprite('escaravelho', 'corpo', [[ck[c] for c in r] for r in SCARAB], 0.58, (25 * 0.29, 46.8, -7.6), (-1, 0, 0), (0, -1, 0), (0, 0, 1.0))
-    box('joia_cinto', 'corpo', (-1.2, 40.2, -8.2), (1.2, 43.6, -7.4), cloth('teal', 2.6, 2.4, 1.5, 1.4, 9), top=(-0.9, 0.9, -8.1, -7.4))
+    cut = [[tuple(int(v) for v in shape.ART[py, px]) if (shape.CLASS['ouro'][py, px] or shape.CLASS['teal'][py, px]) and abs(px - 69.5) < 13 - max(0, py - 283) * 2.2 else None
+            for px in range(57, 83)] for py in range(270, 290)]
+    sprite('escaravelho', 'corpo', cut, 0.5, ((69.8 - 57) / 2, (366 - 270) / 2, -7.9), (-1, 0, 0), (0, -1, 0), (0, 0, 1.0))
+    box('joia_cinto', 'corpo', (-1.2, 40.8, -8.5), (1.2, 44.2, -7.8), cloth('teal', 2.6, 2.4, 1.5, 1.4, 9), top=(-0.9, 0.9, -8.4, -7.8))
 
     # the tabard: leather between golden borders, crossed by three bars
     def tabard(x, y, z, n):
@@ -309,7 +294,7 @@ def hips():
             if bar <= d < bar + 1.4:
                 return tone('ouro', 5.4 - 0.5 * a if d > bar + 0.5 else 3.2)
         return tone('couro', 2.6 + 1.2 * (1.6 - a) * 0.5 + 0.8 * (soft(x, y / 2, 4) - 0.5) - (0.9 if 0 <= (d - 10) < 0.5 or 0 <= (d - 6) < 0.5 else 0))
-    box('avental', 'saia_frente', (-3.7, 24, -7.9), (3.7, 41.5, -7.1), tabard, top=(-3.5, 3.5, -7.4, -6.4))
+    box('avental', 'saia_frente', (-3.7, 24, -7.9), (3.7, 41.5, -7.1), sides(f=sheet('f', 'qualquer', (62, 284, 78, 319)), other=tabard), top=(-3.5, 3.5, -7.4, -6.4))
     tail_cloth = lambda x, y, z, n: tone('linho', 2.4)
 
     # the linen skirt, open before, falling lower behind; pleat by pleat, a border of golden beads at its hem
@@ -346,9 +331,9 @@ def hips():
         else:
             rows = [r[::-1] for r in rows]
             last = [r[::-1] for r in last]
-        skin(name + '_barra', group, last, beads, cloth('ouro', 2.0))
+        skin(name + '_barra', group, last, beads, cloth('ouro', 2.0), away=(0, 32, 0))
         inner = lambda x, y, z, n_: tone('linho', 1.2 + 0.8 * (math.floor(x + z) % 2))
-        skin(name, group, rows, outer, inner)
+        skin(name, group, rows, sides(f=SAIA_F, s=SAIA_S, b=SAIA_B, other=outer), inner, away=(0, 32, 0))
     for s, k in ((1, 'D'), (-1, 'E')):
         GROUPS.append(['saia_' + k, 'corpo', [s * 5.5, 43, -1]])
         cloth_('saia_' + k, 'saia_' + k, 0.22, 2.05, 12, s)
@@ -387,16 +372,16 @@ def limbs():
 
 
 def limb(s, k):
-    TILT = 13.7
+    TILT = 16.5
     if True:
-        at = (s * 11.2, 64.4, 0)
+        at = (s * 9.9, 64.4, 0)
         turn = (0, 0, s * TILT)
         def b(name, group, half, deep, t0, t1, paint, bulge=0.0, z=0.0):
             box(name + '_' + k, group + '_' + k, (at[0] - half - bulge, at[1] - t1, z - deep - bulge), (at[0] + half + bulge, at[1] - t0, z + deep + bulge), paint, turn=turn, at=at)
         def joint(t):
             p = shape.rotate((at[0], at[1] - t, 0), turn, at)
             return [round(float(v), 2) for v in p]
-        GROUPS.extend([['braco_' + k, 'tronco', joint(2)], ['antebraco_' + k, 'braco_' + k, joint(14)], ['mao_' + k, 'antebraco_' + k, joint(25)]])
+        GROUPS.extend([['braco_' + k, 'tronco', joint(2)], ['antebraco_' + k, 'braco_' + k, joint(13)], ['mao_' + k, 'antebraco_' + k, joint(23.4)]])
 
         # colours straight from the arm that hangs free on the sheet
         def flesh(x, y, z, n):
@@ -405,8 +390,9 @@ def limb(s, k):
             a, d = (p[0] - at[0]) if n in 'fb' else z, at[1] - p[1]
             t = 3.9 - 0.05 * d - 0.28 * max(0, abs(a) - 1.4) + 0.8 * (soft(a / 2, d / 3, 13) - 0.5) - (0.9 if 10.8 < d < 11.6 or 18 < d < 18.8 else 0)
             return tone('pele', t - (0.9 if n == 'b' else 0) + (0.8 if n == 'u' else 0))
-        b('ombro', 'braco', 2.9, 3.5, 0, 7.4, flesh)
-        b('braco', 'braco', 2.95, 3.55, 7, 14.4, flesh)
+        arm = sides(f=BRACO_F, b=BRACO_F, s=BRACO_S, other=flesh)
+        b('ombro', 'braco', 3.3, 3.5, 0, 7.4, sides(s=BRACO_S, other=flesh))
+        b('braco', 'braco', 3.35, 3.55, 7, 13.4, arm)
 
         def band(x, y, z, n):
             p = shape.rotate((x, y, z), (0, 0, -s * TILT), at)
@@ -415,8 +401,8 @@ def limb(s, k):
                 return tone('ouro', 4.6 if d < 0.8 else 3.2)
             a = p[0] if n in 'fb' else z
             return tone('teal', 3.2) if math.floor(a / 1.3) % 2 else tone('ouro', 2.4)
-        b('bracadeira', 'braco', 2.95, 3.55, 7.4, 10.8, band, 0.35)
-        b('cotovelo', 'antebraco', 2.9, 3.5, 14, 20, flesh)
+        b('bracadeira', 'braco', 3.35, 3.55, 6.6, 9.8, sides(f=BRACO_F, b=BRACO_F, s=BRACO_S, other=band), 0.35)
+        b('cotovelo', 'antebraco', 3.3, 3.5, 13, 19, arm)
 
         def cuff(x, y, z, n):
             p = shape.rotate((x, y, z), (0, 0, -s * TILT), at)
@@ -426,11 +412,11 @@ def limb(s, k):
             if d < 1.5 or d > 6.1:
                 return tone('ouro', (4.8 if d < 1 or 6.1 < d < 6.8 else 3.2) + 0.8 * (soft(x, z, 5) - 0.5))
             return tone('couro', 2.2 + 1.6 * (soft(x / 3, y / 2, 8) - 0.3))
-        b('punho', 'antebraco', 3.0, 3.6, 18.8, 26.2, cuff, 0.5)
+        b('punho', 'antebraco', 3.4, 3.6, 17.2, 24.0, sides(f=BRACO_F, b=BRACO_F, other=cuff), 0.5)
         x0 = 3.4
         gem = lambda x, y, z, n: (lambda q: tone('teal', 3.6 + 1.6 * (soft(z, y, 4) - 0.2)) if abs(z) < 1.4 and 20 < at[1] - q[1] < 25.4 else tone('ouro', 4.6 if abs(z) > 2 else 2.8))(shape.rotate((x, y, z), (0, 0, -s * TILT), at)) if n in 'rl' else tone('ouro', 3.4)
-        cx = at[0] + s * 3.9
-        box('joia_punho_' + k, 'antebraco_' + k, (cx - 0.5, at[1] - 26.8, -2.7), (cx + 0.5, at[1] - 18.2, 2.7), gem, turn=turn, at=at)
+        cx = at[0] + s * 4.1
+        box('joia_punho_' + k, 'antebraco_' + k, (cx - 0.5, at[1] - 24.6, -2.7), (cx + 0.5, at[1] - 16.4, 2.7), sides(s=BRACO_S, other=gem), turn=turn, at=at)
         def fingers(x, y, z, n):
             p = shape.rotate((x, y, z), (0, 0, -s * TILT), at)
             d = at[1] - p[1] - 25.6
@@ -440,7 +426,7 @@ def limb(s, k):
             if n == 'f' and abs(p[0] - at[0] + s * 0.4) < 0.8 and 3 < d < 4.8:
                 return rgb('#c98d7d')
             return tone('pele', (4.3 if n == 'f' else 3.4) - 0.12 * d - (1.4 if n == 'd' else 0))
-        b('mao', 'mao', 3.1, 3.7, 25.6, 32.8, fingers)
+        b('mao', 'mao', 3.4, 3.6, 23.6, 30.2, sides(f=MAO_F, b=MAO_F, s=BRACO_S, other=fingers))
 
         # a leg: the thigh, the knee's jewel, the bound shin, the sandal
         x = s * 5.2
@@ -448,6 +434,7 @@ def limb(s, k):
         def g(name, group, half, z0, z1, y0, y1, paint, bulge=0.0, top=None):
             box(name + '_' + k, group + '_' + k, (x - half - bulge, y0, z0 - bulge), (x + half + bulge, y1, z1 + bulge), paint, top=top)
         g('coxa', 'perna', 3.3, -4.4, 3.4, 20, 41, lambda px, y, z, n: tone('pele', 3.9 - 0.3 * max(0, abs(px - x) - 1.6) + 0.7 * (soft(px / 2, y / 3, 15) - 0.5) - (1.3 if y > 29 else 0) - (0.9 if n == 'b' else 0.3 if n in 'rl' else 0)), top=(x - 3.6, x + 3.6, -4.4, 3.4))
+        leg = lambda other: sides(f=PERNA_F, s=PERNA_S, b=PERNA_B, other=other)
 
         def shin(px, y, z, n):
             if 15.6 <= y < 16.8:
@@ -455,18 +442,18 @@ def limb(s, k):
             if n in 'rlb' and (10.4 <= y < 11.2 or 18.8 <= y < 19.6):
                 return tone('ouro', 3.4)
             return tone('couro', 2.1 + 1.4 * (soft(px / 2 + z / 2, y / 1.5, 7) - 0.4) + (0.5 if n == 'f' else 0))
-        g('canela', 'canela', 3.3, -4.3, 3.4, 7, 21, shin)
+        g('canela', 'canela', 3.3, -4.3, 3.4, 7, 21, leg(shin))
 
         def knee(px, y, z, n):
-            a, d = abs(px - x), y - 17.6
+            a, d = abs(px - x), y - 15.8
             if n != 'f':
                 return tone('ouro', 2.6)
             if a < 1.9 and 0.4 < d < 4.4:
                 return tone('teal', 2.4 + 1.3 * (d - 1.5) / 2.5 - 0.4 * a + 0.8 * (soft(px, y, 3) - 0.5))
             return tone('ouro', 4.7 if d > 4.2 else 3.8 if a > 2.8 else 2.6)
-        g('joelho', 'canela', 3.45, -5.0, -3.6, 17.6, 23.2, knee)
+        g('joelho', 'canela', 3.45, -5.0, -3.6, 15.8, 21.8, sides(f=PERNA_F, other=knee))
         greave = lambda px, y, z, n: (tone('teal', 2.6) if abs(px - x) < 1 and 14.8 < y < 16.8 else tone('teal', 3) if abs(px - x) < 0.8 and y < 11.4 else tone('ouro', 4.8 - 1.4 * abs(px - x) + 0.6 * (soft(px, y, 2) - 0.5))) if n == 'f' else tone('ouro', 2.6)
-        g('grevas', 'canela', 1.6, -5.0, -4.0, 9.4, 17.8, greave)
+        g('grevas', 'canela', 1.6, -5.0, -4.0, 8.4, 16, sides(f=PERNA_F, other=greave))
 
         # the foot: bare toes on a golden sole, a band with a stone over the instep, brown leather at the heel
         def toes(px, y, z, n):
@@ -478,7 +465,7 @@ def limb(s, k):
             if n == 'u':
                 return tone('pele', 4.4 if (px - x + 3.2) % 1.6 >= 0.4 else 3)
             return tone('pele', 3.2)
-        g('dedos', 'pe', 3.2, -9.6, -4, 0, 4.4, toes)
+        g('dedos', 'pe', 3.2, -10.4, -4, 0, 3.8, sides(f=PES_F, s=PERNA_S, other=toes))
 
         def boot(px, y, z, n):
             if y < 1.1:
@@ -488,18 +475,19 @@ def limb(s, k):
             if y > 7.2:
                 return tone('ouro', 3.6)
             return tone('couro', 2.4 + 1.2 * (soft(px + z, y, 9) - 0.4))
-        g('calcanhar', 'pe', 3.3, -4.4, 3.7, 0, 8.2, boot)
+        g('calcanhar', 'pe', 3.3, -4.4, 3.7, 0, 8.2, sides(s=PERNA_S, b=PERNA_B, other=boot))
 
         def strap(px, y, z, n):
             q = abs(px - x)
             if n in 'fu' and q < 1.7 and 5.0 < y < 7.2:
                 return tone('teal', 4 - 0.4 * q + 0.6 * (soft(px, y, 2) - 0.5))
             return tone('ouro', 4.6 - 0.3 * q)
-        box('tira_' + k, 'pe_' + k, (x - 3.6, 4.2, -7.6), (x + 3.6, 7.6, -4.4), strap, top=(x - 3.6, x + 3.6, -6.0, -3.6))
+        box('tira_' + k, 'pe_' + k, (x - 3.6, 3.6, -8.0), (x + 3.6, 7.8, -4.4), sides(f=PERNA_F, s=PERNA_S, other=strap), top=(x - 3.6, x + 3.6, -6.0, -3.6))
         # the golden fin that rises behind each ankle
-        FIN = ["........oy", "......oyyo", ".....oyyoO", "....oyyoOO", "...ooyoO..", "..oyyoyoO.", ".ooyoOoO..", "ooyoOO....", "yoooO.....", "oooO......", "oOO......."]
-        ck = {'o': RAMP['ouro'][4], 'O': RAMP['ouro'][2], 'y': RAMP['ouro'][5], '.': None}
-        sprite('aleta_' + k, 'pe_' + k, [[ck[c] for c in r] for r in FIN], 0.9, (x + s * 3.2, 11.4, -3.4), (0, 0, 1), (0, -1, 0), (s * 0.9, 0, 0))
+        gold = shape.CLASS['ouro']
+        fin = [[tuple(int(v) for v in shape.ART[py, px]) if gold[py, px] and px - 247 > (366 - py) * 0.75 - 14 and px - 247 < (366 - py) * 0.75 + 4 else None
+                for px in range(247, 265)] for py in range(339, 362)]
+        sprite('aleta_' + k, 'pe_' + k, fin, 0.5, (x + s * 3.4, 12.4, -5), (0, 0, 1), (0, -1, 0), (s * 0.9, 0, 0))
 
 
 # ---------------------------------------------------------------- wings, tail, sword
@@ -509,14 +497,16 @@ ASA = lambda x, y, z, n: tone('ouro', {'u': 4.9, 'f': 3.5, 'b': 3.8}.get(n, 2.9)
 
 def wings():
     import numpy as np
+    OSSOS = sheet('b', 'ouro', (446, 219, 502, 291), 'R')
+    bone = sides(f=OSSOS, b=OSSOS, other=ASA)
     root, bend, elbow, wrist = (2.4, 55.2, 4.6), (10.4, 56.4, 7.6), (16.6, 67.6, 11.2), (26.6, 56, 14.8)
     claw, low, tip = (18.2, 72.4, 11.6), (26.8, 43.5, 15.2), (26.8, 37.4, 15.4)
     for s, k in ((1, 'D'), (-1, 'E')):
         m = lambda p, *w: (s * p[0], p[1], p[2]) + w
         GROUPS.extend([['asa_' + k, 'tronco', [s * 3, 55.4, 4.6]], ['ponta_' + k, 'asa_' + k, [s * elbow[0], elbow[1], elbow[2]]]])
-        tube('osso1_' + k, 'asa_' + k, [m(root, 1.2), m(bend, 1.1), m(elbow, 1.0)], ASA, yaw=45)
-        tube('garra_' + k, 'asa_' + k, [m(elbow, 1.05), m((16.9, 70.6, 11.4), 0.95), m(claw, 0.75), m((19.3, 72.9, 11.6), 0.5)], ASA, yaw=45)
-        tube('osso2_' + k, 'ponta_' + k, [m(elbow, 1.1), m(wrist, 1.2), m(low, 1.0)], ASA, yaw=45)
+        tube('osso1_' + k, 'asa_' + k, [m(root, 1.2), m(bend, 1.1), m(elbow, 1.0)], bone, yaw=45)
+        tube('garra_' + k, 'asa_' + k, [m(elbow, 1.05), m((16.9, 70.6, 11.4), 0.95), m(claw, 0.75), m((19.3, 72.9, 11.6), 0.5)], bone, yaw=45)
+        tube('osso2_' + k, 'ponta_' + k, [m(elbow, 1.1), m(wrist, 1.2), m(low, 1.0)], bone, yaw=45)
         tube('dedo_' + k, 'ponta_' + k, [m((26.8, 44.6, 15.2), 1.3), m((26.8, 41.4, 15.3), 1.25)], cloth('teal', 2.6, 1.2), yaw=45)
         tube('unha_' + k, 'ponta_' + k, [m((26.8, 41, 15.3), 0.95), m(tip, 0.8)], cloth('teal', 4.2, 1.2), yaw=45)
 
@@ -534,18 +524,16 @@ def wings():
             """How low the web reaches at x."""
             return min(b + 2.2 * max(0, abs(x - a) - 0.5) ** 1.25 for a, b in TONGUES)
 
+        there = shape.CLASS['corpo'] & ~shape.CLASS['pele']
+        wing = sheet('b', 'qualquer', (446, 226, 502, 293), 'R')
+
         def web(x, y, z, n):
             a = abs(x)
-            lo, hi = hang(a), top(a)[1]
-            if y < lo:
+            px, py = int(443 + 2 * a), int(363.4 - 2 * y)
+            if py > 268 and (py > 291 or not there[py, min(511, px)] or (px < 484 and py > 276) or (px < 461 and py > 262)):
                 return None
-            d = y - lo
-            col = math.floor(a * 2) / 2
-            if d < 2.4 + 1.4 * h(col * 2, 3) and min(abs(a - q[0]) for q in TONGUES) < 1.1:
-                return tone('teal', 2.0 + 1.5 * (1 - d / 4) + 0.9 * h(col * 2, 7))
-            t = d / max(1, hi - lo)
-            v = 7.2 - 6.6 * t + 3.6 * (soft(col * 0.9, y / 9, 21) - 0.5) + 1.2 * (h(col * 2, 5) - 0.5)
-            return tone('teia', v if n == 'b' else v - 0.3)
+            c = [wing(x, y + d, z, n) for d in (-1.5, -0.75, 0, 0.75, 1.5)]
+            return tuple(int(sum(q[i] for q in c) / 5 * (0.86 if n == 'f' else 1)) for i in range(3))
         def sheet_of(name, group, xs):
             up = [top(x) for x in xs]
             dn = [[x, 38.5, u[2] + 0.6] for x, u in zip(xs, up)]
@@ -560,8 +548,8 @@ def wings():
 
 def tail():
     # the way it goes: down and back, then level and off to her left
-    path = [(0, 41, 4, 3.7, 3.3), (0, 36, 7.2, 3.7, 3.4), (0, 30.4, 10.8, 3.65, 3.3), (-0.3, 24.8, 15.0, 3.5, 3.1), (-1.0, 19.6, 20.0, 3.3, 2.9), (-2.4, 15.8, 25.8, 3.0, 2.7),
-            (-4.4, 13.9, 31.8, 2.7, 2.4), (-6.8, 13.8, 37.4, 2.3, 2.1), (-9.2, 14.8, 42.0, 1.9, 1.8)]
+    path = [(0, 41, 4, 3.7, 3.3), (0, 36, 7.2, 3.7, 3.4), (0, 30.4, 10.8, 3.65, 3.3), (-0.2, 24.8, 15.0, 3.5, 3.1), (-0.6, 19.6, 20.0, 3.3, 2.9), (-1.2, 15.8, 25.8, 3.0, 2.7),
+            (-2.0, 13.6, 31.8, 2.7, 2.4), (-2.9, 13.2, 37.6, 2.3, 2.1), (-3.6, 14.0, 42.6, 1.9, 1.8)]
     import numpy as np
     for i in range(len(path) - 1):
         g = 'cauda%d' % (i + 1)
@@ -602,17 +590,17 @@ def tail():
     GROUPS.append(['ponta_cauda', 'cauda8', list(path[-1][:3])])
     pale = cloth('ouro', 4.6, 2.2, 1.2, 1.2)
     tube('ponta_cauda', 'ponta_cauda', [tuple(a - d) + (2.1, 2.0), tuple(a + d * 3) + (1.8, 1.7), tuple(a + d * 7) + (1.1, 1.0), tuple(a + d * 10.5) + (0.3, 0.3)], pale)
-    for i in range(8):
-        t = math.radians(i * 45 + 20)
+    for i in range(12):
+        t = math.radians(i * 30 + 15)
         o = up * math.cos(t) + right * math.sin(t)
-        l = 6.0 if i % 2 == 0 else 4.4
-        b = a + d * (0.4 + (i % 3) * 1.5)
-        tube('espeto%d' % i, 'ponta_cauda', [tuple(b + o * 1.0) + (0.7, 0.7), tuple(b + o * (l * 0.7) + d * 1.6) + (0.6, 0.6), tuple(b + o * l + d * 3.0) + (0.5, 0.5)], pale)
+        l = 4.9 if i % 2 == 0 else 3.7
+        b = a + d * (0.2 + (i % 4) * 1.6)
+        tube('espeto%d' % i, 'ponta_cauda', [tuple(b + o * 1.0) + (0.8, 0.8), tuple(b + o * (l * 0.7) + d * 1.2) + (0.7, 0.7), tuple(b + o * l + d * 2.2) + (0.6, 0.6)], pale)
 
 
 def sword():
     import numpy as np
-    GROUPS.append(['espada', 'mao_D', [18.3, 36.2, 0]])
+    GROUPS.append(['espada', 'mao_D', [17.8, 38.2, 0]])
     # cut from the sheet's three-quarter view: there a unit forward goes 1.32 pixels to the left
     # rows from py 281 to 337, columns from px 94 to 148
     x0, y0, x1, y1 = 94, 281, 149, 338
@@ -659,13 +647,18 @@ def sword():
     grid = [[r[min(len(r) - 1, int(j / wide))] for j in range(W)] for r in grid]
     ahead = np.array([math.sin(math.radians(14)), 0, -math.cos(math.radians(14))])
     # the grip (px 146, py 288) sits in the fist
-    grip = np.array([18.3, 36.2, 0])
+    grip = np.array([17.8, 38.2, 0])
     corner = grip + ahead * ((146 - x0) * wide * 0.5) + np.array([0, (288 - y0) * 0.5, 0])
     side = np.cross(-ahead, np.array([0, -1.0, 0]))
     side /= np.linalg.norm(side)
     sprite('lamina', 'espada', grid, 0.5, corner - side * 0.6, -ahead, (0, -1, 0), side * 1.2)
     tube('cabo', 'espada', [tuple(grip + ahead * 5.4) + (0.9, 0.9), tuple(grip - ahead * 5.0) + (0.9, 0.9)], cloth('couro', 1.6, 1.4))
     tube('pomo', 'espada', [tuple(grip - ahead * 4.6) + (1.3, 1.3), tuple(grip - ahead * 6.6) + (1.1, 1.1)], OURO)
+
+
+def turquoise(c):
+    r, g, b_ = c
+    return g > r * 1.35 and b_ > r * 1.1 and g > 50
 
 
 def main():
@@ -697,10 +690,10 @@ def main():
             if c[3] == 0:
                 continue
             c = c[:3]
-            if c in teal and (x, y) in cool:
+            if (c in teal or turquoise(c)) and (x, y) in cool:
                 continue
-            if c in teal:
-                i = RAMP['teal'].index(c) if c in RAMP['teal'] else 1
+            if c in teal or turquoise(c):
+                i = RAMP['teal'].index(c) if c in RAMP['teal'] else max(0, min(5, int(max(c) / 38) - 1))
                 e = ember[i]
                 rage.putpixel((x, y), e + (255,))
                 if i >= 2:

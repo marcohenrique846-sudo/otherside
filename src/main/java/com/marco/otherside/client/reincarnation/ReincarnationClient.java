@@ -30,7 +30,7 @@ public final class ReincarnationClient {
         return state;
     }
 
-    static void send(int action, int value) {
+    public static void send(int action, int value) {
         PacketDistributor.sendToServer(new Reincarnation.Action(action, value));
     }
 }

@@ -19,7 +19,10 @@ public enum CutsceneKind {
     LITTLE_ANGEL("little_angel", BossIntro.LITTLE_ANGEL_TICKS, 1024, 138, 0.5F, 0.6F, 0xFFE27A,
             SoundEvents.BELL_RESONATE, SoundEvents.TOTEM_USE, 2.3F, com.marco.otherside.entity.LittleAngelEntity.ARRIVE_OPEN),
     SILHOUETTE("silhouette", BossIntro.SILHOUETTE_TICKS, 1024, 117, 0.5F, 0.85F, 0xE8E8FF,
-            SoundEvents.LIGHTNING_BOLT_THUNDER, SoundEvents.WARDEN_SONIC_BOOM);
+            SoundEvents.LIGHTNING_BOLT_THUNDER, SoundEvents.WARDEN_SONIC_BOOM),
+    /** 1.99.0: four shots of her (her face as she wakes, her rising, her leap, her roar), see {@link BossCutscene#duneShot}. */
+    DUNE_GUARDIAN("dune_guardian", BossIntro.DUNE_GUARDIAN_TICKS, 1024, 150, 0.52F, 0.62F, 0xFFD257,
+            SoundEvents.BELL_RESONATE, SoundEvents.TOTEM_USE, 1.0F, com.marco.otherside.entity.DuneGuardianEntity.DESCEND_FALL, 100.0F / BossIntro.DUNE_GUARDIAN_TICKS, 0.9F);
 
     public static final ResourceLocation BOSS_BADGE = tex("boss_badge");
     public static final int BADGE_WIDTH = 1024;
@@ -43,6 +46,9 @@ public enum CutsceneKind {
     /** How much farther off than usual the camera stands (1.74.0: a wide boss), and the tick its breaking free shakes it. */
     public final float cameraDistance;
     public final float impactTick;
+    /** Fractions of the cutscene: the hard cut to the title's shot, the start of the return to the player. */
+    public final float cutAt;
+    public final float returnAt;
 
     CutsceneKind(String id, int duration, int titleWidth, int titleHeight, float titleScreenWidth, float focusHeight,
                  int accentColor, SoundEvent startSound, SoundEvent titleSound) {
@@ -51,6 +57,13 @@ public enum CutsceneKind {
 
     CutsceneKind(String id, int duration, int titleWidth, int titleHeight, float titleScreenWidth, float focusHeight,
                  int accentColor, SoundEvent startSound, SoundEvent titleSound, float cameraDistance, float impactTick) {
+        this(id, duration, titleWidth, titleHeight, titleScreenWidth, focusHeight, accentColor, startSound, titleSound, cameraDistance, impactTick, 0.42F, 0.86F);
+    }
+
+    CutsceneKind(String id, int duration, int titleWidth, int titleHeight, float titleScreenWidth, float focusHeight,
+                 int accentColor, SoundEvent startSound, SoundEvent titleSound, float cameraDistance, float impactTick, float cutAt, float returnAt) {
+        this.cutAt = cutAt;
+        this.returnAt = returnAt;
         this.cameraDistance = cameraDistance;
         this.impactTick = impactTick;
         this.id = id;
