@@ -47,6 +47,8 @@ descompilados do Minecraft/NeoForge, só para consulta — **nunca** commitar).
    ("Estado atual", nova entrada no topo de "Onde parei" com causa/arquivos/testes, linha na
    tabela de histórico).
 6. Faça commit e push para o GitHub, para a próxima sessão/conta continuar de onde parou.
+7. Depois do push, rode `python tools/publish_releases.py`: põe o jar da versão na página de **Releases** do GitHub (só envia o que falta).
+   Jars nunca entram no histórico do Git.
 
 Ao fim de cada etapa importante, **mantenha o `LOGS.md` em dia** — é a memória compartilhada
 entre as contas do Claude.

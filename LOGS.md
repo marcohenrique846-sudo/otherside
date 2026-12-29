@@ -3537,6 +3537,7 @@ Para recriar os OGGs do tema (precisa de `pip install numpy imageio-ffmpeg`):
 
 - Build + exportar jar e changelog para `F:\Mod\libs`: `./gradlew build`
 - GameTests: `./gradlew runGameTestServer`
+- Publicar os jars de `F:\Mod\libs` nas Releases do GitHub (só o que falta, depois do push): `python tools/publish_releases.py`. Todas as versões desde a 1.0.0 estão lá; as anteriores à 1.31.0 são mais antigas que o repositório, então a etiqueta delas aponta para o primeiro commit
 - No jogo (operador): `/ots magic xp|mana|practice|cooldown ...` (o antigo `/magic`) e `/ots combat mode|points|learn|forget|fill|arm ...` (desde a 1.40.1)
 - Regerar estruturas/texturas placeholder: `./gradlew generateAssets`
 - Modelo Blockbench → Java: `python tools/bbmodel_to_java.py blockbench/<arquivo>.bbmodel <Prefixo> <textura>`
