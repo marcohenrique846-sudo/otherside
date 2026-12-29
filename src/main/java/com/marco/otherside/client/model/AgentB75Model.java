@@ -20,11 +20,13 @@ public class AgentB75Model extends HierarchicalModel<AgentB75Entity> {
             ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "agent_b75"), "shield");
 
     private final ModelPart root;
+    private final ModelPart up;
     private final ModelPart head;
 
     public AgentB75Model(ModelPart root) {
         this.root = root;
-        this.head = root.getChild("agent").getChild("body").getChild("up").getChild("head");
+        this.up = root.getChild("agent").getChild("body").getChild("up");
+        this.head = this.up.getChild("head");
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -77,11 +79,34 @@ public class AgentB75Model extends HierarchicalModel<AgentB75Entity> {
         }
         this.animate(entity.idleState, AgentB75Animations.PARADO, ageInTicks);
         this.animate(entity.punchState, AgentB75Animations.SOCO, ageInTicks);
+        this.animate(entity.punch2State, AgentB75Animations.SOCO_2, ageInTicks);
+        this.animate(entity.slamState, AgentB75Animations.ESMAGAR, ageInTicks);
+        this.animate(entity.sweepState, AgentB75Animations.VARREDURA, ageInTicks);
+        this.animate(entity.tentacleState, AgentB75Animations.TENTACULOS, ageInTicks);
+        this.animate(entity.overdriveState, AgentB75Animations.SOBRECARGA, ageInTicks);
         this.animate(entity.laserState, AgentB75Animations.LASER, ageInTicks);
         this.animate(entity.dronesState, AgentB75Animations.DRONES, ageInTicks);
         this.animate(entity.leapState, AgentB75Animations.SALTO, ageInTicks);
         this.animate(entity.landState, AgentB75Animations.POUSO, ageInTicks);
         this.animate(entity.empState, AgentB75Animations.EMP, ageInTicks);
         this.animate(entity.orbitalState, AgentB75Animations.ORBITAL, ageInTicks);
+        if (entity.getAttackState() == AgentB75Entity.STATE_SWEEP) {
+            // it turns as far as the light does: the trunk some, the head the rest
+            float t = ageInTicks - entity.tickCount + entity.getStateAge(0.0F);
+            float there = Mth.clamp((t - 4.0F) / 8.0F, 0.0F, 1.0F) * Mth.clamp((AgentB75Entity.SWEEP_DURATION - t) / 9.0F, 0.0F, 1.0F);
+            float turn = AgentB75Entity.sweepAngle(t) * there * Mth.DEG_TO_RAD;
+            this.up.yRot += turn * 0.45F;
+            this.head.yRot += turn * 0.55F;
+        }
+    }
+
+    /** From the space of the entity (blocks, from its feet, already turned with its body) to that of a part, as it is posed now. */
+    public void toPart(com.mojang.blaze3d.vertex.PoseStack stack, String... path) {
+        ModelPart part = this.root;
+        part.translateAndRotate(stack);
+        for (String name : path) {
+            part = part.getChild(name);
+            part.translateAndRotate(stack);
+        }
     }
 }

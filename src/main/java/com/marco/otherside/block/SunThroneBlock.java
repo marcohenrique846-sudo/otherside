@@ -5,22 +5,16 @@ import com.marco.otherside.entity.DuneGuardianEntity;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -36,7 +30,7 @@ import java.util.Map;
 
 /**
  * 1.99.0: the throne of the Dune Guardian, in the great hall of the Pyramid of the Sun. She sleeps on it until someone walks in
- * (there is no altar any more, nothing to press). When she has fallen, a Dune Core laid on it brings her back to it.
+ * (there is no altar any more, nothing to press). 1.100.0: once she has fallen nothing brings her back to it.
  */
 public class SunThroneBlock extends HorizontalDirectionalBlock {
 
@@ -85,24 +79,6 @@ public class SunThroneBlock extends HorizontalDirectionalBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES.get(state.getValue(FACING));
-    }
-
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!stack.is(OtherSide.DUNE_CORE.get())) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        if (level instanceof ServerLevel server) {
-            if (walks(server, pos)) {
-                player.displayClientMessage(Component.translatable("message.otherside.throne_busy"), true);
-                return ItemInteractionResult.CONSUME;
-            }
-            stack.consume(1, player);
-            server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SAND.defaultBlockState()), pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 120, 0.6D, 0.8D, 0.6D, 0.2D);
-            server.playSound(null, pos, OtherSide.DUNE_BURST.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1.6F, 0.8F);
-            seat(server, pos, state.getValue(FACING), middle(server, pos, state.getValue(FACING)));
-        }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

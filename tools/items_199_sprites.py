@@ -1,4 +1,4 @@
-"""The items' sprites of 1.99.0, all drawn anew at 32 by 32 in the manner of the Adventure Book's (Marco's picture): rich
+"""The items' sprites of 1.99.0, since 1.100.0 at 16 by 16 as the game's own, in the manner of the Adventure Book's (Marco's picture): rich
 ramps whose shadows turn to violet and whose lights turn to yellow, light from the upper left, a dark line round each part.
 
     python tools/items_199_sprites.py [name...]        draws them (all of them, or those named)
@@ -6,8 +6,7 @@ ramps whose shadows turn to violet and whose lights turn to yellow, light from t
 
 Each sprite is parts laid one over another. A part has a shape and a relief; its light comes from the relief, is cut
 into six tones and has its lone pixels taken away; a line of its darkest tone parts it from what is under it.
-Not here: the textures of 3D models (the two atlases, the grimoire, the shield, the battery pack), the Seraph Wing (its
-sprite is a picture of its model) and the Adventure Book (tools/book_199_assets.py).
+Not here: the textures of 3D models (the two atlases, the grimoire, the shield, the battery pack).
 """
 import math
 import os
@@ -18,8 +17,11 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEX = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'otherside', 'textures')
-N = 32
-Y, X = np.mgrid[0:N, 0:N] + 0.5
+N = 16        # texels
+W = 32        # the plan the shapes are given on: two units to a texel
+FIT = 0.93    # drawn a little smaller, so that the line round them fits
+Y, X = ((np.mgrid[0:N, 0:N] + 0.5) * W / N - W / 2) / FIT + W / 2
+THIN = 1.0    # nothing thinner than a texel
 LIGHT = np.array([-0.52, -0.66, 0.54])
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
 SPRITES = {}
@@ -87,7 +89,8 @@ def rect(x0, y0, x1, y1, bevel=1.4, k=0.9):
 
 
 def tube(pts, r0, r1=None):
-    r1 = r0 if r1 is None else r1
+    r1 = max(THIN, r0 if r1 is None else r1)
+    r0 = max(THIN, r0)
     m, h = np.zeros((N, N), bool), np.zeros((N, N))
     n = len(pts) - 1
     for i in range(n):
@@ -101,6 +104,7 @@ def tube(pts, r0, r1=None):
 
 def ring(cx, cy, rx, ry=None, w=2.0):
     ry = rx if ry is None else ry
+    w = max(w, 2 * THIN)
     d = np.hypot((X - cx) / rx, (Y - cy) / ry)
     away = (d - 1) * min(rx, ry)
     m = np.abs(away) <= w / 2
@@ -138,7 +142,7 @@ def arc(cx, cy, r, a0, a1, n=24, ry=None):
 
 
 def mirror(pts):
-    return [(N - x, y) for x, y in pts]
+    return [(W - x, y) for x, y in pts]
 
 
 class Sprite:
@@ -149,7 +153,7 @@ class Sprite:
     def put(self, shape, mat, tone=0.0, line=True, pattern=None, soft=1.0):
         m, h = shape
         r = R[mat] if isinstance(mat, str) else mat
-        gy, gx = np.gradient(h)
+        gy, gx = np.gradient(h, W / N / FIT)
         nz = 1.0 / np.sqrt(gx * gx + gy * gy + 1)
         lam = (-gx * LIGHT[0] - gy * LIGHT[1] + LIGHT[2]) * nz
         light = 0.10 + 0.78 * np.clip(lam, 0, 1) * soft + (1 - soft) * 0.42 + tone
@@ -178,7 +182,8 @@ class Sprite:
     def dots(self, mat, tone, *at):
         r = R[mat] if isinstance(mat, str) else mat
         for x, y in at:
-            if 0 <= x < N and 0 <= y < N:
+            x, y = (((v + 0.5 - W / 2) * FIT + W / 2) * N / W for v in (math.floor(x), math.floor(y)))
+            if 0 <= x < N and 0 <= y < N and self.img[int(y), int(x), 3]:
                 self.img[int(y), int(x)] = (*r[tone], 255)
         return self
 
@@ -249,13 +254,13 @@ def drum(s, name):
     for i in range(5, -1, -1):  # the barrel, going back to the lower right
         s.put(ell(14 + i, 14 + i * 0.9, 11.8, 11.8, 1.5), 'dark' if i in (2, 3) else mat, -0.30 + 0.02 * (5 - i), line=i == 5)
     s.put(ell(14, 14, 12.4, 12.4, 1.4), mat, 0.02)
-    s.put(ell(14, 14, 9.4, 9.4, 0.4), 'coal', -0.10)
-    s.put(tube(spiral(14, 14, 2.4, 8.0, 2.1, 0.8), 0.85), 'steel' if mat != 'steel' else 'iron', 0.10, line=False)
-    s.put(ell(14, 14, 2.9), 'gold', 0.05)
-    s.dots('gold', 0, (13, 13), (14, 14))
-    for a in (45, 135, 225, 315):
-        x, y = 14 + 11 * math.cos(math.radians(a)), 14 + 11 * math.sin(math.radians(a))
-        s.dots(mat, 0, (x, y)).dots(mat, 6, (x - 1, y - 1))
+    s.put(ell(14, 14, 7.4, 7.4, 0.4), 'coal', 0.0, line=False)
+    s.put(ring(14, 14, 5.2, w=2.0), 'steel' if mat != 'steel' else 'iron', 0.10, line=False)  # the spring coiled in it
+    s.put(ell(14, 14, 2.6), 'gold', 0.05, line=False)
+    s.dots('gold', 6, (13, 13))
+    for a in (45, 225):
+        x, y = 14 + 10 * math.cos(math.radians(a)), 14 + 10 * math.sin(math.radians(a))
+        s.dots(mat, 1 if a == 45 else 6, (x, y))
 
 
 @sprite('alloy_ingot', 'steel_ingot')
@@ -531,7 +536,7 @@ def trousers(s, name):
     s.put(rect(14, 3, 18, 6.6, 0.8), 'gold' if kind != 'spirit_weave' else 'soul', 0.08)
     for m in (0, 1):
         knee = (10, 17)
-        kx = N - knee[0] if m else knee[0]
+        kx = W - knee[0] if m else knee[0]
         if kind == 'bone_mail':
             s.put(ell(kx, knee[1], 2.8, 2.6), 'bone', 0.10)
         elif kind == 'padded':
@@ -814,10 +819,8 @@ def goggles(s, rim, lens, strap, wild):
     s.put(tube(arc(16, 16, 2.8, 200, 340, 8), 1.2), rim, 0.05)
     for cx in (9.4, 22.6):
         s.put(ell(cx, 16, 7, 7, 2.2), rim, 0.02)
-        s.put(ell(cx, 16, 4.7), lens, 0.04)
-        s.dots(lens, 6, (cx - 3, 13), (cx - 2, 13), (cx - 3, 14), (cx + 1, 19), (cx + 2, 18))
-        for a in ((45, 225) if wild else (0, 90, 180, 270)):
-            s.dots(rim, 0, (cx + 5.8 * math.cos(math.radians(a)), 16 + 5.8 * math.sin(math.radians(a))))
+        s.put(ell(cx, 16, 4.7), lens, 0.04, line=False)
+        s.dots(lens, 6, (cx - 2.4, 13), (cx + 2, 18))
 
 
 @sprite('ethereal_goggles')
@@ -829,8 +832,7 @@ def ethereal_goggles(s, name):
 def cyber_optics(s, name):
     goggles(s, 'steel', 'gold', 'black', True)
     for cx in (9.4, 22.6):
-        s.put(ell(cx, 16, 1.6, 1.6, 0.4), 'coal', 0.0)
-        s.dots('red', 5, (cx, 16))
+        s.dots('red', 4, (cx, 16), (cx, 18)).dots('red', 5, (cx - 2, 16))
 
 
 @sprite('scanner_eye')
@@ -1087,15 +1089,99 @@ def arcane_door(s, name):
     for k, half in enumerate(('top', 'bottom')):
         face.paste(Image.open(os.path.join(TEX, 'block', '%s_%s.png' % (name, half))).convert('RGB'), (0, 32 * k))
     face = np.asarray(face).astype(float)
-    for x in range(8, 21):
-        y0, y1 = 2.6 - (x - 8) * 0.1, 29.2 + (x - 8) * 0.12
-        for y in range(N):
-            if y0 <= y + 0.5 <= y1:
-                u = (x - 8) / 13 * 32
-                v = (y + 0.5 - y0) / (y1 - y0) * 64
-                part = face[int(max(0, v - 1.1)):int(v + 1.2), int(u):int(u + 2.4)].reshape(-1, 3)
-                color = part[np.argsort(part.sum(1))[int(len(part) * 0.5)]]  # (one of its own colours, not a mean)
-                s.img[y, x] = (*np.clip(color * (1.12 if x == 8 else 1.0), 0, 255).astype(int), 255)
+    for i in range(5, 10):
+        for y in range(1, 15):
+            u, v = (i - 5) / 5 * 32, (y - 1) / 14 * 64
+            part = face[int(v):int(v + 4.6), int(u):int(u + 6.4)].reshape(-1, 3)
+            color = part[np.argsort(part.sum(1))[int(len(part) * (0.72 if (i + y) % 3 else 0.4))]]  # (one of its own colours, not a mean)
+            s.img[y, i] = (*np.clip(color * (1.15 if i == 5 else 1.0), 0, 255).astype(int), 255)
+
+
+# ----- by hand: those whose shapes say too little at this size, and the two that were pictures (the book, the wing)
+
+HAND = {
+    'adventure_book': ({'k': '3a1508', 'b': '8a3f1c', 'l': 'a8582c', 'o': 'd8690f', 'g': 'f3a21c', 'y': 'ffcf40', 'p': 'c0a074', 'P': 'ecd8ac'}, """
+        .......kkk......
+        ......kllbkk....
+        .....klgybbbkk..
+        ....klbbbgbbyok.
+        ...klbbbygbbbyk.
+        ..klbgbyybbbbkk.
+        .klbbyygbbbbkPk.
+        klgbbbbbbbgkPgk.
+        kbbygbbbbyykpok.
+        kkkbbgbbgyokok..
+        kpPkkbbygokgk...
+        kkPPPkkyokPk....
+        .kyPPPPkPpk.....
+        .ygkkPPpkk......
+        .y.gkkkok.......
+        .......k........"""),
+    'seraph_wing': ({'k': '1a1410', 'g': 'd9a53c', 'y': 'fbe08a', 'w': 'e2d8bc', 's': '4c4c60', 'c': '38c8e8', 'C': 'd8ffff'}, """
+        ....k......k....
+        ...kgk.kk.kgk...
+        .kkyyk.kk.kyykk.
+        kyygggkyykgggyyk
+        kgwwwggyyggwwwgk
+        kwwkwwggggwwkwwk
+        kwkwwkwCcwkwwkwk
+        kkwkwwwccwwwkwkk
+        kgkwkwkggkwkwkgk
+        kgskskkggkkskskg
+        kksskskkkksksskk
+        .kgskskkkkskskgk
+        .kgksksk.ksksgk.
+        ..kgkgkk.kkgkgk.
+        ..kykyk...kykyk.
+        ...k.k.....k.k.."""),
+    'bandage': ({'k': '4c4a78', 'W': 'ffffff', 'w': 'dedeec', 's': 'aeaecb', 'd': '8280a8', 'r': 'c62f3c', 'R': 'f0685c'}, """
+        ................
+        ................
+        ..kkWWWWWWWkk...
+        .kWWwsssswWWwk..
+        .kWwsdkkdswwwk..
+        .kwWwssssswwsk..
+        .kswwwwwwwwsdk..
+        .kWwwwRrwwwsdk..
+        .kWwwwRrwwwsdk..
+        .kWwRRRrrrwsdk..
+        .kswrrrrrrssdk..
+        .kWwwwRrwwwsdk..
+        .kWwwwrrwwwsdkk.
+        .kwwwwwwwwssdwwk
+        ..kksssssssswwsk
+        ....kkkkkkkkkkk."""),
+    'spirit_weave_hood': ({'k': '06283c', 'd': '1a5a6c', 'b': '2e8c9c', 'l': '5cc4c8', 'w': 'c8fff4', 'x': '0a1826', 'e': 'e8fffa', 'f': '58d8d8'}, """
+        ................
+        ......kkkk......
+        ....kkllwlkk....
+        ...klllwllbbk...
+        ..kllbkkkkbbdk..
+        ..klbkxxxxkbdk..
+        .kllkxxxxxxkbdk.
+        .klbkxxxxxxkbdk.
+        .klbkxexxexkbdk.
+        .klbkxfxxfxkbdk.
+        .klbbkxxxxkbbdk.
+        .kblbkxxxxkbbdk.
+        .kbllbkxxkbbddk.
+        ..kblbbkkbbddk..
+        ..kkbbblbbbdkk..
+        ....kkkkkkkk...."""),
+}
+
+
+def by_hand(s, name):
+    colors, rows = HAND[name]
+    for y, row in enumerate(rows.split()):
+        assert len(row) == N, (name, y, row)
+        for x, c in enumerate(row):
+            if c != '.':
+                s.img[y, x] = (*(int(colors[c][i:i + 2], 16) for i in (0, 2, 4)), 255)
+
+
+for _n in HAND:
+    SPRITES[_n] = (by_hand, _n)
 
 
 def draw(name):

@@ -40,18 +40,6 @@ public class ModUnitTest {
     }
 
     @Test
-    void testAgentCampStructureIsUpToDate() throws IOException {
-        Path nbtPath = RESOURCES.resolve(AssetGenerator.CAMP_STRUCTURE);
-        assertTrue(Files.exists(nbtPath), "Camp NBT must exist (run ./gradlew generateAssets)");
-        CompoundTag onDisk = NbtIo.readCompressed(nbtPath, NbtAccounter.unlimitedHeap());
-        assertEquals(AssetGenerator.buildCamp(), onDisk, "Camp NBT is stale: run ./gradlew generateAssets");
-
-        var entities = onDisk.getList("entities", Tag.TAG_COMPOUND);
-        assertEquals(1, entities.size(), "Camp must contain exactly one boss");
-        assertEquals("otherside:agent_b75", entities.getCompound(0).getCompound("nbt").getString("id"));
-    }
-
-    @Test
     void testAgentTexturesExist() {
         for (String tex : new String[]{"agent_b75", "agent_b75_glow", "agent_b75_glow_enraged", "agent_b75_shield", "agent_drone", "agent_drone_glow"}) {
             assertTrue(Files.exists(RESOURCES.resolve("assets/otherside/textures/entity/" + tex + ".png")), "Missing texture " + tex);

@@ -59,19 +59,6 @@ save(glow(), A + '/textures/misc/rebirth_glow.png')
 save(beam(), A + '/textures/misc/rebirth_beam.png')
 
 TEXTS = {
-    'screen.otherside.worlds.title': ('Escolha o seu mundo', 'Choose your world'),
-    'screen.otherside.worlds.hint': ('Clique numa carta · Esc para ficar onde está', 'Click a card · Esc to stay where you are'),
-    'screen.otherside.worlds.overworld': ('Overworld', 'Overworld'),
-    'screen.otherside.worlds.hearthlands': ('Terras do Lar', 'The Hearthlands'),
-    'screen.otherside.worlds.type': ('Mundo', 'World'),
-    'screen.otherside.worlds.overworld.text': (
-        'O mundo de sempre: as suas casas, os seus baús e a Dimensão Espiritual por trás de tudo.',
-        'The world you know: your homes, your chests, and the Spirit Dimension behind it all.'),
-    'screen.otherside.worlds.hearthlands.text': (
-        'Um mundo novo de vilas que crescem, bosques violeta e cristais. Lá se renasce da luz.',
-        'A new world of growing villages, violet woods and crystals. There one is reborn from light.'),
-    'screen.otherside.worlds.here': ('Você está aqui', 'You are here'),
-    'screen.otherside.worlds.enter': ('Entrar', 'Enter'),
 }
 
 for i, name in enumerate(('pt_br', 'en_us')):

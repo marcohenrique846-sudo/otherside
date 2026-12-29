@@ -54,17 +54,47 @@ def matrix(rows, pal):
 
 # ---------------------------------------------------------------- the world
 
-write(D + '/dimension/hearthlands.json', {
-    'type': 'minecraft:overworld',
-    'generator': {
-        'type': 'otherside:hearthlands',   # 1.87.0: the noise generator without the vanilla villages
-        'settings': 'minecraft:large_biomes',
-        'biome_source': {
-            'type': 'otherside:hearthlands',
-            'base': {'type': 'minecraft:multi_noise', 'preset': 'minecraft:overworld'},
-            'violet': 'otherside:violet_birch_forest',
+# 1.100.0: the Hearthlands are the Overworld of new worlds: the default world type, with their generator (they were a dimension of
+# their own, dimension/hearthlands.json; worlds made then have it written in their level.dat)
+write(D + '/../minecraft/worldgen/world_preset/normal.json', {
+    "dimensions": {
+        "minecraft:overworld": {
+            "type": "minecraft:overworld",
+            "generator": {
+                "type": "otherside:hearthlands",
+                "settings": "minecraft:large_biomes",
+                "biome_source": {
+                    "type": "otherside:hearthlands",
+                    "base": {
+                        "type": "minecraft:multi_noise",
+                        "preset": "minecraft:overworld"
+                    },
+                    "violet": "otherside:violet_birch_forest"
+                }
+            }
         },
-    },
+        "minecraft:the_end": {
+            "type": "minecraft:the_end",
+            "generator": {
+                "type": "minecraft:noise",
+                "biome_source": {
+                    "type": "minecraft:the_end"
+                },
+                "settings": "minecraft:end"
+            }
+        },
+        "minecraft:the_nether": {
+            "type": "minecraft:the_nether",
+            "generator": {
+                "type": "minecraft:noise",
+                "biome_source": {
+                    "type": "minecraft:multi_noise",
+                    "preset": "minecraft:nether"
+                },
+                "settings": "minecraft:nether"
+            }
+        }
+    }
 })
 
 LEAVES = {'Name': 'otherside:violet_birch_leaves', 'Properties': {'distance': '7', 'persistent': 'false', 'waterlogged': 'false'}}

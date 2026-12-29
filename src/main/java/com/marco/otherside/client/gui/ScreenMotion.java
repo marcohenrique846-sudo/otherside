@@ -18,7 +18,6 @@ import com.marco.otherside.client.cyber.SurgeryScreen;
 import com.marco.otherside.client.energy.ElectricFurnaceScreen;
 import com.marco.otherside.client.energy.SolarPanelScreen;
 import com.marco.otherside.client.hearth.HearthTalk;
-import com.marco.otherside.client.hearth.WorldCardsScreen;
 import com.marco.otherside.client.injury.BandageScreen;
 import com.marco.otherside.client.magic.BuildModeScreen;
 import com.marco.otherside.client.book.BookScreen;
@@ -87,7 +86,7 @@ public final class ScreenMotion {
     private static boolean ownEntrance(Screen s) {
         return s instanceof BookScreen || s instanceof CityShopScreen || s instanceof PlazaShopScreen || s instanceof StarAtlasScreen
                 || s instanceof AtlasPagesScreen || s instanceof SurgeryScreen || s instanceof ComputerScreen || s instanceof HoloChatScreen
-                || s instanceof BuildModeScreen || s instanceof WorldCardsScreen || s instanceof MitDialogueScreen || s instanceof SafChatScreen
+                || s instanceof BuildModeScreen || s instanceof MitDialogueScreen || s instanceof SafChatScreen
                 || s instanceof MorphMenuScreen;
     }
 

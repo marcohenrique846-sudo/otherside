@@ -1344,6 +1344,13 @@ public class DuneGuardianEntity extends Monster {
         }
 
         this.unsealVault(level);
+        com.marco.otherside.worldgen.pyramid.PyramidWard.fall(level, this.homePos != null ? this.homePos : this.blockPosition());
+    }
+
+    /** (She sleeps through peaceful days: nothing brings her back.) */
+    @Override
+    protected boolean shouldDespawnInPeaceful() {
+        return false;
     }
 
     private void unsealVault(ServerLevel level) {

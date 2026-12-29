@@ -2,9 +2,17 @@ package com.marco.otherside.gametest;
 
 import com.marco.otherside.OtherSide;
 import com.marco.otherside.block.SandSealBlock;
+import com.marco.otherside.entity.AgentB75Entity;
 import com.marco.otherside.entity.DuneGuardianEntity;
 import com.marco.otherside.entity.SandworkEntity;
 import com.marco.otherside.nether.NetherDragonEntity;
+import com.marco.otherside.worldgen.base.AgentBasePiece;
+import com.marco.otherside.worldgen.base.AgentBasePlan;
+import com.marco.otherside.worldgen.pyramid.PyramidWard;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import com.marco.otherside.worldgen.pyramid.SunPyramidPiece;
 import com.marco.otherside.worldgen.pyramid.SunPyramidPlan;
 import net.minecraft.core.BlockPos;
@@ -148,6 +156,43 @@ public class PyramidGameTests {
         int vault = chests(nether, piece, seen, SunPyramidPlan.What.VAULT, false, wrong);
         var husks = nether.getEntitiesOfClass(Mob.class, AABB.of(box), Mob::isPersistenceRequired);
 
+        // while she lives nothing takes it apart: neither one's hands, nor powder
+        var structure = nether.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).get(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "desert_sanctuary"));
+        ChunkPos home = new ChunkPos(at);
+        nether.getChunk(home.x, home.z).setStartForStructure(structure, new net.minecraft.world.level.levelgen.structure.StructureStart(structure, home, 0,
+                new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(List.of(piece))));
+        for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
+            for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
+                nether.getChunk(cx, cz).addReferenceForStructure(structure, home.toLong());
+            }
+        }
+        BlockPos wall = piece.world(new BlockPos(20, 0, 20));
+        BlockPos own = altar.above();
+        ServerPlayer digger = helper.makeMockServerPlayerInLevel();
+        digger.setGameMode(GameType.SURVIVAL);
+        digger.getInventory().clearContent();
+        digger.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE));
+        digger.teleportTo(nether, wall.getX() + 0.5D, wall.getY() + 1.0D, wall.getZ() + 0.5D, 0.0F, 0.0F);
+        BlockState before = nether.getBlockState(wall);
+        nether.setBlockAndUpdate(own, Blocks.OAK_PLANKS.defaultBlockState());
+        if (!PyramidWard.guards(nether, wall, before) || digger.gameMode.destroyBlock(wall) || !nether.getBlockState(wall).equals(before) || before.getDestroyProgress(digger, nether, wall) > 0.0F) {
+            wrong.append("it is taken apart while she lives: ").append(before).append(", found ").append(PyramidWard.find(nether, wall)).append(", guarded ").append(PyramidWard.guards(nether, wall, before)).append(", speed ").append(before.getDestroyProgress(digger, nether, wall)).append("; ");
+        }
+        nether.explode(null, wall.getX() + 0.5D, wall.getY() + 1.5D, wall.getZ() + 0.5D, 4.0F, Level.ExplosionInteraction.TNT);
+        if (!nether.getBlockState(wall).equals(before)) {
+            wrong.append("powder breaks it; ");
+        }
+        if (PyramidWard.guards(nether, own, nether.getBlockState(own)) || !digger.gameMode.destroyBlock(own)) {
+            wrong.append("what one put in it is held too; ");
+        }
+        // a chest with a pillar over its lid, as they were laid before
+        BlockPos shut = piece.world(piece.marks(SunPyramidPlan.What.CHEST).getFirst());
+        nether.setBlockAndUpdate(shut.above(), Blocks.SANDSTONE.defaultBlockState());
+        PyramidWard.clear(nether, shut);
+        if (net.minecraft.world.level.block.ChestBlock.isChestBlockedAt(nether, shut)) {
+            wrong.append("a shut chest stays shut; ");
+        }
+
         // she falls: the seals with her
         helper.assertTrue(wrong.isEmpty(), wrong.toString());
         DuneGuardianEntity boss = asleep.getFirst();
@@ -159,6 +204,10 @@ public class PyramidGameTests {
                     break;
                 }
             }
+            if (PyramidWard.guards(nether, wall, before) || !digger.gameMode.destroyBlock(wall)) {
+                wrong.append("it is still held when she has fallen; ");
+            }
+            digger.discard();
             chests(nether, piece, walk(nether, box, altar.above()), SunPyramidPlan.What.VAULT, true, wrong);
             OtherSide.LOGGER.info("[sun pyramid] at {} turned {}, {} cells to walk, {} chests and {} in the vault, {} guards; {}", at, turn, seen.size(), chests, vault, husks.size(), wrong);
             husks.forEach(Entity::discard);
@@ -168,6 +217,105 @@ public class PyramidGameTests {
             helper.assertTrue(husks.size() >= 3, "Its guards: " + husks.size());
             helper.succeed();
         });
+    }
+
+    /**
+     * 1.100.0: a chunk still being made whose unloading waits in the queue does not keep the server going round it for ever
+     * (the world that never ended saving: see {@code ChunkMapMixin}).
+     */
+    @GameTest(template = "empty3x3", timeoutTicks = 100)
+    public static void testWorldClosesWithLandInTheMaking(GameTestHelper helper) throws ReflectiveOperationException {
+        ServerLevel level = helper.getLevel();
+        var map = level.getChunkSource().chunkMap;
+        long pos = new ChunkPos(helper.absolutePos(BlockPos.ZERO)).toLong();
+        var schedule = net.minecraft.server.level.ChunkMap.class.getDeclaredMethod("scheduleUnload", long.class, net.minecraft.server.level.ChunkHolder.class);
+        var process = net.minecraft.server.level.ChunkMap.class.getDeclaredMethod("processUnloads", java.util.function.BooleanSupplier.class);
+        schedule.setAccessible(true);
+        process.setAccessible(true);
+        // (it is asked for time before each try: one that never ends would ask for ever)
+        int[] asked = {0};
+        java.util.function.BooleanSupplier plenty = () -> ++asked[0] < 200_000;
+        var holder = map.acquireGeneration(pos);
+        try {
+            schedule.invoke(map, pos, holder);
+            process.invoke(map, plenty);
+        } finally {
+            map.releaseGeneration(holder);
+        }
+        helper.assertTrue(asked[0] < 200_000, "One round of unloading ends though a chunk is still being made");
+        process.invoke(map, plenty);
+        helper.assertTrue(level.hasChunk(ChunkPos.getX(pos), ChunkPos.getZ(pos)), "The chunk is still there");
+        helper.succeed();
+    }
+
+    /** 1.100.0: the Agent B-75's base: he kneels in his hangar with room to stand, and one walks from the road to every chest. */
+    @GameTest(template = "empty3x3", timeoutTicks = 100)
+    public static void testAgentBase(GameTestHelper helper) {
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        // the bases keep off the places of the pyramids: these are told twice, in the data and in the code
+        var set = nether.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET)
+                .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("otherside", "desert_sanctuary"));
+        var told = com.marco.otherside.worldgen.pyramid.SunPyramidStructure.SPREAD;
+        helper.assertTrue(set != null && set.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement spread
+                && spread.spacing() == told.spacing() && spread.separation() == told.separation()
+                && spread.getPotentialStructureChunk(77L, 500, -900).equals(told.getPotentialStructureChunk(77L, 500, -900)), "The pyramids are where the bases think they are");
+        var random = new java.util.Random();
+        Rotation turn = Rotation.values()[random.nextInt(4)];
+        BlockPos at = new BlockPos((12000 + random.nextInt(4000)) * 16, 72, (7000 + random.nextInt(4000)) * 16);
+        var context = StructurePieceSerializationContext.fromLevel(nether);
+        AgentBasePiece piece = new AgentBasePiece(context, new AgentBasePiece(at, turn, random.nextLong()).createTag(context));
+        BoundingBox box = piece.getBoundingBox();
+        for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
+            for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
+                nether.getChunk(cx, cz);
+                ChunkPos chunk = new ChunkPos(cx, cz);
+                piece.postProcess(nether, nether.structureManager(), nether.getChunkSource().getGenerator(), nether.getRandom(),
+                        new BoundingBox(chunk.getMinBlockX(), nether.getMinBuildHeight(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), nether.getMaxBuildHeight() - 1, chunk.getMaxBlockZ()), chunk, at);
+            }
+        }
+        StringBuilder wrong = new StringBuilder();
+        BlockPos seat = piece.world(AgentBasePlan.AGENT);
+        var agents = nether.getEntitiesOfClass(AgentB75Entity.class, AABB.of(box));
+        if (agents.size() != 1 || !agents.getFirst().isDormant() || !agents.getFirst().blockPosition().equals(seat)) {
+            wrong.append("he does not kneel in his place: ").append(agents).append("; ");
+        } else {
+            AgentB75Entity agent = agents.getFirst();
+            if (!nether.noCollision(agent, agent.getBoundingBox().inflate(0.4D, 0.0D, 0.4D))) {
+                wrong.append("no room for him to stand; ");
+            }
+            // and out of the hangar, onto the pad
+            Vec3 out = Vec3.atLowerCornerOf(turn.rotate(Direction.SOUTH).getNormal());
+            for (int far = 0; far <= 20; far++) {
+                if (!nether.noCollision(agent, agent.getBoundingBox().move(out.scale(far)))) {
+                    wrong.append("the way out is shut ").append(far).append(" ahead; ");
+                }
+            }
+        }
+        BlockPos gate = piece.world(new BlockPos(0, 1, 25));
+        helper.assertTrue(open(nether, gate) && open(nether, gate.above()) && !open(nether, gate.below()), "A way in by the gate");
+        Set<BlockPos> seen = walk(nether, box, gate);
+        if (!seen.contains(piece.world(new BlockPos(0, 1, 0)))) {
+            wrong.append("cannot walk to the pad; ");
+        }
+        int chests = 0;
+        for (AgentBasePlan.What what : new AgentBasePlan.What[]{AgentBasePlan.What.CHEST, AgentBasePlan.What.VAULT}) {
+            for (BlockPos local : piece.marks(what)) {
+                BlockPos p = piece.world(local);
+                chests++;
+                boolean near = false;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    near |= seen.contains(p.relative(d));
+                }
+                if (!(nether.getBlockEntity(p) instanceof ChestBlockEntity) || net.minecraft.world.level.block.ChestBlock.isChestBlockedAt(nether, p) || !near) {
+                    wrong.append("the chest at ").append(local).append(near ? " does not open; " : " cannot be walked to; ");
+                }
+            }
+        }
+        OtherSide.LOGGER.info("[agent base] at {} turned {}, {} cells to walk, {} chests; {}", at, turn, seen.size(), chests, wrong);
+        agents.forEach(Entity::discard);
+        helper.assertTrue(wrong.isEmpty(), wrong.toString());
+        helper.assertTrue(chests == 5, "Chests: " + chests);
+        helper.succeed();
     }
 
     private static int chests(ServerLevel level, SunPyramidPiece piece, Set<BlockPos> seen, SunPyramidPlan.What what, boolean within, StringBuilder wrong) {
@@ -182,6 +330,9 @@ public class PyramidGameTests {
             boolean near = false;
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 near |= seen.contains(p.relative(d)) || seen.contains(p.relative(d).below());
+            }
+            if (net.minecraft.world.level.block.ChestBlock.isChestBlockedAt(level, p)) {
+                wrong.append("a lid that does not open, under ").append(level.getBlockState(p.above()).getBlock()).append(", at ").append(local).append("; ");
             }
             if (near != within) {
                 wrong.append(within ? "chest out of reach at " : "the vault is open at ").append(local).append("; ");
@@ -243,6 +394,23 @@ public class PyramidGameTests {
             guardian.discard();
             helper.succeed();
         });
+    }
+
+    /** Once she has fallen a Dune Core on her throne does not bring her back. */
+    @GameTest(template = "flat17", batch = "duneGuardian0b")
+    public static void testNoRevivalOnTheThrone(GameTestHelper helper) {
+        BlockPos seat = new BlockPos(8, 2, 8);
+        helper.setBlock(seat, OtherSide.SUN_THRONE.get().defaultBlockState());
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        ItemStack core = new ItemStack(OtherSide.DUNE_CORE.get());
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, core);
+        BlockPos at = helper.absolutePos(seat);
+        helper.getBlockState(seat).useItemOn(core, helper.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+        helper.assertTrue(core.getCount() == 1, "The core is kept");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(DuneGuardianEntity.class, new AABB(at).inflate(12.0D)).isEmpty(), "Nobody comes");
+        player.discard();
+        helper.succeed();
     }
 
     /** Nothing hurts her while she wakes; then she fights. At half her life she burns. */

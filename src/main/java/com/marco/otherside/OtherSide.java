@@ -304,6 +304,22 @@ public class OtherSide {
     public static final DeferredBlock<Block> DUNE_LAMP = BLOCKS.registerBlock("dune_lamp", Block::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(1.2F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops().lightLevel(state -> 15));
     public static final DeferredItem<BlockItem> DUNE_LAMP_ITEM = ITEMS.registerSimpleBlockItem("dune_lamp", DUNE_LAMP);
+    // 1.100.0: the Agent B-75's base (worldgen/base)
+    public static final DeferredBlock<Block> B75_PLATING = BLOCKS.registerBlock("b75_plating", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0F, 9.0F).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops());
+    public static final DeferredItem<BlockItem> B75_PLATING_ITEM = ITEMS.registerSimpleBlockItem("b75_plating", B75_PLATING);
+    public static final DeferredBlock<Block> B75_TILES = BLOCKS.registerBlock("b75_tiles", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0F, 9.0F).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops());
+    public static final DeferredItem<BlockItem> B75_TILES_ITEM = ITEMS.registerSimpleBlockItem("b75_tiles", B75_TILES);
+    public static final DeferredBlock<Block> B75_HAZARD = BLOCKS.registerBlock("b75_hazard", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0F, 9.0F).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops());
+    public static final DeferredItem<BlockItem> B75_HAZARD_ITEM = ITEMS.registerSimpleBlockItem("b75_hazard", B75_HAZARD);
+    public static final DeferredBlock<Block> B75_CIRCUIT = BLOCKS.registerBlock("b75_circuit", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(3.0F, 9.0F).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().lightLevel(state -> 14));
+    public static final DeferredItem<BlockItem> B75_CIRCUIT_ITEM = ITEMS.registerSimpleBlockItem("b75_circuit", B75_CIRCUIT);
+    public static final DeferredBlock<net.minecraft.world.level.block.RotatedPillarBlock> B75_PILLAR = BLOCKS.registerBlock("b75_pillar", net.minecraft.world.level.block.RotatedPillarBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0F, 9.0F).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops());
+    public static final DeferredItem<BlockItem> B75_PILLAR_ITEM = ITEMS.registerSimpleBlockItem("b75_pillar", B75_PILLAR);
 
     // Unbreakable vault seal: dissolves when the Dune Guardian dies
     public static final DeferredBlock<SandSealBlock> SAND_SEAL = BLOCKS.registerBlock(
@@ -629,6 +645,11 @@ public class OtherSide {
             "sun_pyramid", () -> () -> com.marco.otherside.worldgen.pyramid.SunPyramidStructure.CODEC);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> SUN_PYRAMID_PIECE =
             STRUCTURE_PIECES.register("sun_pyramid", () -> com.marco.otherside.worldgen.pyramid.SunPyramidPiece::new);
+    /** 1.100.0: the Agent B-75's base. */
+    public static final DeferredHolder<StructureType<?>, StructureType<com.marco.otherside.worldgen.base.AgentBaseStructure>> AGENT_BASE = STRUCTURE_TYPES.register(
+            "agent_base", () -> () -> com.marco.otherside.worldgen.base.AgentBaseStructure.CODEC);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> AGENT_BASE_PIECE =
+            STRUCTURE_PIECES.register("agent_base", () -> com.marco.otherside.worldgen.base.AgentBasePiece::new);
 
     private static DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.nether.ColossalDragonEntity>> colossal(String name) {
         return ENTITY_TYPES.register(name, () -> EntityType.Builder.of(com.marco.otherside.nether.ColossalDragonEntity::new, MobCategory.CREATURE)
@@ -1540,6 +1561,11 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(DUNE_TILE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(DUNE_PILLAR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(DUNE_LAMP_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(B75_PLATING_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(B75_TILES_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(B75_HAZARD_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(B75_CIRCUIT_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(B75_PILLAR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(SAND_SEAL_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(CAGE_GLASS_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(KEYCARD_READER_ITEM.get()),
@@ -1685,6 +1711,7 @@ public class OtherSide {
         com.marco.otherside.world.SoulLoot.register(modEventBus);
         com.marco.otherside.city.Bytecoins.register(modEventBus);
         com.marco.otherside.hearth.Hearthlands.register(modEventBus);
+        com.marco.otherside.worldgen.pyramid.PyramidWard.register(modEventBus);
         com.marco.otherside.nether.Dragons.register(modEventBus);
         com.marco.otherside.item.AdventureBookItem.register();
         STRUCTURE_PIECES.register(modEventBus);
@@ -1768,6 +1795,11 @@ public class OtherSide {
             event.accept(DUNE_TILE_ITEM);
             event.accept(DUNE_PILLAR_ITEM);
             event.accept(DUNE_LAMP_ITEM);
+            event.accept(B75_PLATING_ITEM);
+            event.accept(B75_TILES_ITEM);
+            event.accept(B75_HAZARD_ITEM);
+            event.accept(B75_CIRCUIT_ITEM);
+            event.accept(B75_PILLAR_ITEM);
         } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(DUNE_CORE);
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {

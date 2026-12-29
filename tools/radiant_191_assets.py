@@ -87,7 +87,7 @@ LINES = {
     'again': [('Outro Atlas? Tudo bem. A chave ainda lembra do caminho.', 'Another Atlas? All right. The key still remembers the way.')],
     'done': [
         ('Pronto. Este é o Atlas Radiante. Agora ele mostra o que eu tinha escondido.', 'There. This is the Radiant Atlas. Now it shows what I had hidden.'),
-        ('Três mundos novos se abriram: as Terras do Lar, o Jardim de Cristal e o Observatório.', 'Three new worlds have opened: the Hearthlands, the Crystal Garden and the Observatory.'),
+        ('Novos mundos se abriram: o Jardim de Cristal e o Observatório das Estrelas.', 'New worlds have opened: the Crystal Garden and the Star Observatory.'),
         ('Leia as folhas com calma. E não conte à menina da fonte que me viu, está bem?', 'Read the leaves slowly. And do not tell the girl by the fountain you saw me, all right?')],
     'chat': [
         ('Ainda ouço as estrelas. Elas só aprenderam a falar mais baixo.', 'I still hear the stars. They have only learned to speak more softly.'),

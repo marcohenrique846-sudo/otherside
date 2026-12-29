@@ -196,7 +196,7 @@ public final class Villages extends SavedData {
                         && site.get().distToCenterSqr(player.getX(), site.get().getY(), player.getZ()) < (double) FOUND * FOUND
                         && data.at(site.get().getX(), site.get().getZ(), VillagePlan.REACH + 8) == null) {
                     // its chunks are loaded (and made, if need be) in the background first
-                    data.pending.put(id, new Pending(site.get(), rx + i == 0 && rz + j == 0 || Math.floorMod(id * 31L + level.getSeed(), 100L) < 45));
+                    data.pending.put(id, new Pending(site.get(), id == firstRegion(level) || Math.floorMod(id * 31L + level.getSeed(), 100L) < 45));
                     level.getChunkSource().addRegionTicket(TICKET, new net.minecraft.world.level.ChunkPos(site.get()), AREA,
                             new net.minecraft.world.level.ChunkPos(site.get()));
                 }
@@ -266,7 +266,7 @@ public final class Villages extends SavedData {
             return;
         }
         data.pending.remove(id);
-        Village v = data.found(level, id, site.get(), rx == 0 && rz == 0 || Math.floorMod(id * 31L + level.getSeed(), 100L) < 45);
+        Village v = data.found(level, id, site.get(), id == firstRegion(level) || Math.floorMod(id * 31L + level.getSeed(), 100L) < 45);
         v.finishAll(level);
         v.ready = true;
         v.lastTick = level.getGameTime();
@@ -309,6 +309,44 @@ public final class Villages extends SavedData {
 
     public static long regionId(int rx, int rz) {
         return ((long) rx << 32) ^ (rz & 0xFFFFFFFFL);
+    }
+
+    /** The regions' first villages, by seed. */
+    private static final Map<Long, Long> FIRST = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The region of the first village, by which one arrives (1.100.0: a world begins there): the middle one, or, when that lies
+     * under the sea or among mountains, the nearest with good land for one.
+     */
+    private static long firstRegion(ServerLevel level) {
+        return FIRST.computeIfAbsent(level.getSeed(), seed -> {
+            for (int ring = 0; ring <= 24; ring++) {
+                long best = Long.MIN_VALUE;
+                double near = Double.MAX_VALUE;
+                for (int rx = -ring; rx <= ring; rx++) {
+                    for (int rz = -ring; rz <= ring; rz++) {
+                        if (Math.max(Math.abs(rx), Math.abs(rz)) != ring) {
+                            continue;
+                        }
+                        Optional<BlockPos> site = site(level, rx, rz);
+                        if (site.isPresent() && site.get().distToCenterSqr(0.0D, 64.0D, 0.0D) < near) {
+                            near = site.get().distToCenterSqr(0.0D, 64.0D, 0.0D);
+                            best = regionId(rx, rz);
+                        }
+                    }
+                }
+                if (near < Double.MAX_VALUE) {
+                    return best;
+                }
+            }
+            return regionId(0, 0);
+        });
+    }
+
+    /** The place of the first village; none in a world with no land for one for miles. */
+    public static Optional<BlockPos> firstSite(ServerLevel level) {
+        long id = firstRegion(level);
+        return site(level, (int) (id >> 32), (int) id);
     }
 
     /** The site of a region's village (x and z; y is filled in when it is founded), or none if the land is bad. */
@@ -393,7 +431,7 @@ public final class Villages extends SavedData {
         long seed = level.getSeed() ^ id * 0x2545F4914F6CDD1DL;
         Village v = new Village(id, name(seed), center, seed, Style.of(level.getBiome(center)), walled);
         v.lastTick = level.getGameTime();
-        v.growth = startAge(seed, id == regionId(0, 0));
+        v.growth = startAge(seed, id == firstRegion(level));
         v.grade = grade;
         v.graded = false;
         villages.put(id, v);

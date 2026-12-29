@@ -6,6 +6,37 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.100.0] - 2026-12-28
+
+### Adicionado
+- **Base do Agente B-75** no lugar do acampamento: uma base militar no deserto, com muralha, portão com torres, pátio de pouso, tanques, oficina, sala de controle, laboratório no subsolo, antena parabólica e o hangar onde ele espera de joelhos. São cinco baús.
+- **Dois golpes novos do Agente B-75**: uma **onda de choque** que corre pelo chão em três direções (pule por cima dela) e uma **varredura de laser** pela frente dele (esconda-se atrás de algo). Os socos agora vêm em sequência.
+- **Barra de chefe do Agente B-75**: aço rebitado com o rosto dele, dez células de luz que se apagam com a vida e a vida em números. Ela se monta na entrada, treme nos golpes, estoura cada célula que acaba e arde na Sobrecarga.
+- **Areia voando em volta da Guardiã das Areias**, mais forte quando ela luta e na fúria.
+- **Cinco blocos da base**, com receita: Chapa de Aço B-75, Piso de Aço B-75, Chapa de Alerta, Circuito Vermelho (dá luz) e Coluna Hidráulica.
+
+### Alterado
+- **Agente B-75 refeito** pela folha de referência: modelo, texturas e animações novos, com luzes próprias em cada golpe (laser, pulso, salto, ataque orbital, despertar e queda).
+- **As Terras do Lar agora são a superfície dos mundos novos**, no lugar do Overworld comum. Você começa perto da primeira vila, que já está de pé quando você chega. Os biomas ali têm o tamanho normal do Minecraft.
+- **A Pirâmide do Sol e a base do Agente B-75 aparecem mais vezes** nos desertos, inclusive nos que ficam à beira da água, e nunca uma em cima da outra.
+- **O Livro de Aventuras procura os chefes mais longe**: até 5 mil blocos, antes eram 2 mil.
+- **A Pirâmide do Sol não pode ser quebrada enquanto a Guardiã não for derrotada**: nem com ferramentas, nem com explosões. Depois disso, os blocos quebram normalmente.
+- **Os ícones de itens da última versão foram refeitos em 16×16**, o tamanho do Minecraft.
+
+### Removido
+- **Revanche com a Guardiã das Areias**: ela é enfrentada uma vez em cada pirâmide. O Núcleo das Dunas continua servindo para a explosão de areia.
+- **Cartas para escolher o mundo** ao entrar.
+- O antigo acampamento do Agente B-75.
+
+### Corrigido
+- Baús da Pirâmide do Sol que não abriam por terem um bloco em cima.
+- A barra do Agente B-75 não chegava a zero quando ele morria.
+- **O jogo não fica mais preso em "Salvando mundo"** quando você sai logo depois de morrer ou de se teleportar para longe (uma falha do próprio Minecraft).
+
+> As Terras do Lar só tomam o lugar do Overworld em **mundos criados a partir desta versão**. Nos antigos nada muda: o Overworld continua, e as Terras do Lar seguem como mundo à parte. A base do Agente B-75 só aparece em partes do deserto que você ainda não visitou.
+
+---
+
 ## [1.99.0] - 2026-12-28
 
 ### Adicionado

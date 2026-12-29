@@ -124,6 +124,21 @@ public final class SunPyramidPlan {
         this.crypt();
         this.move(0, -OUT);
         this.vault();
+        // no chest under a block that keeps it shut (a pilaster ran down onto one of them)
+        for (Mark mark : this.marks) {
+            BlockPos over = mark.at().above();
+            if (mark.what() == What.CHEST || mark.what() == What.VAULT) {
+                BlockState above = this.get(over.getX(), over.getY(), over.getZ());
+                if (above != null && !above.isAir()) {
+                    this.cells[index(over.getX(), over.getY(), over.getZ())] = AIR;
+                }
+            }
+        }
+    }
+
+    /** For a client that wants to know what a pyramid is made of ({@link PyramidWard}). */
+    public static SunPyramidPlan of(long seed) {
+        return new SunPyramidPlan(seed);
     }
 
     /** What is drawn from now on is moved by so much. */

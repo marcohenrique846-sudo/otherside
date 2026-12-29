@@ -20,6 +20,9 @@ import net.minecraft.resources.ResourceLocation;
 
 public class AgentB75Renderer extends MobRenderer<AgentB75Entity, AgentB75Model> {
 
+    /** Its model is 64 pixels tall. */
+    static final float SCALE = 0.95F;
+
     private static final ResourceLocation TEXTURE = tex("agent_b75");
     private static final ResourceLocation GLOW = tex("agent_b75_glow");
     private static final ResourceLocation GLOW_ENRAGED = tex("agent_b75_glow_enraged");
@@ -43,6 +46,9 @@ public class AgentB75Renderer extends MobRenderer<AgentB75Entity, AgentB75Model>
     @Override
     public void render(AgentB75Entity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
+        if (!entity.isInvisible() && !GlowRenderTypes.inScreen() && !com.marco.otherside.client.CinematicShader.irisShadowPass()) {
+            AgentLights.draw(entity, this.model, partialTick, poseStack, buffer);
+        }
         float time = entity.getTentacleTime(partialTick);
         if (time >= 0.0F) {
             renderTentacles(entity, time, partialTick, poseStack, buffer.getBuffer(TentacleRenderer.RENDER_TYPE), packedLight);
@@ -50,9 +56,14 @@ public class AgentB75Renderer extends MobRenderer<AgentB75Entity, AgentB75Model>
     }
 
     @Override
+    protected void scale(AgentB75Entity entity, PoseStack poseStack, float partialTick) {
+        poseStack.scale(SCALE, SCALE, SCALE);
+    }
+
+    @Override
     public boolean shouldRender(AgentB75Entity entity, Frustum frustum, double camX, double camY, double camZ) {
         // Tentacles reach far beyond the agent's box
-        return super.shouldRender(entity, frustum, camX, camY, camZ) || entity.getTentacleTargetId() >= 0;
+        return super.shouldRender(entity, frustum, camX, camY, camZ) || entity.getTentacleTargetId() >= 0 || AgentLights.reaches(entity);
     }
 
     /**
@@ -64,7 +75,7 @@ public class AgentB75Renderer extends MobRenderer<AgentB75Entity, AgentB75Model>
         Vec3 forward = new Vec3(-Mth.sin(yaw), 0.0D, Mth.cos(yaw));
         Vec3 left = new Vec3(Mth.cos(yaw), 0.0D, Mth.sin(yaw));
         Vec3 up = new Vec3(0.0D, 1.0D, 0.0D);
-        Vec3 base = forward.scale(-0.5D).add(0.0D, 2.75D, 0.0D);
+        Vec3 base = forward.scale(-0.55D).add(0.0D, 2.75D, 0.0D);
         float unfold = Mth.clamp(time / AgentB75Entity.TENTACLE_UNFOLD, 0.0F, 1.0F);
         unfold = 1.0F - (1.0F - unfold) * (1.0F - unfold);
 

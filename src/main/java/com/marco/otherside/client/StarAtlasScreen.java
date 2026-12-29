@@ -376,7 +376,7 @@ public class StarAtlasScreen extends Screen {
             }
         }
         // the orbits of the worlds round the middle, as faint dotted rings
-        for (Place pl : Place.values()) {
+        for (Place pl : StarAtlas.shown()) {
             float rad = Mth.sqrt(pl.x * pl.x + pl.z * pl.z);
             for (int k = 0; k < 90; k++) {
                 float a = k * Mth.TWO_PI / 90.0F;
@@ -403,7 +403,7 @@ public class StarAtlasScreen extends Screen {
         List<float[]> planets = new ArrayList<>();
         this.hovered = null;
         float best = Float.MAX_VALUE;
-        for (Place pl : Place.values()) {
+        for (Place pl : StarAtlas.shown()) {
             float bob = Mth.sin(time * 0.05F + pl.ordinal()) * 1.5F;
             float[] p = this.project(pl.x, pl.y + bob, pl.z, f, dist);
             if (p == null) {

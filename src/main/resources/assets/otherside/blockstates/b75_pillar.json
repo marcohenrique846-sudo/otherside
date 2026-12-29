@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "otherside:block/b75_pillar"
+    },
+    "axis=x": {
+      "model": "otherside:block/b75_pillar_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "otherside:block/b75_pillar_horizontal",
+      "x": 90
+    }
+  }
+}

@@ -11,7 +11,6 @@ import json
 import os
 import random
 import sys
-from collections import Counter
 
 import numpy as np
 from PIL import Image
@@ -20,7 +19,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'otherside')
 GUI = os.path.join(RES, 'textures', 'gui', 'book')
 ITEM = os.path.join(RES, 'textures', 'item')
-PICTURE = 'F:/Mod/assets/Imagens/LivroItem.png'  # (Marco's picture of the closed book, one texel to 21 pixels)
 
 
 def rgb(h):
@@ -42,35 +40,6 @@ def save(img, name):
     path = os.path.join(GUI, name + '.png')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     img.save(path)
-
-
-def item():
-    """The item: each texel of the picture read at the middle of its square; the white round it taken off."""
-    src = Image.open(PICTURE).convert('RGBA')
-    white = Image.new('RGBA', src.size, (255, 255, 255, 255))
-    white.alpha_composite(src)
-    src = np.asarray(white.convert('RGB')).astype(int)
-    cell = 21
-    cols, rows = src.shape[1] // cell, src.shape[0] // cell
-    out = np.zeros((rows, cols, 4), np.uint8)
-    for r in range(rows):
-        for c in range(cols):
-            y, x = r * cell, c * cell
-            part = src[y + 4:y + cell - 4, x + 4:x + cell - 4].reshape(-1, 3)
-            # (a square cut in two by a slant: the colour most of it has)
-            color = Counter(tuple(int(v) // 12 * 12 + 6 for v in p) for p in part).most_common(1)[0][0]
-            near = part[np.abs(part - np.array(color)).sum(1) < 30]
-            color = np.median(near if len(near) else part, 0)
-            if color.min() < 236:
-                out[r, c, :3] = color
-                out[r, c, 3] = 255
-    ys, xs = np.nonzero(out[..., 3])
-    out = out[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    img = new(32, 32)
-    cut = Image.fromarray(out)
-    print('item', cut.size)
-    img.paste(cut, ((32 - cut.width) // 2, (32 - cut.height) // 2))
-    img.save(os.path.join(ITEM, 'adventure_book.png'))
 
 
 def noise(w, h, cells, seed):
@@ -398,7 +367,6 @@ def model():
 
 if __name__ == '__main__':
     if len(sys.argv) < 2:
-        item()
         paper()
         cover_frame()
         closed()

@@ -64,7 +64,8 @@ KINDS = [
 # the mod's own blocks (those that give light are with the lights)
 MOD = {
     10020: "otherside:arcane_keyhole otherside:frozen_netherrack otherside:frozen_bricks",
-    10021: "otherside:sun_throne otherside:dune_bricks otherside:dune_glyphs otherside:dune_trim otherside:dune_tile otherside:dune_pillar",
+    10021: "otherside:sun_throne otherside:dune_bricks otherside:dune_glyphs otherside:dune_trim otherside:dune_tile otherside:dune_pillar "
+           "otherside:b75_plating otherside:b75_tiles otherside:b75_pillar otherside:b75_hazard",
     10023: "otherside:soul_altar otherside:arcane_door otherside:druid_arcane_door otherside:sap_log:sap=false "
            "otherside:hand_crank otherside:water_wheel otherside:windmill otherside:counterweight otherside:shaft otherside:gearbox otherside:reduction_gear "
            "otherside:drum_stand otherside:escapement otherside:cam_cylinder otherside:conveyor otherside:sawmill otherside:strap_loom "
@@ -99,6 +100,8 @@ def blocks():
     # 1.99.0: the sun lamp, with the lights (by hand, once)
     if "otherside:dune_lamp" not in text:
         text = text.replace("minecraft:glowstone", "minecraft:glowstone otherside:dune_lamp", 1)
+    if "otherside:b75_circuit" not in text:
+        text = text.replace("minecraft:redstone_block", "minecraft:redstone_block otherside:b75_circuit", 1)
     if "block.10003" not in text:
         text = text.replace("minecraft:flowering_azalea_leaves minecraft:vine",
                             "minecraft:flowering_azalea_leaves minecraft:vine otherside:violet_birch_leaves")

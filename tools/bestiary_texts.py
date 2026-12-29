@@ -21,8 +21,8 @@ DATA = {
    ('1.5.0', 'A 4ª presa pode causar uma mutação (30%): vira um Rato de Carne, com convulsões e sangue.', 'The 4th prey may cause a mutation (30%): it turns into a Flesh Rat, with convulsions and blood.'),
    ('1.6.0', 'Aparece nas jaulas do Laboratório de Carne.', 'Shows up in the Flesh Lab\'s cages.')]),
  (C, 'agent_b75'): (
-  'Um agente cibernético que espera sentado de pernas cruzadas no seu acampamento no deserto. Luta com socos, lasers, saltos, drones e um ataque orbital; abaixo de metade da vida entra em Sobrecarga.',
-  'A cyborg agent who waits cross-legged at his desert camp. He fights with punches, lasers, leaps, drones and an orbital strike; below half health he goes into Overload.',
+  'Um agente de aço e circuitos que espera de joelhos no hangar da sua base, nos desertos. Luta com socos, onda de choque no chão, laser que varre a frente dele, saltos, pulso, tentáculos, drones e um ataque orbital; abaixo de metade da vida entra em Sobrecarga.',
+  'An agent of steel and circuits who waits on his knees in the hangar of his desert base. He fights with punches, a shock wave along the ground, a laser that sweeps the space before him, leaps, a pulse, tentacles, drones and an orbital strike; below half health he goes into Overload.',
   [('1.3.0', 'Chegou com o acampamento no deserto, os Drones de Combate e duas fases de luta.', 'Came with his desert camp, the Combat Drones and two fight phases.'),
    ('1.4.0', 'Espera sentado de pernas cruzadas e morre de joelhos, com efeitos.', 'Waits sitting cross-legged and dies on his knees, with effects.'),
    ('1.9.0', 'Ganhou uma cutscene de entrada.', 'Got an entrance cutscene.'),
@@ -143,8 +143,8 @@ DATA = {
    ('1.39.0', 'Aceita um Chip de Eficiência, que aumenta o alcance para 50 mil blocos.', 'Takes an Efficiency Chip, raising its reach to 50,000 blocks.')]),
 
  (I, 'dune_core'): (
-  'O coração da Guardiã das Areias. Posto no trono vazio da Pirâmide do Sol, traz a chefe de volta; com clique direito solta uma explosão de areia que empurra os inimigos.',
-  'The Dune Guardian\'s heart. Laid on the empty throne of the Pyramid of the Sun, it brings the boss back; right-click to release a sand blast that pushes enemies away.',
+  'O coração da Guardiã das Areias. Com clique direito, solta uma explosão de areia que fere e empurra os inimigos, e deixa você mais resistente e mais forte por 10 segundos.',
+  'The Dune Guardian\'s heart. Right-click to release a sand blast that hurts and pushes enemies away, and makes you tougher and stronger for 10 seconds.',
   [('1.1.0', 'Chegou como drop garantido do Guardião.', 'Came as the Guardian\'s guaranteed drop.'),
    ('1.2.0', 'Serve para a revanche num altar já usado.', 'Used for a rematch at a used altar.')]),
  (I, 'sand_seal'): (
@@ -640,6 +640,7 @@ DATES = {
     '1.97.0': '2026-12-28',
     '1.98.0': '2026-12-28',
     '1.99.0': '2026-12-28',
+    '1.100.0': '2026-12-28',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -986,8 +987,8 @@ DATA[(C, 'dune_guardian')][2].append(('1.99.0', 'Modelo e animações refeitos p
 DATA[(I, 'dune_core')][2].append(('1.99.0', 'O altar saiu: agora a revanche se pede no trono vazio.', 'The altar is gone: a rematch is now asked for at the empty throne.'))
 DATA[(I, 'sand_seal')][2].append(('1.99.0', 'Textura nova: um escaravelho sob o sol, com luz correndo em volta.', 'New texture: a scarab under the sun, light running round it.'))
 DATA[(I, 'sun_throne')] = (
-    'O trono do grande salão da Pirâmide do Sol. A Guardiã das Areias dorme nele até alguém entrar; depois que ela cai, ponha um Núcleo das Dunas no trono vazio para uma revanche.',
-    'The throne in the great hall of the Pyramid of the Sun. The Dune Guardian sleeps on it until someone walks in; once she has fallen, lay a Dune Core on the empty throne for a rematch.',
+    'O trono do grande salão da Pirâmide do Sol. A Guardiã das Areias dorme nele até alguém entrar.',
+    'The throne in the great hall of the Pyramid of the Sun. The Dune Guardian sleeps on it until someone walks in.',
     [('1.99.0', 'Chegou no lugar do Altar das Dunas.', 'Came in place of the Dune Altar.')])
 for _id, _pt, _en in (
     ('dune_bricks', 'Tijolos claros, das paredes da Pirâmide do Sol. Feitos de arenito cortado.', 'Pale bricks from the walls of the Pyramid of the Sun. Made of cut sandstone.'),
@@ -1008,6 +1009,22 @@ DATA[(I, 'bandage')][2].append(('1.99.0', 'Sem o modo combate, só os golpes dos
 # the combat mode and the vampire race left in 1.99.0, and what came with them
 for _id in ('longsword', 'greatsword', 'spear', 'daggers', 'vampire_blood'):
     del DATA[(I, _id)]
+
+# 1.100.0: the guardian fights once; the agent and his base redone
+DATA[(C, 'dune_guardian')][2].append(('1.100.0', 'Areia voa em volta dela. Derrotada, não volta mais, e só então os blocos da pirâmide podem ser quebrados.',
+                                      'Sand flies around her. Once defeated she no longer comes back, and only then can the blocks of the pyramid be broken.'))
+DATA[(I, 'dune_core')][2].append(('1.100.0', 'Não chama mais a Guardiã de volta: não há mais revanche.', 'No longer calls the Guardian back: there are no rematches any more.'))
+DATA[(I, 'sun_throne')][2].append(('1.100.0', 'Não aceita mais o Núcleo das Dunas.', 'No longer takes the Dune Core.'))
+DATA[(C, 'agent_b75')][2].append(('1.100.0', 'Refeito pela folha original: modelo, animações, luzes e barra de vida novos; dois golpes novos (onda de choque e varredura de laser) e uma base militar no lugar do acampamento.',
+                                  'Redone after the original sheet: a new model, animations, lights and health bar; two new attacks (a shock wave and a laser sweep) and a military base in place of the camp.'))
+for _id, _pt, _en in (
+    ('b75_plating', 'Chapas de aço rebitadas, das paredes da base do Agente B-75.', "Riveted steel plates, from the walls of Agent B-75's base."),
+    ('b75_tiles', 'Um piso de aço com ranhuras, da base do Agente B-75.', "A grooved steel floor, from Agent B-75's base."),
+    ('b75_hazard', 'Uma chapa com listras amarelas e pretas de perigo.', 'A plate with yellow and black hazard stripes.'),
+    ('b75_circuit', 'Um painel de circuitos vermelhos que pulsam e iluminam quase como uma tocha.', 'A panel of red circuits that pulse and give about as much light as a torch.'),
+    ('b75_pillar', 'Um feixe de canos de aço com anéis e luzinhas vermelhas. Gira como os troncos.', 'A bundle of steel pipes with rings and small red lights. It turns like logs do.'),
+):
+    DATA[(I, _id)] = (_pt, _en, [('1.100.0', 'Chegou com a nova base do Agente B-75.', "Came with Agent B-75's new base.")])
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

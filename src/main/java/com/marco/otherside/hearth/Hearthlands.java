@@ -14,6 +14,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -30,13 +31,15 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.List;
 
 /**
  * 1.86.0: the Hearthlands, a world much like the Overworld (its own terrain, from the wide-biome noise) with the Violet
- * Birch Forest and great villages that grow ({@link Villages}). For now it is reached only by command:
- * {@code /ots hearthlands go} (and {@code back}).
+ * Birch Forest and great villages that grow ({@link Villages}). 1.100.0: it takes the Overworld's place in new worlds
+ * ({@code data/minecraft/worldgen/world_preset/normal.json}); a world made before keeps it as a world apart, reached with the
+ * Radiant Atlas and by {@code /ots hearthlands go} (and {@code back}).
  */
 public final class Hearthlands {
 
@@ -77,6 +80,7 @@ public final class Hearthlands {
         PARTICLES.register(modEventBus);
         Villages.register();
         HearthGate.register(modEventBus);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Hearthlands::placeSpawn);
     }
 
     /**
@@ -96,8 +100,34 @@ public final class Hearthlands {
         return color & 0xFF000000 | Math.clamp(Math.round(nr), 0, 255) << 16 | Math.clamp(Math.round(ng), 0, 255) << 8 | Math.clamp(Math.round(nb), 0, 255);
     }
 
+    /** Client: whether the server said its Overworld is the Hearthlands. */
+    public static boolean clientReplaced;
+
+    /** Whether {@code level} is the Hearthlands: since 1.100.0 the Overworld itself, in a world made since then. */
     public static boolean in(Level level) {
+        if (level.dimension() == LEVEL) {
+            return true;
+        }
+        if (level.dimension() != Level.OVERWORLD) {
+            return false;
+        }
+        return level instanceof ServerLevel server ? server.getChunkSource() != null && server.getChunkSource().getGenerator() instanceof HearthGenerator : clientReplaced;
+    }
+
+    /** Whether {@code level} is the Hearthlands as a world apart from the Overworld (worlds made before 1.100.0). */
+    public static boolean apart(Level level) {
         return level.dimension() == LEVEL;
+    }
+
+    /** Whether the Overworld of this world is the Hearthlands. */
+    public static boolean replaced(MinecraftServer server) {
+        return in(server.overworld());
+    }
+
+    /** The Hearthlands of this world: its Overworld, or the world apart; null when it has neither (a flat world). */
+    @Nullable
+    public static ServerLevel level(MinecraftServer server) {
+        return replaced(server) ? server.overworld() : server.getLevel(LEVEL);
     }
 
     /** {@code /ots hearthlands go|back [targets]}. */
@@ -139,7 +169,7 @@ public final class Hearthlands {
 
     /** To the Hearthlands, south of the first village and facing it; where one was is kept for {@link #home}. */
     public static boolean travel(ServerPlayer player) {
-        ServerLevel target = player.server.getLevel(LEVEL);
+        ServerLevel target = level(player.server);
         if (target == null) {
             return false;
         }
@@ -171,10 +201,30 @@ public final class Hearthlands {
 
     /** Where one arrives, or is born again: on dry land by the first village, south of it if that is land. */
     public static Vec3 arrival(ServerLevel level) {
-        BlockPos site = Villages.site(level, 0, 0).orElse(BlockPos.ZERO);
         // the first village stands, at its age, before the player sees it
+        prepareFirstVillage(level);
+        return Vec3.atBottomCenterOf(landing(level));
+    }
+
+    /** The dry land by the first village. */
+    private static BlockPos landing(ServerLevel level) {
+        BlockPos site = Villages.firstSite(level).orElse(BlockPos.ZERO);
+        return land(level, site.getX(), site.getZ() + 74, site);
+    }
+
+    static void prepareFirstVillage(ServerLevel level) {
+        BlockPos site = Villages.firstSite(level).orElse(BlockPos.ZERO);
         Villages.prepareNear(level, site.getX(), site.getZ());
-        return Vec3.atBottomCenterOf(land(level, site.getX(), site.getZ() + 74, site));
+    }
+
+    /** A new world whose Overworld is the Hearthlands begins by the first village. */
+    private static void placeSpawn(net.neoforged.neoforge.event.level.LevelEvent.CreateSpawnPosition event) {
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD && in(level)) {
+            event.getSettings().setSpawn(landing(level), 180.0F);
+            // (built while the world is being made, not once one stands in it)
+            prepareFirstVillage(level);
+            event.setCanceled(true);
+        }
     }
 
     /**

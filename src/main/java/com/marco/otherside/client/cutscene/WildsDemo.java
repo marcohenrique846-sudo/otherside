@@ -33,7 +33,7 @@ import java.util.UUID;
  * warning and attacking the player. {@code trees}: pictures of the woods of that world, biome by biome. {@code clearing}: a village new made in the
  * woods, from above, to see that nothing of the trees felled for it is left in the air. {@code frozen} (1.95.0): the Frozen Spires
  * of the Nether, the ice monster and the dragons. {@code colossal}, {@code bastion}, {@code worlds} (1.96.0): the colossal dragons and
- * a flight on one; the Frozen Bastion; arriving, dying and lighting portals in the Hearthlands (what happens is logged). Then quits.
+ * a flight on one; the Frozen Bastion; arriving, dying and lighting portals in the Hearthlands (what happens is logged). {@code fresh} (1.100.0): a world made anew. Then quits.
  */
 public final class WildsDemo {
 
@@ -56,8 +56,8 @@ public final class WildsDemo {
 
     public static boolean enabled() {
         return demo().equals("tiger") || demo().equals("trees") || demo().equals("clearing") || demo().equals("frozen") || demo().equals("colossal")
-                || demo().equals("bastion") || demo().equals("worlds") || demo().equals("screens") || demo().equals("pyramid") || demo().equals("dune") || demo().equals("dance") || demo().equals("throne")
-                || demo().equals("sketch") || demo().equals("book");
+                || demo().equals("bastion") || demo().equals("worlds") || demo().equals("screens") || demo().equals("pyramid") || demo().equals("base") || demo().equals("duel") || demo().equals("dune") || demo().equals("dance") || demo().equals("throne")
+                || demo().equals("sketch") || demo().equals("book") || demo().equals("fresh");
     }
 
     private interface Act {
@@ -111,7 +111,76 @@ public final class WildsDemo {
         return pos.immutable();
     }
 
+    private static boolean made;
+
+    /** {@code fresh} (1.100.0): a world made anew, whose Overworld is the Hearthlands: coming into it, the first village, dying, and where the bosses are. */
+    private static void fresh() {
+        client(1, (mc, server, player) -> {
+            mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+            mc.options.renderDistance().set(9);
+        });
+        for (int k = 0; k < 18; k++) {
+            String name = String.format(Locale.ROOT, "fresh_%02d", k);
+            client(12, (mc, server, player) -> shot(mc, name));
+        }
+        server(20, (mc, server, player) -> {
+            BlockPos feet = player.blockPosition();
+            ServerLevel land = player.serverLevel();
+            OtherSide.LOGGER.info("[wilds demo] in {} at {}, dry {}, the Hearthlands {}, apart there {}, biome {}, on {}", land.dimension().location(), feet, Hearthlands.dry(land, feet), Hearthlands.in(land),
+                    server.getLevel(Hearthlands.LEVEL) != null, land.getBiome(feet).getRegisteredName(), land.getBlockState(feet.below()));
+            OtherSide.LOGGER.info("[wilds demo] first village at {}", com.marco.otherside.hearth.village.Villages.firstSite(land));
+            long t1 = System.currentTimeMillis();
+            var violet = land.findClosestBiome3d(b -> b.is(Hearthlands.VIOLET_BIRCH_FOREST), feet, 6000, 64, 64);
+            OtherSide.LOGGER.info("[wilds demo] violet forest at {} in {} ms", violet == null ? null : violet.getFirst(), System.currentTimeMillis() - t1);
+            for (String at : new String[]{"agent_camp", "desert_sanctuary"}) {
+                long t0 = System.currentTimeMillis();
+                var key = ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, at));
+                // from where one is born, and from four places far off: one world is little to judge the distances by
+                for (BlockPos from : new BlockPos[]{feet, feet.offset(20000, 0, 0), feet.offset(-20000, 0, 0), feet.offset(0, 0, 20000), feet.offset(0, 0, -20000)}) {
+                    BlockPos found = com.marco.otherside.magic.Missions.find(land, key, from);
+                    OtherSide.LOGGER.info("[wilds demo] {}: {}, {} blocks off, in {} ms", at, found, found == null ? -1 : (int) Math.hypot(found.getX() - from.getX(), found.getZ() - from.getZ()), System.currentTimeMillis() - t0);
+                    t0 = System.currentTimeMillis();
+                }
+            }
+            player.setGameMode(GameType.SPECTATOR);
+            BlockPos site = com.marco.otherside.hearth.village.Villages.firstSite(land).orElse(feet);
+            view(player, Vec3.atCenterOf(site.above(45)).add(0, 0, 70), Vec3.atCenterOf(site));
+        });
+        client(160, (mc, server, player) -> mc.options.hideGui = true);
+        client(5, (mc, server, player) -> shot(mc, "fresh_village"));
+        // the bosses' places as this world has them, by the water often enough
+        for (String at : Boolean.getBoolean("otherside.freshSites") ? new String[]{"desert_sanctuary", "agent_camp"} : new String[0]) {
+            for (int side = 0; side < 3; side++) {
+                int turn = side;
+                server(side == 0 ? 900 : 100, (mc, server, player) -> {
+                    var key = ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, at));
+                    BlockPos found = turn == 0 ? com.marco.otherside.magic.Missions.find(player.serverLevel(), key, new BlockPos(20000, 64, 0)) : spot;
+                    if (found != null) {
+                        spot = found;
+                        double a = Math.toRadians(40 + 120 * turn);
+                        int far = at.equals("agent_camp") ? 56 : 100;
+                        Vec3 mid = new Vec3(found.getX() + 8, 76, found.getZ() + 8);
+                        view(player, mid.add(Math.cos(a) * far, 48, Math.sin(a) * far), mid);
+                    }
+                });
+                client(5, (mc, server, player) -> shot(mc, "fresh_" + at + turn));
+            }
+        }
+        server(20, (mc, server, player) -> {
+            player.setGameMode(GameType.SURVIVAL);
+            player.kill();
+        });
+        client(60, (mc, server, player) -> mc.player.respawn());
+        client(5, (mc, server, player) -> shot(mc, "fresh_again"));
+        server(5, (mc, server, player) -> OtherSide.LOGGER.info("[wilds demo] born again in {} at {}, dry {}, client says {}", player.level().dimension().location(), player.blockPosition(),
+                Hearthlands.dry(player.serverLevel(), player.blockPosition()), Hearthlands.clientReplaced));
+    }
+
     private static void plan() {
+        if (demo().equals("fresh")) {
+            fresh();
+            return;
+        }
         client(20, (mc, server, player) -> {
             mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             mc.options.hideGui = true;
@@ -139,6 +208,10 @@ public final class WildsDemo {
             screens();
         } else if (demo().equals("worlds")) {
             worlds();
+        } else if (demo().equals("base")) {
+            base();
+        } else if (demo().equals("duel")) {
+            duel();
         } else if (demo().equals("pyramid")) {
             pyramid();
         } else if (demo().equals("throne")) {
@@ -408,6 +481,145 @@ public final class WildsDemo {
             server(i == 0 ? 80 : i < 3 ? 40 : 12, (mc, server, player) -> within(player, v[0], v[1], v[2], v[3], v[4], v[5]));
             client(i == 0 ? 60 : 3, (mc, server, player) -> shot(mc, name));
         }
+    }
+
+    private static volatile com.marco.otherside.worldgen.base.AgentBasePiece agentBase;
+    private static volatile com.marco.otherside.entity.AgentB75Entity agent;
+
+    /** To the nearest base of the Agent B-75, as it was generated. */
+    private static void toBase() {
+        server(30, (mc, server, player) -> {
+            ServerLevel level = server.overworld();
+            var structures = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var holder = structures.getHolderOrThrow(ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "agent_camp")));
+            long t0 = System.currentTimeMillis();
+            var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(holder), new BlockPos((int) (System.nanoTime() / 1000 % 400000) - 200000, 64, (int) (System.nanoTime() / 77 % 400000) - 200000), 60, false);
+            OtherSide.LOGGER.info("[wilds demo] base located at {} in {} ms", found == null ? null : found.getFirst(), System.currentTimeMillis() - t0);
+            var chunk = level.getChunk(found.getFirst());
+            var start = level.structureManager().getStartForStructure(net.minecraft.core.SectionPos.of(found.getFirst()), holder.value(), chunk);
+            agentBase = (com.marco.otherside.worldgen.base.AgentBasePiece) start.getPieces().getFirst();
+            spot = agentBase.world(BlockPos.ZERO);
+            level.setDayTime(3000L);
+            level.setWeatherParameters(20000, 0, false, false);
+            player.teleportTo(level, spot.getX() + 0.5D, spot.getY() + 40.0D, spot.getZ() + 0.5D, 0.0F, 0.0F);
+        });
+        land();
+    }
+
+    private static Vec3 inBase(double x, double y, double z) {
+        Vec3 zero = Vec3.atBottomCenterOf(agentBase.world(BlockPos.ZERO));
+        Vec3 ex = Vec3.atBottomCenterOf(agentBase.world(new BlockPos(1, 0, 0))).subtract(zero);
+        Vec3 ez = Vec3.atBottomCenterOf(agentBase.world(new BlockPos(0, 0, 1))).subtract(zero);
+        return zero.add(ex.scale(x)).add(ez.scale(z)).add(0.0D, y, 0.0D);
+    }
+
+    private static void inBase(ServerPlayer player, double x, double y, double z, double tx, double ty, double tz) {
+        view(player, inBase(x, y, z), inBase(tx, ty, tz));
+    }
+
+    /** {@code base}: the Agent B-75's base, without and within. */
+    private static void base() {
+        toBase();
+        client(5, (mc, server, player) -> mc.options.renderDistance().set(10));
+        double[][] views = {
+                {38, 26, 50, 0, 6, 0}, {-46, 30, 30, 0, 5, -4}, {0, 3, 44, 0, 6, 0}, {6, 9, 20, 0, 6, -14}, {0, 44, 10, 0, 0, 0}, {-12, 4, 10, 6, 6, -14}, {0, 3, 2, 0, 6, -18}, {0, 4, -10, 0, 3.5, -18}, {4, 4.5, -14.5, 0, 3.5, -18},
+                {-3.6, 5, -22.5, 0, 4, -14}, {10, 3, -3, 21, 3, 1}, {-11, 4, -4, -22, 2, 0}, {9, 4, 15, 13, 1, 22}, {-8.5, 3, -15.5, -12, 2, -23}, {8.5, 3, -15.5, 11, 2, -24}, {12.5, 2.6, -24, 12.5, -5, -17},
+                {9, -4, -16, -3, -5, -21}, {-8.5, -3.5, -14.5, 2, -5.5, -22}, {3, -5, -21, -1, -6, -24}, {-30, 7, -6, -8, 8, -20}, {0, 22, -44, 0, 10, -18}};
+        for (int i = 0; i < views.length; i++) {
+            double[] v = views[i];
+            String name = String.format(Locale.ROOT, "base_%02d", i);
+            server(i == 0 ? 80 : i < 3 ? 40 : 12, (mc, server, player) -> inBase(player, v[0], v[1], v[2], v[3], v[4], v[5]));
+            client(i == 0 ? 60 : 3, (mc, server, player) -> shot(mc, name));
+        }
+    }
+
+    /** {@code duel}: the Agent B-75 on his pad: how he stands, each of his blows, his bar, his end. */
+    private static void duel() {
+        toBase();
+        client(5, (mc, server, player) -> mc.options.hideGui = false);
+        server(20, (mc, server, player) -> {
+            ServerLevel level = player.serverLevel();
+            level.getEntitiesOfClass(com.marco.otherside.entity.AgentB75Entity.class, new net.minecraft.world.phys.AABB(spot).inflate(60.0D)).forEach(net.minecraft.world.entity.Entity::discard);
+            agent = OtherSide.AGENT_B75.get().create(level);
+            agent.setHomePos(spot.above(1));
+            agent.moveTo(inBase(0, 1, -4));
+            agent.setYRot(agentYaw());
+            agent.yBodyRot = agentYaw();
+            agent.yHeadRot = agentYaw();
+            level.addFreshEntity(agent);
+            var golem = EntityType.IRON_GOLEM.create(level);
+            golem.setNoAi(true);
+            golem.setInvulnerable(true);
+            golem.setPersistenceRequired();
+            golem.moveTo(inBase(0, 1, 5));
+            level.addFreshEntity(golem);
+            prey = golem;
+            inBase(player, 4.5, 3.2, 2.5, 0, 2.6, -4);
+        });
+        client(20, (mc, server, player) -> shot(mc, "duel_00_kneels"));
+        server(1, (mc, server, player) -> agent.wakeUp(prey));
+        for (int k = 0; k < 4; k++) {
+            String name = "duel_01_wakes" + k;
+            client(10, (mc, server, player) -> shot(mc, name));
+        }
+        double[][] round = {{0, 2.8, 2.6}, {4.8, 2.8, 0.8}, {-6, 2.8, -4}, {0, 3, -10.4}, {1.2, 4.2, -1.4}};
+        for (int i = 0; i < round.length; i++) {
+            double[] v = round[i];
+            String name = "duel_02_stands" + i;
+            server(10, (mc, server, player) -> {
+                agent.setNoAi(true);
+                agent.moveTo(inBase(0, 1, -4));
+                agent.setYBodyRot(agentYaw());
+                agent.setYHeadRot(agentYaw());
+                inBase(player, v[0], v[1], v[2], 0, v[1] > 4 ? 4.3 : 2.4, -4);
+            });
+            client(3, (mc, server, player) -> shot(mc, name));
+        }
+        server(5, (mc, server, player) -> agent.setNoAi(false));
+        // state, ticks to each picture; the golem's place and the camera's
+        int[][] acts = {{3, 8, 4, 5}, {17, 5, 5, 5}, {4, 8, 12, 14, 14}, {5, 10, 4, 10}, {6, 13, 5, 8, 4, 4}, {8, 8, 6, 4, 4}, {15, 12, 8, 5, 7, 7}, {16, 10, 10, 8, 8, 8}, {12, 10, 12, 6}, {13, 30}, {10, 8, 9, 5, 5}, {9, 14, 14, 9, 3, 4}, {15, 26}, {4, 26}};
+        for (int a = 0; a < acts.length; a++) {
+            int[] act = acts[a];
+            int n = a;
+            server(act[1], (mc, server, player) -> {
+                player.serverLevel().getEntitiesOfClass(com.marco.otherside.entity.AgentDroneEntity.class, new net.minecraft.world.phys.AABB(spot).inflate(60.0D)).forEach(net.minecraft.world.entity.Entity::discard);
+                agent.setHealth(agent.getMaxHealth() * (1.0F - n * 0.035F));
+                agent.moveTo(inBase(0, 1, -4));
+                agent.setYRot(agentYaw());
+                agent.setDeltaMovement(Vec3.ZERO);
+                boolean near = act[0] == 3 || act[0] == 17;
+                prey.moveTo(inBase(0, 1, near ? -1 : 6));
+                if (near) {
+                    inBase(player, 5, 3, 0, 0, 2.4, -3);
+                } else if (act[0] == 9) {
+                    inBase(player, 13, 6, 4, 0, 4, 3);
+                } else {
+                    inBase(player, 9, 5.5, 3, 0, 2.2, 0);
+                }
+                agent.forceState(act[0], prey);
+            });
+            for (int k = 1; k < act.length; k++) {
+                String name = String.format(Locale.ROOT, "duel_%02d_%02d_%d", 10 + a, act[0], k);
+                client(k + 1 < act.length ? act[k + 1] : 26, (mc, server, player) -> {
+                    OtherSide.LOGGER.info("[wilds demo] {}: state {}", name, agent.getAttackState());
+                    shot(mc, name);
+                });
+            }
+        }
+        server(30, (mc, server, player) -> {
+            inBase(player, 5, 3, 0, 0, 2.2, -4);
+            agent.moveTo(inBase(0, 1, -4));
+            agent.hurt(player.damageSources().genericKill(), Float.MAX_VALUE);
+        });
+        for (int k = 0; k < 4; k++) {
+            String name = "duel_95_falls" + k;
+            client(k == 2 ? 8 : 14, (mc, server, player) -> shot(mc, name));
+        }
+    }
+
+    private static float agentYaw() {
+        Vec3 way = inBase(0, 0, 1).subtract(inBase(0, 0, 0));
+        return (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
     }
 
     private static volatile com.marco.otherside.entity.DuneGuardianEntity guardian;
@@ -908,14 +1120,6 @@ public final class WildsDemo {
             client(2, (mc, server, player) -> shot(mc, name));
         }
         client(2, (mc, server, player) -> mc.setScreen(null));
-        client(4, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.hearth.WorldCardsScreen(0)));
-        client(1, (mc, server, player) -> mouse(mc, 0.36D, 0.6D));
-        client(24, (mc, server, player) -> shot(mc, "scr_cards_0"));
-        client(1, (mc, server, player) -> mouse(mc, 0.7D, 0.45D));
-        client(12, (mc, server, player) -> shot(mc, "scr_cards_1"));
-        client(1, (mc, server, player) -> mc.screen.mouseClicked(mc.getWindow().getGuiScaledWidth() * 0.7D, mc.getWindow().getGuiScaledHeight() * 0.45D, 0));
-        client(5, (mc, server, player) -> shot(mc, "scr_cards_2"));
-        client(1, (mc, server, player) -> mc.setScreen(null));
         client(6, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.ParticleSettingsScreen(null)));
         shots("settings", 0.5D, 0.5D, 0.5D, 0.6D);
         client(6, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.injury.BandageScreen()));
@@ -972,10 +1176,10 @@ public final class WildsDemo {
         use("grinder", com.marco.otherside.clockwork.Clockwork.GRINDER);
     }
 
-    /** {@code worlds}: arriving and dying in the Hearthlands, the cards, and portals there: what a test server has no Hearthlands for. */
+    /** {@code worlds}: arriving and dying in the Hearthlands, and portals there: what a test server has no Hearthlands for. */
     private static void worlds() {
         server(20, (mc, server, player) -> {
-            ServerLevel land = server.getLevel(Hearthlands.LEVEL);
+            ServerLevel land = Hearthlands.level(server);
             var generator = land.getChunkSource().getGenerator();
             var random = land.getChunkSource().randomState();
             int wet = 0;
@@ -994,20 +1198,9 @@ public final class WildsDemo {
             }
             OtherSide.LOGGER.info("[wilds demo] two landings, {} of them asked over water: {} wet, {} ms", sea, wet, System.currentTimeMillis() - t0);
         });
-        client(12, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.hearth.WorldCardsScreen(0)));
-        for (int k = 0; k < 14; k++) {
-            String name = String.format(Locale.ROOT, "cards_%02d", k);
-            int n = k;
-            client(3, (mc, server, player) -> {
-                double t = n / 13.0D;
-                org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), mc.getWindow().getScreenWidth() * (0.2D + 0.6D * t), mc.getWindow().getScreenHeight() * (0.5D + 0.2D * Math.sin(t * 9.0D)));
-                shot(mc, name);
-            });
-        }
-        client(10, (mc, server, player) -> mc.setScreen(null));
         server(40, (mc, server, player) -> {
             player.setGameMode(GameType.SURVIVAL);
-            OtherSide.LOGGER.info("[wilds demo] cards again for this player: {}", com.marco.otherside.hearth.HearthGate.firstTime(player));
+            OtherSide.LOGGER.info("[wilds demo] new to this world: {}", com.marco.otherside.hearth.HearthGate.firstTime(player));
             Hearthlands.travel(player);
             spot = player.blockPosition();
             OtherSide.LOGGER.info("[wilds demo] in {} at {}, dry {}", player.level().dimension().location(), spot, Hearthlands.dry(player.serverLevel(), spot));
@@ -1074,7 +1267,7 @@ public final class WildsDemo {
 
     private static void clearing() {
         server(60, (mc, server, player) -> {
-            ServerLevel land = server.getLevel(Hearthlands.LEVEL);
+            ServerLevel land = Hearthlands.level(server);
             var source = land.getChunkSource().getGenerator().getBiomeSource();
             int seen = 0;
             for (int i = 0; i < 400 && spot == null; i++) {
@@ -1112,7 +1305,7 @@ public final class WildsDemo {
             String name = "trees_" + biome.location().getPath();
             client(0, (mc, server, player) -> spot = null);
             server(20, (mc, server, player) -> {
-                ServerLevel land = server.getLevel(Hearthlands.LEVEL);
+                ServerLevel land = Hearthlands.level(server);
                 BlockPos at = find(land, biome, new BlockPos(24000, 64, 9000));
                 spot = at;
                 OtherSide.LOGGER.info("[wilds demo] {} at {}", biome.location(), at);
@@ -1176,7 +1369,7 @@ public final class WildsDemo {
 
     private static void tiger() {
         server(30, (mc, server, player) -> {
-            ServerLevel land = server.getLevel(Hearthlands.LEVEL);
+            ServerLevel land = Hearthlands.level(server);
             spot = find(land, Biomes.JUNGLE, new BlockPos(0, 64, 0));
             OtherSide.LOGGER.info("[wilds demo] jungle at {}", spot);
             player.teleportTo(land, spot.getX() + 0.5D, 120.0D, spot.getZ() + 0.5D, 0.0F, 60.0F);
@@ -1297,7 +1490,17 @@ public final class WildsDemo {
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         MinecraftServer server = mc.getSingleplayerServer();
-        if (mc.player == null || server == null || ++ticks < 40) {
+        if (demo().equals("fresh") && !made && mc.level == null && mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen && ++ticks > 40) {
+            made = true;
+            ticks = 0;
+            String name = "Fresh " + System.currentTimeMillis() / 1000L;
+            OtherSide.LOGGER.info("[wilds demo] a new world: {}", name);
+            mc.createWorldOpenFlows().createFreshLevel(name, new net.minecraft.world.level.LevelSettings(name, GameType.SURVIVAL, false, net.minecraft.world.Difficulty.NORMAL, true,
+                    new net.minecraft.world.level.GameRules(), net.minecraft.world.level.WorldDataConfiguration.DEFAULT), new net.minecraft.world.level.levelgen.WorldOptions(Long.getLong("otherside.freshSeed", System.nanoTime()), true, false),
+                    net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions, mc.screen);
+            return;
+        }
+        if (mc.player == null || server == null || ++ticks < (made ? 2 : 40)) {
             return;
         }
         if (STEPS.isEmpty()) {

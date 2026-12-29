@@ -82,10 +82,10 @@ public final class HearthDemo {
                 if (v != null) {
                     v.growth = VillagePlan.LEVEL_DAYS[VillagePlan.MAX_LEVEL] + 1.0D;
                     long t0 = System.currentTimeMillis();
-                    v.finishAll(server.getLevel(Hearthlands.LEVEL));
+                    v.finishAll(Hearthlands.level(server));
                     OtherSide.LOGGER.info("[hearth demo] {} built to level {} in {} ms ({} buildings)", v.name, v.level(),
                             System.currentTimeMillis() - t0, v.buildings());
-                    ServerLevel hl = server.getLevel(Hearthlands.LEVEL);
+                    ServerLevel hl = Hearthlands.level(server);
                     StringBuilder sb = new StringBuilder();
                     for (int along = 10; along <= 90; along += 4) {
                         int x = v.center.getX();
@@ -115,7 +115,7 @@ public final class HearthDemo {
             case 2330 -> shot(mc, "hearth_wall_night");
             case 2335 -> server.execute(() -> {
                 server.overworld().setDayTime(5000L);
-                ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+                ServerLevel level = Hearthlands.level(server);
                 var found = level.findClosestBiome3d(b -> b.is(Hearthlands.VIOLET_BIRCH_FOREST), new BlockPos(0, 80, 0), 3000, 32, 64);
                 forest = found == null ? null : found.getFirst();
                 OtherSide.LOGGER.info("[hearth demo] violet forest at {}", forest);
@@ -128,7 +128,7 @@ public final class HearthDemo {
             case 2600 -> shot(mc, "hearth_forest");
             case 2605 -> server.execute(() -> {
                 if (forest != null) {
-                    ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+                    ServerLevel level = Hearthlands.level(server);
                     BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, forest.offset(6, 0, 6));
                     view(server, uuid, new Vec3(top.getX() + 0.5D, top.getY() + 1.7D, top.getZ() + 0.5D),
                             new Vec3(top.getX() + 20.5D, top.getY() + 12, top.getZ() - 10.5D));
@@ -139,7 +139,7 @@ public final class HearthDemo {
             case 2770 -> server.execute(() -> {
                 // 1.88.0: the merchant's panel (looking at a villager)
                 Village v = village(server);
-                ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+                ServerLevel level = Hearthlands.level(server);
                 if (v == null) {
                     return;
                 }
@@ -169,15 +169,13 @@ public final class HearthDemo {
             }
             case 2880 -> shot(mc, "hearth_trade_open");
             case 2930 -> shot(mc, "hearth_trade");
-            case 2935 -> mc.setScreen(new com.marco.otherside.client.hearth.WorldCardsScreen(0));
-            case 2990 -> shot(mc, "hearth_cards");
             case 2995 -> {
                 mc.setScreen(null);
                 server.execute(() -> {
                     // 1.89.0: rising out of the light, on the plaza
                     Village v = village(server);
                     ServerPlayer player = server.getPlayerList().getPlayer(uuid);
-                    ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+                    ServerLevel level = Hearthlands.level(server);
                     if (v != null && player != null) {
                         int gx = v.center.getX() + 6;
                         int gz = v.center.getZ() - 6;
@@ -205,7 +203,7 @@ public final class HearthDemo {
                         talker.setNoAi(false);
                     }
                     Village v = village(server);
-                    ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+                    ServerLevel level = Hearthlands.level(server);
                     if (v != null) {
                         gallery = v.center.offset(0, 70, 260);
                         Village.gallery(level, gallery, v.style);
@@ -245,7 +243,7 @@ public final class HearthDemo {
     private static void near(MinecraftServer server, UUID uuid, Class<? extends net.minecraft.world.entity.Mob> type, double ahead, double side) {
         server.execute(() -> {
             Village v = village(server);
-            ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+            ServerLevel level = Hearthlands.level(server);
             if (v == null || level == null) {
                 return;
             }
@@ -266,7 +264,7 @@ public final class HearthDemo {
     }
 
     private static Village village(MinecraftServer server) {
-        ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+        ServerLevel level = Hearthlands.level(server);
         return level == null ? null : Villages.get(level).nearest(BlockPos.ZERO, 300);
     }
 
@@ -282,7 +280,7 @@ public final class HearthDemo {
         server.execute(() -> {
             Village v = village(server);
             BlockPos c = v == null ? BlockPos.ZERO.atY(80) : v.center;
-            ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+            ServerLevel level = Hearthlands.level(server);
             int ground = Village.groundY(level, c.getX() + ex, c.getZ() + ez);
             view(server, uuid, new Vec3(c.getX() + ex + 0.5D, ground + ey, c.getZ() + ez + 0.5D),
                     new Vec3(c.getX() + ax + 0.5D, c.getY() + ay, c.getZ() + az + 0.5D));
@@ -310,7 +308,7 @@ public final class HearthDemo {
         int left = (Math.max(kind.maxTier, 2) - 2) * 26;
         if (t % 30 == 0) {
             server.execute(() -> {
-                ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+                ServerLevel level = Hearthlands.level(server);
                 BlockPos at = gallery.offset(left, 0, row * 40);
                 if (step > 0) {
                     for (BlockPos p : BlockPos.betweenClosed(at.offset(-4, step == 1 ? 9 : 4, -4), at.offset(48, 48, 30))) {
@@ -337,7 +335,7 @@ public final class HearthDemo {
         Vec3 to = at.subtract(eye);
         float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F;
         float pitch = (float) -(Mth.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z)) * Mth.RAD_TO_DEG);
-        ServerLevel level = server.getLevel(Hearthlands.LEVEL);
+        ServerLevel level = Hearthlands.level(server);
         player.teleportTo(level, eye.x, eye.y - player.getEyeHeight(), eye.z, yaw, pitch);
     }
 

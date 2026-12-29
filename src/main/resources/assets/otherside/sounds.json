@@ -1266,6 +1266,339 @@
       "otherside:rebirth/heart"
     ]
   },
+  "whale.song": {
+    "subtitle": "subtitles.otherside.whale.song",
+    "sounds": [
+      {
+        "name": "otherside:whale/song1",
+        "stream": true
+      },
+      {
+        "name": "otherside:whale/song2",
+        "stream": true
+      },
+      {
+        "name": "otherside:whale/song3",
+        "stream": true
+      }
+    ]
+  },
+  "whale.blow": {
+    "subtitle": "subtitles.otherside.whale.blow",
+    "sounds": [
+      "otherside:whale/blow1",
+      "otherside:whale/blow2"
+    ]
+  },
+  "whale.surface": {
+    "subtitle": "subtitles.otherside.whale.surface",
+    "sounds": [
+      "otherside:whale/surface"
+    ]
+  },
+  "whale.hurt": {
+    "subtitle": "subtitles.otherside.whale.hurt",
+    "sounds": [
+      "otherside:whale/hurt"
+    ]
+  },
+  "tiger.roar": {
+    "subtitle": "subtitles.otherside.tiger.roar",
+    "sounds": [
+      "otherside:tiger/roar1",
+      "otherside:tiger/roar2",
+      "otherside:tiger/roar3"
+    ]
+  },
+  "tiger.growl": {
+    "subtitle": "subtitles.otherside.tiger.growl",
+    "sounds": [
+      "otherside:tiger/growl1",
+      "otherside:tiger/growl2",
+      "otherside:tiger/growl3"
+    ]
+  },
+  "tiger.hurt": {
+    "subtitle": "subtitles.otherside.tiger.hurt",
+    "sounds": [
+      "otherside:tiger/hurt1",
+      "otherside:tiger/hurt2",
+      "otherside:tiger/hurt3"
+    ]
+  },
+  "tiger.death": {
+    "subtitle": "subtitles.otherside.tiger.death",
+    "sounds": [
+      "otherside:tiger/death"
+    ]
+  },
+  "ice_monster.ambient": {
+    "subtitle": "subtitles.otherside.ice_monster.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.stray.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:entity.breeze.idle_ground",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "ice_monster.hurt": {
+    "subtitle": "subtitles.otherside.ice_monster.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.stray.hurt",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "ice_monster.death": {
+    "subtitle": "subtitles.otherside.ice_monster.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.stray.death",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55
+      }
+    ]
+  },
+  "dragon.ambient": {
+    "subtitle": "subtitles.otherside.dragon.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.ambient",
+        "type": "event",
+        "volume": 0.22,
+        "pitch": 1.9
+      }
+    ]
+  },
+  "dragon.growl": {
+    "subtitle": "subtitles.otherside.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "volume": 0.3,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "dragon.hurt": {
+    "subtitle": "subtitles.otherside.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.hurt",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.7
+      }
+    ]
+  },
+  "dragon.death": {
+    "subtitle": "subtitles.otherside.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "dragon.flap": {
+    "subtitle": "subtitles.otherside.dragon.flap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "dragon.spit_fire": {
+    "subtitle": "subtitles.otherside.dragon.spit_fire",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.shoot",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.85
+      }
+    ]
+  },
+  "dragon.spit_ice": {
+    "subtitle": "subtitles.otherside.dragon.spit_ice",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.shoot",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "dragon.roar": {
+    "subtitle": "subtitles.otherside.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "dune.awaken": {
+    "subtitle": "subtitles.otherside.dune.awaken",
+    "sounds": [
+      "otherside:dune/awaken"
+    ]
+  },
+  "dune.roar": {
+    "subtitle": "subtitles.otherside.dune.roar",
+    "sounds": [
+      "otherside:dune/roar"
+    ]
+  },
+  "dune.enrage": {
+    "subtitle": "subtitles.otherside.dune.enrage",
+    "sounds": [
+      "otherside:dune/enrage"
+    ]
+  },
+  "dune.slam": {
+    "subtitle": "subtitles.otherside.dune.slam",
+    "sounds": [
+      "otherside:dune/slam"
+    ]
+  },
+  "dune.crescent": {
+    "subtitle": "subtitles.otherside.dune.crescent",
+    "sounds": [
+      "otherside:dune/crescent"
+    ]
+  },
+  "dune.dive": {
+    "subtitle": "subtitles.otherside.dune.dive",
+    "sounds": [
+      "otherside:dune/dive"
+    ]
+  },
+  "dune.feathers": {
+    "subtitle": "subtitles.otherside.dune.feathers",
+    "sounds": [
+      "otherside:dune/feathers"
+    ]
+  },
+  "dune.feather_hit": {
+    "subtitle": "subtitles.otherside.dune.feather_hit",
+    "sounds": [
+      "otherside:dune/feather_hit"
+    ]
+  },
+  "dune.call": {
+    "subtitle": "subtitles.otherside.dune.call",
+    "sounds": [
+      "otherside:dune/call"
+    ]
+  },
+  "dune.burst": {
+    "subtitle": "subtitles.otherside.dune.burst",
+    "sounds": [
+      "otherside:dune/burst"
+    ]
+  },
+  "dune.vortex": {
+    "subtitle": "subtitles.otherside.dune.vortex",
+    "sounds": [
+      "otherside:dune/vortex"
+    ]
+  },
+  "dune.ray": {
+    "subtitle": "subtitles.otherside.dune.ray",
+    "sounds": [
+      "otherside:dune/ray"
+    ]
+  },
+  "dune.sun": {
+    "subtitle": "subtitles.otherside.dune.sun",
+    "sounds": [
+      "otherside:dune/sun"
+    ]
+  },
+  "dune.judgement": {
+    "subtitle": "subtitles.otherside.dune.judgement",
+    "sounds": [
+      "otherside:dune/judgement"
+    ]
+  },
+  "dune.stunned": {
+    "subtitle": "subtitles.otherside.dune.stunned",
+    "sounds": [
+      "otherside:dune/stunned"
+    ]
+  },
+  "dune.death": {
+    "subtitle": "subtitles.otherside.dune.death",
+    "sounds": [
+      "otherside:dune/death"
+    ]
+  },
+  "dune.swing": {
+    "subtitle": "subtitles.otherside.dune.swing",
+    "sounds": [
+      "otherside:dune/swing1",
+      "otherside:dune/swing2",
+      "otherside:dune/swing3"
+    ]
+  },
+  "dune.cut": {
+    "subtitle": "subtitles.otherside.dune.cut",
+    "sounds": [
+      "otherside:dune/cut1",
+      "otherside:dune/cut2"
+    ]
+  },
+  "dune.flap": {
+    "subtitle": "subtitles.otherside.dune.flap",
+    "sounds": [
+      "otherside:dune/flap1",
+      "otherside:dune/flap2"
+    ]
+  },
+  "dune.obelisk": {
+    "subtitle": "subtitles.otherside.dune.obelisk",
+    "sounds": [
+      "otherside:dune/obelisk1",
+      "otherside:dune/obelisk2"
+    ]
+  },
+  "dune.ambient": {
+    "subtitle": "subtitles.otherside.dune.ambient",
+    "sounds": [
+      "otherside:dune/ambient1",
+      "otherside:dune/ambient2"
+    ]
+  },
+  "dune.hurt": {
+    "subtitle": "subtitles.otherside.dune.hurt",
+    "sounds": [
+      "otherside:dune/hurt1",
+      "otherside:dune/hurt2",
+      "otherside:dune/hurt3"
+    ]
+  },
   "voice.mit.again_angel_0": {
     "sounds": [
       {
@@ -1680,339 +2013,6 @@
         "name": "otherside:voice/mit_older/en_us/offer_3",
         "stream": true
       }
-    ]
-  },
-  "whale.song": {
-    "subtitle": "subtitles.otherside.whale.song",
-    "sounds": [
-      {
-        "name": "otherside:whale/song1",
-        "stream": true
-      },
-      {
-        "name": "otherside:whale/song2",
-        "stream": true
-      },
-      {
-        "name": "otherside:whale/song3",
-        "stream": true
-      }
-    ]
-  },
-  "whale.blow": {
-    "subtitle": "subtitles.otherside.whale.blow",
-    "sounds": [
-      "otherside:whale/blow1",
-      "otherside:whale/blow2"
-    ]
-  },
-  "whale.surface": {
-    "subtitle": "subtitles.otherside.whale.surface",
-    "sounds": [
-      "otherside:whale/surface"
-    ]
-  },
-  "whale.hurt": {
-    "subtitle": "subtitles.otherside.whale.hurt",
-    "sounds": [
-      "otherside:whale/hurt"
-    ]
-  },
-  "tiger.roar": {
-    "subtitle": "subtitles.otherside.tiger.roar",
-    "sounds": [
-      "otherside:tiger/roar1",
-      "otherside:tiger/roar2",
-      "otherside:tiger/roar3"
-    ]
-  },
-  "tiger.growl": {
-    "subtitle": "subtitles.otherside.tiger.growl",
-    "sounds": [
-      "otherside:tiger/growl1",
-      "otherside:tiger/growl2",
-      "otherside:tiger/growl3"
-    ]
-  },
-  "tiger.hurt": {
-    "subtitle": "subtitles.otherside.tiger.hurt",
-    "sounds": [
-      "otherside:tiger/hurt1",
-      "otherside:tiger/hurt2",
-      "otherside:tiger/hurt3"
-    ]
-  },
-  "tiger.death": {
-    "subtitle": "subtitles.otherside.tiger.death",
-    "sounds": [
-      "otherside:tiger/death"
-    ]
-  },
-  "ice_monster.ambient": {
-    "subtitle": "subtitles.otherside.ice_monster.ambient",
-    "sounds": [
-      {
-        "name": "minecraft:entity.stray.ambient",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.55
-      },
-      {
-        "name": "minecraft:entity.breeze.idle_ground",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.6
-      }
-    ]
-  },
-  "ice_monster.hurt": {
-    "subtitle": "subtitles.otherside.ice_monster.hurt",
-    "sounds": [
-      {
-        "name": "minecraft:entity.stray.hurt",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6
-      }
-    ]
-  },
-  "ice_monster.death": {
-    "subtitle": "subtitles.otherside.ice_monster.death",
-    "sounds": [
-      {
-        "name": "minecraft:entity.stray.death",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.55
-      }
-    ]
-  },
-  "dragon.ambient": {
-    "subtitle": "subtitles.otherside.dragon.ambient",
-    "sounds": [
-      {
-        "name": "minecraft:entity.ender_dragon.ambient",
-        "type": "event",
-        "volume": 0.22,
-        "pitch": 1.9
-      }
-    ]
-  },
-  "dragon.growl": {
-    "subtitle": "subtitles.otherside.dragon.growl",
-    "sounds": [
-      {
-        "name": "minecraft:entity.ender_dragon.growl",
-        "type": "event",
-        "volume": 0.3,
-        "pitch": 1.6
-      }
-    ]
-  },
-  "dragon.hurt": {
-    "subtitle": "subtitles.otherside.dragon.hurt",
-    "sounds": [
-      {
-        "name": "minecraft:entity.ender_dragon.hurt",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.7
-      }
-    ]
-  },
-  "dragon.death": {
-    "subtitle": "subtitles.otherside.dragon.death",
-    "sounds": [
-      {
-        "name": "minecraft:entity.ender_dragon.growl",
-        "type": "event",
-        "volume": 0.35,
-        "pitch": 1.25
-      }
-    ]
-  },
-  "dragon.flap": {
-    "subtitle": "subtitles.otherside.dragon.flap",
-    "sounds": [
-      {
-        "name": "minecraft:entity.ender_dragon.flap",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.5
-      }
-    ]
-  },
-  "dragon.spit_fire": {
-    "subtitle": "subtitles.otherside.dragon.spit_fire",
-    "sounds": [
-      {
-        "name": "minecraft:entity.blaze.shoot",
-        "type": "event",
-        "volume": 0.9,
-        "pitch": 0.85
-      }
-    ]
-  },
-  "dragon.spit_ice": {
-    "subtitle": "subtitles.otherside.dragon.spit_ice",
-    "sounds": [
-      {
-        "name": "minecraft:entity.breeze.shoot",
-        "type": "event",
-        "volume": 0.9,
-        "pitch": 0.9
-      }
-    ]
-  },
-  "dragon.roar": {
-    "subtitle": "subtitles.otherside.dragon.roar",
-    "sounds": [
-      {
-        "name": "minecraft:entity.ender_dragon.growl",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8
-      }
-    ]
-  },
-  "dune.awaken": {
-    "subtitle": "subtitles.otherside.dune.awaken",
-    "sounds": [
-      "otherside:dune/awaken"
-    ]
-  },
-  "dune.roar": {
-    "subtitle": "subtitles.otherside.dune.roar",
-    "sounds": [
-      "otherside:dune/roar"
-    ]
-  },
-  "dune.enrage": {
-    "subtitle": "subtitles.otherside.dune.enrage",
-    "sounds": [
-      "otherside:dune/enrage"
-    ]
-  },
-  "dune.slam": {
-    "subtitle": "subtitles.otherside.dune.slam",
-    "sounds": [
-      "otherside:dune/slam"
-    ]
-  },
-  "dune.crescent": {
-    "subtitle": "subtitles.otherside.dune.crescent",
-    "sounds": [
-      "otherside:dune/crescent"
-    ]
-  },
-  "dune.dive": {
-    "subtitle": "subtitles.otherside.dune.dive",
-    "sounds": [
-      "otherside:dune/dive"
-    ]
-  },
-  "dune.feathers": {
-    "subtitle": "subtitles.otherside.dune.feathers",
-    "sounds": [
-      "otherside:dune/feathers"
-    ]
-  },
-  "dune.feather_hit": {
-    "subtitle": "subtitles.otherside.dune.feather_hit",
-    "sounds": [
-      "otherside:dune/feather_hit"
-    ]
-  },
-  "dune.call": {
-    "subtitle": "subtitles.otherside.dune.call",
-    "sounds": [
-      "otherside:dune/call"
-    ]
-  },
-  "dune.burst": {
-    "subtitle": "subtitles.otherside.dune.burst",
-    "sounds": [
-      "otherside:dune/burst"
-    ]
-  },
-  "dune.vortex": {
-    "subtitle": "subtitles.otherside.dune.vortex",
-    "sounds": [
-      "otherside:dune/vortex"
-    ]
-  },
-  "dune.ray": {
-    "subtitle": "subtitles.otherside.dune.ray",
-    "sounds": [
-      "otherside:dune/ray"
-    ]
-  },
-  "dune.sun": {
-    "subtitle": "subtitles.otherside.dune.sun",
-    "sounds": [
-      "otherside:dune/sun"
-    ]
-  },
-  "dune.judgement": {
-    "subtitle": "subtitles.otherside.dune.judgement",
-    "sounds": [
-      "otherside:dune/judgement"
-    ]
-  },
-  "dune.stunned": {
-    "subtitle": "subtitles.otherside.dune.stunned",
-    "sounds": [
-      "otherside:dune/stunned"
-    ]
-  },
-  "dune.death": {
-    "subtitle": "subtitles.otherside.dune.death",
-    "sounds": [
-      "otherside:dune/death"
-    ]
-  },
-  "dune.swing": {
-    "subtitle": "subtitles.otherside.dune.swing",
-    "sounds": [
-      "otherside:dune/swing1",
-      "otherside:dune/swing2",
-      "otherside:dune/swing3"
-    ]
-  },
-  "dune.cut": {
-    "subtitle": "subtitles.otherside.dune.cut",
-    "sounds": [
-      "otherside:dune/cut1",
-      "otherside:dune/cut2"
-    ]
-  },
-  "dune.flap": {
-    "subtitle": "subtitles.otherside.dune.flap",
-    "sounds": [
-      "otherside:dune/flap1",
-      "otherside:dune/flap2"
-    ]
-  },
-  "dune.obelisk": {
-    "subtitle": "subtitles.otherside.dune.obelisk",
-    "sounds": [
-      "otherside:dune/obelisk1",
-      "otherside:dune/obelisk2"
-    ]
-  },
-  "dune.ambient": {
-    "subtitle": "subtitles.otherside.dune.ambient",
-    "sounds": [
-      "otherside:dune/ambient1",
-      "otherside:dune/ambient2"
-    ]
-  },
-  "dune.hurt": {
-    "subtitle": "subtitles.otherside.dune.hurt",
-    "sounds": [
-      "otherside:dune/hurt1",
-      "otherside:dune/hurt2",
-      "otherside:dune/hurt3"
     ]
   }
 }

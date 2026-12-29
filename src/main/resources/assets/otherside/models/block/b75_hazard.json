@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "otherside:block/b75_plating",
+    "bottom": "otherside:block/b75_plating",
+    "side": "otherside:block/b75_hazard"
+  }
+}

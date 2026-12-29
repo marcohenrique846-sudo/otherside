@@ -125,9 +125,9 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.HearthTalk::onInteract);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.HearthTalk::onScreenOpen);
         com.marco.otherside.client.nether.DragonClient.register();
-        com.marco.otherside.hearth.HearthGate.clientChoose = com.marco.otherside.client.hearth.WorldCardsScreen::deal;
+        com.marco.otherside.client.PyramidWardClient.init();
         com.marco.otherside.hearth.HearthGate.clientRise = com.marco.otherside.client.hearth.LightRebirth::start;
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.WorldCardsScreen::onClientTick);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> com.marco.otherside.hearth.Hearthlands.clientReplaced = false);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.LightRebirth::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.LightRebirth::onCameraDistance);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.hearth.LightRebirth::onAngles);

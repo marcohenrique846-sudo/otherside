@@ -27,7 +27,6 @@ import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -59,9 +58,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Agent B-75: futuristic desert boss. Sits powered-down at its camp until a player comes close,
- * then stands up and fights with lasers, drones, a jet leap, an EMP pulse, back tentacles that drag a far-off
- * (or out-of-reach) target in for a punch, and (phase 2) orbital strikes. Drops its Tentacle Pack on death.
+ * Agent B-75: futuristic desert boss. Kneels powered-down in the hangar of its base until a player comes close,
+ * then stands up and fights with a pair of punches, lasers, drones, a jet leap, an EMP pulse, both fists brought down so that
+ * the ground runs before it (1.100.0: one jumps it), a sheet of light its eyes draw across the field (1.100.0: one hides from
+ * it, or stands behind it), back tentacles that drag a far-off (or out-of-reach) target in for a punch, and (phase 2) orbital
+ * strikes. Drops its Tentacle Pack on death. What its blows look like is drawn by {@code AgentLights}, from what is synced here.
  * Every attack from an entity has a 20% chance of being absorbed by its energy shield.
  */
 public class AgentB75Entity extends Monster {
@@ -83,6 +84,41 @@ public class AgentB75Entity extends Monster {
     public static final int STATE_TIRED = 13;
     /** Nobody left to fight: sits back down at its camp before powering down. */
     public static final int STATE_SITTING_DOWN = 14;
+
+    /** Both fists on the ground: a wave runs along it, ahead and to either side. */
+    public static final int STATE_SLAM = 15;
+    /** A sheet of light from its eyes, from one side to the other. */
+    public static final int STATE_SWEEP = 16;
+    /** The other fist, right after the first. */
+    public static final int STATE_PUNCH_2 = 17;
+    public static final int PUNCH_2_HIT_TICK = 10;
+
+    public static final int SLAM_HIT_TICK = 18;
+    public static final int SLAM_DURATION = 44;
+    /** How far the waves run, how fast (blocks a tick), and the way each goes, off its own (degrees). */
+    public static final float SLAM_REACH = 18.0F;
+    public static final float SLAM_SPEED = 0.8F;
+    public static final float[] SLAM_WAYS = {-28.0F, 0.0F, 28.0F};
+    /** Half as wide as a wave is: at its start, and more for each block it has run. */
+    public static final float SLAM_HALF = 1.0F;
+    public static final float SLAM_SPREAD = 0.05F;
+
+    public static final int SWEEP_FROM = 16;
+    public static final int SWEEP_TO = 46;
+    public static final int SWEEP_DURATION = 56;
+    public static final float SWEEP_ANGLE = 62.0F;
+    public static final float SWEEP_REACH = 18.0F;
+    /** How high its eyes are, bent forward. */
+    public static final float SWEEP_EYES = 3.0F;
+
+    public static final int LASER_FROM = 12;
+    public static final int LASER_TO = 52;
+    public static final int ORBITAL_MARK_TICK = 8;
+    public static final int ORBITAL_HIT_TICK = 36;
+    public static final int ORBITAL_DURATION = 48;
+    public static final int EMP_HIT_TICK = 15;
+    public static final double EMP_RADIUS = 8.0D;
+    public static final double OVERDRIVE_RADIUS = 11.0D;
 
     /** Ticks it stays tired (the "cansado" animation). */
     public static final int TIRED_TICKS = 100;
@@ -121,8 +157,10 @@ public class AgentB75Entity extends Monster {
     /** Entity id the tentacles reach for / hold (-1: none). */
     private static final EntityDataAccessor<Integer> TENTACLE_TARGET = SynchedEntityData.defineId(AgentB75Entity.class, EntityDataSerializers.INT);
 
-    private static final ParticleOptions LASER_RED = new DustParticleOptions(new Vector3f(1.0F, 0.15F, 0.1F), 1.4F);
-    private static final ParticleOptions WARNING_RED = new DustParticleOptions(new Vector3f(1.0F, 0.0F, 0.0F), 2.0F);
+    /** Where the laser is held (in the world); while it strikes the ground or sweeps, the way it faces. */
+    private static final EntityDataAccessor<Vector3f> AIM = SynchedEntityData.defineId(AgentB75Entity.class, EntityDataSerializers.VECTOR3);
+    /** The marks of the orbital strike. */
+    private static final EntityDataAccessor<CompoundTag> MARKS = SynchedEntityData.defineId(AgentB75Entity.class, EntityDataSerializers.COMPOUND_TAG);
 
     private final ServerBossEvent bossEvent = (ServerBossEvent) new ServerBossEvent(
             this.getDisplayName(), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.NOTCHED_12
@@ -142,6 +180,15 @@ public class AgentB75Entity extends Monster {
     public final AnimationState deathState = new AnimationState();
     public final AnimationState tiredState = new AnimationState();
     public final AnimationState sitDownState = new AnimationState();
+    public final AnimationState punch2State = new AnimationState();
+    public final AnimationState slamState = new AnimationState();
+    public final AnimationState sweepState = new AnimationState();
+    public final AnimationState tentacleState = new AnimationState();
+    public final AnimationState overdriveState = new AnimationState();
+    /** Client: when the state it is in began, and its aim, smoothed. */
+    private int stateStart;
+    private Vec3 aimBefore = Vec3.ZERO;
+    private Vec3 aimNow = Vec3.ZERO;
     private int shieldFlash;
 
     @Nullable
@@ -159,6 +206,9 @@ public class AgentB75Entity extends Monster {
     private Vec3 laserAim = Vec3.ZERO;
     private final List<Vec3> orbitalMarks = new ArrayList<>();
     private final Map<Integer, Integer> laserHitTimes = new HashMap<>();
+    /** Its yaw while it strikes the ground or sweeps, and whom that has struck already. */
+    private float heldYaw;
+    private final java.util.Set<Integer> struck = new java.util.HashSet<>();
 
     public AgentB75Entity(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -186,6 +236,8 @@ public class AgentB75Entity extends Monster {
         builder.define(STATE, STATE_DORMANT);
         builder.define(ENRAGED, false);
         builder.define(TENTACLE_TARGET, -1);
+        builder.define(AIM, new Vector3f());
+        builder.define(MARKS, new CompoundTag());
     }
 
     @Override
@@ -232,6 +284,66 @@ public class AgentB75Entity extends Monster {
         this.stateTicks = 0;
     }
 
+    /** Ticks since the state it is in began (client). */
+    public float getStateAge(float partialTick) {
+        return this.tickCount - this.stateStart + partialTick;
+    }
+
+    private void setAim(Vec3 aim) {
+        this.entityData.set(AIM, aim.toVector3f());
+    }
+
+    /** Where the laser is held, smoothly (client). */
+    public Vec3 shownAim(float partialTick) {
+        return this.aimBefore.lerp(this.aimNow, partialTick);
+    }
+
+    /** The way it faces while it strikes the ground or sweeps, in degrees (synced). */
+    public float getHeldYaw() {
+        return this.entityData.get(AIM).x;
+    }
+
+    /** Where the orbital strike will fall (synced). */
+    public List<Vec3> getOrbitalMarks() {
+        List<Vec3> marks = new ArrayList<>();
+        for (net.minecraft.nbt.Tag tag : this.entityData.get(MARKS).getList("At", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag at = (CompoundTag) tag;
+            marks.add(new Vec3(at.getDouble("X"), at.getDouble("Y"), at.getDouble("Z")));
+        }
+        return marks;
+    }
+
+    private void showMarks() {
+        CompoundTag tag = new CompoundTag();
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        for (Vec3 mark : this.orbitalMarks) {
+            CompoundTag at = new CompoundTag();
+            at.putDouble("X", mark.x);
+            at.putDouble("Y", mark.y);
+            at.putDouble("Z", mark.z);
+            list.add(at);
+        }
+        tag.put("At", list);
+        this.entityData.set(MARKS, tag);
+    }
+
+    /** How far to the side its eyes look, that long into the sweep (degrees; to its right is more). */
+    public static float sweepAngle(float t) {
+        float k = Mth.clamp((t - SWEEP_FROM) / (SWEEP_TO - SWEEP_FROM), 0.0F, 1.0F);
+        k = Mth.lerp(0.35F, k, k * k * (3.0F - 2.0F * k));
+        return Mth.lerp(k, -SWEEP_ANGLE, SWEEP_ANGLE);
+    }
+
+    /** Test and demo hook: that move, now, at {@code target}. */
+    public void forceState(int state, @Nullable LivingEntity target) {
+        this.introHold = 0;
+        this.attackCooldown = 1000;
+        if (target != null) {
+            this.setTarget(target);
+        }
+        this.setState(state);
+    }
+
     /** True while the intro cutscene holds the agent's attacks. */
     public boolean isInIntro() {
         return this.introHold > 0 || this.getAttackState() == STATE_WAKING;
@@ -257,6 +369,7 @@ public class AgentB75Entity extends Monster {
         super.onSyncedDataUpdated(key);
         if (STATE.equals(key)) {
             this.refreshDimensions();
+            this.stateStart = this.tickCount;
             if (this.getAttackState() == STATE_TENTACLES) {
                 this.tentacleStart = this.tickCount;
             }
@@ -269,7 +382,7 @@ public class AgentB75Entity extends Monster {
     private void updateAnimationStates() {
         int s = this.getAttackState();
         AnimationState[] all = {sitState, wakeState, punchState, laserState, dronesState, leapState, landState, empState, orbitalState, deathState,
-                tiredState, sitDownState};
+                tiredState, sitDownState, punch2State, slamState, sweepState, tentacleState, overdriveState};
         for (AnimationState a : all) {
             a.stop();
         }
@@ -281,7 +394,12 @@ public class AgentB75Entity extends Monster {
             case STATE_DRONES -> dronesState;
             case STATE_LEAP -> leapState;
             case STATE_LAND -> landState;
-            case STATE_EMP, STATE_OVERDRIVE -> empState;
+            case STATE_EMP -> empState;
+            case STATE_OVERDRIVE -> overdriveState;
+            case STATE_PUNCH_2 -> punch2State;
+            case STATE_SLAM -> slamState;
+            case STATE_SWEEP -> sweepState;
+            case STATE_TENTACLES -> tentacleState;
             case STATE_ORBITAL -> orbitalState;
             case STATE_DYING -> deathState;
             case STATE_TIRED -> tiredState;
@@ -311,6 +429,9 @@ public class AgentB75Entity extends Monster {
             if (this.shieldFlash > 0) {
                 this.shieldFlash--;
             }
+            Vec3 aim = new Vec3(this.entityData.get(AIM));
+            this.aimBefore = this.aimNow;
+            this.aimNow = this.getStateAge(0.0F) < 2.0F || this.aimNow.distanceToSqr(aim) > 400.0D ? aim : this.aimNow.lerp(aim, 0.6D);
         }
     }
 
@@ -375,7 +496,7 @@ public class AgentB75Entity extends Monster {
             if (state != STATE_LEAP) {
                 this.getNavigation().stop();
             }
-            if (target != null && state != STATE_LASER && state != STATE_LEAP) {
+            if (target != null && state != STATE_LASER && state != STATE_LEAP && state != STATE_SLAM && state != STATE_SWEEP) {
                 this.getLookControl().setLookAt(target, 30.0F, 30.0F);
             }
             tickState(level, state, target);
@@ -547,11 +668,13 @@ public class AgentB75Entity extends Monster {
         } else if (canDrones && roll < 0.42F) {
             next = STATE_DRONES;
         } else if (dist < 7.0D) {
-            next = this.random.nextFloat() < 0.6F ? STATE_EMP : STATE_LASER;
+            float near = this.random.nextFloat();
+            next = near < 0.36F ? STATE_EMP : near < 0.68F ? STATE_SLAM : near < 0.86F ? STATE_SWEEP : STATE_LASER;
         } else if (unreachable || dist > 20.0D) {
             next = enraged && this.random.nextBoolean() ? STATE_ORBITAL : STATE_LASER;
         } else {
-            next = this.random.nextFloat() < 0.5F ? STATE_LEAP : STATE_LASER;
+            float far = this.random.nextFloat();
+            next = far < 0.3F ? STATE_LEAP : far < 0.52F ? STATE_LASER : far < 0.76F || dist > SWEEP_REACH - 2.0F ? STATE_SLAM : STATE_SWEEP;
         }
         // Back tentacles: drag in whoever keeps their distance, or hides somewhere it cannot walk to
         if (this.tentacleCooldown <= 0 && dist >= 4.5D && dist <= TENTACLE_RANGE && this.hasLineOfSight(target)
@@ -579,14 +702,17 @@ public class AgentB75Entity extends Monster {
                     this.introHold = BossIntro.hold(this, "agent_b75", BossIntro.AGENT_B75_TICKS - WAKE_DURATION);
                 }
             }
-            case STATE_PUNCH -> tickPunch(t, target);
+            case STATE_PUNCH -> tickPunch(t, target, PUNCH_HIT_TICK);
+            case STATE_PUNCH_2 -> tickPunch(t, target, PUNCH_2_HIT_TICK);
+            case STATE_SLAM -> tickSlam(level, t, target);
+            case STATE_SWEEP -> tickSweep(level, t, target);
             case STATE_LASER -> tickLaser(level, t, target);
             case STATE_DRONES -> tickDrones(level, t);
             case STATE_LEAP -> tickLeap(level, t, target);
             case STATE_LAND -> {
                 if (t >= 16) this.tireOrIdle(0.75F);
             }
-            case STATE_EMP -> tickEmp(level, t, 8.0D, this.isEnraged() ? 10.0F : 8.0F, 28);
+            case STATE_EMP -> tickEmp(level, t, EMP_RADIUS, this.isEnraged() ? 10.0F : 8.0F, 28);
             case STATE_OVERDRIVE -> tickOverdrive(level, t);
             case STATE_ORBITAL -> tickOrbital(level, t, target);
             case STATE_TENTACLES -> tickTentacles(level, t, target);
@@ -597,19 +723,131 @@ public class AgentB75Entity extends Monster {
     }
 
     // --- Melee punch (damage lands mid-animation)
-    private void tickPunch(int t, @Nullable LivingEntity target) {
-        if (t == PUNCH_HIT_TICK - 4) {
+    private void tickPunch(int t, @Nullable LivingEntity target, int hit) {
+        if (t == hit - 4) {
             this.playSound(SoundEvents.IRON_GOLEM_REPAIR, 1.0F, 1.6F); // winding up
         }
-        if (t == PUNCH_HIT_TICK && target != null) {
+        if (t == hit && target != null) {
             double reach = this.getBbWidth() * 0.5D + target.getBbWidth() * 0.5D + 3.0D;
             if (this.distanceToSqr(target) < reach * reach) {
                 this.doHurtTarget(target);
                 this.playSound(SoundEvents.IRON_GOLEM_ATTACK, 1.5F, 0.7F);
             }
         }
+        if (hit == PUNCH_HIT_TICK && t == hit + 4 && target != null && this.random.nextFloat() < (this.isEnraged() ? 0.8F : 0.5F)) {
+            // and the other fist, on whoever stayed
+            double reach = this.getBbWidth() * 0.5D + target.getBbWidth() * 0.5D + 3.4D;
+            if (this.distanceToSqr(target) < reach * reach) {
+                target.invulnerableTime = 0;
+                this.setState(STATE_PUNCH_2);
+                return;
+            }
+        }
         if (t >= 20) {
             this.setState(STATE_IDLE);
+        }
+    }
+
+    /** Turns to {@code target} (at first), then keeps that way. */
+    private void hold(@Nullable LivingEntity target, boolean turning) {
+        if (turning && target != null) {
+            Vec3 d = target.position().subtract(this.position());
+            float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90.0F;
+            this.heldYaw = Mth.rotLerp(0.45F, this.getYRot(), yaw);
+        } else if (turning) {
+            this.heldYaw = this.getYRot();
+        }
+        this.setYRot(this.heldYaw);
+        this.yBodyRot = this.heldYaw;
+        this.yHeadRot = this.heldYaw;
+        this.setAim(new Vec3(this.heldYaw, 0.0D, 0.0D));
+    }
+
+    // --- Both fists on the ground: three waves run along it. One jumps them, or stands between
+    private void tickSlam(ServerLevel level, int t, @Nullable LivingEntity target) {
+        this.hold(target, t <= SLAM_HIT_TICK - 6);
+        if (t == 1) {
+            this.struck.clear();
+            this.playSound(SoundEvents.PISTON_EXTEND, 2.0F, 0.5F);
+            this.playSound(SoundEvents.BEACON_POWER_SELECT, 1.4F, 0.8F);
+        }
+        if (t >= SLAM_HIT_TICK) {
+            if (t == SLAM_HIT_TICK) {
+                this.playSound(SoundEvents.ANVIL_LAND, 1.6F, 0.4F);
+                this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.8F, 0.6F);
+                this.playSound(SoundEvents.MACE_SMASH_GROUND_HEAVY, 2.0F, 0.7F);
+            }
+            float from = (t - SLAM_HIT_TICK) * SLAM_SPEED + 1.0F;
+            float to = from + SLAM_SPEED;
+            if (from <= SLAM_REACH) {
+                float damage = this.isEnraged() ? 15.0F : 12.0F;
+                for (float way : SLAM_WAYS) {
+                    Vec3 along = Vec3.directionFromRotation(0.0F, this.heldYaw + way);
+                    Vec3 front = this.position().add(along.scale(to));
+                    BlockPos under = BlockPos.containing(front.x, this.getY() - 0.4D, front.z);
+                    BlockState ground = level.getBlockState(under);
+                    if (!ground.isAir()) {
+                        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), front.x, this.getY() + 0.2D, front.z, 10, 0.5D, 0.15D, 0.5D, 0.2D);
+                    }
+                    for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(front, front).inflate(2.6D, 1.6D, 2.6D), this::isValidVictim)) {
+                        Vec3 d = victim.position().subtract(this.position());
+                        double far = d.x * along.x + d.z * along.z;
+                        double aside = Math.abs(d.x * along.z - d.z * along.x);
+                        double half = victim.getBbWidth() * 0.5D;
+                        if (far > to + half || far < from - half || aside > SLAM_HALF + SLAM_SPREAD * far + half || d.y > 0.55D || d.y < -1.6D || !this.struck.add(victim.getId())) {
+                            continue;
+                        }
+                        victim.hurt(this.damageSources().mobAttack(this), damage);
+                        launch(victim, along.x * 0.5D, 0.62D, along.z * 0.5D);
+                    }
+                }
+            }
+        }
+        if (t >= SLAM_DURATION) {
+            this.tireOrIdle(0.55F);
+        }
+    }
+
+    // --- A sheet of light from its eyes to the ground, drawn from its left to its right. Walls stop it, and it cannot look behind
+    private void tickSweep(ServerLevel level, int t, @Nullable LivingEntity target) {
+        this.hold(target, t <= SWEEP_FROM - 4);
+        if (t == 1) {
+            this.struck.clear();
+            this.playSound(SoundEvents.BEACON_POWER_SELECT, 2.0F, 1.4F);
+        }
+        if (t == SWEEP_FROM) {
+            this.playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.2F, 1.7F);
+        }
+        if (t >= SWEEP_FROM && t <= SWEEP_TO) {
+            if (t % 8 == 0) {
+                this.playSound(SoundEvents.BEACON_AMBIENT, 2.0F, 1.9F);
+            }
+            float before = sweepAngle(t - 1);
+            float now = sweepAngle(t);
+            Vec3 eyes = this.position().add(0.0D, SWEEP_EYES, 0.0D);
+            for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(SWEEP_REACH, 4.0D, SWEEP_REACH), this::isValidVictim)) {
+                Vec3 d = victim.position().subtract(this.position());
+                double far = d.horizontalDistance();
+                if (far > SWEEP_REACH || this.struck.contains(victim.getId())) {
+                    continue;
+                }
+                float at = Mth.wrapDegrees((float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90.0F - this.heldYaw);
+                float wide = (float) (Math.atan2(victim.getBbWidth() * 0.5D, Math.max(0.5D, far)) * Mth.RAD_TO_DEG);
+                // (the sheet comes down to the ground at its far end: over one's head up close, and low enough to jump far off)
+                if (at + wide < before || at - wide > now || d.y > SWEEP_EYES * (1.0D - far / SWEEP_REACH) || d.y + victim.getBbHeight() < -1.0D) {
+                    continue;
+                }
+                Vec3 middle = victim.position().add(0.0D, Math.min(victim.getBbHeight() * 0.5D, 0.9D), 0.0D);
+                if (level.clip(new ClipContext(eyes, middle, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) {
+                    continue; // hidden
+                }
+                this.struck.add(victim.getId());
+                victim.hurt(this.damageSources().indirectMagic(this, this), this.isEnraged() ? 14.0F : 11.0F);
+                victim.igniteForSeconds(4.0F);
+            }
+        }
+        if (t >= SWEEP_DURATION) {
+            this.tireOrIdle(0.45F);
         }
     }
 
@@ -637,11 +875,11 @@ public class AgentB75Entity extends Monster {
             this.yHeadRot = this.getYRot();
         }
         Vec3 hand = this.getHandPosition();
-        if (t < 12) {
-            level.sendParticles(LASER_RED, hand.x, hand.y, hand.z, 4, 0.15D, 0.15D, 0.15D, 0.0D);
+        this.setAim(this.laserAim);
+        if (t < LASER_FROM) {
             return;
         }
-        if (t <= 52) {
+        if (t <= LASER_TO) {
             if (t % 10 == 2) {
                 this.playSound(SoundEvents.BEACON_AMBIENT, 2.0F, 1.6F);
             }
@@ -659,11 +897,6 @@ public class AgentB75Entity extends Monster {
         if (blockHit.getType() != HitResult.Type.MISS) {
             end = blockHit.getLocation();
             level.sendParticles(ParticleTypes.LAVA, end.x, end.y, end.z, 1, 0.1D, 0.1D, 0.1D, 0.0D);
-        }
-        double length = end.distanceTo(from);
-        for (double s = 0; s < length; s += 0.4D) {
-            Vec3 p = from.add(dir.scale(s));
-            level.sendParticles(LASER_RED, p.x, p.y, p.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         }
         float damage = this.isEnraged() ? 6.0F : 4.5F;
         AABB area = new AABB(from, end).inflate(1.0D);
@@ -826,10 +1059,6 @@ public class AgentB75Entity extends Monster {
     private void landImpact(ServerLevel level) {
         float damage = this.isEnraged() ? 15.0F : 12.0F;
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY(), this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        for (int i = 0; i < 40; i++) {
-            double a = Math.PI * 2.0D * i / 40.0D;
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX() + Math.cos(a) * 5.0D, this.getY() + 0.2D, this.getZ() + Math.sin(a) * 5.0D, 2, 0.1D, 0.1D, 0.1D, 0.05D);
-        }
         this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 2.0F, 0.7F);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0D, 2.0D, 5.0D), this::isValidVictim)) {
             victim.hurt(this.damageSources().mobAttack(this), damage);
@@ -841,22 +1070,11 @@ public class AgentB75Entity extends Monster {
 
     // --- EMP pulse: charges, then releases an electromagnetic blast around itself
     private void tickEmp(ServerLevel level, int t, double radius, float damage, int duration) {
-        if (t < 15) {
-            for (int i = 0; i < 6; i++) {
-                double a = this.random.nextDouble() * Math.PI * 2.0D;
-                double r = radius * (1.0D - t / 15.0D);
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX() + Math.cos(a) * r, this.getY() + 1.5D, this.getZ() + Math.sin(a) * r, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-            }
-            if (t == 1) {
-                this.playSound(SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.6F);
-            }
+        if (t == 1) {
+            this.playSound(SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.6F);
         }
-        if (t == 15) {
+        if (t == EMP_HIT_TICK) {
             level.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 2.0D, this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
-            for (int i = 0; i < 60; i++) {
-                double a = Math.PI * 2.0D * i / 60.0D;
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX() + Math.cos(a) * radius, this.getY() + 1.0D, this.getZ() + Math.sin(a) * radius, 2, 0.1D, 0.4D, 0.1D, 0.05D);
-            }
             this.playSound(SoundEvents.LIGHTNING_BOLT_IMPACT, 2.0F, 1.4F);
             this.playSound(SoundEvents.BEACON_DEACTIVATE, 2.0F, 0.5F);
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(radius, 3.0D, radius), this::isValidVictim)) {
@@ -894,7 +1112,7 @@ public class AgentB75Entity extends Monster {
             }
             this.playSound(SoundEvents.WARDEN_SONIC_CHARGE, 2.0F, 1.2F);
         }
-        tickEmp(level, t, 11.0D, 6.0F, 40);
+        tickEmp(level, t, OVERDRIVE_RADIUS, 6.0F, 40);
         if (t == 20) {
             this.droneCooldown = 0;
             int amount = Math.min(maxDrones() - countDrones(), 2);
@@ -906,38 +1124,28 @@ public class AgentB75Entity extends Monster {
 
     // --- Orbital strike (phase 2): marks the ground around the target, then calls down beams
     private void tickOrbital(ServerLevel level, int t, @Nullable LivingEntity target) {
-        if (t == 8) {
+        if (t == ORBITAL_MARK_TICK) {
             this.orbitalMarks.clear();
             if (target != null) {
-                this.orbitalMarks.add(groundAt(level, target.getX(), target.getZ()));
+                this.orbitalMarks.add(groundAt(level, target, target.getX(), target.getZ()));
                 for (int i = 0; i < 4; i++) {
                     double a = this.random.nextDouble() * Math.PI * 2.0D;
                     double r = 2.5D + this.random.nextDouble() * 4.0D;
-                    this.orbitalMarks.add(groundAt(level, target.getX() + Math.cos(a) * r, target.getZ() + Math.sin(a) * r));
+                    this.orbitalMarks.add(groundAt(level, target, target.getX() + Math.cos(a) * r, target.getZ() + Math.sin(a) * r));
                 }
             }
+            this.showMarks();
             this.playSound(SoundEvents.BEACON_ACTIVATE, 2.0F, 2.0F);
         }
-        if (t > 8 && t < 36) {
-            for (Vec3 m : this.orbitalMarks) {
-                for (int i = 0; i < 8; i++) {
-                    double a = Math.PI * 2.0D * i / 8.0D + t * 0.2D;
-                    level.sendParticles(WARNING_RED, m.x + Math.cos(a) * 2.0D, m.y + 0.15D, m.z + Math.sin(a) * 2.0D, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-                }
-                level.sendParticles(WARNING_RED, m.x, m.y + 0.5D + (t % 10), m.z, 1, 0.0D, 0.3D, 0.0D, 0.0D);
-            }
+        if (t > ORBITAL_MARK_TICK && t < ORBITAL_HIT_TICK) {
             if (t % 6 == 0) {
                 this.playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 2.0F, 1.8F);
             }
         }
-        if (t == 36) {
+        if (t == ORBITAL_HIT_TICK) {
+            this.playSound(SoundEvents.LIGHTNING_BOLT_THUNDER, 2.0F, 1.5F);
+            this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 2.0F, 0.8F);
             for (Vec3 m : this.orbitalMarks) {
-                LightningBolt bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
-                if (bolt != null) {
-                    bolt.moveTo(m.x, m.y, m.z);
-                    bolt.setVisualOnly(true);
-                    level.addFreshEntity(bolt);
-                }
                 level.sendParticles(ParticleTypes.EXPLOSION, m.x, m.y + 0.5D, m.z, 2, 0.5D, 0.3D, 0.5D, 0.0D);
                 for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(m, m).inflate(2.5D, 3.0D, 2.5D), this::isValidVictim)) {
                     victim.hurt(this.damageSources().indirectMagic(this, this), 12.0F);
@@ -946,12 +1154,18 @@ public class AgentB75Entity extends Monster {
             }
             this.orbitalMarks.clear();
         }
-        if (t >= 40) {
+        if (t >= ORBITAL_DURATION) {
             this.tireOrIdle(1.0F);
         }
     }
 
-    private static Vec3 groundAt(ServerLevel level, double x, double z) {
+    /** The floor at that place on {@code near}'s own storey: under a roof too. */
+    private static Vec3 groundAt(ServerLevel level, Entity near, double x, double z) {
+        Vec3 from = new Vec3(x, near.getY() + 1.6D, z);
+        HitResult floor = level.clip(new ClipContext(from, from.add(0.0D, -14.0D, 0.0D), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, near));
+        if (floor.getType() != HitResult.Type.MISS) {
+            return floor.getLocation();
+        }
         BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(x, 0, z));
         return new Vec3(x, top.getY(), z);
     }
@@ -1069,6 +1283,7 @@ public class AgentB75Entity extends Monster {
         if (!(this.level() instanceof ServerLevel level)) {
             return;
         }
+        this.bossEvent.setProgress(0.0F);
         double x = this.getX();
         double y = this.getY();
         double z = this.getZ();

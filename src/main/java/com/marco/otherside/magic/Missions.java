@@ -53,7 +53,7 @@ public final class Missions {
     /** The coordinates are told to this many blocks. */
     public static final int ROUND = 50;
     /** How far the searches look, in chunks. */
-    private static final int SEARCH_CHUNKS = 128;
+    private static final int SEARCH_CHUNKS = 320;
     /** Ticks between two searches of a player. */
     private static final int COOLDOWN = 40;
 

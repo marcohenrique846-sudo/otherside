@@ -23,7 +23,8 @@ import java.util.Map;
 
 /**
  * Generates placeholder textures and the structures that are templates (the Dune Guardian and its pyramid are not, since
- * 1.98.0: see {@code tools/dune_guardian} and {@code worldgen/pyramid}).
+ * 1.98.0: see {@code tools/dune_guardian} and {@code worldgen/pyramid}; nor the Agent B-75 and his base, since 1.100.0:
+ * {@code tools/agent_1100_model.py} and {@code worldgen/base}).
  * Run with {@code ./gradlew generateAssets}. Not part of the regular build, so hand-made
  * textures placed over the placeholders are never overwritten.
  */
@@ -44,9 +45,6 @@ public final class AssetGenerator {
         Path entityTextures = resources.resolve("assets/otherside/textures/entity");
         generateAgentTextures(entityTextures);
         generateDroneTextures(entityTextures);
-        CompoundTag camp = buildCamp();
-        NbtIo.writeCompressed(camp, resources.resolve(CAMP_STRUCTURE));
-        Files.writeString(root.resolve("gameteststructures/agent_camp.snbt"), NbtUtils.structureToSnbt(camp));
 
         generateLabTextures(resources);
         CompoundTag lab = buildLab();
@@ -88,30 +86,6 @@ public final class AssetGenerator {
 
     /** Emissive maps derived from the bright, saturated pixels (visor, lights) of the Blockbench texture. */
     private static void generateAgentTextures(Path dir) throws IOException {
-        BufferedImage base = ImageIO.read(dir.resolve("agent_b75.png").toFile());
-        int w = base.getWidth();
-        int h = base.getHeight();
-        BufferedImage glow = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        BufferedImage enraged = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int argb = base.getRGB(x, y);
-                if ((argb >>> 24) < 128) {
-                    continue;
-                }
-                int r = argb >> 16 & 255, g = argb >> 8 & 255, b = argb & 255;
-                int max = Math.max(r, Math.max(g, b));
-                int min = Math.min(r, Math.min(g, b));
-                if (max >= 200 && max - min >= 60) {
-                    glow.setRGB(x, y, argb | 0xFF000000);
-                    int heat = 40 + (max - 200);
-                    enraged.setRGB(x, y, 0xFF000000 | (255 << 16) | (Math.min(255, heat) << 8) | 20);
-                }
-            }
-        }
-        ImageIO.write(glow, "PNG", dir.resolve("agent_b75_glow.png").toFile());
-        ImageIO.write(enraged, "PNG", dir.resolve("agent_b75_glow_enraged.png").toFile());
-
         // Shield: hexagon grid on transparent background (scrolled by the energy swirl render type)
         BufferedImage shield = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = shield.createGraphics();
@@ -156,144 +130,6 @@ public final class AssetGenerator {
         gg.fillRect(8, 2, 2, 2);
         gg.dispose();
         ImageIO.write(glow, "PNG", dir.resolve("agent_drone_glow.png").toFile());
-    }
-
-    // ------------------------------------------------------------------
-    // Structure: Agent B-75 desert camp (the boss sits by the campfire)
-    // ------------------------------------------------------------------
-
-    public static final String CAMP_STRUCTURE = "data/otherside/structure/agent_camp.nbt";
-    public static final int CAMP_SIZE = 25;
-    public static final int CAMP_HEIGHT = 8;
-    public static final int[] AGENT_SEAT = {12, 1, 15};
-
-    private static final String CAMP_LOOT = "otherside:chests/agent_camp";
-
-    public static CompoundTag buildCamp() {
-        StructureBuilder s = new StructureBuilder(CAMP_SIZE, CAMP_HEIGHT, CAMP_SIZE);
-
-        // Flatten: sand floor, air above
-        for (int x = 0; x < CAMP_SIZE; x++) {
-            for (int z = 0; z < CAMP_SIZE; z++) {
-                s.set(x, 0, z, "minecraft:sand");
-                for (int y = 1; y < CAMP_HEIGHT; y++) {
-                    s.set(x, y, z, AIR);
-                }
-            }
-        }
-
-        // Campfire with log benches; the agent sits on the south side facing the fire
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                if (Math.abs(dx) + Math.abs(dz) <= 2) {
-                    s.set(12 + dx, 0, 12 + dz, "minecraft:coarse_dirt");
-                }
-            }
-        }
-        s.set(12, 1, 12, "minecraft:campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]");
-        for (int x = 11; x <= 13; x++) {
-            s.set(x, 1, 9, "minecraft:stripped_spruce_log[axis=x]");
-        }
-        for (int z = 11; z <= 13; z++) {
-            s.set(9, 1, z, "minecraft:stripped_spruce_log[axis=z]");
-        }
-
-        // Field lab next to the fire
-        s.set(15, 1, 11, "minecraft:crafting_table");
-        s.set(15, 1, 12, "minecraft:brewing_stand[has_bottle_0=false,has_bottle_1=false,has_bottle_2=false]");
-        s.set(15, 1, 13, "minecraft:cartography_table");
-
-        // Two military tents
-        tent(s, 2, 2, "minecraft:green_wool");
-        s.set(4, 1, 3, "minecraft:red_bed[facing=north,occupied=false,part=head]");
-        s.set(4, 1, 4, "minecraft:red_bed[facing=north,occupied=false,part=foot]");
-        s.setWithLoot(5, 1, 7, "minecraft:chest[facing=west,type=single,waterlogged=false]", "minecraft:chest", CAMP_LOOT);
-        s.set(4, 2, 6, "minecraft:lantern[hanging=true,waterlogged=false]");
-
-        tent(s, 18, 2, "minecraft:light_gray_wool");
-        s.setWithLoot(19, 1, 3, "minecraft:barrel[facing=up,open=false]", "minecraft:barrel", CAMP_LOOT);
-        s.set(20, 1, 3, "minecraft:smithing_table");
-        s.setWithLoot(21, 1, 3, "minecraft:barrel[facing=up,open=false]", "minecraft:barrel", CAMP_LOOT);
-        s.set(20, 2, 6, "minecraft:lantern[hanging=true,waterlogged=false]");
-
-        // Supply crates
-        s.setWithLoot(8, 1, 4, "minecraft:barrel[facing=north,open=false]", "minecraft:barrel", CAMP_LOOT);
-        s.set(9, 1, 4, "minecraft:barrel[facing=north,open=false]");
-        s.set(8, 2, 4, "minecraft:barrel[facing=up,open=false]");
-
-        // Radar mast
-        for (int x = 4; x <= 6; x++) {
-            for (int z = 17; z <= 19; z++) {
-                s.set(x, 0, z, "minecraft:smooth_stone");
-            }
-        }
-        for (int y = 1; y <= 4; y++) {
-            s.set(5, y, 18, "minecraft:iron_bars[east=false,north=false,south=false,waterlogged=false,west=false]");
-        }
-        s.set(5, 5, 18, "minecraft:iron_block");
-        String dish = "minecraft:daylight_detector[inverted=false,power=0]";
-        s.set(4, 5, 18, dish);
-        s.set(6, 5, 18, dish);
-        s.set(5, 5, 17, dish);
-        s.set(5, 5, 19, dish);
-        s.set(5, 6, 18, "minecraft:lightning_rod[facing=up,powered=false,waterlogged=false]");
-
-        // Crashed drop pod with a smoking wreck beside it
-        for (int x = 16; x <= 22; x++) {
-            for (int z = 15; z <= 22; z++) {
-                s.set(x, 0, z, "minecraft:smooth_stone");
-            }
-        }
-        for (int x = 17; x <= 21; x++) {
-            for (int z = 16; z <= 21; z++) {
-                for (int y = 1; y <= 4; y++) {
-                    boolean wall = x == 17 || x == 21 || z == 16 || z == 21 || y == 4;
-                    s.set(x, y, z, wall ? (y == 4 ? "minecraft:light_gray_concrete" : "minecraft:white_concrete") : AIR);
-                }
-            }
-        }
-        s.set(17, 2, 18, "minecraft:light_blue_stained_glass");
-        s.set(17, 2, 19, "minecraft:light_blue_stained_glass");
-        s.set(21, 2, 18, "minecraft:light_blue_stained_glass");
-        s.set(21, 2, 19, "minecraft:light_blue_stained_glass");
-        s.set(19, 1, 16, AIR);
-        s.set(19, 2, 16, AIR);
-        s.set(19, 4, 18, "minecraft:sea_lantern");
-        s.set(18, 1, 20, "minecraft:iron_block");
-        s.setWithLoot(20, 1, 20, "minecraft:chest[facing=west,type=single,waterlogged=false]", "minecraft:chest", CAMP_LOOT);
-        s.set(23, 0, 22, "minecraft:hay_block[axis=y]");
-        s.set(23, 1, 22, "minecraft:campfire[facing=north,lit=true,signal_fire=true,waterlogged=false]");
-
-        // Lamp posts
-        int[][] posts = {{8, 8}, {16, 8}, {8, 16}, {16, 16}};
-        for (int[] p : posts) {
-            s.set(p[0], 1, p[1], "minecraft:oak_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
-            s.set(p[0], 2, p[1], "minecraft:oak_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
-            s.set(p[0], 3, p[1], "minecraft:lantern[hanging=false,waterlogged=false]");
-        }
-
-        // Sandbag barricades
-        String sandbag = "minecraft:cut_sandstone_slab[type=bottom,waterlogged=false]";
-        for (int i = 8; i <= 16; i++) {
-            s.set(i, 1, 0, sandbag);
-            s.set(i, 1, 24, sandbag);
-        }
-        for (int i = 10; i <= 14; i++) {
-            s.set(0, 1, i, sandbag);
-            s.set(24, 1, i, sandbag);
-        }
-
-        // The boss itself, powered down at the campfire
-        CompoundTag agent = new CompoundTag();
-        agent.putString("id", "otherside:agent_b75");
-        ListTag rotation = new ListTag();
-        rotation.add(FloatTag.valueOf(180.0F));
-        rotation.add(FloatTag.valueOf(0.0F));
-        agent.put("Rotation", rotation);
-        agent.putBoolean("PersistenceRequired", true);
-        s.addEntity(AGENT_SEAT[0] + 0.5D, AGENT_SEAT[1], AGENT_SEAT[2] + 0.5D, agent);
-
-        return s.build();
     }
 
     // ------------------------------------------------------------------

@@ -132,6 +132,15 @@ public final class StarAtlas {
     private StarAtlas() {
     }
 
+    /** Client: the places that shine in the galaxy: all, but for the Hearthlands where they are the Overworld (1.100.0). */
+    public static java.util.List<Place> shown() {
+        java.util.List<Place> out = new java.util.ArrayList<>(java.util.List.of(Place.values()));
+        if (com.marco.otherside.hearth.Hearthlands.clientReplaced) {
+            out.remove(Place.HEARTHLANDS);
+        }
+        return out;
+    }
+
     /** Whether {@code stack} is an atlas: the Star Atlas or, since 1.91.0, the Radiant Atlas. */
     public static boolean isAtlas(net.minecraft.world.item.ItemStack stack) {
         return stack.is(OtherSide.STAR_ATLAS.get()) || isRadiant(stack);
@@ -188,6 +197,10 @@ public final class StarAtlas {
         int mask = player.getPersistentData().getInt(OPENED);
         boolean radiant = carriesRadiant(player);
         for (Place p : Place.values()) {
+            if (p == Place.HEARTHLANDS && com.marco.otherside.hearth.Hearthlands.replaced(player.server)) {
+                mask &= ~(1 << p.ordinal()); // (the Overworld is the Hearthlands: there is nowhere to go)
+                continue;
+            }
             if (p.radiant ? radiant : !p.sealed) {
                 mask |= 1 << p.ordinal();
             }

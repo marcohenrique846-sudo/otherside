@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "P",
+    "P"
+  ],
+  "key": {
+    "P": {
+      "item": "otherside:b75_plating"
+    }
+  },
+  "result": {
+    "id": "otherside:b75_pillar",
+    "count": 2
+  }
+}

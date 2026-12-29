@@ -21,8 +21,8 @@ public final class ElectricTitle {
 
     /** Lightning: adds light (the GUI shader, additive blend, no depth writes). */
     static final RenderType GLOW = Glow.TYPE;
-    private static final int ELECTRIC = 0x7FD8FF;
-    private static final int CORE = 0xE8FBFF;
+    private static final int ELECTRIC = 0xFF4A30;
+    private static final int CORE = 0xFFEADF;
     private static final int TENTACLES = 18;
 
     private ElectricTitle() {

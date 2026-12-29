@@ -91,7 +91,7 @@ public final class VioletAura extends TextureSheetParticle {
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level == null || mc.player == null || mc.isPaused() || level.dimension() != Hearthlands.LEVEL
+        if (level == null || mc.player == null || mc.isPaused() || !Hearthlands.in(level)
                 || mc.options.particles().get() == ParticleStatus.MINIMAL) {
             return;
         }

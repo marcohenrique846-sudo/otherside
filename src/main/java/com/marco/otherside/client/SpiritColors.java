@@ -59,7 +59,7 @@ public final class SpiritColors {
 
     private static boolean inHearthlands() {
         var level = net.minecraft.client.Minecraft.getInstance().level;
-        return level != null && level.dimension() == com.marco.otherside.hearth.Hearthlands.LEVEL;
+        return level != null && com.marco.otherside.hearth.Hearthlands.in(level);
     }
 
     /** The colour's brightness as a cool grey. */

@@ -167,6 +167,10 @@ entre as contas do Claude.
   `BookChapters` os seis capítulos, `BookPage` a escrita e `BookArt` as peças. Arte e textos: `tools/book_199_assets.py`. **Criatura nova pede desenho**: `-PcutsceneDemo=sketch` fotografa todas e `python tools/book_199_sketches.py` faz os
   desenhos a tinta (`testAdventureBook` cobra). Os ícones dos itens (32×32) vêm todos de `tools/items_199_sprites.py` (item novo: acrescente uma função lá; os `tools/*_assets.py` antigos ainda sabem gerar os velhos: não os rode para isso).
   A guardiã dorme no trono (`block/SunThroneBlock`, estados `STATE_THRONE`/`STATE_DESCEND`), tem a altura do jogador, e a barra dela é `client/cutscene/DuneBossBar`. Blocos: `tools/dune_199_blocks.py`. Demos: `book`, `throne`, `dune`.
+- Desde a 1.100.0 as **Terras do Lar são o Overworld dos mundos novos** (`data/minecraft/worldgen/world_preset/normal.json`); nos antigos seguem à parte. Pergunte por `Hearthlands.in/level/replaced`, nunca pela chave da dimensão. Não há mais cartas de mundo; a primeira vila fica na terra boa mais próxima
+  (`Villages.firstSite`) e é construída na tela de criação do mundo.
+  A pirâmide é protegida por `worldgen/pyramid/PyramidWard` até a guardiã cair (sem revanche). Ícones de itens em **16×16** (`tools/items_199_sprites.py`). O **Agente B-75**: modelo em `tools/agent_1100_model.py` → `.js` (Blockbench) → `tools/bbmodel_to_java.py`,
+  luzes em `client/renderer/AgentLights`, barra em `AgentBossBar` (`tools/agent_bar_1100.py`), base em `worldgen/base/AgentBasePlan` (id ainda `agent_camp`; blocos e textos: `tools/base_1100_assets.py`). Demos: `base`, `duel`, `fresh` (mundo novo).
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

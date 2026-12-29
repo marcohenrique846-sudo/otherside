@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PYP",
+    "BPB",
+    "PYP"
+  ],
+  "key": {
+    "P": {
+      "item": "otherside:b75_plating"
+    },
+    "Y": {
+      "item": "minecraft:yellow_dye"
+    },
+    "B": {
+      "item": "minecraft:black_dye"
+    }
+  },
+  "result": {
+    "id": "otherside:b75_hazard",
+    "count": 4
+  }
+}

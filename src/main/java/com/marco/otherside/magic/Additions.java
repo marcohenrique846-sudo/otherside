@@ -48,6 +48,11 @@ public final class Additions {
             Map.entry("dune_tile", "1.99.0"),
             Map.entry("dune_pillar", "1.99.0"),
             Map.entry("dune_lamp", "1.99.0"),
+            Map.entry("b75_plating", "1.100.0"),
+            Map.entry("b75_tiles", "1.100.0"),
+            Map.entry("b75_hazard", "1.100.0"),
+            Map.entry("b75_circuit", "1.100.0"),
+            Map.entry("b75_pillar", "1.100.0"),
             Map.entry("dune_core", "1.1.0"),
             Map.entry("sand_seal", "1.2.0"),
             Map.entry("cage_glass", "1.6.0"),
@@ -205,9 +210,9 @@ public final class Additions {
 
     // generated from the bestiary texts: the updates that changed each entry (the first is when it came)
     private static final Map<String, List<String>> HISTORY = Map.ofEntries(
-            Map.entry("creature:dune_guardian", List.of("1.1.0", "1.2.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.98.0", "1.99.0")),
+            Map.entry("creature:dune_guardian", List.of("1.1.0", "1.2.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.98.0", "1.99.0", "1.100.0")),
             Map.entry("creature:flesh_fish", List.of("1.2.0", "1.4.0", "1.4.1", "1.5.0", "1.6.0")),
-            Map.entry("creature:agent_b75", List.of("1.3.0", "1.4.0", "1.9.0", "1.10.0", "1.13.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.39.1", "1.39.2")),
+            Map.entry("creature:agent_b75", List.of("1.3.0", "1.4.0", "1.9.0", "1.10.0", "1.13.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.39.1", "1.39.2", "1.100.0")),
             Map.entry("creature:agent_drone", List.of("1.3.0")),
             Map.entry("creature:flesh_rat", List.of("1.5.0", "1.23.1")),
             Map.entry("creature:ancient_blade", List.of("1.7.0", "1.8.0", "1.9.0", "1.31.0", "1.32.1", "1.32.2", "1.32.3", "1.33.0", "1.33.1", "1.33.2", "1.39.2")),
@@ -229,7 +234,7 @@ public final class Additions {
             Map.entry("item:basic_processor", List.of("1.38.0")),
             Map.entry("item:wifi_router", List.of("1.38.0")),
             Map.entry("item:map_tracker", List.of("1.38.0", "1.39.0")),
-            Map.entry("item:dune_core", List.of("1.1.0", "1.2.0", "1.99.0")),
+            Map.entry("item:dune_core", List.of("1.1.0", "1.2.0", "1.99.0", "1.100.0")),
             Map.entry("item:sand_seal", List.of("1.2.0", "1.98.0", "1.99.0")),
             Map.entry("item:cage_glass", List.of("1.6.0")),
             Map.entry("item:keycard_reader", List.of("1.6.0")),
@@ -382,14 +387,19 @@ public final class Additions {
             Map.entry("creature:colossal_red_dragon", List.of("1.96.0", "1.97.0")),
             Map.entry("item:colossal_heart", List.of("1.96.0")),
             Map.entry("item:frozen_bricks", List.of("1.96.0")),
-            Map.entry("item:sun_throne", List.of("1.99.0")),
+            Map.entry("item:sun_throne", List.of("1.99.0", "1.100.0")),
             Map.entry("item:dune_bricks", List.of("1.99.0")),
             Map.entry("item:dune_glyphs", List.of("1.99.0")),
             Map.entry("item:dune_trim", List.of("1.99.0")),
             Map.entry("item:dune_tile", List.of("1.99.0")),
             Map.entry("item:dune_pillar", List.of("1.99.0")),
             Map.entry("item:dune_lamp", List.of("1.99.0")),
-            Map.entry("item:adventure_book", List.of("1.99.0")));
+            Map.entry("item:adventure_book", List.of("1.99.0")),
+            Map.entry("item:b75_plating", List.of("1.100.0")),
+            Map.entry("item:b75_tiles", List.of("1.100.0")),
+            Map.entry("item:b75_hazard", List.of("1.100.0")),
+            Map.entry("item:b75_circuit", List.of("1.100.0")),
+            Map.entry("item:b75_pillar", List.of("1.100.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
@@ -400,6 +410,7 @@ public final class Additions {
             Map.entry("1.97.0", "2026-12-28"),
             Map.entry("1.98.0", "2026-12-28"),
             Map.entry("1.99.0", "2026-12-28"),
+            Map.entry("1.100.0", "2026-12-28"),
             Map.entry("1.92.0", "2026-12-26"),
             Map.entry("1.91.0", "2026-12-23"),
             Map.entry("1.77.0", "2026-11-30"),

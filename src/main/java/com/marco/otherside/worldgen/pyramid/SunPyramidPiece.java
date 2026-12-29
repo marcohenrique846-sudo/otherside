@@ -81,7 +81,24 @@ public class SunPyramidPiece extends StructurePiece {
         tag.putLong("Seed", this.seed);
     }
 
-    private synchronized SunPyramidPlan plan() {
+    BlockPos at() {
+        return this.at;
+    }
+
+    Rotation turn() {
+        return this.rotation;
+    }
+
+    long seed() {
+        return this.seed;
+    }
+
+    /** The turn that undoes {@code rotation}: from the world to the plan. */
+    static Rotation back(Rotation rotation) {
+        return rotation == Rotation.CLOCKWISE_90 ? Rotation.COUNTERCLOCKWISE_90 : rotation == Rotation.COUNTERCLOCKWISE_90 ? Rotation.CLOCKWISE_90 : rotation;
+    }
+
+    synchronized SunPyramidPlan plan() {
         if (this.plan == null) {
             this.plan = new SunPyramidPlan(this.seed);
         }
@@ -101,7 +118,7 @@ public class SunPyramidPiece extends StructurePiece {
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         SunPyramidPlan plan = this.plan();
-        Rotation back = this.rotation == Rotation.CLOCKWISE_90 ? Rotation.COUNTERCLOCKWISE_90 : this.rotation == Rotation.COUNTERCLOCKWISE_90 ? Rotation.CLOCKWISE_90 : this.rotation;
+        Rotation back = back(this.rotation);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = Math.max(box.minX(), this.boundingBox.minX()); x <= Math.min(box.maxX(), this.boundingBox.maxX()); x++) {
             for (int z = Math.max(box.minZ(), this.boundingBox.minZ()); z <= Math.min(box.maxZ(), this.boundingBox.maxZ()); z++) {

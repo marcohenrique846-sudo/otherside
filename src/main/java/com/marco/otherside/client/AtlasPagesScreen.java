@@ -68,6 +68,9 @@ public class AtlasPagesScreen extends Screen {
         this.radiant = radiant;
         this.theme = radiant ? RADIANT : STAR;
         this.leaves = AtlasLeaf.of(radiant);
+        if (com.marco.otherside.hearth.Hearthlands.clientReplaced) {
+            this.leaves.remove(AtlasLeaf.HEARTHLANDS);
+        }
     }
 
     @Override

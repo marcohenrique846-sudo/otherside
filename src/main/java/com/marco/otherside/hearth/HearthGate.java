@@ -33,15 +33,15 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * 1.89.0: the way between the two worlds.
+ * 1.89.0: coming into the Hearthlands.
  * <ul>
- *   <li>The first time one joins a world or server (1.96.0: only then) one is dealt two cards, the Overworld and the
- *       Hearthlands, and picks where to be ({@link Choose} to the client, {@link Chosen} back); Esc stays where one is.</li>
- *   <li>Whoever dies in the Hearthlands comes back to them, and so does one who dies elsewhere with no bed, having come
- *       from there ({@link #home(Player)}: the last of the two worlds one was in).</li>
- *   <li>Whoever comes into the Hearthlands by the card, or is born again there, is put together out of light
- *       ({@link #rise}): held in place and unharmed for {@link #RISE_TICKS} ticks while every client near draws it
- *       ({@link Rise}).</li>
+ *   <li>1.100.0: the Hearthlands are the Overworld of a new world ({@link Hearthlands#replaced}): nobody is asked any more, on
+ *       joining, which of two worlds to be in. The client is told which it is ({@link Here}).</li>
+ *   <li>Whoever joins such a world for the first time, or is born again in it, is put together out of light ({@link #rise}):
+ *       held in place and unharmed for {@link #RISE_TICKS} ticks while every client near draws it ({@link Rise}).</li>
+ *   <li>In a world made before that the Hearthlands are still a world apart: whoever dies in them comes back to them, and so
+ *       does one who dies elsewhere with no bed, having come from there ({@link #fromHearth}: the last of the two worlds one
+ *       was in).</li>
  * </ul>
  */
 public final class HearthGate {
@@ -54,17 +54,14 @@ public final class HearthGate {
      */
     public static final float RISE_PITCH = -20.0F;
 
-    /** Kept in the part of a player's data that outlives death: the cards were dealt; one was picked; the last world of the two. */
-    private static final String DEALT = "otherside_worlds_dealt";
+    /** Kept in the part of a player's data that outlives death: they have been here before; the last world of the two. */
     private static final String PICKED = "otherside_worlds_picked";
     private static final String FROM_HEARTH = "otherside_from_hearthlands";
 
     /** Players rising now: where (held there) and the game time they began; {@code null} where: on their next tick. */
     private static final Map<UUID, Rising> RISING = new HashMap<>();
 
-    /** Client hooks, set by the client: the card screen to open, and a player to draw rising. */
-    public static Consumer<Choose> clientChoose = c -> {
-    };
+    /** Client hook, set by the client: a player to draw rising. */
     public static Consumer<Rise> clientRise = r -> {
     };
 
@@ -78,28 +75,6 @@ public final class HearthGate {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, path));
     }
 
-    /** To the client: deal the cards; {@code here} is where the player is (0 the Overworld, 1 the Hearthlands, -1 elsewhere). */
-    public record Choose(int here) implements CustomPacketPayload {
-        public static final Type<Choose> TYPE = payloadType("hearth_choose");
-        public static final StreamCodec<ByteBuf, Choose> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Choose::here, Choose::new);
-
-        @Override
-        public Type<Choose> type() {
-            return TYPE;
-        }
-    }
-
-    /** To the server: the card picked (0 the Overworld, 1 the Hearthlands). */
-    public record Chosen(int world) implements CustomPacketPayload {
-        public static final Type<Chosen> TYPE = payloadType("hearth_chosen");
-        public static final StreamCodec<ByteBuf, Chosen> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Chosen::world, Chosen::new);
-
-        @Override
-        public Type<Chosen> type() {
-            return TYPE;
-        }
-    }
-
     /** To the clients: {@code entityId} rises out of the light now. */
     public record Rise(int entityId) implements CustomPacketPayload {
         public static final Type<Rise> TYPE = payloadType("hearth_rise");
@@ -111,18 +86,33 @@ public final class HearthGate {
         }
     }
 
+    /** To the client: whether the Overworld it is in is the Hearthlands ({@link Hearthlands#replaced}). */
+    public record Here(boolean replaced) implements CustomPacketPayload {
+        public static final Type<Here> TYPE = payloadType("hearth_here");
+        public static final StreamCodec<ByteBuf, Here> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Here::replaced, Here::new);
+
+        @Override
+        public Type<Here> type() {
+            return TYPE;
+        }
+    }
+
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterPayloadHandlersEvent event) -> {
             var registrar = event.registrar("1").optional();
-            registrar.playToClient(Choose.TYPE, Choose.CODEC, (p, c) -> clientChoose.accept(p));
+            registrar.playToClient(Here.TYPE, Here.CODEC, (p, c) -> Hearthlands.clientReplaced = p.replaced());
             registrar.playToClient(Rise.TYPE, Rise.CODEC, (p, c) -> clientRise.accept(p));
-            registrar.playToServer(Chosen.TYPE, Chosen.CODEC, (p, c) -> choose((ServerPlayer) c.player(), p.world()));
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer player) {
                 remember(player, player.level());
-                if (firstTime(player)) {
-                    deal(player);
+                if (player.connection != null && player.connection.hasChannel(Here.TYPE)) {
+                    PacketDistributor.sendToPlayer(player, new Here(Hearthlands.replaced(player.server)));
+                }
+                if (firstTime(player) && Hearthlands.in(player.level())) {
+                    // the first village stands before one opens one's eyes, and one comes into the world out of light
+                    Hearthlands.prepareFirstVillage(player.serverLevel());
+                    RISING.put(player.getUUID(), new Rising(null, 0L));
                 }
             }
         });
@@ -173,26 +163,19 @@ public final class HearthGate {
         return data.getCompound(Player.PERSISTED_NBT_TAG);
     }
 
-    /**
-     * Whether {@code player} is new to this world: never picked a card, and either has not played here at all or left before
-     * picking. One who played here before the cards were kept in mind is not asked again.
-     */
+    /** Whether {@code player} is new to this world; asked once: from then on they are not. */
     public static boolean firstTime(ServerPlayer player) {
         CompoundTag data = kept(player);
         if (data.getBoolean(PICKED)) {
             return false;
         }
-        if (!data.getBoolean(DEALT) && player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) > 0) {
-            data.putBoolean(PICKED, true);
-            return false;
-        }
-        data.putBoolean(DEALT, true);
-        return true;
+        data.putBoolean(PICKED, true);
+        return player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) == 0;
     }
 
     /** Remembers for {@code entity} which of the two worlds it is in ({@code level} is neither: it stays as it was). */
     public static void remember(Entity entity, Level level) {
-        boolean hearth = Hearthlands.in(level);
+        boolean hearth = Hearthlands.apart(level);
         if (hearth || level.dimension() == Level.OVERWORLD) {
             (entity instanceof Player player ? kept(player) : entity.getPersistentData()).putBoolean(FROM_HEARTH, hearth);
         }
@@ -209,36 +192,11 @@ public final class HearthGate {
      */
     public static boolean comesBackHere(ServerPlayer player, DimensionTransition said) {
         boolean bed = player.getRespawnPosition() != null && !said.missingRespawnBlock();
-        if (Hearthlands.in(player.level())) {
-            return !(bed && Hearthlands.in(said.newLevel()));
+        if (Hearthlands.apart(player.level())) {
+            return !(bed && Hearthlands.apart(said.newLevel()));
         }
         return !bed && fromHearth(player) && player.level().dimension() != Level.OVERWORLD
                 && !com.marco.otherside.world.IslandTravel.isIsland(com.marco.otherside.world.StarAtlas.Place.of(player.level().dimension()));
-    }
-
-    /** Deals the cards to {@code player}, if their client knows them (not a test's mock player) and they are in either world. */
-    static void deal(ServerPlayer player) {
-        int here = Hearthlands.in(player.level()) ? 1 : player.level().dimension() == net.minecraft.world.level.Level.OVERWORLD ? 0 : -1;
-        if (here >= 0 && player.connection != null && player.connection.hasChannel(Choose.TYPE)
-                && player.server.getLevel(Hearthlands.LEVEL) != null) {
-            PacketDistributor.sendToPlayer(player, new Choose(here));
-        }
-    }
-
-    /** The card {@code player} picked: off to that world (rising in light, in the Hearthlands), or nothing if already there. */
-    public static void choose(ServerPlayer player, int world) {
-        CompoundTag data = kept(player);
-        if (rising(player) || !data.getBoolean(DEALT) || data.getBoolean(PICKED)) {
-            return; // (nobody travels by sending the packet again)
-        }
-        data.putBoolean(PICKED, true);
-        if (world == 1 && !Hearthlands.in(player.level())) {
-            if (Hearthlands.travel(player)) {
-                RISING.put(player.getUUID(), new Rising(null, 0L));
-            }
-        } else if (world == 0 && Hearthlands.in(player.level())) {
-            Hearthlands.home(player);
-        }
     }
 
     /** A player born again: whoever is, in the Hearthlands, is put together out of light. */

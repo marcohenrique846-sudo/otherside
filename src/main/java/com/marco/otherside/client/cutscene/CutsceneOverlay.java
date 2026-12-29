@@ -116,7 +116,12 @@ public final class CutsceneOverlay {
                 lh = Mth.lerp(up, lh, bar[3]);
             }
             float surge = Mth.clamp(logoIn * 1.6F, 0.0F, 1.0F);
-            ElectricTitle.draw(g, kind.title, kind.titleWidth, kind.titleHeight, cx, cy, lw, lh, k * skip, time, beat, surge);
+            // on its way it turns into the bar's own lettering
+            float turned = Mth.clamp((up - 0.35F) / 0.5F, 0.0F, 1.0F);
+            ElectricTitle.draw(g, kind.title, kind.titleWidth, kind.titleHeight, cx, cy, lw, lh, k * skip * (1.0F - turned), time, beat, surge);
+            if (turned > 0.0F) {
+                AgentBossBar.arrive(g, cx, cy, lw / AgentBossBar.titleRect(w)[2] * w, turned * skip, mc.level == null ? 0L : mc.level.getGameTime());
+            }
         } else if (kind == CutsceneKind.ANCIENT_BLADE && titleOut > 0.0F) {
             // slashed onto the screen: the sound as the blade of light sets off
             float ticks = (t - kind.cutAt - 0.07F) * kind.duration;

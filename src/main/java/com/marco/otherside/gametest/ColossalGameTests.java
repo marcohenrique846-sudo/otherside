@@ -67,15 +67,13 @@ public class ColossalGameTests {
         helper.succeed();
     }
 
-    /** One new to the world is asked where to live, once; one who played here before is not; and that outlives death. */
+    /** One is new to a world once: nobody is asked where to live any more; what world one was in outlives death. */
     @GameTest(template = "flat17")
-    public static void testCardsOnlyTheFirstTime(GameTestHelper helper) {
+    public static void testNewToTheWorldOnce(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.getPersistentData().remove(Player.PERSISTED_NBT_TAG);
         helper.assertTrue(HearthGate.firstTime(player), "New here");
-        helper.assertTrue(HearthGate.firstTime(player), "Left before picking: asked again");
-        HearthGate.choose(player, 0);
-        helper.assertFalse(HearthGate.firstTime(player), "Picked");
+        helper.assertFalse(HearthGate.firstTime(player), "Once");
         ServerPlayer old = helper.makeMockServerPlayerInLevel();
         old.getPersistentData().remove(Player.PERSISTED_NBT_TAG);
         old.getStats().setValue(old, Stats.CUSTOM.get(Stats.PLAY_TIME), 400);
@@ -85,6 +83,20 @@ public class ColossalGameTests {
         helper.assertTrue(HearthGate.fromHearth(player), "From the Hearthlands");
         player.discard();
         old.discard();
+        helper.succeed();
+    }
+
+    /** A new world of the default type has the Hearthlands for its Overworld, the Nether and the End as they were, and no Hearthlands apart. */
+    @GameTest(template = "empty3x3")
+    public static void testHearthlandsAreTheOverworld(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var stems = net.minecraft.world.level.levelgen.presets.WorldPresets.createNormalWorldDimensions(access).dimensions();
+        var over = stems.get(net.minecraft.world.level.dimension.LevelStem.OVERWORLD).generator();
+        helper.assertTrue(over instanceof com.marco.otherside.hearth.HearthGenerator, "The Overworld is made by " + over);
+        helper.assertTrue(over.getBiomeSource().possibleBiomes().stream().anyMatch(b -> b.is(Hearthlands.VIOLET_BIRCH_FOREST)), "The violet forest is in it");
+        helper.assertTrue(stems.containsKey(net.minecraft.world.level.dimension.LevelStem.NETHER) && stems.containsKey(net.minecraft.world.level.dimension.LevelStem.END) && stems.size() == 3, "And the others: " + stems.keySet());
+        helper.assertTrue(helper.getLevel().getServer().getLevel(Hearthlands.LEVEL) == null, "No Hearthlands apart from it");
+        helper.assertFalse(Hearthlands.in(helper.getLevel()) || Hearthlands.replaced(helper.getLevel().getServer()), "A flat world is not them");
         helper.succeed();
     }
 

@@ -7,6 +7,8 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 
 import java.util.Arrays;
 import java.util.Optional;
@@ -17,6 +19,12 @@ import java.util.Optional;
  * the maps and missions lead to it.)
  */
 public class SunPyramidStructure extends Structure {
+
+    /** Where they may stand, as in its structure set (the Agent's bases keep off them). */
+    public static final RandomSpreadStructurePlacement SPREAD = new RandomSpreadStructurePlacement(22, 12, RandomSpreadType.LINEAR, 48194721);
+    /** How many of the nine places looked at may be under water, and how deep: its foundations go through it. */
+    private static final int WET = 3;
+    private static final int WET_DEPTH = 24;
 
     public static final MapCodec<SunPyramidStructure> CODEC = simpleCodec(SunPyramidStructure::new);
 
@@ -38,9 +46,20 @@ public class SunPyramidStructure extends Structure {
             BlockPos way = new BlockPos((i % 2) * 8 - 4, 0, 64 + i * 4).rotate(rotation);
             heights[9 + i] = height(context, x + way.getX(), z + way.getZ());
         }
+        // (deserts are few, and most of them lie by the sea or a river)
+        int shore = context.chunkGenerator().getSeaLevel() - 2;
+        int wet = 0;
+        for (int i = 0; i < heights.length; i++) {
+            if (heights[i] < shore) {
+                if (i >= 9 || i == 4 || heights[i] < shore - WET_DEPTH || ++wet > WET) {
+                    return Optional.empty();
+                }
+                heights[i] = shore;
+            }
+        }
         int[] sorted = heights.clone();
         Arrays.sort(sorted);
-        if (sorted[0] < context.chunkGenerator().getSeaLevel() - 2 || sorted[13] - sorted[0] > 24) {
+        if (sorted[13] - sorted[0] > 28) {
             return Optional.empty();
         }
         BlockPos at = new BlockPos(x, Math.max(context.chunkGenerator().getSeaLevel(), (sorted[6] + heights[10] + heights[12]) / 3 - 1), z);

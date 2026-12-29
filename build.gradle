@@ -66,7 +66,15 @@ neoForge {
             // Dev aid: ./gradlew runClient -PcutsceneDemo=agent|blade opens "New World", plays that boss intro and saves screenshots
             if (project.hasProperty('cutsceneDemo')) {
                 systemProperty 'otherside.cutsceneDemo', project.property('cutsceneDemo').toString()
-                programArguments.addAll('--quickPlaySingleplayer', 'New World')
+                if (project.hasProperty('freshSeed')) {
+                    systemProperty 'otherside.freshSeed', project.property('freshSeed').toString()
+                }
+                if (project.hasProperty('freshSites')) { // (it photographs the bosses' places too)
+                    systemProperty 'otherside.freshSites', 'true'
+                }
+                if (project.property('cutsceneDemo') != 'fresh') { // (that one makes a world of its own)
+                    programArguments.addAll('--quickPlaySingleplayer', 'New World')
+                }
             }
             // Dev aid: ./gradlew runClient -PpitProbe opens the "PitProbe" world (a copy of "New World" without its chunks),
             // finds naturally generated Nightmare Pits, logs water/terrain at their rims and screenshots a few

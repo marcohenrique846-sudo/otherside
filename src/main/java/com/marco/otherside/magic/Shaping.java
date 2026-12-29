@@ -286,7 +286,7 @@ public final class Shaping {
             switch (p.kind()) {
                 case BREAK -> {
                     // only if it is still what was there when cast
-                    if (p.was() != null && now.is(p.was().getBlock()) && !now.isAir()) {
+                    if (p.was() != null && now.is(p.was().getBlock()) && !now.isAir() && (p.creative() || !com.marco.otherside.worldgen.pyramid.PyramidWard.guards(world, p.pos(), now))) {
                         if (!p.creative()) {
                             for (ItemStack drop : Block.getDrops(now, world, p.pos(), null, null, TOOL)) {
                                 give(server, world, p, drop);

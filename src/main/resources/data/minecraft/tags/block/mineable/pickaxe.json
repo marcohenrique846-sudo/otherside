@@ -32,6 +32,11 @@
     "otherside:dune_trim",
     "otherside:dune_tile",
     "otherside:dune_pillar",
-    "otherside:dune_lamp"
+    "otherside:dune_lamp",
+    "otherside:b75_plating",
+    "otherside:b75_tiles",
+    "otherside:b75_hazard",
+    "otherside:b75_circuit",
+    "otherside:b75_pillar"
   ]
 }

@@ -86,15 +86,13 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
-    /** The camp template ships Agent B-75 sitting powered-down; being attacked makes it stand up and fight. */
-    @GameTest(template = "agent_camp", timeoutTicks = 120)
-    public static void testAgentCampBossWakesWhenAttacked(GameTestHelper helper) {
-        List<AgentB75Entity> agents = helper.getLevel().getEntitiesOfClass(AgentB75Entity.class, helper.getBounds());
-        helper.assertTrue(agents.size() == 1, "Camp must contain exactly one Agent B-75, found " + agents.size());
-        AgentB75Entity agent = agents.get(0);
-        helper.assertTrue(agent.isDormant(), "Agent B-75 must start powered down (sitting)");
+    /** Agent B-75 kneels powered down; being attacked makes it stand up and fight. */
+    @GameTest(template = "empty3x3", timeoutTicks = 120)
+    public static void testAgentWakesWhenAttacked(GameTestHelper helper) {
+        AgentB75Entity agent = helper.spawn(OtherSide.AGENT_B75.get(), new BlockPos(1, 1, 1));
+        helper.assertTrue(agent.isDormant(), "Agent B-75 must start powered down (kneeling)");
 
-        Zombie attacker = helper.spawn(EntityType.HUSK, new BlockPos(12, 1, 18));
+        Zombie attacker = helper.spawn(EntityType.HUSK, new BlockPos(2, 1, 2));
         agent.hurt(agent.damageSources().mobAttack(attacker), 1.0F);
         helper.assertTrue(agent.getAttackState() == AgentB75Entity.STATE_WAKING, "Agent must start standing up when attacked");
 
@@ -592,7 +590,7 @@ public class OtherSideGameTests {
                 + com.marco.otherside.client.sound.AgentB75Beats.LOOP * 3 + 5.0D);
         helper.assertTrue(Math.abs(looped - com.marco.otherside.client.sound.AgentB75Beats.at(com.marco.otherside.client.sound.AgentB75Beats.INTRO + 5.0D)) < 0.05F,
                 "The loop goes round");
-        for (String path : new String[]{"textures/gui/agent_b75_bar.png", "textures/gui/cutscene/agent_b75_title.png"}) {
+        for (String path : new String[]{"textures/gui/agent_bar/frame.png", "textures/gui/agent_bar/cells.png", "textures/gui/agent_bar/title_pt.png", "textures/gui/cutscene/agent_b75_title.png"}) {
             helper.assertTrue(OtherSide.class.getResource("/assets/otherside/" + path) != null, "Its art: " + path);
         }
         helper.succeed();

@@ -4,7 +4,7 @@ Usage (needs: pip install numpy pillow imageio-ffmpeg):
     python tools/agent_b75_hud.py
 
 - textures/gui/cutscene/agent_b75_title.png: the title (F:/Mod/assets/Imagens/Agent-B75titulo.png), cut to its letters;
-- textures/gui/agent_b75_bar.png: the health bar's frame (F:/Mod/assets/Imagens/Barra_Agent-b75.png), cut to its drawing;
+- (until 1.100.0, when tools/agent_bar_1100.py took its place) the health bar's frame (F:/Mod/assets/Imagens/Barra_Agent-b75.png), cut to its drawing;
 - client/sound/AgentB75Beats.java: how hard the theme hits at every 1/40 s (an onset envelope: spectral flux, kicks
   weighted up, each hit decaying), so the title's lightning flashes with the music. The game's music is the source
   cut by tools/make_boss_theme.py into an intro [0, P) and a loop [P, E) + junction; the envelope covers [0, E + T).
@@ -68,7 +68,6 @@ def envelope():
 
 def main():
     crop('Agent-B75titulo.png', 'cutscene/agent_b75_title.png')
-    crop('Barra_Agent-b75.png', 'agent_b75_bar.png')
     env = envelope()
     digits = '0123456789abcdefghijklmnopqrstuvwxyz'
     text = ''.join(digits[int(round(v * 35))] for v in env)

@@ -8,7 +8,7 @@ import net.minecraft.sounds.SoundEvents;
 
 /** Per-boss settings of the intro cutscene: title art, framing and sounds. */
 public enum CutsceneKind {
-    AGENT_B75("agent_b75", BossIntro.AGENT_B75_TICKS, 1024, 179, 0.54F, 0.62F, 0x7FD8FF,
+    AGENT_B75("agent_b75", BossIntro.AGENT_B75_TICKS, 1024, 179, 0.54F, 0.62F, 0xFF5A40,
             SoundEvents.BEACON_POWER_SELECT, SoundEvents.IRON_GOLEM_REPAIR),
     ANCIENT_BLADE("ancient_blade", BossIntro.ANCIENT_BLADE_TICKS, 1024, 105, 0.56F, 0.55F, 0x7FF4FF,
             SoundEvents.BELL_RESONATE, SoundEvents.ANVIL_LAND),

@@ -110,6 +110,9 @@ public class DuneGuardianRenderer extends EntityRenderer<DuneGuardianEntity> {
                         0xFF000000 | g << 16 | g << 8 | g, 0.0F);
             }
             stack.popPose();
+            if (!screen && !shadow) {
+                GuardianSand.draw(entity, partial, stack, buffers, light);
+            }
             if (!screen && !shadow && entity.deathTime == 0) {
                 this.trail(mesh, anims, doing, bodyYaw, stack, buffers);
                 int state = entity.getAttackState();
