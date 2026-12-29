@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#otherside:has_low_grass",
+  "features": [
+    "otherside:low_grass"
+  ],
+  "step": "vegetal_decoration"
+}

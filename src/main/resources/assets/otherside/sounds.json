@@ -2014,5 +2014,149 @@
         "stream": true
       }
     ]
+  },
+  "flesh_brute.ambient": {
+    "subtitle": "subtitles.otherside.flesh_brute.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.hoglin.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:entity.hoglin.angry",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.55
+      }
+    ]
+  },
+  "flesh_brute.hurt": {
+    "subtitle": "subtitles.otherside.flesh_brute.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.hoglin.hurt",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "flesh_brute.death": {
+    "subtitle": "subtitles.otherside.flesh_brute.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.death",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "flesh_brute.roar": {
+    "subtitle": "subtitles.otherside.flesh_brute.roar",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "hollow_stalker.ambient": {
+    "subtitle": "subtitles.otherside.hollow_stalker.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.45
+      },
+      {
+        "name": "minecraft:entity.warden.nearby_close",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "hollow_stalker.hurt": {
+    "subtitle": "subtitles.otherside.hollow_stalker.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.hurt",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "hollow_stalker.death": {
+    "subtitle": "subtitles.otherside.hollow_stalker.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.death",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "hollow_stalker.scream": {
+    "subtitle": "subtitles.otherside.hollow_stalker.scream",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.screech",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.45
+      }
+    ]
+  },
+  "hollow_deer.ambient": {
+    "subtitle": "subtitles.otherside.hollow_deer.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.75
+      }
+    ]
+  },
+  "hollow_deer.hurt": {
+    "subtitle": "subtitles.otherside.hollow_deer.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.hurt",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.75
+      }
+    ]
+  },
+  "hollow_deer.death": {
+    "subtitle": "subtitles.otherside.hollow_deer.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.death",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.75
+      }
+    ]
+  },
+  "hollow_deer.bellow": {
+    "subtitle": "subtitles.otherside.hollow_deer.bellow",
+    "sounds": [
+      {
+        "name": "minecraft:entity.goat.screaming.prepare_ram",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55
+      }
+    ]
   }
 }

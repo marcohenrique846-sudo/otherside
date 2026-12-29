@@ -6965,13 +6965,17 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
-    /** Bosses give reincarnation points once per world; monsters, one point every 50. */
+    /** Bosses give reincarnation points once per world; monsters, one point every 50; none in a creative world or one with commands. */
     @GameTest(template = "flat17", timeoutTicks = 40)
     public static void testReincarnationPoints(GameTestHelper helper) {
         var player = mockPlayerAt(helper, new BlockPos(1, 2, 1));
         player.setGameMode(GameType.SURVIVAL);
         var data = com.marco.otherside.reincarnation.Reincarnation.of(player);
         var level = helper.getLevel();
+        helper.assertFalse(com.marco.otherside.reincarnation.Reincarnation.fair(level.getServer()), "The world of the tests is a creative one");
+        helper.spawnWithNoFreeWill(EntityType.ELDER_GUARDIAN, new BlockPos(8, 2, 8)).hurt(level.damageSources().playerAttack(player), 10000.0F);
+        helper.assertTrue(data.points() == 0, "No points in it: " + data.points());
+        com.marco.otherside.reincarnation.Reincarnation.judged = true;
         for (int i = 0; i < 2; i++) {
             var elder = helper.spawnWithNoFreeWill(EntityType.ELDER_GUARDIAN, new BlockPos(8, 2, 8));
             elder.hurt(level.damageSources().playerAttack(player), 10000.0F);
@@ -6981,7 +6985,15 @@ public class OtherSideGameTests {
             var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(5, 2, 5));
             zombie.hurt(level.damageSources().playerAttack(player), 10000.0F);
         }
+        com.marco.otherside.reincarnation.Reincarnation.judged = null;
         helper.assertTrue(data.points() == com.marco.otherside.reincarnation.Reincarnation.BOSS_POINTS + 1 && data.kills() == 0, "50 monsters: one point, got " + data.points());
+        // the command: Marco's alone, whoever else is an operator
+        helper.assertTrue(com.marco.otherside.reincarnation.Reincarnation.keeper("MarcoH4", false, true) && com.marco.otherside.reincarnation.Reincarnation.keeper("MarcoH4", true, false), "Marco may");
+        helper.assertFalse(com.marco.otherside.reincarnation.Reincarnation.keeper("Dev", true, true) || com.marco.otherside.reincarnation.Reincarnation.keeper("MarcoH4", false, false), "Nobody else, nor on another's server without being an operator");
+        var root = level.getServer().getCommands().getDispatcher().getRoot().getChild("ots");
+        var operator = player.createCommandSourceStack().withPermission(4);
+        helper.assertTrue(root.canUse(operator) && root.getChild("magic").canUse(operator) && !root.getChild("reincarnation").canUse(operator), "An operator has the others and not this one");
+        helper.assertFalse(root.canUse(player.createCommandSourceStack().withPermission(0)), "And others none");
         helper.succeed();
     }
 
@@ -7016,50 +7028,8 @@ public class OtherSideGameTests {
     }
 
     // ---------------------------------------------------------------------
-    // 1.41.0: wounds, the wardrobe, the fighters' tactics
+    // 1.41.0: the wardrobe, the fighters' tactics
     // ---------------------------------------------------------------------
-
-    /**
-     * In the combat mode a monster's blow wounds a part of the body; wounds hinder (legs: slower; torso: less health) and
-     * a bandage heals the part it is put on. Only bosses wound.
-     */
-    @GameTest(template = "empty3x3", timeoutTicks = 60)
-    public static void testWoundsAndBandage(GameTestHelper helper) {
-        var player = fighter(helper, ItemStack.EMPTY);
-        var injuries = com.marco.otherside.injury.Injuries.of(player);
-        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
-        helper.assertTrue(com.marco.otherside.injury.BodyPart.at(0.95F, 0.0F) == com.marco.otherside.injury.BodyPart.HEAD
-                && com.marco.otherside.injury.BodyPart.at(0.6F, 0.1F) == com.marco.otherside.injury.BodyPart.ARMS
-                && com.marco.otherside.injury.BodyPart.at(0.6F, 0.9F) == com.marco.otherside.injury.BodyPart.TORSO
-                && com.marco.otherside.injury.BodyPart.at(0.3F, 0.5F) == com.marco.otherside.injury.BodyPart.LEGS
-                && com.marco.otherside.injury.BodyPart.at(0.05F, 0.5F) == com.marco.otherside.injury.BodyPart.FEET, "Where a blow lands picks the part");
-        var boss = OtherSide.DUNE_GUARDIAN.get().create(helper.getLevel());
-        boss.moveTo(zombie.position());
-        player.hurt(helper.getLevel().damageSources().mobAttack(boss), 7.0F);
-        helper.assertTrue(injuries.any(), "A hard blow from a boss wounds");
-        injuries.clear();
-        com.marco.otherside.injury.Injuries.apply(player, injuries);
-        double speed = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
-        com.marco.otherside.injury.Injuries.wound(player, com.marco.otherside.injury.BodyPart.LEGS, 2);
-        com.marco.otherside.injury.Injuries.wound(player, com.marco.otherside.injury.BodyPart.TORSO, 5);
-        helper.assertTrue(injuries.level(com.marco.otherside.injury.BodyPart.TORSO) == com.marco.otherside.injury.InjuryData.MAX, "At most the worst level");
-        helper.assertTrue(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) < speed, "Wounded legs are slower");
-        helper.assertTrue(player.getMaxHealth() == 20.0F - 3 * com.marco.otherside.injury.Injuries.TORSO_HEALTH, "A wounded torso has less health, got " + player.getMaxHealth());
-        helper.assertTrue(com.marco.otherside.injury.Injuries.bandage(player, com.marco.otherside.injury.BodyPart.LEGS), "The legs are bandaged");
-        helper.assertFalse(com.marco.otherside.injury.Injuries.bandage(player, com.marco.otherside.injury.BodyPart.FEET), "Nothing to bandage on unhurt feet");
-        helper.assertTrue(injuries.level(com.marco.otherside.injury.BodyPart.LEGS) == 0 && injuries.bandaged(com.marco.otherside.injury.BodyPart.LEGS), "Healed, the bandage shows");
-        helper.assertTrue(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) == speed, "Steps back to normal");
-        helper.assertTrue(injuries.level(com.marco.otherside.injury.BodyPart.TORSO) == 3, "Only the bandaged part heals");
-        // a common monster's blow wounds nothing
-        injuries.clear();
-        com.marco.otherside.injury.Injuries.apply(player, injuries);
-        player.invulnerableTime = 0;
-        player.setHealth(player.getMaxHealth());
-        player.hurt(helper.getLevel().damageSources().mobAttack(zombie), 7.0F);
-        helper.assertFalse(injuries.any(), "No wounds from a zombie");
-        helper.assertTrue(OtherSide.BANDAGE.get() instanceof com.marco.otherside.injury.BandageItem, "The Bandage exists");
-        helper.succeed();
-    }
 
     /**
      * The wardrobe: sub-armor goes under the armor (leather, chainmail, the new sets; not diamond) and adds 60% of its

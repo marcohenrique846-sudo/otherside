@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "age=0": [
+      {
+        "model": "otherside:block/pineapple_plant_0"
+      },
+      {
+        "model": "otherside:block/pineapple_plant_0",
+        "y": 90
+      }
+    ],
+    "age=1": [
+      {
+        "model": "otherside:block/pineapple_plant_1"
+      },
+      {
+        "model": "otherside:block/pineapple_plant_1",
+        "y": 90
+      }
+    ],
+    "age=2": [
+      {
+        "model": "otherside:block/pineapple_plant_2"
+      },
+      {
+        "model": "otherside:block/pineapple_plant_2",
+        "y": 90
+      }
+    ],
+    "age=3": [
+      {
+        "model": "otherside:block/pineapple_plant_3"
+      },
+      {
+        "model": "otherside:block/pineapple_plant_3",
+        "y": 90
+      }
+    ]
+  }
+}

@@ -2,8 +2,6 @@
 import json
 
 TEXTS = {
-    'item.otherside.bandage': ('Bandagem', 'Bandage'),
-    'item.otherside.bandage.desc': ('Clique com o botão direito e escolha a parte ferida', 'Right-click and pick the wounded part'),
     'item.otherside.padded_cap': ('Touca Acolchoada', 'Padded Cap'),
     'item.otherside.gambeson': ('Gibão Acolchoado', 'Gambeson'),
     'item.otherside.padded_trousers': ('Calça Acolchoada', 'Padded Trousers'),
@@ -16,29 +14,6 @@ TEXTS = {
     'item.otherside.spirit_weave_robe': ('Manto de Tecido Espiritual', 'Spirit Weave Robe'),
     'item.otherside.spirit_weave_leggings': ('Calça de Tecido Espiritual', 'Spirit Weave Leggings'),
     'item.otherside.spirit_weave_shoes': ('Sapatos de Tecido Espiritual', 'Spirit Weave Shoes'),
-    'death.attack.otherside.bleeding': ('%1$s sangrou até a morte', '%1$s bled to death'),
-    'death.attack.otherside.bleeding.player': ('%1$s sangrou até a morte fugindo de %2$s', '%1$s bled to death whilst fighting %2$s'),
-    # wounds
-    'injury.otherside.screen': ('Ferimentos', 'Wounds'),
-    'injury.otherside.none': ('Nenhum ferimento.', 'No wounds.'),
-    'injury.otherside.hint': ('Clique numa parte ferida para enfaixar', 'Click a wounded part to bandage it'),
-    'injury.otherside.click': ('Clique para enfaixar (gasta 1 bandagem)', 'Click to bandage (uses 1 bandage)'),
-    'injury.otherside.wrapped': ('Enfaixado', 'Bandaged'),
-    'injury.otherside.bleeding': ('Sangrando!', 'Bleeding!'),
-    'injury.otherside.part.head': ('Cabeça', 'Head'),
-    'injury.otherside.part.torso': ('Tronco', 'Torso'),
-    'injury.otherside.part.arms': ('Braços e mãos', 'Arms and hands'),
-    'injury.otherside.part.legs': ('Pernas', 'Legs'),
-    'injury.otherside.part.feet': ('Pés', 'Feet'),
-    'injury.otherside.level.0': ('Sem ferimento', 'Unhurt'),
-    'injury.otherside.level.1': ('Ferimento leve', 'Light wound'),
-    'injury.otherside.level.2': ('Ferimento sério', 'Serious wound'),
-    'injury.otherside.level.3': ('Ferimento grave', 'Grave wound'),
-    'injury.otherside.effect.head': ('Tonturas de vez em quando; grave, a vista escurece', 'Dizzy spells now and then; grave, the sight goes dark'),
-    'injury.otherside.effect.torso': ('Menos vida máxima', 'Less maximum health'),
-    'injury.otherside.effect.arms': ('Golpes mais fracos e lentos, minera mais devagar', 'Weaker, slower blows; slower mining'),
-    'injury.otherside.effect.legs': ('Anda mais devagar', 'Slower steps'),
-    'injury.otherside.effect.feet': ('Anda mais devagar e pula menos', 'Slower steps, lower jumps'),
     # wardrobe
     'wardrobe.otherside.sub': ('Sub', 'Sub'),
     'wardrobe.otherside.cosmetic': ('Visual', 'Look'),

@@ -171,6 +171,9 @@ entre as contas do Claude.
   (`Villages.firstSite`) e é construída na tela de criação do mundo.
   A pirâmide é protegida por `worldgen/pyramid/PyramidWard` até a guardiã cair (sem revanche). Ícones de itens em **16×16** (`tools/items_199_sprites.py`). O **Agente B-75**: modelo em `tools/agent_1100_model.py` → `.js` (Blockbench) → `tools/bbmodel_to_java.py`,
   luzes em `client/renderer/AgentLights`, barra em `AgentBossBar` (`tools/agent_bar_1100.py`), base em `worldgen/base/AgentBasePlan` (id ainda `agent_camp`; blocos e textos: `tools/base_1100_assets.py`). Demos: `base`, `duel`, `fresh` (mundo novo).
+- Desde a 1.101.0 **não há mais** ferimentos nem Curativo (`injury/`). Criaturas novas em `beast/` (`Beast` = golpes comuns; o Bruto de Carne nasce do rato que comeu 10; os dois Ocos só à noite na Dimensão Espiritual, por `HollowEntity.addSpawns`): modelos em
+  `tools/{flesh_brute,hollow_stalker,hollow_deer}_1101_model.*`, sons e textos em `tools/beasts_1101_assets.py`. Plantas em `flora/` (`tools/flora_1101_assets.py`). A boca do dragão adulto é `nether/ColossalDragonPose` (mudou a animação? mude lá). Pontos de reencarnação
+  só em mundo de sobrevivência sem comandos (`Reincarnation.fair`); o comando é só do MarcoH4. Demos: `beasts`, `night`, `flora`, `breath`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

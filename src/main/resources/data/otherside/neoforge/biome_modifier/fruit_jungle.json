@@ -1,0 +1,9 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#otherside:has_much_fruit",
+  "features": [
+    "otherside:banana_grove_jungle",
+    "otherside:pineapple_jungle"
+  ],
+  "step": "vegetal_decoration"
+}

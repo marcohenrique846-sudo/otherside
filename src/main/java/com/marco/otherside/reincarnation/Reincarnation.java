@@ -26,6 +26,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -49,7 +50,7 @@ import java.util.function.Supplier;
  * The reincarnation (since 1.42.0). In each world a player earns reincarnation points ({@link #BOSS_POINTS} for each boss
  * defeated the first time, 1 for every {@link #KILLS_PER_POINT} monsters) and spends them sealing memories in their soul
  * ({@link Memory}: the race, the spells, the magic's growth, and up to {@link #MAX_ITEMS}
- * special items). The soul's archive ({@link SoulArchive}) lives outside the worlds: in another world the player awakens
+ * special items). Points are earned only in a world made in survival and without commands ({@link #fair}, 1.101.0). The soul's archive ({@link SoulArchive}) lives outside the worlds: in another world the player awakens
  * it once, from the Adventure Book's last chapter, and gets back all it holds (the archive is then empty).
  */
 public final class Reincarnation {
@@ -78,7 +79,7 @@ public final class Reincarnation {
      * Server to client: the points, the monsters towards the next point, whether the soul was awakened here, what the
      * archive holds (memories by bit, items), whether it was sealed in this world, and whether it can be awakened now.
      */
-    public record Sync(int points, int kills, boolean awakened, int archive, List<ItemStack> items, boolean sealedHere, boolean canAwaken)
+    public record Sync(int points, int kills, boolean awakened, int archive, List<ItemStack> items, boolean sealedHere, boolean canAwaken, boolean fair)
             implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(id("reincarnation_sync"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Sync> CODEC = CustomPacketPayload.codec((p, buf) -> {
@@ -92,6 +93,7 @@ public final class Reincarnation {
             }
             buf.writeBoolean(p.sealedHere);
             buf.writeBoolean(p.canAwaken);
+            buf.writeBoolean(p.fair);
         }, buf -> {
             int points = buf.readVarInt();
             int kills = buf.readVarInt();
@@ -102,7 +104,7 @@ public final class Reincarnation {
             for (int i = 0; i < n; i++) {
                 items.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
             }
-            return new Sync(points, kills, awakened, archive, items, buf.readBoolean(), buf.readBoolean());
+            return new Sync(points, kills, awakened, archive, items, buf.readBoolean(), buf.readBoolean(), buf.readBoolean());
         });
 
         public boolean holds(Memory memory) {
@@ -140,6 +142,7 @@ public final class Reincarnation {
             registrar.playToServer(Action.TYPE, Action.CODEC, Reincarnation::handleAction);
         });
         NeoForge.EVENT_BUS.addListener(Reincarnation::onDeath);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> fair(e.getServer()));
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
             if (e.getEntity() instanceof ServerPlayer player && of(player).dirty) {
                 syncNow(player);
@@ -159,28 +162,64 @@ public final class Reincarnation {
 
     static final class WorldId extends SavedData {
         String id = UUID.randomUUID().toString();
+        /** It was once in another mode than survival, or with commands: no points are earned in it any more. */
+        boolean spoilt;
 
         static WorldId load(CompoundTag tag, HolderLookup.Provider provider) {
             WorldId world = new WorldId();
             if (!tag.getString("id").isEmpty()) {
                 world.id = tag.getString("id");
             }
+            world.spoilt = tag.getBoolean("spoilt");
             return world;
         }
 
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
             tag.putString("id", this.id);
+            tag.putBoolean("spoilt", this.spoilt);
             return tag;
         }
     }
 
     /** This world's id, made the first time it is asked for. */
     public static String worldId(MinecraftServer server) {
+        return world(server).id;
+    }
+
+    private static WorldId world(MinecraftServer server) {
         WorldId world = server.overworld().getDataStorage().computeIfAbsent(
                 new SavedData.Factory<>(WorldId::new, WorldId::load, null), "otherside_world_id");
         world.setDirty();
-        return world.id;
+        return world;
+    }
+
+    /** For the GameTests, whose world is a creative one: what {@link #fair} says there (null: the truth). */
+    @javax.annotation.Nullable
+    public static Boolean judged;
+
+    /**
+     * Whether points can be earned in this world (1.101.0): one made in survival (hardcore too) and without commands. Once its
+     * commands are allowed (opened to the LAN with them) or its mode is another, it is no longer one, for good.
+     */
+    public static boolean fair(MinecraftServer server) {
+        if (judged != null) {
+            return judged;
+        }
+        WorldId world = world(server);
+        if (!world.spoilt && (server.getWorldData().getGameType() != GameType.SURVIVAL || server.getWorldData().isAllowCommands()
+                || server.getPlayerList().isAllowCommandsForAllPlayers())) {
+            world.spoilt = true;
+        }
+        return !world.spoilt;
+    }
+
+    /** The only name the points' command answers to. */
+    public static final String KEEPER = "MarcoH4";
+
+    /** Whether {@code player} may use the points' command: Marco alone (on a server of others, as an operator). */
+    public static boolean keeper(String name, boolean operator, boolean ownWorld) {
+        return KEEPER.equals(name) && (operator || ownWorld);
     }
 
     // ---------------------------------------------------------------------
@@ -189,6 +228,9 @@ public final class Reincarnation {
 
     private static void onDeath(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player == event.getEntity()) {
+            return;
+        }
+        if (!fair(player.server)) {
             return;
         }
         ResourceLocation kind = Bestiary.id(event.getEntity().getType());
@@ -402,6 +444,6 @@ public final class Reincarnation {
         SoulArchive archive = archive(player);
         boolean here = !archive.isEmpty() && archive.sealedIn.equals(worldId(player.server));
         PacketDistributor.sendToPlayer(player, new Sync(data.points, data.kills, data.awakened, archive.mask(),
-                List.copyOf(archive.items), here, canAwaken(player, archive)));
+                List.copyOf(archive.items), here, canAwaken(player, archive), fair(player.server)));
     }
 }

@@ -57,7 +57,7 @@ public final class WildsDemo {
     public static boolean enabled() {
         return demo().equals("tiger") || demo().equals("trees") || demo().equals("clearing") || demo().equals("frozen") || demo().equals("colossal")
                 || demo().equals("bastion") || demo().equals("worlds") || demo().equals("screens") || demo().equals("pyramid") || demo().equals("base") || demo().equals("duel") || demo().equals("dune") || demo().equals("dance") || demo().equals("throne")
-                || demo().equals("sketch") || demo().equals("book") || demo().equals("fresh");
+                || demo().equals("breath") || demo().equals("flora") || demo().equals("beasts") || demo().equals("night") || demo().equals("sketch") || demo().equals("book") || demo().equals("fresh");
     }
 
     private interface Act {
@@ -202,6 +202,14 @@ public final class WildsDemo {
             frozen();
         } else if (demo().equals("colossal")) {
             colossal();
+        } else if (demo().equals("beasts")) {
+            beasts();
+        } else if (demo().equals("night")) {
+            night();
+        } else if (demo().equals("flora")) {
+            flora();
+        } else if (demo().equals("breath")) {
+            breath();
         } else if (demo().equals("bastion")) {
             bastion();
         } else if (demo().equals("screens")) {
@@ -807,6 +815,301 @@ public final class WildsDemo {
         }
     }
 
+    /** A flat of grass (radius 24) with nothing over it, in the plains nearest the middle of the world; the camera near it. */
+    private static void stage() {
+        server(30, (mc, server, player) -> {
+            var found = server.overworld().findClosestBiome3d(b -> b.is(Biomes.SNOWY_PLAINS) || b.is(Biomes.PLAINS), new BlockPos(900, 70, 900), 6400, 64, 64);
+            spot = found == null ? new BlockPos(900, 70, 900) : found.getFirst();
+            player.teleportTo(server.overworld(), spot.getX() + 0.5D, 120.0D, spot.getZ() + 0.5D, 0.0F, 30.0F);
+        });
+        land();
+        server(20, (mc, server, player) -> {
+            ServerLevel level = player.serverLevel();
+            spot = ground(level, spot).above(3);
+            for (int x = -24; x <= 24; x++) {
+                for (int z = -24; z <= 24; z++) {
+                    if (x * x + z * z < 580) {
+                        for (int y = -4; y < 22; y++) {
+                            level.setBlock(spot.offset(x, y, z), (y < 0 ? Blocks.GRASS_BLOCK : Blocks.AIR).defaultBlockState(), 2);
+                        }
+                    }
+                }
+            }
+            level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(spot).inflate(60.0D)).forEach(net.minecraft.world.entity.Entity::discard);
+        });
+    }
+
+    /** {@code beasts} (1.101.0): the three new ones, from the sides of their sheets, then each of their moves, frame by frame. */
+    private static void beasts() {
+        stage();
+        client(1, (mc, server, player) -> mc.options.hideGui = true);
+        var all = List.of(OtherSide.FLESH_BRUTE.get(), OtherSide.HOLLOW_STALKER.get(), OtherSide.HOLLOW_DEER.get());
+        String[] names = {"brute", "stalker", "deer"};
+        for (int i = 0; i < 3; i++) {
+            var type = all.get(i);
+            String name = names[i];
+            int which = i;
+            server(12, (mc, server, player) -> {
+                show(player, type);
+                near(player, 0.0D, 1.8D, 6.0D, 1.6D);
+            });
+            double[][] sides = {{0.0D, 6.0D}, {-3.6D, 4.6D}, {-6.0D, 0.0D}, {4.0D, -4.4D}};
+            for (int n = 0; n < sides.length; n++) {
+                double[] v = sides[n];
+                String shot = "beast_" + name + "_" + n;
+                server(8, (mc, server, player) -> near(player, v[0], 1.9D, v[1], 1.6D));
+                client(2, (mc, server, player) -> shot(mc, shot));
+            }
+            // its moves against a cow that can take them
+            server(10, (mc, server, player) -> {
+                ServerLevel level = player.serverLevel();
+                model.setNoAi(false);
+                var cow = EntityType.COW.create(level);
+                cow.setNoAi(true);
+                cow.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(900.0D);
+                cow.setHealth(900.0F);
+                cow.moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + (which == 0 ? 8.5D : 9.5D), 180.0F, 0.0F);
+                level.addFreshEntity(cow);
+                prey = cow;
+                near(player, -9.0D, 2.6D, 4.5D, 1.0D);
+                view(player, Vec3.atBottomCenterOf(spot).add(-9.5D, 2.6D, 4.5D), Vec3.atBottomCenterOf(spot).add(0.0D, 1.4D, 4.5D));
+            });
+            server(3, (mc, server, player) -> {
+                model.setTarget(prey);
+                ((com.marco.otherside.beast.Beast) model).begin(which == 0 ? com.marco.otherside.beast.FleshBruteEntity.POUNCE : which == 1 ? com.marco.otherside.beast.HollowStalkerEntity.SCREAM : com.marco.otherside.beast.HollowDeerEntity.CHARGE);
+            });
+            for (int n = 0; n < 12; n++) {
+                String shot = "beast_" + name + "_far" + (n < 10 ? "0" : "") + n;
+                client(which == 0 ? 2 : 4, (mc, server, player) -> shot(mc, shot));
+            }
+            for (int n = 0; n < 12; n++) {
+                String shot = "beast_" + name + "_near" + (n < 10 ? "0" : "") + n;
+                server(1, (mc, server, player) -> {
+                    Vec3 mid = model.position().lerp(prey.position(), 0.4D);
+                    Vec3 along = prey.position().subtract(model.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
+                    view(player, mid.add(-along.z * 7.0D, 2.4D, along.x * 7.0D), mid.add(0.0D, 1.5D, 0.0D));
+                });
+                client(2, (mc, server, player) -> shot(mc, shot));
+            }
+            server(5, (mc, server, player) -> {
+                OtherSide.LOGGER.info("[wilds demo] {}: the cow {} of 900", name, prey.getHealth());
+                prey.discard();
+                model.discard();
+            });
+        }
+        // the rat's tenth meal
+        server(20, (mc, server, player) -> {
+            show(player, OtherSide.FLESH_RAT.get());
+            model.setNoAi(false);
+            for (int i = 0; i < 9; i++) {
+                ((com.marco.otherside.entity.FleshRatEntity) model).eat();
+            }
+            near(player, -3.6D, 2.0D, 5.4D, 1.4D);
+        });
+        client(2, (mc, server, player) -> shot(mc, "beast_birth_00"));
+        server(1, (mc, server, player) -> ((com.marco.otherside.entity.FleshRatEntity) model).eat());
+        for (int n = 1; n < 14; n++) {
+            String shot = "beast_birth_" + (n < 10 ? "0" : "") + n;
+            client(3, (mc, server, player) -> shot(mc, shot));
+        }
+    }
+
+    /** {@code night} (1.101.0): a night in the Spirit Dimension, as it comes: who is about, and at dawn who is left. */
+    private static void night() {
+        server(40, (mc, server, player) -> {
+            ServerLevel spirit = server.getLevel(com.marco.otherside.world.SpiritDimension.SPIRIT);
+            server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+            server.overworld().setDayTime(18000L);
+            var found = spirit.findClosestBiome3d(b -> b.is(Biomes.PLAINS), new BlockPos(1500, 70, 1500), 6400, 64, 64);
+            spot = found == null ? new BlockPos(1500, 70, 1500) : found.getFirst();
+            player.setGameMode(GameType.CREATIVE);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            player.teleportTo(spirit, spot.getX() + 0.5D, 110.0D, spot.getZ() + 0.5D, 0.0F, 60.0F);
+        });
+        land();
+        for (int n = 0; n < 6; n++) {
+            int minute = n;
+            // each time from none, or the ones already there leave no room for more
+            server(1, (mc, server, player) -> {
+                List<net.minecraft.world.entity.Entity> gone = new java.util.ArrayList<>();
+                player.serverLevel().getAllEntities().forEach(e -> {
+                    if (e instanceof net.minecraft.world.entity.monster.Monster) {
+                        gone.add(e);
+                    }
+                });
+                gone.forEach(net.minecraft.world.entity.Entity::discard);
+            });
+            server(160, (mc, server, player) -> {
+            });
+            server(1, (mc, server, player) -> census(player.serverLevel(), minute));
+        }
+        server(20, (mc, server, player) -> {
+            var some = player.serverLevel().getEntitiesOfClass(com.marco.otherside.beast.HollowEntity.class, player.getBoundingBox().inflate(140.0D));
+            if (!some.isEmpty()) {
+                var one = some.getFirst();
+                one.setNoAi(true);
+                player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 2000));
+                view(player, one.position().add(Vec3.directionFromRotation(0.0F, one.getYRot() + 25.0F).scale(6.5D)).add(0.0D, 2.2D, 0.0D), one.position().add(0.0D, 1.6D, 0.0D));
+            }
+        });
+        client(30, (mc, server, player) -> mc.options.hideGui = true);
+        client(2, (mc, server, player) -> shot(mc, "beast_night"));
+        server(380, (mc, server, player) -> server.overworld().setDayTime(24000L + 2000L));
+        server(5, (mc, server, player) -> census(player.serverLevel(), 99));
+    }
+
+    private static void census(ServerLevel level, int when) {
+        java.util.Map<String, Integer> who = new java.util.TreeMap<>();
+        for (var e : level.getAllEntities()) {
+            if (e instanceof net.minecraft.world.entity.monster.Monster) {
+                who.merge(EntityType.getKey(e.getType()).getPath(), 1, Integer::sum);
+            }
+        }
+        OtherSide.LOGGER.info("[wilds demo] night {} ({}): {}", when, level.dimension().location(), who);
+    }
+
+    /** {@code flora} (1.101.0): the low grass, the banana plant and the pineapple on a flat, and a jungle where they grow. */
+    private static void flora() {
+        stage();
+        server(20, (mc, server, player) -> {
+            ServerLevel level = player.serverLevel();
+            var random = net.minecraft.util.RandomSource.create(5L);
+            for (int n = 0; n < 4; n++) {
+                com.marco.otherside.flora.BananaPlant.grow(level, spot.offset(-7 + n * 4, 0, -4 - n % 2 * 3), random, true);
+            }
+            for (int age = 0; age < 4; age++) {
+                var stem = com.marco.otherside.flora.Flora.BANANA_STEM.get().defaultBlockState();
+                BlockPos at = spot.offset(-3 + age * 2, 0, 3);
+                level.setBlock(at, stem, 3);
+                level.setBlock(at.above(), stem, 3);
+                level.setBlock(at.above().south(), com.marco.otherside.flora.Flora.BANANA_BUNCH.get().defaultBlockState().setValue(com.marco.otherside.flora.BananaPlant.Bunch.AGE, age), 3);
+                level.setBlock(spot.offset(-3 + age * 2, 0, 6), com.marco.otherside.flora.Flora.PINEAPPLE_PLANT.get().defaultBlockState().setValue(com.marco.otherside.flora.PineappleBlock.AGE, age), 3);
+            }
+            level.setBlock(spot.offset(5, 0, 6), com.marco.otherside.flora.Flora.BANANA_SAPLING.get().defaultBlockState(), 3);
+            for (int x = -9; x <= 9; x++) {
+                for (int z = 8; z <= 12; z++) {
+                    level.setBlock(spot.offset(x, 0, z), x < -3 ? com.marco.otherside.flora.Flora.LOW_GRASS.get().defaultBlockState() : x < 3 ? Blocks.SHORT_GRASS.defaultBlockState()
+                            : random.nextBoolean() ? com.marco.otherside.flora.Flora.LOW_GRASS.get().defaultBlockState() : random.nextInt(3) == 0 ? Blocks.SHORT_GRASS.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+            near(player, 0.0D, 3.6D, 9.5D, 3.6D);
+        });
+        double[][] views = {{0.0D, 4.6D, 9.5D, 3.4D}, {-1.0D, 2.0D, 7.4D, 1.0D}, {3.0D, 1.9D, 7.4D, 1.0D}, {-4.0D, 3.6D, 17.0D, 0.0D}, {5.0D, 9.0D, 6.0D, 3.0D}};
+        for (int i = 0; i < views.length; i++) {
+            double[] v = views[i];
+            String name = "flora_0" + i;
+            server(12, (mc, server, player) -> near(player, v[0], v[1], v[2], v[3]));
+            client(2, (mc, server, player) -> shot(mc, name));
+        }
+        // the wild: jungles new to this world
+        for (int n = 0; n < 3; n++) {
+            int far = 3000 + n * 2500;
+            String name = "flora_wild" + n;
+            server(60, (mc, server, player) -> {
+                var found = server.overworld().findClosestBiome3d(b -> b.is(net.minecraft.tags.BiomeTags.IS_JUNGLE), new BlockPos(far, 70, -far), 6400, 64, 64);
+                spot = found == null ? new BlockPos(far, 70, -far) : found.getFirst();
+                player.teleportTo(server.overworld(), spot.getX() + 0.5D, 120.0D, spot.getZ() + 0.5D, 0.0F, 60.0F);
+            });
+            land();
+            server(40, (mc, server, player) -> {
+                ServerLevel level = player.serverLevel();
+                int bananas = 0;
+                int pines = 0;
+                int low = 0;
+                BlockPos crown = null;
+                for (BlockPos p : BlockPos.betweenClosed(spot.offset(-80, 0, -80).atY(60), spot.offset(80, 0, 80).atY(130))) {
+                    var state = level.getBlockState(p);
+                    if (state.is(com.marco.otherside.flora.Flora.BANANA_CROWN.get())) {
+                        bananas++;
+                        crown = crown == null || p.distSqr(spot) < crown.distSqr(spot) ? p.immutable() : crown;
+                    } else if (state.is(com.marco.otherside.flora.Flora.PINEAPPLE_PLANT.get())) {
+                        pines++;
+                    } else if (state.is(com.marco.otherside.flora.Flora.LOW_GRASS.get())) {
+                        low++;
+                    }
+                }
+                OtherSide.LOGGER.info("[wilds demo] {} round {}: {} banana plants, {} pineapples, {} low grass; one at {}", name, spot, bananas, pines, low, crown);
+                if (crown != null) {
+                    Vec3 at = Vec3.atCenterOf(crown).add(0.0D, -1.0D, 0.0D);
+                    Vec3 best = at.add(6.0D, 1.0D, 6.0D);
+                    double open = -1.0D;
+                    for (int a = 0; a < 360; a += 15) {
+                        Vec3 to = at.add(Vec3.directionFromRotation(-8.0F, a).scale(8.0D));
+                        double d = level.clip(new net.minecraft.world.level.ClipContext(at.add(Vec3.directionFromRotation(-8.0F, a).scale(1.2D)), to, net.minecraft.world.level.ClipContext.Block.VISUAL,
+                                net.minecraft.world.level.ClipContext.Fluid.NONE, player)).getLocation().distanceTo(at);
+                        if (d > open) {
+                            open = d;
+                            best = at.add(to.subtract(at).normalize().scale(d - 0.4D));
+                        }
+                    }
+                    view(player, best, at);
+                }
+            });
+            client(2, (mc, server, player) -> shot(mc, name));
+        }
+    }
+
+    /** {@code breath} (1.101.0): where a colossal dragon's breath leaves it, standing, lying and flying, and whom it goes for. */
+    private static void breath() {
+        stage();
+        server(30, (mc, server, player) -> {
+            show(player, OtherSide.COLOSSAL_RED_DRAGON.get());
+            great = (com.marco.otherside.nether.ColossalDragonEntity) model;
+            great.setNoAi(false);
+            great.tame(player);
+        });
+        for (String how : new String[]{"stand", "lie", "fly"}) {
+            server(how.equals("stand") ? 5 : 40, (mc, server, player) -> {
+                great.setOrderedToSit(how.equals("lie"));
+                if (how.equals("fly")) {
+                    great.setInSittingPose(false);
+                    ServerLevel level = player.serverLevel();
+                    var pig = EntityType.PIG.create(level);
+                    pig.setNoAi(true);
+                    pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400.0D);
+                    pig.setHealth(400.0F);
+                    pig.moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 14.5D, 0.0F, 0.0F);
+                    level.addFreshEntity(pig);
+                    prey = pig;
+                    var cow = EntityType.COW.create(level);
+                    cow.setNoAi(true);
+                    cow.moveTo(spot.getX() + 2.5D, spot.getY(), spot.getZ() + 14.5D, 0.0F, 0.0F);
+                    level.addFreshEntity(cow);
+                    bystander = cow;
+                    great.setTarget(pig);
+                }
+                near(player, 15.0D, 7.0D, 9.0D, 5.0D);
+            });
+            for (int k = 0; k < (how.equals("fly") ? 3 : 1); k++) {
+                String name = "breath_" + how + k;
+                server(8, (mc, server, player) -> {
+                    if (how.equals("fly")) {
+                        Vec3 at = great.position().add(0.0D, 4.0D, 0.0D);
+                        Vec3 side = Vec3.directionFromRotation(0.0F, great.getYRot() - 70.0F).scale(17.0D);
+                        view(player, at.add(side).add(0.0D, 2.0D, 0.0D), at);
+                    }
+                    great.breathe();
+                });
+                for (int n = 0; n < 6; n++) {
+                    String shot = name + n;
+                    client(2, (mc, server, player) -> {
+                        var drawn = (com.marco.otherside.nether.ColossalDragonEntity) mc.level.getEntity(great.getId());
+                        var renderer = (com.marco.otherside.client.renderer.ColossalDragonRenderer) mc.getEntityRenderDispatcher().getRenderer(drawn);
+                        Vec3 seen = renderer.mouth(drawn, 1.0F).subtract(drawn.position());
+                        OtherSide.LOGGER.info("[wilds demo] {}: mouth drawn {} worked out {}, {} apart", shot, seen, great.mouth().subtract(great.position()), f(seen.distanceTo(great.mouth().subtract(great.position()))));
+                        shot(mc, shot);
+                    });
+                }
+                client(24, (mc, server, player) -> {
+                });
+            }
+        }
+        client(5, (mc, server, player) -> OtherSide.LOGGER.info("[wilds demo] the pig {} of 400, the cow beside it {} of 10", prey.getHealth(), bystander.getHealth()));
+    }
+
+    private static volatile LivingEntity bystander;
+
     /** {@code colossal}: the colossal dragons from the sides of the sheet, their evolution, and a flight on one. */
     private static void colossal() {
         server(30, (mc, server, player) -> {
@@ -1095,9 +1398,6 @@ public final class WildsDemo {
             player.teleportTo(player.serverLevel(), floor.getX() + 0.5D, floor.getY(), floor.getZ() + 0.5D, 180.0F, 5.0F);
             com.marco.otherside.reincarnation.Reincarnation.of(player).addPoints(12);
             com.marco.otherside.reincarnation.Reincarnation.syncNow(player);
-            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(OtherSide.BANDAGE.get()));
-            com.marco.otherside.injury.Injuries.wound(player, com.marco.otherside.injury.BodyPart.ARMS, 3);
-            com.marco.otherside.injury.Injuries.wound(player, com.marco.otherside.injury.BodyPart.LEGS, 1);
         });
         client(60, (mc, server, player) -> OtherSide.LOGGER.info("[wilds demo] no menu: {} fps", mc.getFps()));
         String[] tabs = {"missions", "beasts", "items", "magic", "body", "soul"};
@@ -1122,8 +1422,6 @@ public final class WildsDemo {
         client(2, (mc, server, player) -> mc.setScreen(null));
         client(6, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.ParticleSettingsScreen(null)));
         shots("settings", 0.5D, 0.5D, 0.5D, 0.6D);
-        client(6, (mc, server, player) -> mc.setScreen(new com.marco.otherside.client.injury.BandageScreen()));
-        shots("bandage", 0.5D, 0.4D, 0.4D, 0.5D);
         meet(OtherSide.SAF, e -> {
         });
         client(6, (mc, server, player) -> com.marco.otherside.client.SafChat.open((com.marco.otherside.entity.SafEntity) mc.level.getEntity(met.getId())));

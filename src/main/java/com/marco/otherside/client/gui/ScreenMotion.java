@@ -18,7 +18,6 @@ import com.marco.otherside.client.cyber.SurgeryScreen;
 import com.marco.otherside.client.energy.ElectricFurnaceScreen;
 import com.marco.otherside.client.energy.SolarPanelScreen;
 import com.marco.otherside.client.hearth.HearthTalk;
-import com.marco.otherside.client.injury.BandageScreen;
 import com.marco.otherside.client.magic.BuildModeScreen;
 import com.marco.otherside.client.book.BookScreen;
 import com.marco.otherside.client.magic.MorphMenuScreen;
@@ -93,7 +92,7 @@ public final class ScreenMotion {
     /** Whether the menu can be drawn once more after it closed (it only draws, and holds nothing that is gone by then). */
     private static boolean leaves(Screen s) {
         return s instanceof BookScreen || s instanceof PlazaShopScreen || s instanceof CamScreen || s instanceof ClockMachineScreen
-                || s instanceof ComputerCaseScreen || s instanceof ElectricFurnaceScreen || s instanceof SolarPanelScreen || s instanceof BandageScreen
+                || s instanceof ComputerCaseScreen || s instanceof ElectricFurnaceScreen || s instanceof SolarPanelScreen
                 || s instanceof MorphMenuScreen || s instanceof DragonScreen || s instanceof ParticleSettingsScreen || s instanceof HearthTalk.TradeScreen;
     }
 
@@ -111,9 +110,6 @@ public final class ScreenMotion {
         }
         if (s instanceof MorphMenuScreen || s instanceof SafChatScreen || s instanceof ParticleSettingsScreen) {
             return 0x7FF09A;
-        }
-        if (s instanceof BandageScreen) {
-            return 0xFF8A7A;
         }
         if (s instanceof DragonScreen dragon) {
             return dragon.accent();

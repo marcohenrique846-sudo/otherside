@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "otherside:block/banana_stem",
+        "y": 0
+      },
+      {
+        "model": "otherside:block/banana_stem",
+        "y": 90
+      },
+      {
+        "model": "otherside:block/banana_stem",
+        "y": 180
+      },
+      {
+        "model": "otherside:block/banana_stem",
+        "y": 270
+      }
+    ]
+  }
+}

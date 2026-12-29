@@ -6,6 +6,33 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.101.0] - 2026-12-29
+
+### Adicionado
+- **Bruto de Carne**: quando um Rato de Carne come **10 criaturas**, ele incha, se racha e vira um gigante muito forte (220 de vida, 18 de dano). Golpeia duas vezes com as garras, salta em quem está longe e se cura a cada presa.
+- **Espreitador Oco**: monstro de crânio de veado que aparece **à noite na Dimensão Espiritual** (70 de vida, 11 de dano). O grito dele escurece a sua vista e deixa você lento por um instante.
+- **Veado Oco**: aparece nas mesmas noites e é um pouco mais fraco (55 de vida, 9 de dano). De longe, raspa o chão e investe em linha reta: saia da frente. De perto, usa os chifres e os cascos. Quando amanhece, os dois somem.
+- **Bananeiras** nas selvas (raras nas savanas, praias e pântanos). Clique com o botão direito num cacho amarelo para colher bananas; o cacho cresce de novo. As folhas soltam mudas para plantar.
+- **Abacaxi**: dá para comer ou plantar em terra, areia ou solo arado. Maduro, colha com o botão direito e o pé dá outro. Nasce nas selvas.
+- **Grama Rasteira**, uma grama mais baixa, nos campos e florestas. Com farinha de osso, vira grama comum.
+- O mercador de comida da ilha vende bananas e abacaxis.
+
+### Alterado
+- **O ícone do Livro de Aventuras foi redesenhado.**
+- **O dragão adulto domesticado só ataca quem você bater ou quem bater em você.** Sem ninguém montado, o fogo dele fere só o alvo. Montado, quem mira é você, e o fogo fere tudo em volta de onde explode.
+- **Pontos de reencarnação só são ganhos em mundos justos**: criados no modo sobrevivência e sem comandos. Se os comandos forem ligados depois (até pela rede local), o mundo deixa de valer para sempre. A página da Alma, no Livro de Aventuras, avisa quando o mundo não vale.
+- O comando que dá pontos de reencarnação só funciona para o jogador **MarcoH4**.
+
+### Removido
+- **Sistema de sangue do jogador**: ferimentos, sangramento, manchas no corpo e o Curativo.
+
+### Corrigido
+- A bola de fogo do dragão adulto saía do lugar errado. Agora sai da boca, em pé, deitado ou voando.
+
+> Plantas novas só nascem em lugares que você ainda não visitou. Curativos guardados em mundos antigos somem.
+
+---
+
 ## [1.100.0] - 2026-12-28
 
 ### Adicionado

@@ -238,6 +238,44 @@ public class ColossalGameTests {
         });
     }
 
+    /**
+     * 1.101.0: a tamed one goes for whom its owner hits and who hits its owner, and for nobody else, not even one who hits it; and
+     * breathing of itself it hurts its target alone. A wild one still hits back.
+     */
+    @GameTest(template = "flat17", timeoutTicks = 200, batch = "colossal", skyAccess = true)
+    public static void testColossalMindsItsOwnerAlone(GameTestHelper helper) {
+        ColossalDragonEntity dragon = helper.spawn(OtherSide.COLOSSAL_RED_DRAGON.get(), new BlockPos(8, 2, 4));
+        ServerPlayer player = owner(helper, dragon);
+        var golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(8, 2, 14));
+        var cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(9, 2, 14));
+        dragon.hurt(helper.getLevel().damageSources().mobAttack(golem), 5.0F);
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(dragon.getTarget() == null, "Not for its own sake: " + dragon.getTarget());
+            player.tickCount += 200; // (one just come hits nobody it would mind)
+            player.setLastHurtMob(golem);
+        });
+        helper.runAfterDelay(26, () -> helper.succeedWhen(() -> {
+            helper.assertTrue(golem.getHealth() < golem.getMaxHealth(), "Its owner's quarry is hurt: " + dragon.getTarget());
+            helper.assertTrue(cow.getHealth() == cow.getMaxHealth() && !cow.isOnFire(), "The one beside it is not: " + cow.getHealth());
+            player.discard();
+            dragon.discard();
+        }));
+    }
+
+    /** 1.101.0: the breath leaves between the jaws: ahead of the dragon and where its neck puts its head in each posture. */
+    @GameTest(template = "empty3x3")
+    public static void testDragonBreathLeavesTheMouth(GameTestHelper helper) {
+        Vec3 stands = com.marco.otherside.nether.ColossalDragonPose.mouth(false, false, true, 0.0F, 0.0F, 0.0F, 0.0F);
+        Vec3 flies = com.marco.otherside.nether.ColossalDragonPose.mouth(true, false, true, 0.0F, 0.0F, 0.0F, 0.0F);
+        Vec3 lies = com.marco.otherside.nether.ColossalDragonPose.mouth(false, true, true, 0.0F, 0.0F, 0.0F, 0.0F);
+        helper.assertTrue(stands.y > flies.y && flies.y > lies.y && lies.y > 0.5D, "High, stretched, low: " + stands + flies + lies);
+        helper.assertTrue(flies.z > stands.z + 0.5D && stands.z > 5.0D && Math.abs(stands.x) < 0.01D, "Before it: " + stands + flies);
+        Vec3 left = com.marco.otherside.nether.ColossalDragonPose.mouth(false, false, true, 0.0F, -50.0F, 0.0F, 0.0F);
+        Vec3 east = com.marco.otherside.nether.ColossalDragonPose.mouth(false, false, true, -90.0F, 0.0F, 0.0F, 0.0F);
+        helper.assertTrue(left.x > 1.0D && east.x > 5.0D && Math.abs(east.z) < 0.01D, "Where it looks: " + left + ", where it faces: " + east);
+        helper.succeed();
+    }
+
     /** The bastion, built in the Nether: its chests and its guards are there, and all of them can be walked to from the gate. */
     @GameTest(template = "empty3x3", timeoutTicks = 1200, batch = "frozenBastion")
     public static void testFrozenBastion(GameTestHelper helper) {

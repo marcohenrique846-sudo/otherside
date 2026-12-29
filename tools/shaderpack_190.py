@@ -102,6 +102,10 @@ def blocks():
         text = text.replace("minecraft:glowstone", "minecraft:glowstone otherside:dune_lamp", 1)
     if "otherside:b75_circuit" not in text:
         text = text.replace("minecraft:redstone_block", "minecraft:redstone_block otherside:b75_circuit", 1)
+    # 1.101.0: the low grass, the banana plant and the pineapple, with the plants and the leaves (once)
+    if "otherside:low_grass" not in text:
+        text = text.replace("minecraft:short_grass", "minecraft:short_grass otherside:low_grass otherside:banana_sapling otherside:pineapple_plant", 1)
+        text = text.replace("minecraft:flowering_azalea_leaves", "minecraft:flowering_azalea_leaves otherside:banana_crown", 1)
     if "block.10003" not in text:
         text = text.replace("minecraft:flowering_azalea_leaves minecraft:vine",
                             "minecraft:flowering_azalea_leaves minecraft:vine otherside:violet_birch_leaves")

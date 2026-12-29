@@ -15,6 +15,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.ItemSupplier;
@@ -23,6 +24,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 1.96.0: the breath of a colossal dragon: a great ball of fire, or of ice, that bursts where it hits and hurts all round it (never
@@ -31,6 +33,15 @@ import net.minecraft.world.phys.Vec3;
 public class DragonOrbEntity extends AbstractHurtingProjectile implements ItemSupplier {
 
     public static final double REACH = 4.5D;
+    /** Client: how far from its path it is first drawn, in the mouth that breathed it (null: not looked for yet), and since when. */
+    @Nullable
+    public Vec3 slip;
+    public float slipFrom;
+    /** Breathed by a tamed dragon of itself: whom at. It hurts nobody else. */
+    private boolean choosy;
+    @Nullable
+    private LivingEntity quarry;
+
     private static final EntityDataAccessor<Boolean> ICE = SynchedEntityData.defineId(DragonOrbEntity.class, EntityDataSerializers.BOOLEAN);
 
     public DragonOrbEntity(EntityType<? extends DragonOrbEntity> type, Level level) {
@@ -53,6 +64,17 @@ public class DragonOrbEntity extends AbstractHurtingProjectile implements ItemSu
         builder.define(ICE, false);
     }
 
+    /** It is for {@code target} alone: whoever else is in the way or near it comes to no harm (1.101.0). */
+    void only(@Nullable LivingEntity target) {
+        this.choosy = true;
+        this.quarry = target;
+    }
+
+    /** Whether it lets {@code target} be. */
+    private boolean spares(Entity target) {
+        return this.friend(target) || this.choosy && target != this.quarry && !(target instanceof EnderDragonPart part && part.parentMob == this.quarry);
+    }
+
     public boolean isIce() {
         return this.entityData.get(ICE);
     }
@@ -73,7 +95,7 @@ public class DragonOrbEntity extends AbstractHurtingProjectile implements ItemSu
 
     @Override
     protected boolean canHitEntity(Entity target) {
-        return !this.friend(target) && super.canHitEntity(target);
+        return !this.spares(target) && super.canHitEntity(target);
     }
 
     @Override
@@ -90,7 +112,7 @@ public class DragonOrbEntity extends AbstractHurtingProjectile implements ItemSu
         LivingEntity dragon = owner instanceof LivingEntity living ? living : null;
         for (LivingEntity one : server.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(REACH))) {
             double far = Math.max(0.0D, one.getBoundingBox().getCenter().distanceTo(at) - one.getBbWidth() * 0.5D);
-            if (this.friend(one) || far > REACH) {
+            if (this.spares(one) || far > REACH) {
                 continue;
             }
             float much = (float) (14.0D * (1.0D - 0.6D * far / REACH));

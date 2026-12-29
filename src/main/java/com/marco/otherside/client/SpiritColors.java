@@ -24,13 +24,18 @@ public final class SpiritColors {
     private SpiritColors() {
     }
 
+    /** 1.101.0: the low grass in the hand, in the green the game gives its own there. */
+    public static void registerItems(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, layer) -> 0xFF000000 | net.minecraft.world.level.GrassColor.get(0.5D, 1.0D), com.marco.otherside.flora.Flora.LOW_GRASS.get());
+    }
+
     public static void register(RegisterColorHandlersEvent.Block event) {
         event.register(spirit((state, level, pos, tint) -> level != null && pos != null
                 ? BiomeColors.getAverageGrassColor(level, state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos)
                 : GrassColor.getDefaultColor()), Blocks.LARGE_FERN, Blocks.TALL_GRASS);
         event.register(spirit((state, level, pos, tint) -> level != null && pos != null
                 ? BiomeColors.getAverageGrassColor(level, pos) : GrassColor.getDefaultColor()),
-                Blocks.GRASS_BLOCK, Blocks.FERN, Blocks.SHORT_GRASS, Blocks.POTTED_FERN);
+                Blocks.GRASS_BLOCK, Blocks.FERN, Blocks.SHORT_GRASS, Blocks.POTTED_FERN, com.marco.otherside.flora.Flora.LOW_GRASS.get());
         event.register(spirit((state, level, pos, tint) -> tint == 0 ? -1
                 : level != null && pos != null ? BiomeColors.getAverageGrassColor(level, pos) : GrassColor.getDefaultColor()), Blocks.PINK_PETALS);
         event.register(spirit((state, level, pos, tint) -> FoliageColor.getEvergreenColor()), Blocks.SPRUCE_LEAVES);

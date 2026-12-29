@@ -1,7 +1,10 @@
 package com.marco.otherside.entity;
 
+import com.marco.otherside.OtherSide;
+import com.marco.otherside.beast.FleshBruteEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -28,6 +31,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
+import javax.annotation.Nullable;
+
 /**
  * Mutated Flesh Fish: a fast, tougher flesh rat. Created when a Flesh Fish eats its 4th mob and
  * the mutation roll hits (see {@link FleshFishEntity#growOnKill()}).
@@ -42,6 +47,11 @@ public class FleshRatEntity extends Monster {
     /** Synced: set when this rat was just born from a mutation, so the client plays the emerge effect. */
     private static final EntityDataAccessor<Boolean> JUST_MUTATED = SynchedEntityData.defineId(
             FleshRatEntity.class, EntityDataSerializers.BOOLEAN);
+
+    /** After this many meals it turns into a {@link FleshBruteEntity}. */
+    public static final int MEALS_TO_EVOLVE = 10;
+    private static final double SCALE = 1.3D;
+    private int meals;
 
     public final AnimationState idleState = new AnimationState();
     public final AnimationState attackState = new AnimationState();
@@ -77,7 +87,72 @@ public class FleshRatEntity extends Monster {
                 .add(Attributes.ARMOR, 4.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.3D)
                 .add(Attributes.FOLLOW_RANGE, 24.0D)
-                .add(Attributes.SCALE, 1.3D);
+                .add(Attributes.SCALE, SCALE);
+    }
+
+    public int meals() {
+        return this.meals;
+    }
+
+    /** It killed something: it swells a little with each, and the tenth is one too many. */
+    public void eat() {
+        if (this.isRemoved() || !this.isAlive()) {
+            return;
+        }
+        this.meals++;
+        this.swell();
+        this.heal(6.0F);
+        this.playSound(SoundEvents.GENERIC_EAT, 1.0F, 0.6F);
+        if (this.level() instanceof ServerLevel level) {
+            level.sendParticles(FleshFishEntity.BLOOD_BIG, this.getX(), this.getY(0.6D), this.getZ(), 4 + this.meals * 2, 0.3D, 0.2D, 0.3D, 0.0D);
+        }
+        if (this.meals >= MEALS_TO_EVOLVE) {
+            this.evolve();
+        }
+    }
+
+    private void swell() {
+        this.getAttribute(Attributes.SCALE).setBaseValue(SCALE + 0.035D * Math.min(this.meals, MEALS_TO_EVOLVE));
+    }
+
+    /** Turns into the Flesh Brute where it stands. */
+    @Nullable
+    public FleshBruteEntity evolve() {
+        FleshBruteEntity brute = this.level() instanceof ServerLevel level && !this.isRemoved() ? OtherSide.FLESH_BRUTE.get().create(level) : null;
+        if (brute == null) {
+            return null;
+        }
+        ServerLevel level = (ServerLevel) this.level();
+        brute.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0F);
+        brute.setYHeadRot(this.getYHeadRot());
+        brute.setYBodyRot(this.yBodyRot);
+        if (this.hasCustomName()) {
+            brute.setCustomName(this.getCustomName());
+            brute.setCustomNameVisible(this.isCustomNameVisible());
+        }
+        if (this.isPersistenceRequired()) {
+            brute.setPersistenceRequired();
+        }
+        brute.bear();
+        level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY(0.5D), this.getZ(), 3, 0.4D, 0.3D, 0.4D, 0.0D);
+        level.sendParticles(FleshFishEntity.BLOOD_BIG, this.getX(), this.getY(0.5D), this.getZ(), 90, 0.8D, 0.7D, 0.8D, 0.0D);
+        this.playSound(SoundEvents.SLIME_BLOCK_BREAK, 2.0F, 0.5F);
+        this.discard();
+        level.addFreshEntity(brute);
+        return brute;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Meals", this.meals);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.meals = tag.getInt("Meals");
+        this.swell();
     }
 
     @Override
@@ -88,7 +163,7 @@ public class FleshRatEntity extends Monster {
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
 
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this, FleshFishEntity.class, FleshRatEntity.class));
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this, FleshFishEntity.class, FleshRatEntity.class, FleshBruteEntity.class));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(
                 this, LivingEntity.class, 10, true, false, FleshFishEntity::isPrey));
     }

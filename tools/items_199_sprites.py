@@ -641,19 +641,6 @@ def chips(s, name):
 
 # ----- the rest, one by one
 
-@sprite('bandage')
-def bandage(s, name):
-    s.put(poly([(17, 22), (27, 24), (29.6, 29), (24, 29.4), (16, 27.4)], 1.2), 'white', -0.06)
-    s.put(poly([(5, 10), (27, 10), (27, 24), (5, 24)], 0.6), 'white', -0.10, line=True)
-    s.put(ell(16, 24, 11, 4.4, 1.5), 'white', -0.12)
-    s.put(cut(rect(5, 10, 27, 24, 5, 0.8)), 'white', -0.02, line=False, pattern=np.where(Y.astype(int) % 5 == 0, -0.14, 0))
-    s.put(ell(16, 10, 11, 4.8, 1.0), 'white', 0.08)
-    s.put(ring(16, 10, 6.6, 2.8, 0.9), 'white', -0.24, line=False)
-    s.put(ell(16, 10, 3.2, 1.6, 0.3), 'stone', -0.26)
-    s.put(rect(14, 14.6, 18, 22.4, 0.8), 'red', 0.05)
-    s.put(rect(11.8, 16.6, 20.2, 20.4, 0.8), 'red', 0.05, line=False)
-
-
 @sprite('drive_strap')
 def drive_strap(s, name):
     s.put(tube([(16, 27.4), (29, 27.4)], 1.9), 'leather', 0.02)
@@ -1100,23 +1087,59 @@ def arcane_door(s, name):
 # ----- by hand: those whose shapes say too little at this size, and the two that were pictures (the book, the wing)
 
 HAND = {
-    'adventure_book': ({'k': '3a1508', 'b': '8a3f1c', 'l': 'a8582c', 'o': 'd8690f', 'g': 'f3a21c', 'y': 'ffcf40', 'p': 'c0a074', 'P': 'ecd8ac'}, """
-        .......kkk......
-        ......kllbkk....
-        .....klgybbbkk..
-        ....klbbbgbbyok.
-        ...klbbbygbbbyk.
-        ..klbgbyybbbbkk.
-        .klbbyygbbbbkPk.
-        klgbbbbbbbgkPgk.
-        kbbygbbbbyykpok.
-        kkkbbgbbgyokok..
-        kpPkkbbygokgk...
-        kkPPPkkyokPk....
-        .kyPPPPkPpk.....
-        .ygkkPPpkk......
-        .y.gkkkok.......
-        .......k........"""),
+    # 1.101.0: redrawn standing, so that it reads as a book at this size: spine, sun, clasp, leaves and ribbon
+    'adventure_book': ({'k': '2a0f0c', 'd': '5a2414', 'b': '86401e', 'l': 'ad5c2a', 'h': 'd28240', 'o': 'c8600f', 'g': 'f0a01e', 'y': 'ffd04a', 'w': 'fff4b8',
+                       'p': 'b8935f', 'P': 'ecd8ac', 'W': 'fff6dc', 'r': 'e8791a', 'R': 'a8420e'}, """
+        ................
+        ..kkkkkkkkkkk...
+        .khdyyhhhhhygk..
+        .kgdyhlllllbgkk.
+        .kydhllgylllkWk.
+        .kldhlgwygbbkPk.
+        .kldlgwyyglyygk.
+        .kldllgygobgook.
+        .kgdlllgobbbkPk.
+        .kydyllbbbbgkpk.
+        .kbdyylbbbggkPk.
+        .kbkkkkkkkkkkpk.
+        .kkWPPPrPPPPPpk.
+        ..kpPPPrPPppkk..
+        ...kkkkrokkk....
+        ......rr.R......"""),
+    'banana': ({'k': '4a2410', 'b': '7a5a1c', 'w': 'fff6a0', 'y': 'ffdc3c', 'g': 'eaae1c', 'o': 'b8700f'}, """
+        ................
+        ............kk..
+        ...........kbk..
+        ..........kbbk..
+        ..........kyyk..
+        ..kk.....kwyygk.
+        .kbbk....kwyygk.
+        .kwyyk..kwyyygk.
+        .kwyyykkwyyygok.
+        ..kyyyyyyyyygok.
+        ..kgyyyyyyygook.
+        ...kgyyyyggook..
+        ....kgggggook...
+        .....kkooookk...
+        .......kkkk.....
+        ................"""),
+    'pineapple': ({'k': '2c2410', 'L': '9cd45c', 'G': '3c8c3c', 'w': 'fff09a', 'y': 'ffcf40', 'g': 'eea024', 'o': 'c4701a', 'd': '8c4414'}, """
+        ...k...k..k.....
+        ..kLk.kLkkLk....
+        ..kGLkkLkGLk.kk.
+        .kkGGLkGLGk.kLk.
+        kLGkGGGGLGkkLGk.
+        .kGGkGLGGGkGGk..
+        ..kkGGGLGGGGk...
+        ....kkgygkgk....
+        ....kwyogyok....
+        ...kwyogyogok...
+        ...kyogyogodk...
+        ...kogyogyodk...
+        ...kgyogyoodk...
+        ...kyogyogodk...
+        ....kgyogodk....
+        .....kkkkkk....."""),
     'seraph_wing': ({'k': '1a1410', 'g': 'd9a53c', 'y': 'fbe08a', 'w': 'e2d8bc', 's': '4c4c60', 'c': '38c8e8', 'C': 'd8ffff'}, """
         ....k......k....
         ...kgk.kk.kgk...
@@ -1134,23 +1157,6 @@ HAND = {
         ..kgkgkk.kkgkgk.
         ..kykyk...kykyk.
         ...k.k.....k.k.."""),
-    'bandage': ({'k': '4c4a78', 'W': 'ffffff', 'w': 'dedeec', 's': 'aeaecb', 'd': '8280a8', 'r': 'c62f3c', 'R': 'f0685c'}, """
-        ................
-        ................
-        ..kkWWWWWWWkk...
-        .kWWwsssswWWwk..
-        .kWwsdkkdswwwk..
-        .kwWwssssswwsk..
-        .kswwwwwwwwsdk..
-        .kWwwwRrwwwsdk..
-        .kWwwwRrwwwsdk..
-        .kWwRRRrrrwsdk..
-        .kswrrrrrrssdk..
-        .kWwwwRrwwwsdk..
-        .kWwwwrrwwwsdkk.
-        .kwwwwwwwwssdwwk
-        ..kksssssssswwsk
-        ....kkkkkkkkkkk."""),
     'spirit_weave_hood': ({'k': '06283c', 'd': '1a5a6c', 'b': '2e8c9c', 'l': '5cc4c8', 'w': 'c8fff4', 'x': '0a1826', 'e': 'e8fffa', 'f': '58d8d8'}, """
         ................
         ......kkkk......
@@ -1209,6 +1215,5 @@ if __name__ == '__main__':
         sys.exit()
     for n in args or SPRITES:
         path = os.path.join(TEX, 'item', n + '.png')
-        assert os.path.exists(path), n
         draw(n).save(path)
     print(len(args or SPRITES), 'sprites')

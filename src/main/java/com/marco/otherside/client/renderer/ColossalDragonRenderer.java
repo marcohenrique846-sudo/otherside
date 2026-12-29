@@ -13,6 +13,8 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /** 1.96.0: the colossal dragons, of ice and red: the body, then the skin of the wings, seen through, then the light of the eyes. */
 public class ColossalDragonRenderer extends MobRenderer<ColossalDragonEntity, ColossalDragonModel> {
@@ -53,6 +55,16 @@ public class ColossalDragonRenderer extends MobRenderer<ColossalDragonEntity, Co
     @Override
     protected void scale(ColossalDragonEntity dragon, PoseStack pose, float partial) {
         pose.scale(SCALE, SCALE, SCALE);
+    }
+
+    /** Where the opening between its jaws is drawn now (the breath leaves there: {@link DragonOrbRenderer}). */
+    public Vec3 mouth(ColossalDragonEntity dragon, float partial) {
+        float body = Mth.rotLerp(partial, dragon.yBodyRotO, dragon.yBodyRot);
+        float head = Mth.rotLerp(partial, dragon.yHeadRotO, dragon.yHeadRot);
+        this.model.prepareMobModel(dragon, 0.0F, 0.0F, partial);
+        this.model.setupAnim(dragon, dragon.walkAnimation.position(partial), Math.min(1.0F, dragon.walkAnimation.speed(partial)), dragon.tickCount + partial,
+                Mth.wrapDegrees(head - body), Mth.lerp(partial, dragon.xRotO, dragon.getXRot()));
+        return dragon.getPosition(partial).add(this.model.mouth(dragon.isPassenger() ? 0.0F : body));
     }
 
     private static final class Wings extends RenderLayer<ColossalDragonEntity, ColossalDragonModel> {

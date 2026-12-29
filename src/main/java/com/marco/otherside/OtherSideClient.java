@@ -94,8 +94,7 @@ public class OtherSideClient {
         modEventBus.addListener(com.marco.otherside.client.renderer.SeraphWingLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.cyber.SpineMarkLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.renderer.ElectricAuraLayer::addLayers);
-        // 1.41.0: wounds drawn on the body, the sub-armor under the armor
-        modEventBus.addListener(com.marco.otherside.client.injury.InjuryLayer::addLayers);
+        // 1.41.0: the sub-armor under the armor
         modEventBus.addListener(com.marco.otherside.client.armor.SubArmorLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.armor.ArchmageModel::registerLayers); // (1.77.0: the Archmage's attire)
         modEventBus.addListener(com.marco.otherside.client.armor.ArchmageModel::forget);
@@ -108,6 +107,7 @@ public class OtherSideClient {
         com.marco.otherside.client.clockwork.ClockClient.register(modEventBus);
         // The Spirit Dimension's grey biomes
         modEventBus.addListener(com.marco.otherside.client.SpiritColors::register);
+        modEventBus.addListener(com.marco.otherside.client.SpiritColors::registerItems);
         modEventBus.addListener(this::registerShaders);
         modEventBus.addListener(com.marco.otherside.client.SoulWindClient::registerParticles);
         modEventBus.addListener(com.marco.otherside.client.WaterEffects::registerParticles);
@@ -203,9 +203,7 @@ public class OtherSideClient {
         com.marco.otherside.computer.HologramBlock.clientTalk = pos -> net.minecraft.client.Minecraft.getInstance()
                 .setScreen(new com.marco.otherside.client.computer.HoloChatScreen(pos));
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.sound.SpiritMusic::onSelectMusic);
-        // 1.41.0: wounds and bandages, the wardrobe (sub-armor and cosmetic armor) beside the inventory
-        com.marco.otherside.client.injury.InjuryClient.init();
-        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.injury.InjuryClient::onClientTick);
+        // 1.41.0: the wardrobe (sub-armor and cosmetic armor) beside the inventory
         com.marco.otherside.client.armor.WardrobeClient.init();
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobeClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.armor.WardrobePanel::onRenderBackground);
@@ -588,12 +586,15 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.BLADE_FAMILIAR.get(), BladeFamiliarRenderer::new);
         event.registerEntityRenderer(OtherSide.BUTTERFLY.get(), ButterflyRenderer::new);
         event.registerEntityRenderer(OtherSide.TIGER.get(), com.marco.otherside.client.renderer.TigerRenderer::new);
+        event.registerEntityRenderer(OtherSide.FLESH_BRUTE.get(), com.marco.otherside.client.renderer.FleshBruteRenderer::new);
+        event.registerEntityRenderer(OtherSide.HOLLOW_STALKER.get(), com.marco.otherside.client.renderer.HollowStalkerRenderer::new);
+        event.registerEntityRenderer(OtherSide.HOLLOW_DEER.get(), com.marco.otherside.client.renderer.HollowDeerRenderer::new);
         event.registerEntityRenderer(OtherSide.ICE_MONSTER.get(), com.marco.otherside.client.renderer.IceMonsterRenderer::new);
         event.registerEntityRenderer(OtherSide.RED_DRAGON.get(), com.marco.otherside.client.renderer.NetherDragonRenderer::new);
         event.registerEntityRenderer(OtherSide.SNOW_DRAGON.get(), com.marco.otherside.client.renderer.NetherDragonRenderer::new);
         event.registerEntityRenderer(OtherSide.COLOSSAL_ICE_DRAGON.get(), com.marco.otherside.client.renderer.ColossalDragonRenderer::new);
         event.registerEntityRenderer(OtherSide.COLOSSAL_RED_DRAGON.get(), com.marco.otherside.client.renderer.ColossalDragonRenderer::new);
-        event.registerEntityRenderer(OtherSide.DRAGON_ORB.get(), context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 4.0F, true));
+        event.registerEntityRenderer(OtherSide.DRAGON_ORB.get(), com.marco.otherside.client.renderer.DragonOrbRenderer::new);
         event.registerEntityRenderer(OtherSide.ICE_BALL_ENTITY.get(), context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 1.1F, false));
         event.registerEntityRenderer(OtherSide.DRAGON_FIREBALL.get(), context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 1.0F, true));
         event.registerEntityRenderer(OtherSide.HUMPBACK_WHALE.get(), com.marco.otherside.client.renderer.HumpbackWhaleRenderer::new);
@@ -662,8 +663,6 @@ public class OtherSideClient {
                 com.marco.otherside.client.magic.MagicClient::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.accessory.ElectricClient.LAYER,
                 com.marco.otherside.client.accessory.ElectricClient::renderHud);
-        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.injury.InjuryClient.LAYER,
-                com.marco.otherside.client.injury.InjuryClient::renderHud);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, com.marco.otherside.client.cyber.CyberClient.LAYER,
                 com.marco.otherside.client.cyber.CyberClient::renderHud);
     }
@@ -684,6 +683,9 @@ public class OtherSideClient {
         event.registerLayerDefinition(AncientBladeModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
         event.registerLayerDefinition(BladeFamiliarModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.TigerModel.LAYER_LOCATION, com.marco.otherside.client.model.TigerModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.FleshBruteModel.LAYER_LOCATION, com.marco.otherside.client.model.FleshBruteModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.HollowStalkerModel.LAYER_LOCATION, com.marco.otherside.client.model.HollowStalkerModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.HollowDeerModel.LAYER_LOCATION, com.marco.otherside.client.model.HollowDeerModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.IceMonsterModel.LAYER_LOCATION, com.marco.otherside.client.model.IceMonsterModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.ColossalDragonModel.LAYER_LOCATION, com.marco.otherside.client.model.ColossalDragonModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.NetherDragonModel.LAYER_LOCATION, com.marco.otherside.client.model.NetherDragonModel::createBodyLayer);

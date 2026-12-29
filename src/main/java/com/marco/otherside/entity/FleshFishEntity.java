@@ -47,7 +47,7 @@ public class FleshFishEntity extends Monster {
     public static final int MUTATION_DURATION = 50;
 
     private static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.55F, 0.02F, 0.05F), 1.4F);
-    private static final DustParticleOptions BLOOD_BIG = new DustParticleOptions(new Vector3f(0.45F, 0.0F, 0.05F), 2.5F);
+    public static final DustParticleOptions BLOOD_BIG = new DustParticleOptions(new Vector3f(0.45F, 0.0F, 0.05F), 2.5F);
     private static final DustParticleOptions BILE = new DustParticleOptions(new Vector3f(0.55F, 0.75F, 0.15F), 1.2F);
 
     private int meals;
@@ -90,7 +90,7 @@ public class FleshFishEntity extends Monster {
         this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
 
         // Aggressive: attacks any living entity that is not another FleshFish
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this, FleshFishEntity.class, FleshRatEntity.class));
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this, FleshFishEntity.class, FleshRatEntity.class, com.marco.otherside.beast.FleshBruteEntity.class));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(
                 this,
                 LivingEntity.class,
@@ -111,7 +111,8 @@ public class FleshFishEntity extends Monster {
 
     /** Flesh creatures hunt every living thing except their own kind. */
     public static boolean isPrey(LivingEntity target) {
-        return target.isAlive() && !(target instanceof FleshFishEntity) && !(target instanceof FleshRatEntity);
+        return target.isAlive() && !(target instanceof FleshFishEntity) && !(target instanceof FleshRatEntity)
+                && !(target instanceof com.marco.otherside.beast.FleshBruteEntity);
     }
 
     public boolean isMutating() {

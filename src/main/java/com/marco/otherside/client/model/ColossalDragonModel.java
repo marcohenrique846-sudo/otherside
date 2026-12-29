@@ -3,6 +3,8 @@ package com.marco.otherside.client.model;
 import com.marco.otherside.OtherSide;
 import com.marco.otherside.client.animation.ColossalDragonAnimations;
 import com.marco.otherside.nether.ColossalDragonEntity;
+import com.marco.otherside.nether.ColossalDragonPose;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.KeyframeAnimations;
 import net.minecraft.client.model.HierarchicalModel;
@@ -13,6 +15,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
@@ -56,6 +59,20 @@ public class ColossalDragonModel extends HierarchicalModel<ColossalDragonEntity>
     @Override
     public void prepareMobModel(ColossalDragonEntity dragon, float limbSwing, float limbSwingAmount, float partial) {
         this.partial = partial;
+    }
+
+    /** Where the opening between the jaws is as the model stands now, from the dragon's feet, in blocks. */
+    public Vec3 mouth(float bodyYaw) {
+        PoseStack pose = new PoseStack();
+        this.root.translateAndRotate(pose);
+        this.root.getChild("dragao").translateAndRotate(pose);
+        this.body.translateAndRotate(pose);
+        for (ModelPart part : this.neck) {
+            part.translateAndRotate(pose);
+        }
+        this.head.translateAndRotate(pose);
+        Vector3f p = pose.last().pose().transformPosition(new Vector3f(ColossalDragonPose.JAWS).div(16.0F));
+        return new Vec3(-p.x, 1.501D - p.y, p.z).scale(16.0D / ColossalDragonEntity.TEXELS).yRot((180.0F - bodyYaw) * Mth.DEG_TO_RAD);
     }
 
     private void play(AnimationDefinition what, float seconds, float much) {

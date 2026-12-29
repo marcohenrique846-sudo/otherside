@@ -45,6 +45,18 @@ def box(name, group, lo, hi, paint, inflate=0.0, rotation=None, pivot=None):
             'rotation': rotation or [0, 0, 0], 'origin': pivot or [(lo[i] + hi[i]) / 2 for i in range(3)]}
 
 
+def rod(name, group, a, b, w, d, paint, inflate=0.0, over=0.0):
+    """1.101.0: a box from the point {a} to {b}, {w} across (x) and {d} deep (z) before it is turned; its length is rounded to whole texels.
+    {over}: how much longer than the way, shared by both ends."""
+    way = [b[i] - a[i] for i in range(3)]
+    far = math.sqrt(sum(v * v for v in way))
+    long = max(1, round(far + over))
+    mid = [(a[i] + b[i]) / 2 for i in range(3)]
+    turn = [math.degrees(math.asin(way[2] / far)), 0, math.degrees(math.atan2(-way[0], way[1]))]
+    return box(name, group, [mid[0] - w / 2, mid[1] - long / 2, mid[2] - d / 2], [mid[0] + w / 2, mid[1] + long / 2, mid[2] + d / 2], paint, inflate,
+               [round(v, 3) for v in turn], mid)
+
+
 def pack(items, width):
     x = y = shelf = 0
     for b in sorted(items, key=lambda b: (-(b['size'][1] + b['size'][2]), -b['size'][0])):

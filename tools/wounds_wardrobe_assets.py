@@ -1,6 +1,5 @@
-"""The assets of 1.41.0: the wounds drawn on the body (blood per part and level, bandages; 64x64 in the player skin's
-layout), the Bandage, the sub-armors (item icons and worn layers, made from the vanilla leather and chainmail ones),
-their item models, recipes and tags.
+"""The assets of 1.41.0: the sub-armors (item icons and worn layers, made from the vanilla leather and chainmail ones),
+their item models, recipes and tags. (The wounds and the Bandage, once here too, left the mod in 1.101.0.)
 
     python tools/wounds_wardrobe_assets.py <folder with the vanilla assets/minecraft/textures>
 
@@ -18,21 +17,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/otherside')
 DATA = os.path.join(ROOT, 'src/main/resources/data')
 
-# The player skin's boxes (u, v, width, height, depth) for each part, base and overlay layers (both drawn on)
-HEAD = [(0, 0, 8, 8, 8), (32, 0, 8, 8, 8)]
-BODY = [(16, 16, 8, 12, 4), (16, 32, 8, 12, 4)]
-ARMS = [(40, 16, 4, 12, 4), (40, 32, 4, 12, 4), (32, 48, 4, 12, 4), (48, 48, 4, 12, 4)]
-LEGS = [(0, 16, 4, 12, 4), (0, 32, 4, 12, 4), (16, 48, 4, 12, 4), (0, 48, 4, 12, 4)]
-# The rows (from the top of a box's sides, 0..height) each part covers
-PARTS = {
-    'head': (HEAD, 0, 8, True, False),
-    'torso': (BODY, 0, 12, False, False),
-    'arms': (ARMS, 5, 12, False, True),
-    'legs': (LEGS, 0, 9, False, False),
-    'feet': (LEGS, 9, 12, False, True),
-}
-COVER = {1: 0.24, 2: 0.42, 3: 0.66}
-
 
 def save(img, rel):
     path = os.path.join(ASSETS, 'textures', rel)
@@ -45,85 +29,6 @@ def write_json(path, data):
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(data, f, indent=2)
         f.write('\n')
-
-
-def side_pixels(box, row0, row1, top, bottom):
-    """The texture pixels of a box's four sides between rows row0..row1 (and its top/bottom face if asked)."""
-    u, v, w, h, d = box
-    out = []
-    for y in range(v + d + row0, v + d + row1):
-        for x in range(u, u + 2 * (w + d)):
-            out.append((x, y, (y - v - d) / max(1, h)))
-    if top:
-        for y in range(v, v + d):
-            for x in range(u + d, u + d + w):
-                out.append((x, y, 0.0))
-    if bottom:
-        for y in range(v, v + d):
-            for x in range(u + d + w, u + d + 2 * w):
-                out.append((x, y, 1.0))
-    return out
-
-
-def blood(part, level, seed):
-    boxes, row0, row1, top, bottom = PARTS[part]
-    img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
-    px = img.load()
-    rnd = random.Random(seed)
-    for box in boxes:
-        pixels = side_pixels(box, row0, row1, top, bottom)
-        allowed = {(x, y) for x, y, _ in pixels}
-        # splotches: a few seeds that spread, then drips running down the sides
-        target = int(len(pixels) * COVER[level])
-        painted = set()
-        seeds = [rnd.choice(pixels)[:2] for _ in range(1 + level * 2)]
-        frontier = list(seeds)
-        while frontier and len(painted) < target:
-            x, y = frontier.pop(rnd.randrange(len(frontier)))
-            if (x, y) in painted or (x, y) not in allowed:
-                continue
-            painted.add((x, y))
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (0, 1)):
-                if rnd.random() < 0.62:
-                    frontier.append((x + dx, y + dy))
-        for x, y in list(painted):
-            if rnd.random() < 0.12 * level:
-                for k in range(1, 2 + rnd.randrange(2 + level)):
-                    if (x, y + k) in allowed:
-                        painted.add((x, y + k))
-        for x, y in painted:
-            dark = rnd.random()
-            r = int(120 + 60 * dark)
-            g = int(4 + 14 * dark)
-            b = int(10 + 12 * dark)
-            a = 235 if rnd.random() < 0.8 else 180
-            px[x, y] = (r, g, b, a)
-    return img
-
-
-def bandage(part):
-    boxes, row0, row1, top, bottom = PARTS[part]
-    img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
-    px = img.load()
-    rnd = random.Random(part)
-    base_only = boxes[0::2] if part != 'head' and part != 'torso' else boxes[:1]
-    for box in base_only:
-        u, v, w, h, d = box
-        rows = list(range(row0, row1))
-        # two or three wraps across the part
-        bands = rows[1:-1:3] if len(rows) > 4 else rows[:2]
-        for band in bands:
-            for y in (band, band + 1):
-                if y >= row1:
-                    continue
-                for x in range(u, u + 2 * (w + d)):
-                    shade = 236 - (12 if (x + y) % 3 == 0 else 0) - rnd.randrange(8)
-                    px[x, v + d + y] = (shade, shade - 6, shade - 18, 255)
-        # a little stain soaking through
-        x = u + rnd.randrange(2 * (w + d))
-        y = v + d + bands[0] if bands else v + d
-        px[x, y] = (170, 30, 30, 255)
-    return img
 
 
 def tint(img, color, keep=0.55):
@@ -185,43 +90,9 @@ def styled(name, img, seed):
     return glow_threads(tint(img, SETS[name]['color'], 0.8), (140, 250, 255), seed)
 
 
-def bandage_icon():
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-    px = img.load()
-    # a roll seen from the side, its loose end trailing
-    for y in range(4, 13):
-        for x in range(3, 11):
-            dx = (x - 6.5) / 4.0
-            dy = (y - 8.5) / 4.6
-            if dx * dx + dy * dy <= 1.0:
-                shade = 238 - int(30 * max(0.0, dx)) - (10 if (y % 2 == 0) else 0)
-                px[x, y] = (shade, shade - 6, shade - 16, 255)
-    for y in range(6, 11):
-        for x in range(5, 8):
-            if (x - 6) ** 2 + (y - 8.5) ** 2 <= 2.2:
-                px[x, y] = (200, 190, 170, 255)
-    px[6, 8] = (150, 140, 120, 255)
-    for i, (x, y) in enumerate([(11, 10), (12, 11), (13, 11), (14, 12), (12, 12), (13, 12)]):
-        px[x, y] = (226, 220, 206, 255)
-    px[14, 13] = (180, 40, 40, 255)
-    for x in range(3, 11):
-        for y in range(4, 13):
-            if px[x, y][3] and (px[x - 1, y][3] == 0 or px[x, y - 1][3] == 0):
-                r, g, b, a = px[x, y]
-                px[x, y] = (min(255, r + 12), min(255, g + 12), min(255, b + 12), a)
-    return img
-
 
 def main(vanilla):
     tex = os.path.join(vanilla, 'assets/minecraft/textures')
-    # the wounds
-    for part in PARTS:
-        for level in (1, 2, 3):
-            save(blood(part, level, hash((part, level)) & 0xFFFF), 'entity/injury/blood_%s_%d.png' % (part, level))
-        save(bandage(part), 'entity/injury/bandage_%s.png' % part)
-    # the Bandage
-    save(bandage_icon(), 'item/bandage.png')
-    write_json(os.path.join(ASSETS, 'models/item/bandage.json'), {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'otherside:item/bandage'}})
     # the sub-armors
     for name, spec in SETS.items():
         for layer in (1, 2):
@@ -246,10 +117,6 @@ SHAPES = {
 
 def recipes():
     rec = os.path.join(DATA, 'otherside/recipe')
-    write_json(os.path.join(rec, 'bandage.json'), {
-        'type': 'minecraft:crafting_shapeless', 'category': 'misc',
-        'ingredients': [{'item': 'minecraft:white_wool'}, {'item': 'minecraft:string'}, {'item': 'minecraft:string'}],
-        'result': {'id': 'otherside:bandage', 'count': 3}})
     materials = {
         'padded': ({'tag': 'minecraft:wool'}, {'item': 'minecraft:leather'}),
         'bone_mail': ({'item': 'minecraft:bone'}, {'item': 'minecraft:bone'}),

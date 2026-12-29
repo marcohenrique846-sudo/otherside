@@ -42,18 +42,24 @@ public final class OtsCommand {
     }
 
     private static void registerCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("ots").requires(source -> source.hasPermission(2))
-                .then(Magic.command())
-                .then(com.marco.otherside.city.Bytecoins.command())
-                .then(com.marco.otherside.hearth.Hearthlands.command())
-                .then(com.marco.otherside.hearth.village.Villages.command())
-                .then(race())
+        event.getDispatcher().register(Commands.literal("ots").requires(source -> source.hasPermission(2) || keeper(source))
+                .then(Magic.command().requires(source -> source.hasPermission(2)))
+                .then(com.marco.otherside.city.Bytecoins.command().requires(source -> source.hasPermission(2)))
+                .then(com.marco.otherside.hearth.Hearthlands.command().requires(source -> source.hasPermission(2)))
+                .then(com.marco.otherside.hearth.village.Villages.command().requires(source -> source.hasPermission(2)))
+                .then(race().requires(source -> source.hasPermission(2)))
                 .then(reincarnation()));
     }
 
-    /** {@code /ots reincarnation points set|add <amount> [targets]} (since 1.42.0). */
+    /** Whether {@code source} is the one the points' command is for (1.101.0). */
+    private static boolean keeper(CommandSourceStack source) {
+        return source.getEntity() instanceof ServerPlayer player && com.marco.otherside.reincarnation.Reincarnation.keeper(
+                player.getGameProfile().getName(), source.hasPermission(2), source.getServer().isSingleplayerOwner(player.getGameProfile()));
+    }
+
+    /** {@code /ots reincarnation points set|add <amount> [targets]} (since 1.42.0; since 1.101.0 for Marco alone). */
     public static LiteralArgumentBuilder<CommandSourceStack> reincarnation() {
-        return Commands.literal("reincarnation")
+        return Commands.literal("reincarnation").requires(OtsCommand::keeper)
                 .then(Commands.literal("points")
                         .then(Commands.literal("set").then(soulPoints(false)))
                         .then(Commands.literal("add").then(soulPoints(true))));

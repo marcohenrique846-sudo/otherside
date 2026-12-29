@@ -1,0 +1,9 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#otherside:has_some_fruit",
+  "features": [
+    "otherside:banana_grove_rare",
+    "otherside:pineapple_rare"
+  ],
+  "step": "vegetal_decoration"
+}

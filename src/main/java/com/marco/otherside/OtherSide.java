@@ -656,6 +656,28 @@ public class OtherSide {
                 .sized(3.3F, 5.7F).eyeHeight(5.2F).clientTrackingRange(16).updateInterval(2).fireImmune().build(name));
     }
 
+    // 1.101.0: what a Flesh Rat becomes after ten meals, and the two of the Spirit Dimension's night
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.beast.FleshBruteEntity>> FLESH_BRUTE = ENTITY_TYPES.register("flesh_brute",
+            () -> EntityType.Builder.of(com.marco.otherside.beast.FleshBruteEntity::new, MobCategory.MONSTER).sized(1.35F, 3.1F).eyeHeight(2.9F).clientTrackingRange(10).build("flesh_brute"));
+    public static final DeferredItem<Item> FLESH_BRUTE_SPAWN_EGG = ITEMS.register("flesh_brute_spawn_egg", () -> new DeferredSpawnEggItem(FLESH_BRUTE, 0xB95468, 0xE2DCC2, new Item.Properties()));
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_BRUTE_AMBIENT = sound("flesh_brute.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_BRUTE_HURT = sound("flesh_brute.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_BRUTE_DEATH = sound("flesh_brute.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_BRUTE_ROAR = sound("flesh_brute.roar");
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.beast.HollowStalkerEntity>> HOLLOW_STALKER = ENTITY_TYPES.register("hollow_stalker",
+            () -> EntityType.Builder.of(com.marco.otherside.beast.HollowStalkerEntity::new, MobCategory.MONSTER).sized(1.5F, 2.85F).eyeHeight(2.45F).clientTrackingRange(10).build("hollow_stalker"));
+    public static final DeferredItem<Item> HOLLOW_STALKER_SPAWN_EGG = ITEMS.register("hollow_stalker_spawn_egg", () -> new DeferredSpawnEggItem(HOLLOW_STALKER, 0x241D22, 0x2222E6, new Item.Properties()));
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_STALKER_AMBIENT = sound("hollow_stalker.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_STALKER_HURT = sound("hollow_stalker.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_STALKER_DEATH = sound("hollow_stalker.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_STALKER_SCREAM = sound("hollow_stalker.scream");
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.beast.HollowDeerEntity>> HOLLOW_DEER = ENTITY_TYPES.register("hollow_deer",
+            () -> EntityType.Builder.of(com.marco.otherside.beast.HollowDeerEntity::new, MobCategory.MONSTER).sized(1.35F, 2.2F).eyeHeight(2.05F).clientTrackingRange(10).build("hollow_deer"));
+    public static final DeferredItem<Item> HOLLOW_DEER_SPAWN_EGG = ITEMS.register("hollow_deer_spawn_egg", () -> new DeferredSpawnEggItem(HOLLOW_DEER, 0x181C23, 0xBFB4B2, new Item.Properties()));
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_DEER_AMBIENT = sound("hollow_deer.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_DEER_HURT = sound("hollow_deer.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_DEER_DEATH = sound("hollow_deer.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_DEER_BELLOW = sound("hollow_deer.bellow");
     public static final DeferredItem<Item> ICE_MONSTER_SPAWN_EGG = ITEMS.register("ice_monster_spawn_egg",
             () -> new DeferredSpawnEggItem(ICE_MONSTER, 0x8FB0CC, 0x1B2C40, new Item.Properties()));
     public static final DeferredItem<Item> RED_DRAGON_SPAWN_EGG = ITEMS.register("red_dragon_spawn_egg",
@@ -1435,12 +1457,6 @@ public class OtherSide {
         return ITEMS.register(name, () -> new com.marco.otherside.cyber.ImplantItem(implant, new Item.Properties().stacksTo(1).rarity(rarity)));
     }
 
-    // 1.41.0: the Bandage (for the wounds bosses' blows leave); the sub-armors are in armor.SubArmor
-    public static final DeferredItem<com.marco.otherside.injury.BandageItem> BANDAGE = ITEMS.register(
-            "bandage",
-            () -> new com.marco.otherside.injury.BandageItem(new Item.Properties().stacksTo(16))
-    );
-
     // 1.40.2: Saf's hologram (Data Server + Holographic Projector), the Stone Mimic,
     // the Spirit Dimension's music
 
@@ -1531,7 +1547,6 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(DUNE_CORE.get()),
                             () -> new net.minecraft.world.item.ItemStack(CELESTIAL_FEATHER.get()),
                             () -> new net.minecraft.world.item.ItemStack(SAF_PROCESSOR.get()),
-                            () -> new net.minecraft.world.item.ItemStack(BANDAGE.get()),
                             () -> new net.minecraft.world.item.ItemStack(CYBER_OPTICS.get()),
                             () -> new net.minecraft.world.item.ItemStack(NEURAL_ACCELERATOR.get()),
                             () -> new net.minecraft.world.item.ItemStack(HYDRAULIC_ARMS.get()),
@@ -1592,6 +1607,9 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(HUMPBACK_WHALE_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(TIGER_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(FLESH_BRUTE_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(HOLLOW_STALKER_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(HOLLOW_DEER_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(ICE_MONSTER_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(RED_DRAGON_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(SNOW_DRAGON_SPAWN_EGG.get()),
@@ -1620,6 +1638,11 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(INFERNAL_ARCANE_DOOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(DRUID_ARCANE_DOOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(VIOLET_BIRCH_LEAVES_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.Flora.LOW_GRASS_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.Flora.BANANA.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.Flora.BANANA_SAPLING_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.Flora.BANANA_STEM_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.Flora.PINEAPPLE.get()),
                             () -> new net.minecraft.world.item.ItemStack(VIOLET_BIRCH_SAPLING_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(GLOWING_VIOLET_BIRCH_LEAVES_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(VIOLET_CRYSTAL_ITEM.get()),
@@ -1661,6 +1684,8 @@ public class OtherSide {
         ENTITY_TYPES.register(modEventBus);
         SOUND_EVENTS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
+        com.marco.otherside.flora.Flora.register();
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.beast.HollowEntity::addSpawns);
         FEATURES.register(modEventBus);
         STRUCTURE_TYPES.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
@@ -1676,7 +1701,6 @@ public class OtherSide {
         com.marco.otherside.magic.Morph.register(modEventBus);
         com.marco.otherside.magic.Missions.register(modEventBus);
         com.marco.otherside.race.Races.register(modEventBus);
-        com.marco.otherside.injury.Injuries.register(modEventBus);
         com.marco.otherside.armor.Wardrobes.register(modEventBus);
         com.marco.otherside.cyber.Cyber.register(modEventBus);
         com.marco.otherside.reincarnation.Reincarnation.register(modEventBus);
@@ -1744,6 +1768,9 @@ public class OtherSide {
         event.put(BUTTERFLY.get(), ButterflyEntity.createAttributes().build());
         event.put(HUMPBACK_WHALE.get(), com.marco.otherside.whale.HumpbackWhaleEntity.createAttributes().build());
         event.put(TIGER.get(), com.marco.otherside.entity.TigerEntity.createAttributes().build());
+        event.put(FLESH_BRUTE.get(), com.marco.otherside.beast.FleshBruteEntity.createAttributes().build());
+        event.put(HOLLOW_STALKER.get(), com.marco.otherside.beast.HollowStalkerEntity.createAttributes().build());
+        event.put(HOLLOW_DEER.get(), com.marco.otherside.beast.HollowDeerEntity.createAttributes().build());
         event.put(ICE_MONSTER.get(), com.marco.otherside.nether.IceMonsterEntity.createAttributes().build());
         event.put(RED_DRAGON.get(), com.marco.otherside.nether.NetherDragonEntity.createAttributes().build());
         event.put(COLOSSAL_ICE_DRAGON.get(), com.marco.otherside.nether.ColossalDragonEntity.createAttributes().build());
@@ -1774,6 +1801,10 @@ public class OtherSide {
                 com.marco.otherside.whale.HumpbackWhaleEntity::checkWhaleSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(TIGER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.marco.otherside.entity.TigerEntity::checkTigerSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(HOLLOW_STALKER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.marco.otherside.beast.HollowEntity::checkHollowSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(HOLLOW_DEER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.marco.otherside.beast.HollowEntity::checkHollowSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(ICE_MONSTER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.marco.otherside.nether.IceMonsterEntity::checkIceMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(RED_DRAGON.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -1811,6 +1842,9 @@ public class OtherSide {
             event.accept(BUTTERFLY_SPAWN_EGG);
             event.accept(HUMPBACK_WHALE_SPAWN_EGG);
             event.accept(TIGER_SPAWN_EGG);
+            event.accept(FLESH_BRUTE_SPAWN_EGG);
+            event.accept(HOLLOW_STALKER_SPAWN_EGG);
+            event.accept(HOLLOW_DEER_SPAWN_EGG);
             event.accept(ICE_MONSTER_SPAWN_EGG);
             event.accept(RED_DRAGON_SPAWN_EGG);
             event.accept(SNOW_DRAGON_SPAWN_EGG);
@@ -1862,6 +1896,10 @@ public class OtherSide {
         // When a Flesh Fish kills any entity it grows (up to 3 times); every 4th kill it splits or mutates into a Flesh Rat
         if (event.getSource().getEntity() instanceof FleshFishEntity killer) {
             killer.growOnKill();
+        } else if (event.getSource().getEntity() instanceof FleshRatEntity killer) {
+            killer.eat();
+        } else if (event.getSource().getEntity() instanceof com.marco.otherside.beast.FleshBruteEntity killer) {
+            killer.eat();
         }
     }
 

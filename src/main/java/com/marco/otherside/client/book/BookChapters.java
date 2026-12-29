@@ -1173,7 +1173,8 @@ final class BookChapters {
                 BookScreen.hint(of("next_point", state.kills(), Reincarnation.KILLS_PER_POINT));
             }
             y += 8;
-            y = p.para(of("earn", Reincarnation.BOSS_POINTS, Reincarnation.KILLS_PER_POINT), p.x, y, p.w, BookPage.SOFT, 0.75F, p.bottom());
+            y = state.fair() ? p.para(of("earn", Reincarnation.BOSS_POINTS, Reincarnation.KILLS_PER_POINT), p.x, y, p.w, BookPage.SOFT, 0.75F, p.bottom())
+                    : p.para(of("unfair"), p.x, y, p.w, BookPage.RED, 0.75F, p.bottom());
             if (state.canAwaken()) {
                 p.write(of("awaken_title"), p.x, y, 0xFF6A2A98, 1.0F);
                 y = p.para(of("awaken_text"), p.x, y + 11, p.w, BookPage.INK, 0.75F, p.bottom());

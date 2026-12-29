@@ -127,13 +127,14 @@ public class PlazaMerchantEntity extends AbstractVillager implements VillagerDat
                         sell(() -> Items.ENDER_PEARL, 2, 4),
                         buy(Items.LEATHER, 6, 1));
                 case APOTHECARY -> List.of(
-                        sell(OtherSide.BANDAGE::get, 4, 2),
                         sellStack(() -> PotionContents.createItemStack(Items.POTION, Potions.HEALING), 3),
                         sellStack(() -> PotionContents.createItemStack(Items.POTION, Potions.REGENERATION), 5),
                         sell(() -> Items.GOLDEN_APPLE, 1, 6),
                         sell(() -> Items.HONEY_BOTTLE, 2, 1),
                         buy(Items.GLISTERING_MELON_SLICE, 2, 1));
                 case FOOD -> List.of(
+                        sell(com.marco.otherside.flora.Flora.BANANA::get, 6, 1),
+                        sell(com.marco.otherside.flora.Flora.PINEAPPLE::get, 2, 1),
                         sell(() -> Items.BREAD, 6, 1),
                         sell(() -> Items.COOKED_BEEF, 4, 2),
                         sell(() -> Items.PUMPKIN_PIE, 3, 1),

@@ -461,10 +461,6 @@ DATA[(C, 'stone_mimic')] = (
 DATA[(I, 'computer')][2].append(('1.40.2', 'Ligado a um Servidor de Dados e a um Projetor Holográfico, mostra a Saf como holograma.', "Joined to a Data Server and a Holographic Projector, it shows Saf as a hologram."))
 
 # 1.41.0: wounds and the Bandage, the wardrobe's sub-armors, Saf's hologram in 2D
-DATA[(I, 'bandage')] = (
-  'Uma tira de pano limpo, feita de lã branca e linha. Os golpes dos chefes ferem a parte do corpo onde acertam (cabeça, tronco, braços, pernas ou pés), e o ferimento não sara sozinho. Clique com o botão direito para ver o corpo e clique na parte ferida para enfaixá-la e curá-la.',
-  'A strip of clean cloth, made of white wool and string. The blows of bosses wound the part of the body they land on (head, torso, arms, legs or feet), and the wound does not heal on its own. Right-click to see the body and click the wounded part to bandage and heal it.',
-  [('1.41.0', 'Chegou com os ferimentos do modo combate.', "Came with the combat mode's wounds.")])
 SUB_SETS = [
   ('padded', 'acolchoada', 'padded', 'lã e couro', 'wool and leather', 'barata e leve', 'cheap and light'),
   ('bone_mail', 'malha de osso', 'bone mail', 'ossos', 'bones', 'protege um pouco mais e tem um pouco de resistência', 'protects a little more and has a little toughness'),
@@ -641,6 +637,7 @@ DATES = {
     '1.98.0': '2026-12-28',
     '1.99.0': '2026-12-28',
     '1.100.0': '2026-12-28',
+    '1.101.0': '2026-12-29',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -1005,7 +1002,6 @@ DATA[(I, 'adventure_book')] = (
     'A leather book with golden corners that gathers everything: missions, a bestiary with ink drawings, items, spells, implants and the soul. Everyone gets one on first joining a world; another is made of a book, a gold nugget and a feather.',
     [('1.99.0', 'Chegou no lugar do menu da tecla F6.', 'Came in place of the menu of key F6.')])
 DATA[(I, 'magic_book')][2].append(('1.99.0', 'As magias agora ficam no Livro de Aventuras.', 'The spells are now in the Adventure Book.'))
-DATA[(I, 'bandage')][2].append(('1.99.0', 'Sem o modo combate, só os golpes dos chefes ferem.', "With the combat mode gone, only bosses' blows wound."))
 # the combat mode and the vampire race left in 1.99.0, and what came with them
 for _id in ('longsword', 'greatsword', 'spear', 'daggers', 'vampire_blood'):
     del DATA[(I, _id)]
@@ -1025,6 +1021,32 @@ for _id, _pt, _en in (
     ('b75_pillar', 'Um feixe de canos de aço com anéis e luzinhas vermelhas. Gira como os troncos.', 'A bundle of steel pipes with rings and small red lights. It turns like logs do.'),
 ):
     DATA[(I, _id)] = (_pt, _en, [('1.100.0', 'Chegou com a nova base do Agente B-75.', "Came with Agent B-75's new base.")])
+
+# 1.101.0: the Flesh Brute, the two of the spirit's night, and the plants
+DATA[(C, 'flesh_brute')] = (
+    'O que um Rato de Carne vira depois de comer dez criaturas: um gigante de carne e ossos expostos. Golpeia duas vezes com as garras, salta em quem está longe e se cura a cada presa. Caça tudo o que vive, menos os seus.',
+    'What a Flesh Rat becomes after eating ten creatures: a giant of flesh and bare bones. It claws twice, leaps on whoever is far off and heals with each prey. It hunts all that lives but its own.',
+    [('1.101.0', 'Chegou como a última forma do Rato de Carne (220 de vida, 18 de dano).', "Came as the Flesh Rat's last form (220 health, 18 damage).")])
+DATA[(C, 'hollow_stalker')] = (
+    'Um monstro de crânio de veado que sai à noite na Dimensão Espiritual. Dilacera de perto com as garras, e o seu grito escurece a vista e deixa os passos lentos. Os que a noite traz somem quando o dia chega.',
+    'A monster with a deer\'s skull that comes out at night in the Spirit Dimension. It tears with its claws up close, and its scream darkens the eyes and slows the feet. Those the night brings are gone when the day comes.',
+    [('1.101.0', 'Chegou à noite da Dimensão Espiritual (70 de vida, 11 de dano).', 'Came to the night of the Spirit Dimension (70 health, 11 damage).')])
+DATA[(C, 'hollow_deer')] = (
+    'Um veado negro com a cabeça de osso, da noite da Dimensão Espiritual. De longe ele raspa o chão e investe em linha reta: saia da frente. De perto usa os chifres e os cascos.',
+    'A black deer with a head of bone, from the night of the Spirit Dimension. From afar it scrapes the ground and charges in a straight line: step aside. Up close it uses its antlers and hooves.',
+    [('1.101.0', 'Chegou à noite da Dimensão Espiritual (55 de vida, 9 de dano).', 'Came to the night of the Spirit Dimension (55 health, 9 damage).')])
+DATA[(C, 'flesh_rat')][2].append(('1.101.0', 'Incha a cada presa e, na décima, vira o Bruto de Carne.', 'Swells with each prey and, at the tenth, becomes the Flesh Brute.'))
+DATA[(C, 'colossal_ice_dragon')][2].append(('1.101.0', 'O fogo sai da boca em qualquer pose. Domado, só ataca quem o dono atacou ou quem atacou o dono.', 'Its breath leaves its mouth in every pose. Tame, it only attacks those its owner struck or who struck its owner.'))
+DATA[(C, 'colossal_red_dragon')][2].append(('1.101.0', 'O fogo sai da boca em qualquer pose. Domado, só ataca quem o dono atacou ou quem atacou o dono.', 'Its breath leaves its mouth in every pose. Tame, it only attacks those its owner struck or who struck its owner.'))
+DATA[(I, 'adventure_book')][2].append(('1.101.0', 'Ícone redesenhado.', 'Its icon was redrawn.'))
+for _id, _pt, _en, _npt, _nen in (
+    ('low_grass', 'Uma grama que mal passa do tornozelo. Cresce nos campos e florestas; com farinha de osso vira grama comum.', 'Grass that hardly comes over the ankle. It grows in fields and forests; bone meal makes common grass of it.', 'Chegou aos campos e florestas.', 'Came to the fields and forests.'),
+    ('banana_stem', 'O tronco macio da bananeira. Cortado embaixo, a planta inteira cai.', 'The soft stem of the banana plant. Cut at the foot, the whole plant falls.', 'Chegou com as bananeiras.', 'Came with the banana plants.'),
+    ('banana_sapling', 'Cai das folhas da bananeira. Plante em terra ou areia: cresce sozinha ou com farinha de osso e dá cachos para sempre.', 'Falls from the leaves of the banana plant. Plant it in earth or sand: it grows by itself or with bone meal and bears bunches for ever.', 'Chegou com as bananeiras.', 'Came with the banana plants.'),
+    ('banana', 'Fruta rápida de comer. Colha com o botão direito nos cachos amarelos das bananeiras, nas selvas; o cacho volta a crescer.', 'A fruit quickly eaten. Pick it with a right click from the yellow bunches of banana plants, in jungles; the bunch grows again.', 'Chegou com as bananeiras.', 'Came with the banana plants.'),
+    ('pineapple', 'Dá para comer ou plantar em terra, areia ou solo arado. Maduro, colha com o botão direito e o pé dá outro. Nasce nas selvas.', 'It can be eaten, or planted in earth, sand or tilled soil. When ripe, pick it with a right click and the plant bears another. It grows in jungles.', 'Chegou às selvas.', 'Came to the jungles.'),
+):
+    DATA[(I, _id)] = (_pt, _en, [('1.101.0', _npt, _nen)])
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

@@ -116,7 +116,13 @@ public class ColossalDragonEntity extends NetherDragonEntity {
         this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
-        this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
+        // 1.101.0: a tamed one minds nobody but whom its owner hits and who hits its owner
+        this.targetSelector.addGoal(3, new HurtByTargetGoal(this) {
+            @Override
+            public boolean canUse() {
+                return !ColossalDragonEntity.this.isTame() && super.canUse();
+            }
+        });
     }
 
     @Override
@@ -224,6 +230,11 @@ public class ColossalDragonEntity extends NetherDragonEntity {
     protected void tickRidden(Player rider, Vec3 input) {
         super.tickRidden(rider, input);
         if (!this.isControlledByLocalInstance()) {
+            if (!this.level().isClientSide) {
+                // (its head goes where its rider looks for the others too, and for where its breath leaves)
+                this.yBodyRot = this.getYRot();
+                this.yHeadRot = this.getYRot() + Mth.clamp(Mth.wrapDegrees(rider.getYRot() - this.getYRot()), -55.0F, 55.0F);
+            }
             return;
         }
         // it comes round to where its rider looks, heavily; its head goes before
@@ -444,17 +455,20 @@ public class ColossalDragonEntity extends NetherDragonEntity {
         } else {
             way = Vec3.directionFromRotation(this.getXRot(), this.getYHeadRot());
         }
-        this.level().addFreshEntity(new DragonOrbEntity(this.level(), this, from, way.normalize().add(this.random.triangle(0.0D, 0.03D), this.random.triangle(0.0D, 0.03D), this.random.triangle(0.0D, 0.03D))));
+        DragonOrbEntity orb = new DragonOrbEntity(this.level(), this, from, way.normalize().add(this.random.triangle(0.0D, 0.03D), this.random.triangle(0.0D, 0.03D), this.random.triangle(0.0D, 0.03D)));
+        if (this.isTame() && this.getControllingPassenger() == null) {
+            orb.only(this.getTarget());
+        }
+        this.level().addFreshEntity(orb);
         this.level().playSound(null, from.x, from.y, from.z, this.isSnow() ? OtherSide.DRAGON_SPIT_ICE.get() : OtherSide.DRAGON_SPIT_FIRE.get(), SoundSource.NEUTRAL, 3.0F, 0.6F + this.random.nextFloat() * 0.1F);
     }
 
-    /** Where its mouth is: far out before it, the neck up when it stands and stretched out when it flies. */
+    /** Where its mouth is: between the jaws, as its neck stands ({@link ColossalDragonPose}). */
     @Override
     public Vec3 mouth() {
-        double ahead = this.isFlying() ? 8.7D : 6.6D;
-        double up = this.isFlying() ? 5.7D : this.isInSittingPose() ? 4.2D : 7.8D;
-        Vec3 way = Vec3.directionFromRotation(0.0F, Mth.approachDegrees(this.getYRot(), this.getYHeadRot(), 40.0F));
-        return this.position().add(way.x * ahead, up, way.z * ahead);
+        float climb = (float) Mth.clamp(this.getKnownMovement().y * 5.0D, -1.0D, 1.0D);
+        return this.position().add(ColossalDragonPose.mouth(this.isFlying(), this.isInSittingPose(), this.breath >= 0, this.yBodyRot,
+                Mth.wrapDegrees(this.getYHeadRot() - this.yBodyRot), this.getXRot(), climb));
     }
 
     @Override

@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "otherside:block/low_grass"
+      },
+      {
+        "model": "otherside:block/low_grass_1"
+      },
+      {
+        "model": "otherside:block/low_grass_2"
+      }
+    ]
+  }
+}
