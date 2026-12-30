@@ -116,6 +116,9 @@ public final class VioletCaves {
             copy(Blocks.DEEPSLATE_DIAMOND_ORE).lightLevel(s -> 3));
     public static final DeferredItem<BlockItem> ORE_ITEM = OtherSide.ITEMS.registerSimpleBlockItem(ORE);
     public static final DeferredItem<BlockItem> DEEP_ORE_ITEM = OtherSide.ITEMS.registerSimpleBlockItem(DEEP_ORE);
+    /** As the ore gives it; a furnace makes the bar of it. */
+    public static final DeferredItem<Item> RAW_VESPERITE = OtherSide.ITEMS.registerSimpleItem("raw_vesperite", new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE));
+    /** The bar. */
     public static final DeferredItem<Item> VESPERITE = OtherSide.ITEMS.registerSimpleItem("vesperite", new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PoisonDropEntity>> POISON_DROP = OtherSide.ENTITY_TYPES.register("poison_drop",

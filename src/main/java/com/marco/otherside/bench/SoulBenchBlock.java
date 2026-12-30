@@ -188,7 +188,7 @@ public class SoulBenchBlock extends BaseEntityBlock {
     // ------------------------------------------------------------------------------------------------------------------ the hand
 
     /** Whether the hit is on the circle in the middle of the bench. */
-    private static boolean onCircle(BlockState state, BlockPos pos, BlockHitResult hit) {
+    public static boolean onCircle(BlockState state, BlockPos pos, BlockHitResult hit) {
         BlockPos master = master(pos, state);
         double dx = hit.getLocation().x - master.getX() - 1.0D;
         double dz = hit.getLocation().z - master.getZ() - 1.0D;

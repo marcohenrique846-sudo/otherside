@@ -40,7 +40,7 @@
                   "function": "minecraft:explosion_decay"
                 }
               ],
-              "name": "otherside:vesperite"
+              "name": "otherside:raw_vesperite"
             }
           ]
         }

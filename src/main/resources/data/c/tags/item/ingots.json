@@ -1,6 +1,7 @@
 {
   "values": [
     "#c:ingots/steel",
-    "otherside:alloy_ingot"
+    "otherside:alloy_ingot",
+    "otherside:vesperite"
   ]
 }

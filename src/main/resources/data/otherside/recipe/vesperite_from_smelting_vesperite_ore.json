@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "group": "vesperite",
+  "ingredient": {
+    "item": "otherside:vesperite_ore"
+  },
+  "result": {
+    "id": "otherside:vesperite"
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}

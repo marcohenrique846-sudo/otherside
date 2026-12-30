@@ -30,6 +30,8 @@ RAMPS = {'cloth': ['1c1024', '30102a', '4c1228', '661a30', '8a2036', 'a4282f', '
          'brown': ['26121e', '3c1c28', '54282e', '6c3834', '88483a'], 'tan': ['5c2c22', '88481e', 'a8581e', 'c46e20', '8e4a3a']}
 rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 parts = []
+# 1.103.0: what stood up into the head at the neck lies lower (units down, units outward). Moved after it is painted: its colours stay its own.
+LOWER = {'torso': (0.45, 0), 'scarf': (1.6, 0), 'capelet': (0.35, 0), 'sleeve': (0.45, 0), 'pad': (0.95, 0.35), 'pad_rim': (0.75, 0.3)}
 
 
 def part(slot, bone, name, x, y, z, w, h, d, grow=0.0, mats=('cloth',), pivot=None, rot=(0, 0, 0), group=None, tone=3, twin=True):
@@ -263,5 +265,11 @@ if __name__ == '__main__':
             paint(p, img, sheet)
         plaid(img)
         img.save(os.path.join(OUT, 'archmage.png'))
+        for p in parts:
+            down, out = LOWER.get(p['name'].removesuffix('_left'), (0, 0))
+            out = out if p['name'].endswith('_left') else -out
+            for at in (p['at'], p['pivot']):
+                at[0] += out
+                at[1] += down
         json.dump({'size': SIZE, 'parts': parts}, open(os.path.join(OUT, 'spec.json'), 'w', encoding='utf-8'))
         print(len(parts), 'boxes')

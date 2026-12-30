@@ -10,7 +10,7 @@
       "model": "otherside:block/soul_bench"
     },
     "facing=east,formed=true": {
-      "model": "otherside:block/soul_bench_quarter",
+      "model": "otherside:block/soul_bench_quarter_turned",
       "y": 90
     },
     "facing=south,formed=false": {
@@ -24,7 +24,7 @@
       "model": "otherside:block/soul_bench"
     },
     "facing=west,formed=true": {
-      "model": "otherside:block/soul_bench_quarter",
+      "model": "otherside:block/soul_bench_quarter_turned",
       "y": 270
     }
   }

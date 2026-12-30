@@ -50,6 +50,35 @@ public record SoulBenchRecipe(List<SizedIngredient> ingredients, ItemStack resul
         return laid == from.length && this.find(input, from, 0, 0) ? from : null;
     }
 
+    /**
+     * How well what is laid agrees with this: how many of the ingredients have some of theirs in a slot, or -1 when something that is no
+     * part of it lies there. {@code short_} is given, for each ingredient, how many are still missing.
+     */
+    public int fits(Slots input, int[] short_) {
+        int[] of = new int[this.ingredients.size()];
+        java.util.Arrays.fill(of, -1);
+        int met = 0;
+        for (int slot = 0; slot < input.size(); slot++) {
+            ItemStack laid = input.getItem(slot);
+            if (laid.isEmpty()) {
+                continue;
+            }
+            int at = -1;
+            for (int i = 0; i < of.length && at < 0; i++) {
+                at = of[i] < 0 && this.ingredients.get(i).ingredient().test(laid) ? i : -1;
+            }
+            if (at < 0) {
+                return -1;
+            }
+            of[at] = laid.getCount();
+            met++;
+        }
+        for (int i = 0; i < of.length; i++) {
+            short_[i] = Math.max(0, this.ingredients.get(i).count() - Math.max(0, of[i]));
+        }
+        return met;
+    }
+
     private boolean find(Slots input, int[] from, int ingredient, int used) {
         if (ingredient == from.length) {
             return true;

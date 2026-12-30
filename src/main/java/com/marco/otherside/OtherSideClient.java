@@ -637,6 +637,7 @@ public class OtherSideClient {
         event.registerAboveAll(com.marco.otherside.client.hearth.LightRebirth.FLASH_LAYER, com.marco.otherside.client.hearth.LightRebirth::renderFlash);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.hearth.HearthTalk.LAYER,
                 com.marco.otherside.client.hearth.HearthTalk::renderHud);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.BenchHud.LAYER, com.marco.otherside.client.BenchHud::render);
         event.registerAboveAll(com.marco.otherside.client.AngelEffects.LAYER, com.marco.otherside.client.AngelEffects::renderFlash);
         event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
         event.registerAboveAll(com.marco.otherside.client.cutscene.AngelDeathCutscene.LAYER, com.marco.otherside.client.cutscene.AngelDeathCutscene::render);

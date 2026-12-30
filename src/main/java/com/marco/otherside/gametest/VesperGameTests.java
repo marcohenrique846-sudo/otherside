@@ -1,6 +1,7 @@
 package com.marco.otherside.gametest;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.marco.otherside.OtherSide;
@@ -124,6 +125,43 @@ public final class VesperGameTests {
         int gems = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(4.0D), e -> e.getItem().is(VioletCaves.VESPERITE.get())).size();
         helper.assertTrue(gems == 1, "What lay on it is given back: " + gems);
         player.discard();
+        helper.succeed();
+    }
+
+    /** The ore gives the metal raw, a furnace and a blast furnace make the bar, and the bar is counted with the metals. */
+    @GameTest(template = "empty3x3")
+    public static void testVesperiteIsSmelted(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (var ore : List.of(VioletCaves.ORE.get(), VioletCaves.DEEP_ORE.get())) {
+            var drops = net.minecraft.world.level.block.Block.getDrops(ore.defaultBlockState(), level, helper.absolutePos(new BlockPos(1, 2, 1)), null, null, new ItemStack(Items.DIAMOND_PICKAXE));
+            helper.assertTrue(drops.size() == 1 && drops.getFirst().is(VioletCaves.RAW_VESPERITE.get()), "It falls raw: " + drops);
+        }
+        for (var what : List.of(new ItemStack(VioletCaves.RAW_VESPERITE.get()), new ItemStack(VioletCaves.ORE.get()), new ItemStack(VioletCaves.DEEP_ORE.get()))) {
+            var input = new net.minecraft.world.item.crafting.SingleRecipeInput(what);
+            var smelted = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING, input, level);
+            var blasted = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.BLASTING, input, level);
+            helper.assertTrue(smelted.isPresent() && smelted.get().value().getResultItem(level.registryAccess()).is(VioletCaves.VESPERITE.get()), "A furnace makes the bar of " + what);
+            helper.assertTrue(blasted.isPresent() && blasted.get().value().getCookingTime() * 2 == smelted.get().value().getCookingTime(), "And a blast furnace, in half the time");
+        }
+        helper.assertTrue(new ItemStack(VioletCaves.VESPERITE.get()).is(net.neoforged.neoforge.common.Tags.Items.INGOTS), "A bar");
+        helper.assertTrue(new ItemStack(VioletCaves.RAW_VESPERITE.get()).is(net.neoforged.neoforge.common.Tags.Items.RAW_MATERIALS), "A raw metal");
+        helper.assertFalse(new ItemStack(VioletCaves.VESPERITE.get()).is(net.neoforged.neoforge.common.Tags.Items.GEMS), "No gem any more");
+        helper.succeed();
+    }
+
+    /** What the panel beside the crosshair says is missing: so many of each, whatever the slots; nothing for what is no part of it. */
+    @GameTest(template = "empty3x3")
+    public static void testBenchTellsWhatIsMissing(GameTestHelper helper) {
+        var recipe = helper.getLevel().getRecipeManager().getAllRecipesFor(SoulBench.RECIPE.get()).stream().map(r -> r.value()).filter(r -> r.result().is(SoulBench.SWORD.get())).findFirst().orElseThrow();
+        ItemStack none = ItemStack.EMPTY;
+        int[] missing = new int[recipe.ingredients().size()];
+        helper.assertTrue(recipe.fits(new com.marco.otherside.bench.SoulBenchRecipe.Slots(List.of(none, new ItemStack(OtherSide.SOUL.get(), 5), none, new ItemStack(VioletCaves.VESPERITE.get(), 9))), missing) == 2, "Two are there");
+        for (int i = 0; i < missing.length; i++) {
+            var need = recipe.ingredients().get(i);
+            int left = need.ingredient().test(new ItemStack(OtherSide.SOUL.get())) ? need.count() - 5 : need.ingredient().test(new ItemStack(VioletCaves.VESPERITE.get())) ? 0 : need.count();
+            helper.assertTrue(missing[i] == left, "Missing of " + need.ingredient().getItems()[0] + ": " + missing[i] + ", not " + left);
+        }
+        helper.assertTrue(recipe.fits(new com.marco.otherside.bench.SoulBenchRecipe.Slots(List.of(new ItemStack(Items.DIRT), none, none, none)), missing) == -1, "Earth is no part of it");
         helper.succeed();
     }
 

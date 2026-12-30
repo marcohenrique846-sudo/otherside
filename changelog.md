@@ -6,6 +6,27 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.103.0] - 2026-12-30
+
+### Adicionado
+- **Capítulo "Bancada" no Livro de Aventuras**: explica como montar a Bancada das Almas e tem uma página para cada receita dela, com a bancada desenhada à tinta, o que vai em cada arco e quanto você já tem de cada ingrediente.
+- **O que há na bancada aparece na tela**: olhe para a Bancada das Almas e um painel ao lado da mira mostra quanto há em cada arco, o que falta para a receita e o que já está pronto para pegar.
+- **Vesperita Bruta**: é o que o minério solta agora. Aqueça na fornalha ou no alto-forno para virar uma **Barra de Vesperita**.
+- **Efeitos na Bancada das Almas**: as runas acendem em ondas, os olhos do pano respiram, almas sobem dos arcos ocupados e uma coluna de luz se levanta do círculo quando há algo pronto. Pôr, completar e pegar soltam anéis de luz.
+- **Golpes próprios da Espada de Vesperita**: três cortes em sequência, um para baixo, um de volta e um de cima com as duas mãos. Cada um deixa um arco de luz com faíscas, e um corte se abre no que você acerta.
+
+### Alterado
+- **Bancada das Almas com visual novo**, igual à referência: tampo com quatro arcos e runas, pano em pontas com olhos, painel entalhado, base de pedra e pés de madeira.
+- **A Espada de Vesperita é segurada de outro jeito**: atravessada na frente dos olhos em primeira pessoa, e em guarda com as duas mãos para quem vê de fora.
+- **A Vesperita agora é uma barra de metal.** As Vesperitas que você já tinha viram barras, e as receitas continuam pedindo as mesmas quantidades.
+- **Minério de Vesperita com textura nova**, de metal bruto com um fio ciano.
+- **A página de um item no livro também mostra o que é feito na fornalha ou na Bancada das Almas**, não só na bancada de trabalho.
+
+### Corrigido
+- **O peitoral do Arquimago subia demais e atravessava o pescoço.** A gola e as ombreiras agora ficam mais baixas.
+
+---
+
 ## [1.102.0] - 2026-12-30
 
 ### Adicionado

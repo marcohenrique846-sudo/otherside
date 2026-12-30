@@ -100,6 +100,7 @@ public class BookScreen extends Screen {
     public static final int MISSIONS = BookChapters.MISSIONS;
     public static final int BEASTS = BookChapters.BEASTS;
     public static final int ITEMS = BookChapters.ITEMS;
+    public static final int BENCH = BookChapters.BENCH;
     public static final int MAGIC = BookChapters.MAGIC;
     public static final int BODY = BookChapters.BODY;
     public static final int SOUL = BookChapters.SOUL;
@@ -143,6 +144,12 @@ public class BookScreen extends Screen {
     void openDetail(ResourceLocation id) {
         LEFT_AT[place.chapter] = place.spread;
         this.turn(new Place(place.chapter, 0, id));
+    }
+
+    /** Turns to what is told of an item, from any chapter. */
+    void readItem(ResourceLocation id) {
+        LEFT_AT[place.chapter] = place.spread;
+        this.turn(new Place(BookChapters.ITEMS, 0, id));
     }
 
     void closeDetail() {

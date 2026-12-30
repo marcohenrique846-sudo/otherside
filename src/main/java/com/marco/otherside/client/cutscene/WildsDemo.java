@@ -58,7 +58,7 @@ public final class WildsDemo {
     public static boolean enabled() {
         return demo().equals("tiger") || demo().equals("trees") || demo().equals("clearing") || demo().equals("frozen") || demo().equals("colossal")
                 || demo().equals("bastion") || demo().equals("worlds") || demo().equals("screens") || demo().equals("pyramid") || demo().equals("base") || demo().equals("duel") || demo().equals("dune") || demo().equals("dance") || demo().equals("throne")
-                || demo().equals("breath") || demo().equals("vesper") || demo().equals("violet") || demo().equals("walls") || demo().equals("flora") || demo().equals("beasts") || demo().equals("night") || demo().equals("sketch") || demo().equals("book") || demo().equals("fresh");
+                || demo().equals("breath") || demo().equals("vesper") || demo().equals("vesper2") || demo().equals("slash") || demo().equals("violet") || demo().equals("walls") || demo().equals("flora") || demo().equals("beasts") || demo().equals("night") || demo().equals("sketch") || demo().equals("book") || demo().equals("fresh");
     }
 
     private interface Act {
@@ -209,6 +209,10 @@ public final class WildsDemo {
             night();
         } else if (demo().equals("flora")) {
             flora();
+        } else if (demo().equals("vesper2")) {
+            vesper2();
+        } else if (demo().equals("slash")) {
+            blade();
         } else if (demo().equals("vesper")) {
             vesper();
         } else if (demo().equals("violet")) {
@@ -1142,6 +1146,149 @@ public final class WildsDemo {
         server(30, (mc, server, player) -> near(player, 1.5D, 1.8D, 5.0D, 1.4D));
         client(20, (mc, server, player) -> shot(mc, "vesper_stalker"));
         server(5, (mc, server, player) -> server.overworld().setDayTime(4000L));
+    }
+
+    /** {@code vesper2} (1.103.0): the bench from all sides, empty, half laid, ready and taken from, with what is told of it beside the crosshair; its chapter in the book; the ore. */
+    private static void vesper2() {
+        stage();
+        ItemStack[] things = {new ItemStack(com.marco.otherside.flora.VioletCaves.VESPERITE.get(), 4), new ItemStack(OtherSide.SOUL.get(), 8),
+                new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 4), new ItemStack(net.minecraft.world.item.Items.STICK, 2)};
+        server(20, (mc, server, player) -> {
+            ServerLevel level = player.serverLevel();
+            for (BlockPos q : com.marco.otherside.bench.SoulBenchBlock.quarters(spot.offset(-1, 0, -1))) {
+                level.setBlock(q, com.marco.otherside.bench.SoulBench.BLOCK.get().defaultBlockState(), 3);
+            }
+            level.setBlock(spot.offset(4, 0, 0), com.marco.otherside.bench.SoulBench.BLOCK.get().defaultBlockState(), 3);
+            level.setBlock(spot.offset(-5, 0, 0), com.marco.otherside.flora.VioletCaves.ORE.get().defaultBlockState(), 3);
+            level.setBlock(spot.offset(-6, 0, 0), com.marco.otherside.flora.VioletCaves.DEEP_ORE.get().defaultBlockState(), 3);
+        });
+        double[][] looks = {{0.0D, 0.2D, 3.0D, 0.5D}, {2.2D, 1.4D, 2.4D, 0.5D}, {0.01D, 3.0D, 0.6D, 0.5D}, {6.0D, 0.8D, 2.4D, 0.4D}, {-7.0D, 0.6D, 2.6D, 0.4D}, {1.4D, 0.4D, 2.0D, 0.6D}};
+        java.util.function.IntConsumer photo = i -> {
+            server(8, (mc, server, player) -> near(player, looks[i][0], looks[i][1], looks[i][2], looks[i][3]));
+            client(4, (mc, server, player) -> shot(mc, "vesper2_bench" + i));
+        };
+        for (int i = 0; i < 5; i++) {
+            photo.accept(i);
+        }
+        BlockPos[] at = new BlockPos[1];
+        java.util.function.BiConsumer<Integer, String> lay = (i, name) -> {
+            server(8, (mc, server, player) -> {
+                at[0] = spot.offset(-1, 0, -1);
+                player.setGameMode(GameType.CREATIVE);
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, things[i].copy());
+                ((com.marco.otherside.bench.SoulBenchBlockEntity) player.serverLevel().getBlockEntity(com.marco.otherside.bench.SoulBenchBlock.quarters(at[0])[i])).lay(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            });
+            client(4, (mc, server, player) -> shot(mc, name));
+        };
+        client(2, (mc, server, player) -> mc.options.hideGui = false);
+        server(10, (mc, server, player) -> near(player, 0.9D, 0.5D, 1.9D, 0.9D));
+        lay.accept(0, "vesper2_lay0");
+        lay.accept(1, "vesper2_lay1");
+        client(20, (mc, server, player) -> shot(mc, "vesper2_half"));
+        lay.accept(2, "vesper2_lay2");
+        lay.accept(3, "vesper2_made0");
+        client(6, (mc, server, player) -> shot(mc, "vesper2_made1"));
+        client(20, (mc, server, player) -> shot(mc, "vesper2_made2"));
+        client(1, (mc, server, player) -> mc.options.hideGui = true);
+        photo.accept(5);
+        for (int i = 0; i < 2; i++) {
+            String name = "vesper2_above" + i;
+            double high = i == 0 ? 1.2D : 3.0D;
+            server(8, (mc, server, player) -> near(player, 0.3D, high, high > 2.0D ? 0.7D : 1.5D, 0.9D));
+            client(4, (mc, server, player) -> shot(mc, name));
+        }
+        server(8, (mc, server, player) -> ((com.marco.otherside.bench.SoulBenchBlockEntity) player.serverLevel().getBlockEntity(at[0])).take(player));
+        client(5, (mc, server, player) -> shot(mc, "vesper2_taken"));
+        // the book
+        for (int page = 0; page < 2; page++) {
+            int leaf = page * 2;
+            client(90, (mc, server, player) -> {
+                com.marco.otherside.client.book.BookScreen.show(com.marco.otherside.client.book.BookScreen.BENCH, leaf);
+                com.marco.otherside.item.AdventureBookItem.open.run();
+            });
+            client(4, (mc, server, player) -> shot(mc, "vesper2_book" + leaf));
+            client(2, (mc, server, player) -> mc.setScreen(null));
+        }
+        client(90, (mc, server, player) -> {
+            com.marco.otherside.magic.Bestiary.clientItems.add(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "vesperite"));
+            com.marco.otherside.client.book.BookScreen.showEntry(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "vesperite"), true);
+            com.marco.otherside.item.AdventureBookItem.open.run();
+        });
+        client(6, (mc, server, player) -> shot(mc, "vesper2_bar"));
+        client(2, (mc, server, player) -> mc.setScreen(null));
+    }
+
+    /** {@code slash} (1.103.0): the Vesperite Sword in guard and its three blows, from one's own eyes and from before, on a dummy that is hurt; and the attire's neck. */
+    private static void blade() {
+        stage();
+        server(20, (mc, server, player) -> {
+            player.setGameMode(GameType.CREATIVE);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(com.marco.otherside.bench.SoulBench.SWORD.get()));
+            player.teleportTo(player.serverLevel(), spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, 0.0F, 4.0F);
+            var golem = net.minecraft.world.entity.EntityType.HUSK.create(player.serverLevel());
+            golem.setNoAi(true);
+            golem.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400.0D);
+            golem.setHealth(400.0F);
+            golem.moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 3.1D, 180.0F, 0.0F);
+            golem.setYBodyRot(180.0F);
+            golem.setYHeadRot(180.0F);
+            player.serverLevel().addFreshEntity(golem);
+        });
+        client(20, (mc, server, player) -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.options.hideGui = false;
+        });
+        client(16, (mc, server, player) -> shot(mc, "blade_first"));
+        float[] ages = {1.3F, 2.8F, 3.9F, 5.6F};
+        for (int view = 0; view < 2; view++) {
+            boolean own = view == 0;
+            for (int blow = 0; blow < 3; blow++) {
+                for (int i = own ? 1 : 0; i < (own ? 4 : 3); i++) {
+                    int step = blow;
+                    float age = ages[i];
+                    String name = (own ? "blade_a" : "blade_b") + blow + "_" + i;
+                    client(1, (mc, server, player) -> com.marco.otherside.client.VesperiteBlade.hold(mc.player, step, age,
+                            mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(8.0D)).stream().findFirst().orElse(null)));
+                    client(2, (mc, server, player) -> shot(mc, name));
+                }
+            }
+            if (own) {
+                client(1, (mc, server, player) -> {
+                    com.marco.otherside.client.VesperiteBlade.hold(mc.player, 0, -1.0F, null);
+                    mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+                    mc.options.hideGui = true;
+                    server.execute(() -> {
+                        player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, player.getBoundingBox().inflate(8.0D)).forEach(net.minecraft.world.entity.Entity::discard);
+                        for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+                            if (slot.isArmor()) {
+                                player.setItemSlot(slot, ItemStack.EMPTY);
+                            }
+                        }
+                    });
+                });
+                client(10, (mc, server, player) -> shot(mc, "blade_guard"));
+            }
+        }
+        client(1, (mc, server, player) -> com.marco.otherside.client.VesperiteBlade.hold(mc.player, 0, -1.0F, null));
+        // the attire's neck, from near by: from before, from the side and from behind
+        for (int k = 0; k < 3; k++) {
+            float turn = 180.0F - k * 90.0F;
+            String name = "blade_robe" + k;
+            server(2, (mc, server, player) -> {
+                player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, player.getBoundingBox().inflate(8.0D)).forEach(net.minecraft.world.entity.Entity::discard);
+                player.teleportTo(player.serverLevel(), spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, 0.0F, 8.0F);
+                var one = net.minecraft.world.entity.EntityType.HUSK.create(player.serverLevel());
+                one.setNoAi(true);
+                one.moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 2.1D, turn, 0.0F);
+                one.setYHeadRot(turn);
+                one.setYBodyRot(turn);
+                one.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(com.marco.otherside.armor.MageAttire.ROBE.get()));
+                player.serverLevel().addFreshEntity(one);
+            });
+            client(1, (mc, server, player) -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+            client(7, (mc, server, player) -> shot(mc, name));
+        }
     }
 
     /** {@code violet} (1.102.0): the violet caves of the wild. */

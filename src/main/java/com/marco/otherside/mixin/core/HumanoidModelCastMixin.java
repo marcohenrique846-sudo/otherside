@@ -20,6 +20,7 @@ public abstract class HumanoidModelCastMixin {
     private void otherside$castPose(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
                                     float headPitch, CallbackInfo ci) {
         if (entity instanceof Player) {
+            com.marco.otherside.client.VesperiteBlade.pose((HumanoidModel<?>) (Object) this, entity, limbSwing, limbSwingAmount, ageInTicks);
             CastAnimation.pose((HumanoidModel<?>) (Object) this, entity, ageInTicks);
         }
     }

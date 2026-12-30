@@ -1,6 +1,8 @@
 package com.marco.otherside.client.book;
 
 import com.marco.otherside.OtherSide;
+import com.marco.otherside.bench.SoulBench;
+import com.marco.otherside.bench.SoulBenchRecipe;
 import com.marco.otherside.client.cyber.CyberClient;
 import com.marco.otherside.client.gui.Motion;
 import com.marco.otherside.client.magic.MagicClient;
@@ -57,10 +59,11 @@ final class BookChapters {
     static final int MISSIONS = 0;
     static final int BEASTS = 1;
     static final int ITEMS = 2;
-    static final int MAGIC = 3;
-    static final int BODY = 4;
-    static final int SOUL = 5;
-    static final String[] KEYS = {"missions", "beasts", "items", "magic", "body", "soul"};
+    static final int BENCH = 3;
+    static final int MAGIC = 4;
+    static final int BODY = 5;
+    static final int SOUL = 6;
+    static final String[] KEYS = {"missions", "beasts", "items", "bench", "magic", "body", "soul"};
 
     /** One chapter: how many pages it has (as large as {@code size} is), and each of them drawn. */
     interface Chapter {
@@ -69,7 +72,7 @@ final class BookChapters {
         void draw(BookScreen book, BookPage p, int page);
     }
 
-    static final Chapter[] ALL = {new MissionsChapter(), new BeastsChapter(), new ItemsChapter(), new MagicChapter(), new BodyChapter(), new SoulChapter()};
+    static final Chapter[] ALL = {new MissionsChapter(), new BeastsChapter(), new ItemsChapter(), new BenchChapter(), new MagicChapter(), new BodyChapter(), new SoulChapter()};
 
     private static final Map<ResourceLocation, LivingEntity> MODELS = new HashMap<>();
 
@@ -446,6 +449,191 @@ final class BookChapters {
     }
 
     // ---------------------------------------------------------------------
+    // The Soul Bench
+    // ---------------------------------------------------------------------
+
+    /** What the Soul Bench makes, in the order of the names. */
+    private static List<net.minecraft.world.item.crafting.RecipeHolder<SoulBenchRecipe>> benchRecipes() {
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null) {
+            return List.of();
+        }
+        List<net.minecraft.world.item.crafting.RecipeHolder<SoulBenchRecipe>> all = new ArrayList<>(connection.getRecipeManager().getAllRecipesFor(SoulBench.RECIPE.get()));
+        all.sort(Comparator.comparing(holder -> holder.value().result().getHoverName().getString()));
+        return all;
+    }
+
+    /** The bench from above, in ink, {@code r} from its middle to its side: each ingredient on an arc with its number, and what they make in the circle. */
+    private static void benchDrawing(BookPage p, SoulBenchRecipe recipe, float cx, float cy, float r) {
+        GuiGraphics g = p.g;
+        float time = Motion.time();
+        float k = Math.min(1.0F, p.next());
+        if (k <= 0.0F) {
+            return;
+        }
+        int ink = 0xB05A2D10, faint = 0x505A2D10;
+        // its edge, drawn round by the pen, with a second line inside it
+        for (int inner = 0; inner < 2; inner++) {
+            float a = (r - inner * 3.0F) * k;
+            int c = inner == 0 ? ink : faint;
+            Motion.box(g, cx - a, cy - a, cx + a, cy - a + 1, c);
+            Motion.box(g, cx - a, cy + a - 1, cx + a, cy + a, c);
+            Motion.box(g, cx - a, cy - a, cx - a + 1, cy + a, c);
+            Motion.box(g, cx + a - 1, cy - a, cx + a, cy + a, c);
+        }
+        int n = recipe.ingredients().size();
+        for (int i = 0; i < 4; i++) {
+            float mid = (225.0F + 90.0F * i) * Mth.DEG_TO_RAD;
+            boolean used = i < n;
+            // the arc: two lines and its ends
+            int parts = 10;
+            float open = 0.56F * k;
+            for (int j = 0; j < parts; j++) {
+                float a0 = mid - open + 2.0F * open * j / parts, a1 = mid - open + 2.0F * open * (j + 1) / parts;
+                for (float at : new float[]{0.56F, 0.95F}) {
+                    Motion.line(g, cx + Mth.cos(a0) * r * at, cy + Mth.sin(a0) * r * at, cx + Mth.cos(a1) * r * at, cy + Mth.sin(a1) * r * at, 1.1F, used ? 0xE02B6A70 : faint, used ? 0xE02B6A70 : faint);
+                }
+            }
+            for (int side = -1; side <= 1; side += 2) {
+                float a = mid + side * open;
+                Motion.line(g, cx + Mth.cos(a) * r * 0.56F, cy + Mth.sin(a) * r * 0.56F, cx + Mth.cos(a) * r * 0.95F, cy + Mth.sin(a) * r * 0.95F, 1.1F, used ? 0xE02B6A70 : faint, used ? 0xE02B6A70 : faint);
+            }
+            if (!used) {
+                continue;
+            }
+            // threads of light from it into the circle
+            for (int j = 0; j < 4; j++) {
+                float t = Mth.frac(time * 0.35F + j * 0.25F + i * 0.11F);
+                float a = mid + t * 0.5F;
+                float d = Mth.lerp(t * t * (3.0F - 2.0F * t), r * 0.58F, r * 0.22F);
+                Motion.disc(g, cx + Mth.cos(a) * d, cy + Mth.sin(a) * d, 1.3F * Mth.sin(t * Mth.PI) + 0.2F, Motion.alpha(0.75F * k, 0x2FA0A0));
+            }
+        }
+        float beat = 0.5F + 0.5F * Mth.sin(time * 2.0F);
+        Motion.glow(g, cx, cy, r * (0.44F + 0.05F * beat) * k, r * (0.44F + 0.05F * beat) * k, Motion.alpha(0.30F + 0.12F * beat, 0x4FD0C8));
+        Motion.ring(g, cx, cy, r * 0.29F * k, 1.0F, ink);
+        Motion.ring(g, cx, cy, r * 0.35F * k, 0.6F, faint);
+        for (int i = 0; i < 12; i++) {
+            float a = i * Mth.TWO_PI / 12.0F + time * 0.15F;
+            Motion.disc(g, cx + Mth.cos(a) * r * 0.42F * k, cy + Mth.sin(a) * r * 0.42F * k, 0.8F, ink);
+        }
+        int cycle = (int) (BookPage.now() / 1200L);
+        for (int i = 0; i < n; i++) {
+            float in = p.appear(5 + i * 2);
+            ItemStack[] options = recipe.ingredients().get(i).getItems();
+            if (in <= 0.0F || options.length == 0) {
+                continue;
+            }
+            float a = (225.0F + 90.0F * i) * Mth.DEG_TO_RAD;
+            float x = cx + Mth.cos(a) * r * 0.76F, y = cy + Mth.sin(a) * r * 0.76F;
+            float size = Mth.clamp(r / 50.0F, 0.6F, 1.25F);
+            ItemStack shown = options[cycle % options.length];
+            popIn(g, in, x, y);
+            g.pose().translate(x, y, 0.0F);
+            g.pose().scale(size, size, 1.0F);
+            g.renderItem(shown, -8, -8);
+            // (how many, in a drop of ink: white alone is lost on the paper)
+            String many = String.valueOf(recipe.ingredients().get(i).count());
+            g.pose().translate(7.0F, 6.0F, 200.0F);
+            Motion.disc(g, 0.0F, 0.0F, 5.0F, 0xF05A2D10);
+            g.pose().scale(0.8F, 0.8F, 1.0F);
+            g.drawString(p.font, many, Math.round(-p.font.width(many) / 2.0F + 0.5F), -4, 0xFFFFF3D0, false);
+            g.pose().popPose();
+        }
+        float in = p.appear(14);
+        if (in > 0.0F) {
+            float size = Mth.clamp(r / 50.0F, 0.6F, 1.25F) * 1.15F;
+            popIn(g, in, cx, cy);
+            g.pose().translate(cx, cy + Mth.sin(time * 1.8F) * 1.2F, 10.0F);
+            g.pose().scale(size, size, 1.0F);
+            g.renderItem(recipe.result(), -8, -8);
+            g.renderItemDecorations(p.font, recipe.result(), -8, -8);
+            g.pose().popPose();
+        }
+    }
+
+    /** The first page tells what the bench is and how it is made; then a page for each thing it makes, with what one has of what it takes. */
+    private static final class BenchChapter implements Chapter {
+
+        @Override
+        public int pages(BookScreen book, int w, int h) {
+            return Math.max(2, 1 + benchRecipes().size());
+        }
+
+        @Override
+        public void draw(BookScreen book, BookPage p, int page) {
+            if (page == 0) {
+                float y = p.title(bk("bench_title").getString());
+                y = p.para(bk("bench_how"), p.x, y, p.w, BookPage.INK, p.small, p.bottom() - 52);
+                CraftingRecipe make = Detail.crafting(SoulBench.ITEM.get());
+                if (make != null && y + 44 < p.bottom()) {
+                    p.centered(bk("bench_make").getString(), p.x + p.w / 2.0F, y + 2, p.w, BookPage.RED, p.small);
+                    Detail.grid(p, make, y + 13);
+                }
+                return;
+            }
+            var all = benchRecipes();
+            if (page > all.size()) {
+                return;
+            }
+            SoulBenchRecipe recipe = all.get(page - 1).value();
+            float y = p.title(recipe.result().getHoverName().getString());
+            int n = recipe.ingredients().size();
+            float list = 12.0F + n * 11.0F + 11.0F;
+            float r = Mth.clamp((p.bottom() - y - list - 6.0F) / 2.0F, 24.0F, Math.min(62.0F, p.w / 2.0F - 2.0F));
+            float cx = p.x + p.w / 2.0F, cy = y + 2.0F + r;
+            benchDrawing(p, recipe, cx, cy, r);
+            // its own page, for who knows it
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(recipe.result().getItem());
+            if (p.over(cx - 13, cy - 13, cx + 13, cy + 13)) {
+                book.tip(recipe.result().getHoverName());
+            }
+            if (Bestiary.clientItems.contains(id)) {
+                p.hit(cx - 13, cy - 13, cx + 13, cy + 13, () -> book.readItem(id));
+            }
+            y = cy + r + 6.0F;
+            p.write(bk("bench_needs"), p.x, y, BookPage.RED, p.small);
+            y += 11.0F;
+            var player = Minecraft.getInstance().player;
+            boolean whole = true;
+            for (int i = 0; i < n; i++) {
+                var need = recipe.ingredients().get(i);
+                ItemStack[] options = need.getItems();
+                if (options.length == 0) {
+                    continue;
+                }
+                ItemStack shown = options[(int) (BookPage.now() / 1200L) % options.length];
+                int have = 0;
+                for (int s = 0; player != null && s < player.getInventory().getContainerSize(); s++) {
+                    ItemStack stack = player.getInventory().getItem(s);
+                    have += need.ingredient().test(stack) ? stack.getCount() : 0;
+                }
+                boolean enough = have >= need.count();
+                whole &= enough;
+                float in = p.appear(8 + i * 2);
+                if (in > 0.0F && y + 9 < p.bottom() + 6) {
+                    p.g.pose().pushPose();
+                    p.g.pose().translate(p.x + 5.0F, y + 3.5F, 0.0F);
+                    p.g.pose().scale(0.6F * in, 0.6F * in, 1.0F);
+                    p.g.renderItem(shown, -8, -8);
+                    p.g.pose().popPose();
+                    String count = Math.min(have, 999) + "/" + need.count();
+                    float wide = p.font.width(count) * p.small;
+                    p.line(need.count() + "× " + shown.getHoverName().getString(), p.x + 13.0F, y, p.w - wide - 18.0F, BookPage.INK, p.small);
+                    p.write(count, p.x + p.w - wide, y, enough ? BookPage.GREEN : BookPage.RED, p.small);
+                    if (p.over(p.x, y - 2, p.x + p.w, y + 9)) {
+                        book.tip(bk("bench_more", have, need.count()));
+                    }
+                }
+                y += 11.0F;
+            }
+            if (whole && n > 0 && y + 6 < p.bottom() + 6) {
+                p.centered(bk("bench_ready").getString(), cx, y, p.w, BookPage.GREEN, p.small);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------
     // What is told at length of a creature or an item
     // ---------------------------------------------------------------------
 
@@ -547,7 +735,8 @@ final class BookChapters {
             Item theItem = item ? BuiltInRegistries.ITEM.get(id) : null;
             LivingEntity model = item ? null : model(id);
             boolean boss = !item && Bestiary.isBoss(id);
-            float box = Mth.clamp(p.h - 100.0F, 54.0F, BookArt.LARGE);
+            // (an item leaves room below for how it is made)
+            float box = item ? Mth.clamp(p.h - 116.0F, 44.0F, BookArt.LARGE) : Mth.clamp(p.h - 100.0F, 54.0F, BookArt.LARGE);
             float cx = p.x + p.w / 2.0F;
             float cy = p.y + 15 + box / 2.0F;
             if (theItem != null) {
@@ -627,19 +816,78 @@ final class BookChapters {
 
         private static void recipe(BookPage p, Item item, float y) {
             var mc = Minecraft.getInstance();
-            if (mc.getConnection() == null || mc.level == null || y + 40 > p.bottom()) {
+            if (mc.getConnection() == null || mc.level == null || y + 28 > p.bottom()) {
                 return;
             }
-            CraftingRecipe found = null;
-            for (var holder : mc.getConnection().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
-                if (holder.value().getResultItem(mc.level.registryAccess()).is(item)) {
-                    found = holder.value();
-                    break;
+            CraftingRecipe found = crafting(item);
+            if (found == null) {
+                if (!cooking(p, item, y)) {
+                    for (var holder : benchRecipes()) {
+                        if (holder.value().result().is(item)) {
+                            float room = p.bottom() - y;
+                            float size = Math.min(1.0F, room / 108.0F);
+                            benchDrawing(p, holder.value(), p.x + p.w / 2.0F, y + 54.0F * size, 50.0F * size);
+                            return;
+                        }
+                    }
+                }
+                return;
+            }
+            grid(p, found, y);
+        }
+
+        @Nullable
+        static CraftingRecipe crafting(Item item) {
+            var mc = Minecraft.getInstance();
+            if (mc.getConnection() != null && mc.level != null) {
+                for (var holder : mc.getConnection().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+                    if (holder.value().getResultItem(mc.level.registryAccess()).is(item)) {
+                        return holder.value();
+                    }
                 }
             }
-            if (found == null) {
-                return;
+            return null;
+        }
+
+        /** What a furnace makes it of: that, a flame, and it. */
+        private static boolean cooking(BookPage p, Item item, float y) {
+            var mc = Minecraft.getInstance();
+            for (var holder : mc.getConnection().getRecipeManager().getAllRecipesFor(RecipeType.SMELTING)) {
+                ItemStack made = holder.value().getResultItem(mc.level.registryAccess());
+                ItemStack[] options = holder.value().getIngredients().getFirst().getItems();
+                if (made.is(item) && options.length > 0) {
+                    GuiGraphics g = p.g;
+                    float k = Math.min(1.0F, p.next());
+                    float cx = p.x + p.w / 2.0F, cy = Math.min(y + 18.0F, p.bottom() - 14.0F);
+                    int cycle = (int) (BookPage.now() / 1400L);
+                    ItemStack[] shown = {options[cycle % options.length], new ItemStack(net.minecraft.world.level.block.Blocks.FURNACE), made};
+                    for (int i = 0; i < 3; i++) {
+                        float in = p.appear(6 + i * 3);
+                        if (in > 0.0F) {
+                            float x = cx + (i - 1) * 34.0F;
+                            Motion.ring(g, x, cy, 12.0F * k, 0.8F, 0xA05A2D10);
+                            popIn(g, in, x, cy);
+                            g.renderItem(shown[i], Math.round(x) - 8, Math.round(cy) - 8);
+                            g.pose().popPose();
+                        }
+                    }
+                    g.drawString(p.font, "→", Math.round(cx - 17 - 3), Math.round(cy) - 4, BookPage.INK, false);
+                    g.drawString(p.font, "→", Math.round(cx + 17 - 3), Math.round(cy) - 4, BookPage.INK, false);
+                    // the flame under it, never twice the same
+                    float t = Motion.time();
+                    for (int i = 0; i < 4; i++) {
+                        float up = Mth.frac(t * 1.3F + i * 0.25F);
+                        Motion.glow(g, cx + Mth.sin(i * 2.4F + t) * 4.0F, cy + 15.0F - up * 7.0F, 4.5F * (1.0F - up), 6.0F * (1.0F - up), Motion.alpha(0.5F * k, up < 0.5F ? 0xFF9A30 : 0xE05A20));
+                    }
+                    return true;
+                }
             }
+            return false;
+        }
+
+        /** A recipe of the crafting table. */
+        static void grid(BookPage p, CraftingRecipe found, float y) {
+            var mc = Minecraft.getInstance();
             // drawn as large as fits: a grid of ink, an arrow, what comes of it
             GuiGraphics g = p.g;
             float s = Math.min(1.0F, (p.bottom() - y) / 56.0F);

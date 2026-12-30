@@ -180,6 +180,8 @@ entre as contas do Claude.
   com a paleta trocada por `atlases/blocks.json`). A **Bancada das Almas** (`bench/`, receitas do tipo `otherside:soul_bench`) e os textos da versão: `tools/bench_1102_assets.py`. Espada: `tools/vesperite_sword_1102_model.*`; traje do Arquimago: `tools/archmage_1102_model.*`
   (gera `client/armor/ArchmageParts`); as Asas de Morcego são uma malha desenhada a cada quadro (`BatWingsModel`, textura em `tools/bat_wings_1102.py`). O muro das vilas é `hearth/village/VillageWall`, coluna a coluna, sem tocar no mundo (`testVillageWall` anda por ele). A primeira
   magia é `Spell.LOCK`. Item que brilha com cor própria no shader: id 10041 (`tools/shaderpack_190.py`). Demos: `vesper`, `violet`, `walls`, `wings`.
+- Desde a 1.103.0: a bancada (texturas, luzes e modelos) é de `tools/bench_1103_model.py`, lida da folha do Marco; seus efeitos em `SoulBenchRenderer`, o painel em `client/BenchHud` e o capítulo do livro em `BookChapters.BenchChapter` (receita nova da bancada aparece sozinha). `vesperite` é a **barra**, fundida de
+  `raw_vesperite` (`tools/vesper_1103_assets.py`). Guarda e golpes da Espada de Vesperita: poses e tempos no alto de `client/VesperiteBlade`. Demos: `vesper2`, `slash`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

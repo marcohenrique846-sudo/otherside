@@ -634,6 +634,7 @@ DATES = {
     '1.100.0': '2026-12-28',
     '1.101.0': '2026-12-29',
     '1.102.0': '2026-12-30',
+    '1.103.0': '2026-12-30',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -1061,11 +1062,11 @@ for _id, _pt, _en, _npt, _nen in (
      'Berries that glow on the ceilings of the violet caves. They are poisonous: eating them poisons for 5 seconds, and now and then one lets fall a drop that poisons whoever is under it for 2.5 seconds.', *_CAVE),
     ('vesperite_ore', 'O minério da Vesperita, raro como o diamante. Só existe no fundo das Cavernas Exuberantes Violeta; pede uma picareta de ferro.', 'Vesperite\'s ore, as rare as diamond. It is only found deep in the Violet Lush Caves; it takes an iron pickaxe.', *_CAVE),
     ('deepslate_vesperite_ore', 'O minério da Vesperita na ardósia profunda.', 'Vesperite\'s ore in deepslate.', *_CAVE),
-    ('vesperite', 'Uma gema roxa com um fio ciano dentro. Vai na Espada de Vesperita, na Fada e nas Asas de Morcego.', 'A violet gem with a cyan thread in it. It goes into the Vesperite Sword, the Fairy and the Bat Wings.', *_CAVE),
-    ('soul_bench', 'Coloque quatro num quadrado de 2 por 2 e elas viram uma só bancada. Não tem tela: clique com o botão direito para pôr um item em cada canto e no círculo do meio para pegar o que foi feito. Com o círculo vazio, ela diz o que sabe fazer.',
-     'Set four in a square of 2 by 2 and they become one bench. It has no screen: right-click to lay an item on each corner, and on the circle in the middle to take what was made. With nothing in the circle, it tells what it can make.', 'Chegou como a bancada da Espada de Vesperita.', 'Came as the bench of the Vesperite Sword.'),
-    ('vesperite_sword', 'Uma espada de prata com a lâmina de Vesperita, feita na Bancada das Almas. O botão direito na hora do golpe apara e anula o dano. Caindo rente a uma parede, segure o botão direito para fincar a lâmina e descer devagar.',
-     'A silver sword with a blade of Vesperite, made on the Soul Bench. A right click as a blow falls parries it and undoes its harm. Falling along a wall, hold right click to drive the blade in and come down slowly.', 'Chegou com a Bancada das Almas.', 'Came with the Soul Bench.'),
+    ('vesperite', 'Uma barra de metal roxo com um fio ciano dentro. Sai da Vesperita Bruta, na fornalha ou no alto-forno. Vai na Espada de Vesperita, na Fada e nas Asas de Morcego.', 'A bar of violet metal with a cyan thread in it. It is made of Raw Vesperite, in a furnace or a blast furnace. It goes into the Vesperite Sword, the Fairy and the Bat Wings.', *_CAVE),
+    ('soul_bench', 'Coloque quatro num quadrado de 2 por 2 e elas viram uma só bancada. Não tem tela: clique com o botão direito para pôr um item em cada canto e no círculo do meio para pegar o que foi feito. As receitas estão no Livro de Aventuras, e olhando para ela você vê quanto há em cada canto e o que falta.',
+     'Set four in a square of 2 by 2 and they become one bench. It has no screen: right-click to lay an item on each corner, and on the circle in the middle to take what was made. Its recipes are in the Adventure Book, and looking at it shows how much lies on each corner and what is missing.', 'Chegou como a bancada da Espada de Vesperita.', 'Came as the bench of the Vesperite Sword.'),
+    ('vesperite_sword', 'Uma espada de prata com a lâmina de Vesperita, feita na Bancada das Almas. O botão direito na hora do golpe apara e anula o dano. Caindo rente a uma parede, segure o botão direito para fincar a lâmina e descer devagar. Golpes seguidos formam uma sequência de três cortes.',
+     'A silver sword with a blade of Vesperite, made on the Soul Bench. A right click as a blow falls parries it and undoes its harm. Falling along a wall, hold right click to drive the blade in and come down slowly. Blows one after another make a chain of three cuts.', 'Chegou com a Bancada das Almas.', 'Came with the Soul Bench.'),
 ):
     DATA[(I, _id)] = (_pt, _en, [(V, _npt, _nen)])
 
@@ -1085,6 +1086,19 @@ told(I, 'bat_wings', 'Asas novas, que se fecham como um manto sem atravessar o c
 told(I, 'fairy', 'Agora pede Vesperita.', 'Now takes Vesperite.')
 told(I, 'adventure_book', 'Ícone novo em 32 por 32, com o olho da capa.', 'A new icon, 32 by 32, with the eye of its cover.')
 told(I, 'rebirth_core', 'Recarrega por 5 minutos depois de cada renascimento.', 'Recharges for 5 minutes after each rebirth.')
+
+# 1.103.0: Vesperite a metal; the bench after Marco's sheet, its chapter and its panel; the sword's three blows
+V = '1.103.0'
+DATA[(I, 'raw_vesperite')] = ('A Vesperita como sai do minério. Aqueça na fornalha ou no alto-forno para virar uma barra.', 'Vesperite as it comes out of the ore. Heat it in a furnace or a blast furnace to make a bar.',
+                              [(V, 'Agora é isto que o minério solta.', 'This is now what the ore gives.')])
+told(I, 'vesperite', 'De gema virou barra: agora é fundida da Vesperita Bruta.', 'From a gem it became a bar: it is now smelted from Raw Vesperite.')
+for _id in ('vesperite_ore', 'deepslate_vesperite_ore'):
+    told(I, _id, 'Textura nova, de metal, e agora solta Vesperita Bruta.', 'A new texture, of metal, and it now gives Raw Vesperite.')
+told(I, 'soul_bench', 'Visual refeito pela folha de referência, com luzes e almas. Mostra na tela quanto há em cada canto, e tem um capítulo no Livro de Aventuras.',
+     'Remade after its reference sheet, with lights and souls. It shows on screen how much lies on each corner, and has a chapter in the Adventure Book.')
+told(I, 'vesperite_sword', 'Guarda própria com as duas mãos, três golpes em sequência e cortes de luz. Agora pede barras de Vesperita.', 'A guard of its own with both hands, three blows in a chain and cuts of light. Now takes Vesperite Ingots.')
+told(I, 'archmage_robe', 'A gola e as ombreiras desceram: não atravessam mais o pescoço.', 'The collar and the shoulder guards sit lower: they no longer cross the neck.')
+told(I, 'adventure_book', 'Ganhou o capítulo da Bancada das Almas, e a página de um item mostra também o que se faz na fornalha.', 'It gained the chapter of the Soul Bench, and an item\'s page also shows what a furnace makes.')
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

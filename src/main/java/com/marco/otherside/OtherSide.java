@@ -1633,6 +1633,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(DRUID_ARCANE_DOOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(VIOLET_BIRCH_LEAVES_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.VESPERITE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.RAW_VESPERITE.get()),
                             () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.ORE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.DEEP_ORE_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.bench.SoulBench.ITEM.get()),

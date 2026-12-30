@@ -33,6 +33,10 @@ public class SoulBenchBlockEntity extends BlockEntity {
     private ItemStack item = ItemStack.EMPTY;
     /** (The north-west one's.) What stands over the circle, to be taken. */
     private ItemStack result = ItemStack.EMPTY;
+    /** (Only the client's, for the renderer.) When something was last laid here; when what they make last appeared, and was last taken. */
+    public long laidAt = Long.MIN_VALUE / 2;
+    public long madeAt = Long.MIN_VALUE / 2;
+    public long takenAt = Long.MIN_VALUE / 2;
 
     public SoulBenchBlockEntity(BlockPos pos, BlockState state) {
         super(SoulBench.ENTITY.get(), pos, state);
@@ -123,7 +127,8 @@ public class SoulBenchBlockEntity extends BlockEntity {
 
     // ------------------------------------------------------------------------------------------------------------------ what they make
 
-    private List<SoulBenchBlockEntity> all() {
+    /** The four of this bench, the north-west one first and then as {@link SoulBenchBlock#quarters} has them. */
+    public List<SoulBenchBlockEntity> all() {
         List<SoulBenchBlockEntity> list = new ArrayList<>(4);
         for (BlockPos at : SoulBenchBlock.quarters(SoulBenchBlock.master(this.worldPosition, this.state()))) {
             if (this.level.getBlockEntity(at) instanceof SoulBenchBlockEntity bench) {
@@ -210,8 +215,23 @@ public class SoulBenchBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        int had = this.item.getCount();
+        boolean was = !this.result.isEmpty();
         this.item = ItemStack.parseOptional(registries, tag.getCompound("item"));
         this.result = ItemStack.parseOptional(registries, tag.getCompound("result"));
+        if (this.level != null && this.level.isClientSide) {
+            long now = this.level.getGameTime();
+            if (this.item.getCount() > had) {
+                this.laidAt = now;
+            }
+            if (was == this.result.isEmpty()) {
+                if (was) {
+                    this.takenAt = now;
+                } else {
+                    this.madeAt = now;
+                }
+            }
+        }
     }
 
     @Override

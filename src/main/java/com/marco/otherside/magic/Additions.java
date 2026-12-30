@@ -64,6 +64,7 @@ public final class Additions {
             Map.entry("vesperite_ore", "1.102.0"),
             Map.entry("deepslate_vesperite_ore", "1.102.0"),
             Map.entry("vesperite", "1.102.0"),
+            Map.entry("raw_vesperite", "1.103.0"),
             Map.entry("soul_bench", "1.102.0"),
             Map.entry("vesperite_sword", "1.102.0"),
             Map.entry("low_grass", "1.101.0"),
@@ -328,7 +329,7 @@ public final class Additions {
             Map.entry("item:astral_key", List.of("1.68.0")),
             Map.entry("item:archmage_key", List.of("1.77.0")),
             Map.entry("item:archmage_hat", List.of("1.77.0", "1.102.0")),
-            Map.entry("item:archmage_robe", List.of("1.77.0", "1.102.0")),
+            Map.entry("item:archmage_robe", List.of("1.77.0", "1.102.0", "1.103.0")),
             Map.entry("item:archmage_trousers", List.of("1.77.0", "1.102.0")),
             Map.entry("item:archmage_boots", List.of("1.77.0", "1.102.0")),
             Map.entry("creature:island_colossus", List.of("1.78.0", "1.79.0", "1.80.0", "1.81.0", "1.82.0")),
@@ -413,7 +414,7 @@ public final class Additions {
             Map.entry("item:dune_tile", List.of("1.99.0")),
             Map.entry("item:dune_pillar", List.of("1.99.0")),
             Map.entry("item:dune_lamp", List.of("1.99.0")),
-            Map.entry("item:adventure_book", List.of("1.99.0", "1.101.0", "1.102.0")),
+            Map.entry("item:adventure_book", List.of("1.99.0", "1.101.0", "1.102.0", "1.103.0")),
             Map.entry("item:b75_plating", List.of("1.100.0")),
             Map.entry("item:b75_tiles", List.of("1.100.0")),
             Map.entry("item:b75_hazard", List.of("1.100.0")),
@@ -437,11 +438,12 @@ public final class Additions {
             Map.entry("item:violet_big_dripleaf", List.of("1.102.0")),
             Map.entry("item:violet_small_dripleaf", List.of("1.102.0")),
             Map.entry("item:violet_glow_berries", List.of("1.102.0")),
-            Map.entry("item:vesperite_ore", List.of("1.102.0")),
-            Map.entry("item:deepslate_vesperite_ore", List.of("1.102.0")),
-            Map.entry("item:vesperite", List.of("1.102.0")),
-            Map.entry("item:soul_bench", List.of("1.102.0")),
-            Map.entry("item:vesperite_sword", List.of("1.102.0")));
+            Map.entry("item:vesperite_ore", List.of("1.102.0", "1.103.0")),
+            Map.entry("item:deepslate_vesperite_ore", List.of("1.102.0", "1.103.0")),
+            Map.entry("item:vesperite", List.of("1.102.0", "1.103.0")),
+            Map.entry("item:soul_bench", List.of("1.102.0", "1.103.0")),
+            Map.entry("item:vesperite_sword", List.of("1.102.0", "1.103.0")),
+            Map.entry("item:raw_vesperite", List.of("1.103.0")));
 
     /** The day each update came out. */
     private static final Map<String, String> DATES = Map.ofEntries(
@@ -455,6 +457,7 @@ public final class Additions {
             Map.entry("1.100.0", "2026-12-28"),
             Map.entry("1.101.0", "2026-12-29"),
             Map.entry("1.102.0", "2026-12-30"),
+            Map.entry("1.103.0", "2026-12-30"),
             Map.entry("1.92.0", "2026-12-26"),
             Map.entry("1.91.0", "2026-12-23"),
             Map.entry("1.77.0", "2026-11-30"),

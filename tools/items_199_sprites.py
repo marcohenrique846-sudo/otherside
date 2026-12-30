@@ -740,12 +740,23 @@ def fairy_crystal(s, name):
 
 @sprite('vesperite')
 def vesperite(s, name):
-    """A cut gem, broad above and pointed below, with a thread of cyan in it."""
-    s.put(poly([(9, 5), (23, 5), (29, 12.6), (16, 29), (3, 12.6)], 1.6), 'vesper', -0.02)
-    s.put(poly([(9, 5), (23, 5), (20.4, 12.6), (11.6, 12.6)], 0.8), 'vesper', 0.22, line=False)
-    s.put(poly([(3, 12.6), (11.6, 12.6), (16, 29)], 0.8), 'vesper', 0.08, line=False)
-    s.put(poly([(20.4, 12.6), (29, 12.6), (16, 29)], 0.8), 'vesper', -0.22, line=False)
-    s.dots('vesper', 6, (10, 7), (11, 6), (9, 9), (12, 7)).dots('cyan', 5, (16, 17), (17, 15), (15, 20)).dots('cyan', 6, (17, 17))
+    """A bar of it: as the other metals' bars, with the ore's cyan thread along the top."""
+    s.put(poly([(2, 21), (7, 13.4), (19.4, 19.4), (17, 29.4)], 1.0), 'vesper', -0.06)      # long side
+    s.put(poly([(19.4, 19.4), (27, 11), (30, 17), (17, 29.4)], 1.0), 'vesper', -0.32)      # end
+    s.put(poly([(7, 13.4), (15.6, 5.6), (27, 11), (19.4, 19.4)], 1.6), 'vesper', 0.18)     # top
+    s.dots('vesper', 6, (15, 7), (14, 8), (13, 9), (12, 10), (4, 20), (5, 18)).dots('vesper', 5, (17, 9), (18, 9), (16, 9))
+    s.dots('cyan', 5, (17, 13), (19, 14), (15, 12)).dots('cyan', 6, (21, 13)).dots('cyan', 3, (9, 21), (11, 23))
+
+
+@sprite('raw_vesperite')
+def raw_vesperite(s, name):
+    """A lump as it comes out of the rock: three rough faces, a cyan vein across them."""
+    s.put(poly([(4, 14), (5, 20), (9, 27), (13, 28), (22, 28), (27, 22), (28, 12), (23, 5), (13, 5), (8, 8)], 1.2), 'vesper', -0.10)
+    s.put(poly([(8, 8), (13, 5), (23, 5), (21, 12), (12, 14)], 1.0), 'vesper', 0.18, line=False)
+    s.put(poly([(4, 14), (8, 8), (12, 14), (13, 22), (9, 27), (5, 20)], 1.0), 'vesper', 0.04, line=False)
+    s.put(poly([(21, 12), (28, 12), (27, 22), (22, 28), (18, 20)], 1.0), 'vesper', -0.30, line=False)
+    s.dots('vesper', 6, (13, 7), (15, 6), (11, 9), (8, 14)).dots('vesper', 1, (12, 16), (14, 15), (18, 21), (19, 23), (13, 20))
+    s.dots('cyan', 5, (16, 17), (18, 15), (15, 19), (15, 21)).dots('cyan', 6, (20, 14))
 
 
 @sprite('colossal_heart')
