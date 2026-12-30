@@ -33,7 +33,7 @@ import java.util.WeakHashMap;
  * The Sky Sanctuary (1.57.0): an island alone in the sky with the Little Angel's palace ({@link SanctuaryPlan}), reached only
  * by the Star Atlas, and only once a Celestial Key (Mit gives it) has opened its way there. Whoever walks into the round arena
  * in the middle of the palace (1.73.0) brings the angel down into it. Once beaten there he no longer comes by himself
- * (1.75.0; a Celestial Feather still calls him); if he leaves unbeaten he may come again a little later.
+ * (1.75.0; since 1.102.0 he comes nowhere else); if he leaves unbeaten he may come again a little later.
  */
 public final class SkySanctuary {
 

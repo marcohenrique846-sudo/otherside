@@ -3,6 +3,7 @@
 Run from the project root: python tools/wizard_177_assets.py
 
 Writes:
+(1.102.0: the attire's texture is now of tools/archmage_1102_model.py and its icons of tools/items_199_sprites.py: this one no longer writes them)
 - textures/models/armor/archmage.png (the attire's texture; the boxes are those of client/armor/ArchmageModel);
 - the textures and item models of the Archmage's Key and the four pieces;
 - the keyhole's textures, block model and blockstate;
@@ -136,7 +137,7 @@ def attire():
     box(img, 0, 96, 4, 6, 4, LEATHER, hem=GOLD)
     box(img, 16, 96, 4, 2, 2, LEATHER, top_trim=GOLD)
     box(img, 28, 96, 5, 2, 5, INDIGO, hem=GOLD)
-    save_png(img, 'models/armor/archmage.png')
+    # save_png(img, 'models/armor/archmage.png')  (1.102.0: see tools/archmage_1102_model.py)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -243,6 +244,8 @@ ICONS = {
 
 def icons():
     for name, rows in ICONS.items():
+        if name != 'archmage_key':
+            continue  # (tools/items_199_sprites.py)
         img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
         px = img.load()
         for y, row in enumerate(rows):

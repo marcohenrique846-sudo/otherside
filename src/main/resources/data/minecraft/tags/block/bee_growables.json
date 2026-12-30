@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "otherside:banana_bunch",
-    "otherside:pineapple_plant"
+    "otherside:pineapple_plant",
+    "otherside:violet_cave_vines",
+    "otherside:violet_cave_vines_plant"
   ]
 }

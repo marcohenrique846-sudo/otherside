@@ -164,6 +164,12 @@ public final class Accessories {
         of(player).electric = electric;
     }
 
+    /** 1.102.0: whether something hangs on {@code player}'s back where a cape would (wings, a pack; the Fairy flies beside them). */
+    public static boolean coversBack(Player player) {
+        ItemStack back = of(player).getStackInSlot(BACK);
+        return !back.isEmpty() && !back.is(OtherSide.FAIRY.get());
+    }
+
     public static boolean hasBatWings(Player player) {
         return of(player).getStackInSlot(BACK).is(OtherSide.BAT_WINGS.get());
     }

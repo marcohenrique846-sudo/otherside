@@ -1,0 +1,45 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/moss_block",
+        "minecraft:block/azalea_top",
+        "minecraft:block/azalea_side",
+        "minecraft:block/azalea_plant",
+        "minecraft:block/flowering_azalea_top",
+        "minecraft:block/flowering_azalea_side",
+        "minecraft:block/azalea_leaves",
+        "minecraft:block/flowering_azalea_leaves",
+        "minecraft:block/cave_vines",
+        "minecraft:block/cave_vines_lit",
+        "minecraft:block/cave_vines_plant",
+        "minecraft:block/cave_vines_plant_lit",
+        "minecraft:block/big_dripleaf_top",
+        "minecraft:block/big_dripleaf_side",
+        "minecraft:block/big_dripleaf_stem",
+        "minecraft:block/big_dripleaf_tip",
+        "minecraft:block/small_dripleaf_top",
+        "minecraft:block/small_dripleaf_side",
+        "minecraft:block/small_dripleaf_stem_top",
+        "minecraft:block/small_dripleaf_stem_bottom",
+        "minecraft:item/glow_berries"
+      ],
+      "palette_key": "otherside:palette/leafy_key",
+      "permutations": {
+        "otherside_violet": "otherside:palette/leafy_violet"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/spore_blossom",
+        "minecraft:block/spore_blossom_base"
+      ],
+      "palette_key": "otherside:palette/spore_key",
+      "permutations": {
+        "otherside_violet": "otherside:palette/spore_violet"
+      }
+    }
+  ]
+}

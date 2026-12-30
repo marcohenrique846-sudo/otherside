@@ -74,10 +74,10 @@ public final class SpiritDimension {
 
     /**
      * Every mob in the Spirit Dimension is a spirit: drawn there as a see-through cyan ghost (hostile or not, the
-     * companions and bosses too). Players are not.
+     * companions and bosses too). Players are not, nor (1.102.0) the two that come out at its night, flesh and bone.
      */
     public static boolean isSpiritGhost(net.minecraft.world.entity.Entity entity) {
-        return entity instanceof net.minecraft.world.entity.Mob;
+        return entity instanceof net.minecraft.world.entity.Mob && !(entity instanceof com.marco.otherside.beast.HollowEntity);
     }
 
     /** Every mob that dies in the Spirit Dimension leaves a Soul (now and then two). */

@@ -66,8 +66,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Little Angel: since 1.74.0 a towering armoured angel with no face under its hood, called down from the sky with a
- * Celestial Feather: it comes down wrapped in its wings and flings them open near the ground in a gale of golden light. He
+ * Little Angel: since 1.74.0 a towering armoured angel with no face under its hood, come down from the sky over his
+ * palace: it comes down wrapped in its wings and flings them open near the ground in a gale of golden light. He
  * fights with a greatsword: cuts, blinking behind his target, spears of light and a thrown sword. Anyone carrying the Ancient Sword (in
  * hand or worn as the pet) has it stolen: he fights with it in his left hand and gives it back when beaten (or when he
  * leaves). At half health he seizes his target and carries them up to an arena of clouds in the sky (everyone fighting

@@ -37,6 +37,8 @@
     "otherside:b75_tiles",
     "otherside:b75_hazard",
     "otherside:b75_circuit",
-    "otherside:b75_pillar"
+    "otherside:b75_pillar",
+    "otherside:vesperite_ore",
+    "otherside:deepslate_vesperite_ore"
   ]
 }

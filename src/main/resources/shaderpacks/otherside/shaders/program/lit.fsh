@@ -197,6 +197,18 @@ void main() {
     }
 #endif
 #endif
+#if defined ENTITY || defined HAND || defined BLOCK
+    // 1.102.0: a blade of light (the Vesperite Sword's): lit as if by a torch of the game's own yellow it turned pink and green; it gives its
+    // own colours instead
+    vec2 lit = lmcoord;
+    float ownLight = 0.0;
+    if (currentRenderedItemId == 10041 && lmcoord.x > 0.93) {
+        lit.x = 1.0 / 32.0;
+        ownLight = 0.75;
+    }
+#else
+#define lit lmcoord
+#endif
 #ifdef TERRAIN
 #ifdef PBR
     if (mapped) {
@@ -270,9 +282,9 @@ void main() {
     ambientShare = 0.0;
 #else
 #ifdef HAND
-    Light light = lightOn(lmcoord, n, vec3(0.0), mat3(gbufferModelViewInverse) * n, 0.0, false);
+    Light light = lightOn(lit, n, vec3(0.0), mat3(gbufferModelViewInverse) * n, 0.0, false);
 #else
-    Light light = lightOn(lmcoord, n, playerPos, foliage ? worldNormal : mat3(gbufferModelViewInverse) * mix(face, n, 0.5), foliage ? 1.0 : mat.through, true);
+    Light light = lightOn(lit, n, playerPos, foliage ? worldNormal : mat3(gbufferModelViewInverse) * mix(face, n, 0.5), foliage ? 1.0 : mat.through, true);
 #endif
     skyOpen = light.open;
     // a metal has no colour of its own but its mirror's
@@ -280,6 +292,9 @@ void main() {
     vec3 around = col * light.around * crease * own;
     vec3 direct = col * light.direct * relit * own;
     col = around + direct;
+#if defined ENTITY || defined HAND || defined BLOCK
+    col += base * ownLight * EMISSIVE_STRENGTH;
+#endif
     ambientShare = foliage ? 0.35 : clamp(luma(around) / max(luma(col), 1.0e-4), 0.0, 1.0);
 #ifdef PBR
     vec3 bright = base * 1.5; // (its hue kept, as in deferred2)

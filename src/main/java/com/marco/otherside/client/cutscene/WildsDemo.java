@@ -14,6 +14,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -57,7 +58,7 @@ public final class WildsDemo {
     public static boolean enabled() {
         return demo().equals("tiger") || demo().equals("trees") || demo().equals("clearing") || demo().equals("frozen") || demo().equals("colossal")
                 || demo().equals("bastion") || demo().equals("worlds") || demo().equals("screens") || demo().equals("pyramid") || demo().equals("base") || demo().equals("duel") || demo().equals("dune") || demo().equals("dance") || demo().equals("throne")
-                || demo().equals("breath") || demo().equals("flora") || demo().equals("beasts") || demo().equals("night") || demo().equals("sketch") || demo().equals("book") || demo().equals("fresh");
+                || demo().equals("breath") || demo().equals("vesper") || demo().equals("violet") || demo().equals("walls") || demo().equals("flora") || demo().equals("beasts") || demo().equals("night") || demo().equals("sketch") || demo().equals("book") || demo().equals("fresh");
     }
 
     private interface Act {
@@ -208,6 +209,12 @@ public final class WildsDemo {
             night();
         } else if (demo().equals("flora")) {
             flora();
+        } else if (demo().equals("vesper")) {
+            vesper();
+        } else if (demo().equals("violet")) {
+            violet();
+        } else if (demo().equals("walls")) {
+            walls();
         } else if (demo().equals("breath")) {
             breath();
         } else if (demo().equals("bastion")) {
@@ -1048,6 +1055,195 @@ public final class WildsDemo {
             });
             client(2, (mc, server, player) -> shot(mc, name));
         }
+    }
+
+    /** {@code vesper} (1.102.0): the bench, the sword in the hand, the archmage's attire, the Hollows by night, then the violet caves of the wild. */
+    private static void vesper() {
+        stage();
+        server(20, (mc, server, player) -> {
+            ServerLevel level = player.serverLevel();
+            BlockPos at = spot.offset(-1, 0, -1);
+            for (BlockPos q : com.marco.otherside.bench.SoulBenchBlock.quarters(at)) {
+                level.setBlock(q, com.marco.otherside.bench.SoulBench.BLOCK.get().defaultBlockState(), 3);
+            }
+            level.setBlock(spot.offset(4, 0, 0), com.marco.otherside.bench.SoulBench.BLOCK.get().defaultBlockState(), 3);
+            level.setBlock(spot.offset(-5, 0, 0), com.marco.otherside.flora.VioletCaves.ORE.get().defaultBlockState(), 3);
+            level.setBlock(spot.offset(-6, 0, 0), com.marco.otherside.flora.VioletCaves.DEEP_ORE.get().defaultBlockState(), 3);
+            ItemStack[] things = {new ItemStack(com.marco.otherside.flora.VioletCaves.VESPERITE.get(), 4), new ItemStack(OtherSide.SOUL.get(), 8),
+                    new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 4), new ItemStack(net.minecraft.world.item.Items.STICK, 2)};
+            BlockPos[] q = com.marco.otherside.bench.SoulBenchBlock.quarters(at);
+            for (int i = 0; i < 4; i++) {
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, things[i].copy());
+                ((com.marco.otherside.bench.SoulBenchBlockEntity) level.getBlockEntity(q[i])).lay(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            }
+            near(player, 1.8D, 0.6D, 3.0D, 0.7D);
+        });
+        client(90, (mc, server, player) -> {
+        });
+        double[][] looks = {{1.6D, 0.7D, 2.8D, 0.6D}, {0.3D, 1.5D, 1.2D, 0.6D}, {6.0D, 0.5D, 3.0D, 0.3D}, {-7.0D, 0.6D, 2.6D, 0.4D}};
+        for (int i = 0; i < looks.length; i++) {
+            double[] v = looks[i];
+            String name = "vesper_bench" + i;
+            server(10, (mc, server, player) -> near(player, v[0], v[1], v[2], v[3]));
+            client(4, (mc, server, player) -> shot(mc, name));
+        }
+        // the sword and the attire, worn
+        server(5, (mc, server, player) -> {
+            player.setGameMode(GameType.SURVIVAL);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(com.marco.otherside.bench.SoulBench.SWORD.get()));
+            player.teleportTo(player.serverLevel(), spot.getX() + 0.5D, spot.getY(), spot.getZ() + 8.5D, 0.0F, 6.0F);
+        });
+        client(20, (mc, server, player) -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.options.hideGui = false; // (it hides the hand too)
+        });
+        client(20, (mc, server, player) -> shot(mc, "vesper_sword_first"));
+        for (int i = 0; i < 4; i++) {
+            String name = "vesper_sword_swing" + i;
+            client(i == 0 ? 2 : 1, (mc, server, player) -> {
+                if (name.endsWith("0")) {
+                    mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                }
+                shot(mc, name);
+            });
+        }
+        client(12, (mc, server, player) -> mc.options.keyUse.setDown(true));
+        client(6, (mc, server, player) -> shot(mc, "vesper_sword_parry"));
+        client(2, (mc, server, player) -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+            mc.options.hideGui = true;
+        });
+        client(4, (mc, server, player) -> shot(mc, "vesper_sword_parry3"));
+        client(2, (mc, server, player) -> {
+            mc.options.keyUse.setDown(false);
+            var pieces = new net.minecraft.world.item.Item[]{com.marco.otherside.armor.MageAttire.HAT.get(), com.marco.otherside.armor.MageAttire.ROBE.get(), com.marco.otherside.armor.MageAttire.TROUSERS.get(), com.marco.otherside.armor.MageAttire.BOOTS.get()};
+            var slots = new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS,
+                    net.minecraft.world.entity.EquipmentSlot.FEET};
+            server.execute(() -> {
+                for (int i = 0; i < 4; i++) {
+                    player.setItemSlot(slots[i], new ItemStack(pieces[i]));
+                }
+            });
+        });
+        client(14, (mc, server, player) -> shot(mc, "vesper_mage_front"));
+        client(2, (mc, server, player) -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+        client(4, (mc, server, player) -> shot(mc, "vesper_mage_back"));
+        client(1, (mc, server, player) -> mc.options.keyUp.setDown(true));
+        client(9, (mc, server, player) -> shot(mc, "vesper_mage_walk"));
+        client(1, (mc, server, player) -> {
+            mc.options.keyUp.setDown(false);
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        });
+        // the Hollows at night, as they are now
+        server(5, (mc, server, player) -> {
+            server.overworld().setDayTime(18000L);
+            show(player, OtherSide.HOLLOW_STALKER.get());
+        });
+        server(30, (mc, server, player) -> near(player, 1.5D, 1.8D, 5.0D, 1.4D));
+        client(20, (mc, server, player) -> shot(mc, "vesper_stalker"));
+        server(5, (mc, server, player) -> server.overworld().setDayTime(4000L));
+    }
+
+    /** {@code violet} (1.102.0): the violet caves of the wild. */
+    private static void violet() {
+        for (int n = 0; n < 2; n++) {
+            int far = 2500 + n * 4000;
+            String name = "vesper_cave" + n;
+            server(20, (mc, server, player) -> {
+                player.setGameMode(GameType.SPECTATOR);
+                player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 100000, 0, false, false));
+                ServerLevel land = Hearthlands.level(server);
+                BlockPos found = find(land, com.marco.otherside.flora.VioletCaves.BIOME, new BlockPos(far, 20, -far));
+                OtherSide.LOGGER.info("[wilds demo] violet caves at {}", found);
+                spot = found == null ? new BlockPos(far, 20, -far) : found;
+                player.teleportTo(land, spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, 0.0F, 0.0F);
+            });
+            land();
+            server(60, (mc, server, player) -> {
+                ServerLevel level = player.serverLevel();
+                java.util.Map<String, Integer> count = new java.util.TreeMap<>();
+                BlockPos best = null;
+                int most = 0;
+                for (BlockPos p : BlockPos.betweenClosed(spot.offset(-48, 0, -48).atY(-60), spot.offset(48, 0, 48).atY(60))) {
+                    var state = level.getBlockState(p);
+                    var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+                    if (id.getNamespace().equals(OtherSide.MODID) && (id.getPath().contains("violet") || id.getPath().contains("vesperite"))) {
+                        count.merge(id.getPath(), 1, Integer::sum);
+                        if (state.is(com.marco.otherside.flora.VioletCaves.MOSS.get()) && level.getBlockState(p.above()).isAir() && (p.getX() + p.getZ() & 3) == 0) {
+                            // the airiest place over the moss
+                            int air = 0;
+                            for (BlockPos a : BlockPos.betweenClosed(p.offset(-6, 1, -6), p.offset(6, 6, 6))) {
+                                var s = level.getBlockState(a);
+                                air += s.isAir() ? 1 : s.is(com.marco.otherside.flora.VioletCaves.VINES.get()) || s.is(com.marco.otherside.flora.VioletCaves.VINES_PLANT.get()) ? 6 : 0;
+                            }
+                            if (air > most) {
+                                most = air;
+                                best = p.immutable();
+                            }
+                        }
+                    } else if (state.is(Blocks.DIAMOND_ORE) || state.is(Blocks.DEEPSLATE_DIAMOND_ORE)) {
+                        count.merge("(diamond)", 1, Integer::sum);
+                    }
+                }
+                OtherSide.LOGGER.info("[wilds demo] {}: {} best {}", name, count, best);
+                if (best != null) {
+                    spot = best;
+                    Vec3 eye = Vec3.atCenterOf(best).add(0.0D, 2.5D, 0.0D);
+                    Vec3 to = eye.add(1.0D, 0.0D, 0.0D);
+                    double open = 0.0D;
+                    for (int a = 0; a < 360; a += 10) {
+                        Vec3 end = eye.add(Vec3.directionFromRotation(4.0F, a).scale(24.0D));
+                        double d = level.clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, player)).getLocation().distanceTo(eye);
+                        if (d > open) {
+                            open = d;
+                            to = end;
+                        }
+                    }
+                    view(player, eye, to);
+                }
+            });
+            client(30, (mc, server, player) -> shot(mc, name));
+            server(2, (mc, server, player) -> player.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot() + 100.0F, 10.0F));
+            server(1, (mc, server, player) -> player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), 10.0F));
+            client(10, (mc, server, player) -> shot(mc, name + "b"));
+        }
+    }
+
+    /** {@code walls} (1.102.0): a walled village's wall, from without, within and on top. */
+    private static void walls() {
+        client(1, (mc, server, player) -> mc.options.renderDistance().set(11));
+        server(30, (mc, server, player) -> {
+            var found = server.overworld().findClosestBiome3d(b -> b.is(Biomes.PLAINS), new BlockPos(2500, 70, 2500), 6400, 64, 64);
+            spot = found == null ? new BlockPos(2500, 70, 2500) : found.getFirst();
+            player.teleportTo(server.overworld(), spot.getX() + 0.5D, 140.0D, spot.getZ() + 0.5D, 0.0F, 60.0F);
+        });
+        land();
+        server(200, (mc, server, player) -> {
+            // only its wall, on the land as it is
+            ServerLevel level = player.serverLevel();
+            spot = ground(level, spot);
+            long t0 = System.currentTimeMillis();
+            var village = new com.marco.otherside.hearth.village.Village(1L, "Demo", spot, 9L, com.marco.otherside.hearth.village.Style.of(level.getBiome(spot)), true);
+            village.raiseWall(level);
+            OtherSide.LOGGER.info("[wilds demo] a wall at {} in {} ms", spot, System.currentTimeMillis() - t0);
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(spot).inflate(90.0D)).forEach(net.minecraft.world.entity.Entity::discard);
+        });
+        double[][] views = {{96, 16, 26, 60, 4, 0}, {80, 5, 3, 60, 4, 0}, {98, 34, 98, 60, 4, 60}, {40, 6, 12, 60, 6, 14}, {59, 10, 12, 59, 8, 40}, {55, 3, 1, 62, 3, -1}, {70, 7, 34, 60, 4, 28}, {0, 70, 100, 0, 0, 20}};
+        for (int i = 0; i < views.length; i++) {
+            double[] v = views[i];
+            String name = "walls_" + i;
+            server(i == 0 ? 60 : 20, (mc, server, player) -> {
+                Vec3 o = Vec3.atBottomCenterOf(spot);
+                view(player, o.add(v[0], v[1], v[2]), o.add(v[3], v[4], v[5]));
+            });
+            client(24, (mc, server, player) -> shot(mc, name));
+        }
+        server(5, (mc, server, player) -> server.overworld().setDayTime(18000L));
+        server(5, (mc, server, player) -> {
+            Vec3 o = Vec3.atBottomCenterOf(spot);
+            view(player, o.add(92, 12, 22), o.add(60, 4, 0));
+        });
+        client(30, (mc, server, player) -> shot(mc, "walls_night"));
     }
 
     /** {@code breath} (1.101.0): where a colossal dragon's breath leaves it, standing, lying and flying, and whom it goes for. */

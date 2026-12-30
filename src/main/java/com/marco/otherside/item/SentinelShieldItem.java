@@ -90,7 +90,7 @@ public class SentinelShieldItem extends ShieldItem {
     }
 
     /** Same cone as a vanilla shield: the hit comes from in front of where the defender is looking. */
-    private static boolean comesFromFront(LivingEntity defender, DamageSource source) {
+    static boolean comesFromFront(LivingEntity defender, DamageSource source) {
         Vec3 from = source.getSourcePosition();
         if (from == null) {
             return false;

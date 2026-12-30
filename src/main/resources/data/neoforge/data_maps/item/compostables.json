@@ -14,6 +14,36 @@
     },
     "otherside:banana_stem": {
       "chance": 0.5
+    },
+    "otherside:violet_moss_block": {
+      "chance": 0.65
+    },
+    "otherside:violet_moss_carpet": {
+      "chance": 0.3
+    },
+    "otherside:violet_azalea": {
+      "chance": 0.65
+    },
+    "otherside:flowering_violet_azalea": {
+      "chance": 0.85
+    },
+    "otherside:violet_azalea_leaves": {
+      "chance": 0.3
+    },
+    "otherside:flowering_violet_azalea_leaves": {
+      "chance": 0.5
+    },
+    "otherside:violet_spore_blossom": {
+      "chance": 0.65
+    },
+    "otherside:violet_big_dripleaf": {
+      "chance": 0.65
+    },
+    "otherside:violet_small_dripleaf": {
+      "chance": 0.3
+    },
+    "otherside:violet_glow_berries": {
+      "chance": 0.3
     }
   }
 }

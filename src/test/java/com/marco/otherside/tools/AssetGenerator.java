@@ -2597,7 +2597,7 @@ public final class AssetGenerator {
         blitGrid(wings, inner, membrane, 8, 4, true);
         blitGrid(wings, hand, membrane, 16, 4, false);
         blitGrid(wings, hand, membrane, 28, 4, true);
-        ImageIO.write(wings, "PNG", entity.resolve("bat_wings.png").toFile());
+        // (not written since 1.102.0: the wings worn are painted by tools/bat_wings_1102.py)
         // Glow of the veins (drawn additively in the air): the finger bones of the membranes, and a faint ember along
         // the dark trailing edge
         BufferedImage veins = new BufferedImage(64, 32, BufferedImage.TYPE_INT_ARGB);
@@ -2615,7 +2615,7 @@ public final class AssetGenerator {
                 }
             }
         }
-        ImageIO.write(veins, "PNG", entity.resolve("bat_wings_glow.png").toFile());
+        // (not written since 1.102.0: the wings worn are painted by tools/bat_wings_1102.py)
 
         // Items: one wing (the Red Bat Wing), and the pair joined by a Fairy Crystal clasp (Bat Wings). Pixel art: a
         // crimson membrane lighter toward the top, finger bones from the wrist, a scalloped trailing edge with a dark rim

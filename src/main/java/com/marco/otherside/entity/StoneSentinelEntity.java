@@ -891,7 +891,6 @@ public class StoneSentinelEntity extends Monster {
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource damageSource, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, damageSource, recentlyHit);
-        this.spawnAtLocation(new ItemStack(OtherSide.SENTINEL_SHIELD.get()));
         this.spawnAtLocation(new ItemStack(OtherSide.PORTAL_KEY.get()));
         this.spawnAtLocation(new ItemStack(Items.EMERALD, 4 + this.random.nextInt(5)));
         this.spawnAtLocation(new ItemStack(Items.GOLD_INGOT, 3 + this.random.nextInt(4)));

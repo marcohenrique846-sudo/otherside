@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "berries=false": {
+      "model": "otherside:block/violet_cave_vines_plant"
+    },
+    "berries=true": {
+      "model": "otherside:block/violet_cave_vines_plant_lit"
+    }
+  }
+}

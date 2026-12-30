@@ -5,8 +5,8 @@ import com.marco.otherside.accessory.Accessories;
 import com.marco.otherside.client.accessory.BatWingsClient;
 import com.marco.otherside.client.model.BatWingsModel;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -15,6 +15,8 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /**
  * Draws the worn Bat Wings on the player's back, following the body (crouching, swimming, the elytra glide pose), and
@@ -25,11 +27,10 @@ public class BatWingsLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
     public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/entity/bat_wings.png");
     public static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/entity/bat_wings_glow.png");
 
-    private final BatWingsModel model;
+    private final BatWingsModel model = new BatWingsModel();
 
-    public BatWingsLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent, EntityModelSet models) {
+    public BatWingsLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
         super(parent);
-        this.model = new BatWingsModel(models.bakeLayer(BatWingsModel.LAYER_LOCATION));
     }
 
     @SuppressWarnings("unchecked")
@@ -37,7 +38,7 @@ public class BatWingsLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         for (var skin : event.getSkins()) {
             if (event.getSkin(skin) instanceof LivingEntityRenderer<?, ?> renderer) {
                 var playerRenderer = (LivingEntityRenderer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>) renderer;
-                playerRenderer.addLayer(new BatWingsLayer(playerRenderer, event.getEntityModels()));
+                playerRenderer.addLayer(new BatWingsLayer(playerRenderer));
             }
         }
     }
@@ -53,11 +54,21 @@ public class BatWingsLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         BatWingsClient.WingState state = BatWingsClient.state(player);
         this.model.setupAnim(state, partialTick, limbSwing, limbSwingAmount, ageInTicks);
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0.0F);
-        this.model.root().render(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), packedLight, overlay);
+        this.model.render(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), packedLight, overlay, -1);
         float glow = state.glow(partialTick);
         if (glow > 0.02F) {
             int c = (int) (Math.min(1.0F, glow) * 255.0F); // additive: darker is fainter
-            this.model.root().render(poseStack, buffer.getBuffer(RenderType.eyes(GLOW)), 0xF000F0, overlay, 0xFF000000 | c << 16 | c << 8 | c);
+            this.model.render(poseStack, buffer.getBuffer(RenderType.eyes(GLOW)), 0xF000F0, overlay, 0xFF000000 | c << 16 | c << 8 | c);
+        }
+        // where the tips are in the world, for the ribbons of light they leave (not from a picture of the player in a menu)
+        // (nor from the sun's side, when a shader pack draws the shadows)
+        if (player.isFallFlying() && packedLight != 0xF000F0 && !com.marco.otherside.client.CinematicShader.irisShadowPass()) {
+            Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            for (int side = -1; side <= 1; side += 2) {
+                Vector3f tip = new Vector3f(this.model.tip(side)).div(16.0F);
+                poseStack.last().pose().transformPosition(tip);
+                state.trail(side, new Vec3(tip.x + eye.x, tip.y + eye.y, tip.z + eye.z), player.level().getGameTime() + partialTick);
+            }
         }
         poseStack.popPose();
     }

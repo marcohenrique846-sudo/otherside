@@ -66,7 +66,7 @@ MOD = {
     10020: "otherside:arcane_keyhole otherside:frozen_netherrack otherside:frozen_bricks",
     10021: "otherside:sun_throne otherside:dune_bricks otherside:dune_glyphs otherside:dune_trim otherside:dune_tile otherside:dune_pillar "
            "otherside:b75_plating otherside:b75_tiles otherside:b75_pillar otherside:b75_hazard",
-    10023: "otherside:soul_altar otherside:arcane_door otherside:druid_arcane_door otherside:sap_log:sap=false "
+    10023: "otherside:soul_bench otherside:soul_altar otherside:arcane_door otherside:druid_arcane_door otherside:sap_log:sap=false "
            "otherside:hand_crank otherside:water_wheel otherside:windmill otherside:counterweight otherside:shaft otherside:gearbox otherside:reduction_gear "
            "otherside:drum_stand otherside:escapement otherside:cam_cylinder otherside:conveyor otherside:sawmill otherside:strap_loom "
            "otherside:grinder",
@@ -106,6 +106,10 @@ def blocks():
     if "otherside:low_grass" not in text:
         text = text.replace("minecraft:short_grass", "minecraft:short_grass otherside:low_grass otherside:banana_sapling otherside:pineapple_plant", 1)
         text = text.replace("minecraft:flowering_azalea_leaves", "minecraft:flowering_azalea_leaves otherside:banana_crown", 1)
+    # 1.102.0: the violet caves: the leaves, the berries with the lights, the plants where the game's own are
+    if "otherside:violet_azalea_leaves" not in text:
+        text = text.replace("otherside:banana_crown", "otherside:banana_crown otherside:violet_azalea_leaves otherside:flowering_violet_azalea_leaves", 1)
+        text = text.replace("minecraft:cave_vines_plant:berries=true", "minecraft:cave_vines_plant:berries=true otherside:violet_cave_vines:berries=true otherside:violet_cave_vines_plant:berries=true", 1)
     if "block.10003" not in text:
         text = text.replace("minecraft:flowering_azalea_leaves minecraft:vine",
                             "minecraft:flowering_azalea_leaves minecraft:vine otherside:violet_birch_leaves")
@@ -146,12 +150,13 @@ def items():
              ("sword", "pickaxe", "axe", "shovel", "hoe", "helmet", "chestplate", "leggings", "boots")]
     names += ["minecraft:" + n for n in "chainmail_helmet chainmail_chestplate chainmail_leggings chainmail_boots shears mace bucket iron_ingot gold_ingot copper_ingot netherite_ingot".split()]
     names += ["otherside:" + n for n in mod_blades()]
-    write(path, text + "\n\n# 1.90.0: metal in a hand or on a body: it shines (program/lit.fsh)\n" + wrap("item.10040 =", names) + "\n")
+    write(path, text + "\n\n# 1.90.0: metal in a hand or on a body: it shines (program/lit.fsh)\n" + wrap("item.10040 =", names)
+          + "\n# 1.102.0: blades of light, in their own colours\nitem.10041 = otherside:vesperite_sword\n")
 
 
 def mod_blades():
     models = Path("src/main/resources/assets/otherside/models/item")
-    return sorted(p.stem for p in models.glob("*.json") if re.fullmatch(r".*(sword|blade|katana|dagger|spear|axe|scythe|hammer|knife|halberd)", p.stem))
+    return sorted(p.stem for p in models.glob("*.json") if p.stem != "vesperite_sword" and re.fullmatch(r".*(sword|blade|katana|dagger|spear|axe|scythe|hammer|knife|halberd)", p.stem))
 
 
 # ---------------------------------------------------------------- entry files

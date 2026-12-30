@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "otherside:block/violet_big_dripleaf_stem",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "otherside:block/violet_big_dripleaf_stem"
+    },
+    "facing=south": {
+      "model": "otherside:block/violet_big_dripleaf_stem",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "otherside:block/violet_big_dripleaf_stem",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/small_dripleaf_top",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "top": "minecraft:block/small_dripleaf_top_otherside_violet",
+    "side": "minecraft:block/small_dripleaf_side_otherside_violet",
+    "stem": "minecraft:block/small_dripleaf_stem_top_otherside_violet",
+    "particle": "minecraft:block/small_dripleaf_top_otherside_violet"
+  }
+}

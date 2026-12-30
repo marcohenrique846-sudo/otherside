@@ -59,10 +59,12 @@ public final class Village {
     /** 1.89.0: whether its chests were stocked (the villages built before 1.89.0 had them empty: filled once, when near). */
     public boolean stocked = true;
     /** 1.95.0: the way its buildings are drawn; an older village is put right once, when near ({@link #refit}). */
-    public static final int LAYOUT = 2;
+    public static final int LAYOUT = 3; // (3: the walls of 1.102.0)
     public int layout = LAYOUT;
     private int refitting;
     private Job refit;
+    private Job wallAgain;
+    private boolean wallDone;
     /** Whether the wild trees were felled over the village's ground (the first work of all). */
     public boolean cleared;
     /** 1.87.0: whether the village stands at its starting age (it is built out of sight before anyone sees it). */
@@ -619,7 +621,7 @@ public final class Village {
             for (int z = z0 - BLEND; z <= z1 + BLEND; z++) {
                 int dist = Math.max(Math.max(x0 - x, x - x1), Math.max(z0 - z, z - z1));
                 if (dist <= 0 || Math.abs(x) <= 4 || Math.abs(z) <= 4 || x * x + z * z <= (VillagePlan.PLAZA + 2) * (VillagePlan.PLAZA + 2)
-                        || inAnyLot(x, z)) {
+                        || inAnyLot(x, z) || walled && wallBuilt && VillageWall.covers(x, z)) {
                     continue;
                 }
                 int ex = Math.max(x0, Math.min(x1, x));
@@ -705,9 +707,21 @@ public final class Village {
      */
     public boolean refit(ServerLevel level, int steps) {
         for (int n = 0; n < steps; ) {
-            if (refitting >= lots.size()) {
+            if (layout >= 2 || refitting >= lots.size()) {
+                // then the wall, over the thin one of before
+                if (walled && wallBuilt && !wallDone) {
+                    if (wallAgain == null) {
+                        wallAgain = new Job(2, 0, 1);
+                        wallHeights = null;
+                    }
+                    wallDone = wallAgain.index >= VillageWall.COLUMNS;
+                    wallStep(level, wallAgain);
+                    n += 12;
+                    continue;
+                }
                 layout = LAYOUT;
                 refit = null;
+                wallAgain = null;
                 return false;
             }
             Lot lot = lots.get(refitting);
@@ -1172,7 +1186,7 @@ public final class Village {
         if (x * x + z * z <= (VillagePlan.PLAZA + 3) * (VillagePlan.PLAZA + 3) || ax <= 5 && az <= VillagePlan.REACH || az <= 5 && ax <= VillagePlan.REACH) {
             return true;
         }
-        if (walled && Math.abs(Math.max(ax, az) - VillagePlan.WALL) <= 3) {
+        if (walled && Math.abs(Math.max(ax, az) - VillagePlan.WALL) <= 5) {
             return true;
         }
         for (Lot l : lots) {
@@ -1206,7 +1220,7 @@ public final class Village {
             int rem = i % (run * 7);
             int along = VillagePlan.ROAD_START + rem / 7;
             int across = rem % 7 - 3;
-            if (walled && (along == VillagePlan.WALL || along == VillagePlan.WALL - 1) && wallBuilt) {
+            if (walled && along >= VillageWall.INNER && along <= VillageWall.OUTER && wallBuilt) {
                 return false; // the gateway is the wall's
             }
             return pave(level, VillagePlan.ARMS[arm], along, across, job.tier);
@@ -1282,74 +1296,61 @@ public final class Village {
 
     // ------------------------------------------------------------------ the wall
 
+    /** The lie of the wall ({@link VillageWall#heights}), taken once, when it is begun: afterwards the wall itself would be in the way. */
+    private int[] wallHeights;
+    private VillageWall wall;
+
+    /** The whole wall at once (for the demo). */
+    public void raiseWall(ServerLevel level) {
+        Job job = new Job(2, 0, 1);
+        while (!wallBuilt) {
+            wallStep(level, job);
+        }
+    }
+
     private boolean wallStep(ServerLevel level, Job job) {
-        int r = VillagePlan.WALL;
-        int side = 2 * r + 1;
-        int total = 4 * side * 2;
-        if (job.index >= total) {
+        if (job.index >= VillageWall.COLUMNS) {
             wallBuilt = true;
             jobs.remove(job);
             return false;
         }
-        int i = job.index++;
-        int s = i / (side * 2);
-        int t = (i % (side * 2)) / 2 - r;
-        int k = i % 2;
-        Direction out = VillagePlan.ARMS[s];
-        int dx;
-        int dz;
-        if (out.getAxis() == Direction.Axis.X) {
-            dx = out.getStepX() * (r - k);
-            dz = t;
-        } else {
-            dx = t;
-            dz = out.getStepZ() * (r - k);
+        if (wallHeights == null) {
+            wallHeights = VillageWall.heights((x, z) -> groundY(level, center.getX() + x, center.getZ() + z), center.getY());
+            wall = null;
+            gates.clear();
         }
-        int x = center.getX() + dx;
-        int z = center.getZ() + dz;
-        int ground = groundY(level, x, z);
-        boolean gate = Math.abs(t) <= 2;
-        boolean corner = Math.abs(dx) >= r - 3 && Math.abs(dz) >= r - 3;
-        int top = Math.min(ground + 12, Math.max(ground + 5, center.getY() + 4)) + (corner ? 3 : 0);
-        for (int y = ground - 3; y <= ground; y++) {
-            BlockPos p = new BlockPos(x, y, z);
-            if (loose(level.getBlockState(p)) || y == ground) {
-                place(level, p, gate && y == ground ? Blocks.STONE_BRICKS.defaultBlockState() : wallStone(x, y, z));
-            }
+        if (wall == null) {
+            wall = new VillageWall(style, seed, wallHeights);
         }
-        for (int y = ground + 1; y <= top; y++) {
-            BlockPos p = new BlockPos(x, y, z);
-            if (gate && y <= ground + 4) {
-                if (k == 0 && y == ground + 1) {
-                    place(level, p, style.gate.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, out)
-                            .setValue(BlockStateProperties.OPEN, gatesOpen));
-                    gates.add(p.asLong());
-                } else {
-                    place(level, p, Blocks.AIR.defaultBlockState());
+        int[] at = VillageWall.at(job.index++);
+        int x = center.getX() + VillageWall.dx(at[0], at[1], at[2]);
+        int z = center.getZ() + VillageWall.dz(at[0], at[1], at[2]);
+        VillageWall.Column column = wall.column(at[0], at[1], at[2], groundY(level, x, z));
+        if (column.blocks.isEmpty()) {
+            return false;
+        }
+        if (column.foundation != Integer.MAX_VALUE) {
+            BlockState stone = column.blocks.get(column.foundation);
+            for (int y = column.foundation - 1; y > column.foundation - 14; y--) {
+                BlockPos p = new BlockPos(x, y, z);
+                if (!loose(level.getBlockState(p))) {
+                    break;
                 }
-            } else {
-                place(level, p, gate && y == ground + 5 ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState() : wallStone(x, y, z));
+                place(level, p, stone);
             }
         }
-        // battlements on the outer row, lanterns along the walk inside
-        if (k == 0 && Math.floorMod(t, 2) == 0) {
-            place(level, new BlockPos(x, top + 1, z), wallStone(x, top + 1, z));
-        }
-        if (k == 1 && Math.floorMod(t, 12) == 6) {
-            place(level, new BlockPos(x, top + 1, z), Canvas.lantern(false));
-        }
-        if (gate && k == 0 && Math.abs(t) == 2) {
-            place(level, new BlockPos(x, top + 1, z), Blocks.STONE_BRICK_WALL.defaultBlockState());
-            place(level, new BlockPos(x, top + 2, z), Canvas.lantern(false));
-        }
+        column.blocks.forEach((y, state) -> {
+            BlockPos p = new BlockPos(x, y, z);
+            if (state.isAir() && level.getBlockState(p).isAir()) {
+                return;
+            }
+            if (y == column.gate) {
+                state = state.setValue(BlockStateProperties.OPEN, gatesOpen);
+                gates.add(p.asLong());
+            }
+            place(level, p, state);
+        });
         return true;
-    }
-
-    private BlockState wallStone(int x, int y, int z) {
-        int h = hash(x, y, z);
-        Block b = h < 12 ? Blocks.MOSSY_STONE_BRICKS : h < 22 ? Blocks.CRACKED_STONE_BRICKS : y % 6 == 0 ? Blocks.STONE_BRICKS
-                : style == Style.DESERT ? Blocks.SANDSTONE : Blocks.STONE_BRICKS;
-        return b.defaultBlockState();
     }
 
     /** Opens the gates in the day and shuts them at night (only those in loaded ground). */
@@ -1496,6 +1497,9 @@ public final class Village {
         tag.putInt("roadTier", roadTier);
         tag.putInt("roadLength", roadLength);
         tag.putBoolean("wallBuilt", wallBuilt);
+        if (wallHeights != null) {
+            tag.putIntArray("wallHeights", wallHeights);
+        }
         tag.putBoolean("stocked", stocked);
         tag.putInt("layout", layout);
         tag.putBoolean("cleared", cleared);
@@ -1543,6 +1547,9 @@ public final class Village {
         v.roadTier = tag.getInt("roadTier");
         v.roadLength = tag.getInt("roadLength");
         v.wallBuilt = tag.getBoolean("wallBuilt");
+        if (tag.getIntArray("wallHeights").length == VillageWall.SECTIONS * 8 + 8) {
+            v.wallHeights = tag.getIntArray("wallHeights");
+        }
         v.stocked = tag.getBoolean("stocked");
         v.layout = Math.max(1, tag.getInt("layout"));
         // villages from before the felling had begun to build: their own posts are logs, so they are left as they are
@@ -1567,7 +1574,7 @@ public final class Village {
             for (int i = 0; i < work.size(); i++) {
                 CompoundTag t = work.getCompound(i);
                 Job j = new Job(t.getInt("type"), t.getInt("lot"), t.getInt("tier"));
-                j.index = v.layout < LAYOUT && j.type == 0 ? 0 : t.getInt("index"); // drawn anew: from the start
+                j.index = v.layout < LAYOUT && (j.type == 0 || j.type == 2) ? 0 : t.getInt("index"); // drawn anew: from the start
                 v.jobs.add(j);
             }
         } else if (tag.contains("jobType") && tag.getInt("jobType") >= 0) {

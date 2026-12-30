@@ -1,0 +1,31 @@
+{
+  "variants": {
+    "facing=north,formed=false": {
+      "model": "otherside:block/soul_bench"
+    },
+    "facing=north,formed=true": {
+      "model": "otherside:block/soul_bench_quarter"
+    },
+    "facing=east,formed=false": {
+      "model": "otherside:block/soul_bench"
+    },
+    "facing=east,formed=true": {
+      "model": "otherside:block/soul_bench_quarter",
+      "y": 90
+    },
+    "facing=south,formed=false": {
+      "model": "otherside:block/soul_bench"
+    },
+    "facing=south,formed=true": {
+      "model": "otherside:block/soul_bench_quarter",
+      "y": 180
+    },
+    "facing=west,formed=false": {
+      "model": "otherside:block/soul_bench"
+    },
+    "facing=west,formed=true": {
+      "model": "otherside:block/soul_bench_quarter",
+      "y": 270
+    }
+  }
+}

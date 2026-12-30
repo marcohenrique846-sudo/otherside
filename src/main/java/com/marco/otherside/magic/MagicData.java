@@ -33,6 +33,9 @@ public class MagicData implements INBTSerializable<CompoundTag> {
     /** Magic Practice points at the highest level (no more can be bought). */
     public static final int MAX_PRACTICE_POINTS = pointsFor(MAX_PRACTICE_LEVEL);
 
+    /** The spell the book itself teaches. */
+    public static final Spell FIRST = Spell.LOCK;
+
     private boolean unlocked;
     private float mana;
     private int maxMana = START_MAX_MANA;
@@ -57,11 +60,14 @@ public class MagicData implements INBTSerializable<CompoundTag> {
     /** Reads the book: magic unlocked, the first spell known and chosen, the mana bar full. */
     public void unlock() {
         this.unlocked = true;
-        if (this.levels[Spell.ARCANE_BOLT.ordinal()] == 0) {
-            this.levels[Spell.ARCANE_BOLT.ordinal()] = 1;
-        }
-        this.selected = Spell.ARCANE_BOLT.ordinal();
+        knowFirst();
+        this.selected = FIRST.ordinal();
         this.mana = this.maxMana;
+    }
+
+    /** 1.102.0: the first spell, the Arcane Lock, belongs to all who have read the book (also those who read it before). */
+    private void knowFirst() {
+        this.levels[FIRST.ordinal()] = Math.max(1, this.levels[FIRST.ordinal()]);
     }
 
     public float getMana() {
@@ -296,6 +302,9 @@ public class MagicData implements INBTSerializable<CompoundTag> {
         }
         this.selected = Mth.clamp(tag.getInt("Selected"), 0, Spell.count() - 1);
         this.noCooldown = tag.getBoolean("NoCooldown");
+        if (this.unlocked) {
+            knowFirst();
+        }
         foldMerged();
     }
 

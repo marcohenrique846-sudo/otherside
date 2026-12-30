@@ -840,6 +840,8 @@ public class OtherSideGameTests {
         helper.assertTrue(SpiritDimension.isSpiritGhost(husk) && SpiritDimension.isSpiritGhost(cow) && SpiritDimension.isSpiritGhost(fairy)
                 && SpiritDimension.isSpiritGhost(villager) && SpiritDimension.isSpiritGhost(butterfly) && SpiritDimension.isSpiritGhost(bat),
                 "Every mob is a cyan ghost there");
+        helper.assertFalse(SpiritDimension.isSpiritGhost(OtherSide.HOLLOW_STALKER.get().create(helper.getLevel()))
+                || SpiritDimension.isSpiritGhost(OtherSide.HOLLOW_DEER.get().create(helper.getLevel())), "But the two of the night (1.102.0)");
         helper.assertFalse(SpiritDimension.isSpiritGhost(player), "Players are not");
         helper.succeed();
     }
@@ -1314,13 +1316,13 @@ public class OtherSideGameTests {
         });
     }
 
-    /** The Stone Sentinel always drops its shield. */
+    /** The Stone Sentinel always drops the Portal Key; no longer its shield (1.102.0). */
     @GameTest(template = "flat17")
     public static void testSentinelDropsShield(GameTestHelper helper) {
         StoneSentinelEntity sentinel = helper.spawn(OtherSide.STONE_SENTINEL.get(), new BlockPos(8, 2, 8));
         sentinel.hurt(sentinel.damageSources().genericKill(), Float.MAX_VALUE);
         var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(4.0D));
-        helper.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(OtherSide.SENTINEL_SHIELD.get())), "The Sentinel Shield must drop");
+        helper.assertTrue(drops.stream().noneMatch(e -> e.getItem().is(OtherSide.SENTINEL_SHIELD.get())), "The shield is no longer dropped");
         helper.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(OtherSide.PORTAL_KEY.get())), "The Portal Key must drop");
         helper.succeed();
     }
@@ -1390,9 +1392,9 @@ public class OtherSideGameTests {
         var level = helper.getLevel();
         ItemStack w = new ItemStack(OtherSide.RED_BAT_WING.get());
         var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 2,
-                List.of(w.copy(), ItemStack.EMPTY, w.copy(), w.copy(), new ItemStack(OtherSide.FAIRY_CRYSTAL.get()), w.copy()));
+                List.of(w.copy(), new ItemStack(com.marco.otherside.flora.VioletCaves.VESPERITE.get()), w.copy(), w.copy(), new ItemStack(OtherSide.FAIRY_CRYSTAL.get()), w.copy()));
         var recipe = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
-        helper.assertTrue(recipe.isPresent(), "Red Bat Wings + Fairy Crystal must be a recipe");
+        helper.assertTrue(recipe.isPresent(), "Red Bat Wings + Fairy Crystal + Vesperite must be a recipe");
         ItemStack out = recipe.get().value().assemble(input, level.registryAccess());
         helper.assertTrue(out.is(OtherSide.BAT_WINGS.get()), "The recipe must make the Bat Wings, made " + out);
         helper.succeed();
@@ -2296,7 +2298,7 @@ public class OtherSideGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(OtherSide.MAGIC_BOOK.get()));
         player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertTrue(data.isUnlocked(), "Unlocked by reading");
-        helper.assertTrue(data.level(Spell.ARCANE_BOLT) == 1 && data.getSelected() == Spell.ARCANE_BOLT, "Arcane Bolt known and chosen");
+        helper.assertTrue(data.level(Spell.LOCK) == 1 && data.getSelected() == Spell.LOCK && data.level(Spell.ARCANE_BOLT) == 0, "The Arcane Lock known and chosen (1.102.0), no longer the Arcane Bolt");
         helper.assertTrue(data.getMana() == MagicData.START_MAX_MANA && data.getMaxMana() == MagicData.START_MAX_MANA, "Mana bar full");
         helper.assertTrue(player.getMainHandItem().is(OtherSide.MAGIC_BOOK.get()), "The book is kept");
         helper.succeed();
@@ -2313,6 +2315,7 @@ public class OtherSideGameTests {
         Zombie husk = helper.spawn(EntityType.HUSK, new BlockPos(8, 2, 9));
         husk.setNoAi(true);
         MagicData data = Magic.of(player);
+        knowBolt(data);
         helper.assertTrue(Magic.cast(player), "Cast");
         helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "The bolt hits the husk in front");
         helper.assertTrue(data.getMana() == MagicData.START_MAX_MANA - Spell.ARCANE_BOLT.manaCost, "Mana spent: " + data.getMana());
@@ -2356,6 +2359,20 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    /** The Arcane Bolt known and chosen (the first spell until 1.102.0). */
+    private static void knowBolt(MagicData data) {
+        data.setLevel(Spell.ARCANE_BOLT, 1);
+        data.select(Spell.ARCANE_BOLT);
+    }
+
+    /** The spells' tests throw the Arcane Bolt, the first one after the Lock (which needs a door). */
+    private static void learnBolt(net.minecraft.server.level.ServerPlayer player, MagicData data) {
+        data.addXp(4);
+        practiceUpTo(data, Spell.ARCANE_BOLT.practice);
+        Magic.train(player, Spell.ARCANE_BOLT);
+        data.select(Spell.ARCANE_BOLT);
+    }
+
     private static void practiceUpTo(MagicData data, int level) {
         while (data.practiceLevel() < level) {
             data.addPractice(1);
@@ -2376,6 +2393,7 @@ public class OtherSideGameTests {
                         && Spell.MORPH.practice == 25, "A new spell every 5 practice levels");
         helper.assertTrue(Spell.FLAME.practice == 0 && Spell.GUST.practice == 5 && Spell.FROST.practice == 10, "The grimoire's spells too, 5 levels apart");
         data.addXp(500);
+        knowBolt(data);
         helper.assertFalse(Magic.train(player, Spell.MANA_SHIELD), "Practice too low to learn it");
         Magic.cast(player);
         helper.assertTrue(data.getPractice() == 0, "A cast is no practice");
@@ -2399,6 +2417,7 @@ public class OtherSideGameTests {
         var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
         Magic.unlock(player);
         MagicData data = Magic.of(player);
+        learnBolt(player, data);
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(net.minecraft.world.item.Items.SHIELD));
         player.startUsingItem(InteractionHand.OFF_HAND);
         helper.assertTrue(Magic.defending(player), "The shield is up");
@@ -2508,6 +2527,7 @@ public class OtherSideGameTests {
             last = big.cooldownAt(level);
         }
         data.setPracticeLevel(1250);
+        knowBolt(data);
         long now = player.level().getGameTime();
         helper.assertTrue(Magic.cast(player), "Arcane Bolt cast");
         helper.assertTrue(data.readyAt(Spell.ARCANE_BOLT) - now == Spell.ARCANE_BOLT.cooldownAt(1250), "Its cooldown is the shorter one");
@@ -2520,6 +2540,7 @@ public class OtherSideGameTests {
         var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
         Magic.unlock(player);
         MagicData data = Magic.of(player);
+        learnBolt(player, data);
         data.setManaRaising(1000);
         helper.assertTrue(Magic.cast(player), "First cast");
         helper.assertFalse(Magic.cast(player), "Recharging: no second cast");
@@ -2666,6 +2687,7 @@ public class OtherSideGameTests {
         var other = mockPlayerAt(helper, new BlockPos(12, 2, 8));
         Magic.unlock(other);
         Magic.of(other).setPracticeLevel(30);
+        knowBolt(Magic.of(other));
         var mage = XRayVision.inspect(other);
         helper.assertTrue(mage.mana() >= 0 && mage.maxMana() == Magic.of(other).getMaxMana() && mage.practice() == 30
                 && mage.spell() == Spell.ARCANE_BOLT.ordinal(), "A player: their mana, practice and chosen spell");
@@ -2853,10 +2875,11 @@ public class OtherSideGameTests {
         MagicData data = Magic.of(player);
         data.setXp(1000);
         data.setPracticeLevel(10);
+        Magic.train(player, Spell.ARCANE_BOLT);
         Magic.train(player, Spell.MANA_SHIELD);
         Magic.train(player, Spell.BLINK);
         int[] spells = com.marco.otherside.magic.SpellMenu.spells(player, data);
-        helper.assertTrue(spells.length == 3, "Bolt, Shield, Step, got " + spells.length);
+        helper.assertTrue(spells.length == 4, "Bolt, Shield, Step, Lock, got " + spells.length);
         var hand = com.marco.otherside.magic.SpellMenu.layout(spells);
         com.marco.otherside.magic.SpellMenu.setOpen(player, true);
         helper.assertTrue(com.marco.otherside.magic.SpellMenu.isOpen(player), "Open while Alt is held");
@@ -2872,7 +2895,7 @@ public class OtherSideGameTests {
             helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, corner.subtract(eye), yaw, hand) == i, "Card " + i + "'s top corner points at it too");
         }
         // the first card on the left, the last on the right
-        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, hand, 0).subtract(eye).dot(right) < com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, hand, 2).subtract(eye).dot(right),
+        helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, hand, 0).subtract(eye).dot(right) < com.marco.otherside.magic.SpellMenu.slotPos(eye, yaw, hand, 3).subtract(eye).dot(right),
                 "The first spell is on the left");
         helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, new net.minecraft.world.phys.Vec3(0.0D, 1.0D, 0.0D), yaw, hand) == -1, "Looking up points at none");
         helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, com.marco.otherside.magic.SpellMenu.forward(yaw + 60.0F), yaw, hand) == -1, "Looking well aside points at none");
@@ -2882,8 +2905,8 @@ public class OtherSideGameTests {
         var nearA = a.add(b.subtract(a).scale(0.45D));
         helper.assertTrue(com.marco.otherside.magic.SpellMenu.slotAt(eye, nearA.subtract(eye), yaw, hand) == 0, "The gap, nearer the first card: the first");
         // straight ahead of the player (yaw 0 looks along +Z)
-        var middle = com.marco.otherside.magic.SpellMenu.slotPos(eye, 0.0F, hand, 1);
-        helper.assertTrue(middle.z > eye.z + 1.5D && Math.abs(middle.x - eye.x) < 0.01D, "The hand is in front");
+        var middle = com.marco.otherside.magic.SpellMenu.slotPos(eye, 0.0F, hand, 0).add(com.marco.otherside.magic.SpellMenu.slotPos(eye, 0.0F, hand, 3)).scale(0.5D);
+        helper.assertTrue(middle.z > eye.z + 1.0D && Math.abs(middle.x - eye.x) < 0.01D, "The hand is in front");
 
         // every spell: by group, each group together under its name and apart from the next, never overlapping
         int[] all = com.marco.otherside.magic.SpellMenu.ordered(java.util.List.of(Spell.values()));
@@ -4916,11 +4939,15 @@ public class OtherSideGameTests {
         var player = mockPlayerAt(helper, new BlockPos(8, 2, 8));
         Magic.unlock(player);
         MagicData data = Magic.of(player);
-        helper.assertTrue(Spell.ARCANE_BOLT.parent() == null && Spell.HEAL.parent() == Spell.MANA_SHIELD && Spell.SPIRIT_ROOTS.parent() == Spell.BLINK,
+        helper.assertTrue(Spell.LOCK.parent() == null && Spell.ARCANE_BOLT.parent() == Spell.LOCK && Spell.MANA_SHIELD.parent() == Spell.LOCK && Spell.HEAL.parent() == Spell.MANA_SHIELD && Spell.SPIRIT_ROOTS.parent() == Spell.BLINK,
                 "The tree's branches");
         for (Spell spell : Spell.values()) {
             Spell parent = spell.parent();
             helper.assertTrue(parent == null || parent.practice < spell.practice, "A branch opens after the one it grows from: " + spell);
+        }
+        java.util.Set<String> places = new java.util.HashSet<>();
+        for (Spell spell : Spell.values()) {
+            helper.assertTrue(places.add(spell.treeX + "," + spell.treeY), "A place of its own on the page: " + spell);
         }
         data.addXp(1000);
         practiceUpTo(data, Spell.HEAL.practice);
@@ -6009,10 +6036,10 @@ public class OtherSideGameTests {
     @GameTest(template = "empty3x3")
     public static void testFairyRecipe(GameTestHelper helper) {
         var level = helper.getLevel();
-        var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1,
-                List.of(new ItemStack(OtherSide.FAIRY_CRYSTAL.get()), new ItemStack(OtherSide.BUTTERFLY_BODY.get())));
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 1,
+                List.of(new ItemStack(OtherSide.FAIRY_CRYSTAL.get()), new ItemStack(OtherSide.BUTTERFLY_BODY.get()), new ItemStack(com.marco.otherside.flora.VioletCaves.VESPERITE.get())));
         var recipe = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
-        helper.assertTrue(recipe.isPresent(), "Fairy Crystal + Butterfly Body must be a recipe");
+        helper.assertTrue(recipe.isPresent(), "Fairy Crystal + Butterfly Body + Vesperite must be a recipe");
         ItemStack out = recipe.get().value().assemble(input, level.registryAccess());
         helper.assertTrue(out.is(OtherSide.FAIRY.get()), "The recipe must make a Fairy, made " + out);
         helper.succeed();
@@ -7360,7 +7387,7 @@ public class OtherSideGameTests {
         MagicData data = Magic.of(player);
         data.setLevel(Spell.EXCAVATE, 2);
         data.setLevel(Spell.FLATTEN, 1);
-        data.select(Spell.ARCANE_BOLT);
+        data.select(Spell.LOCK);
         var tag = data.serializeNBT(helper.getLevel().registryAccess());
         tag.putInt("Selected", Spell.SWAP.ordinal());
         data.deserializeNBT(helper.getLevel().registryAccess(), tag);
@@ -10267,6 +10294,14 @@ public class OtherSideGameTests {
         helper.assertTrue(player.getScale() < 0.5F, "Small");
         player.die(helper.getLevel().damageSources().generic());
         helper.assertTrue(data.robot() == 0 && player.getScale() == 1.0F, "The robot destroyed: dead for good");
+        player.setHealth(1.0F);
+        player.die(helper.getLevel().damageSources().generic());
+        helper.assertTrue(data.robot() == 0 && data.rebirthWait() > com.marco.otherside.cyber.Rebirth.WAIT, "Not again before the core has recharged (1.102.0)");
+        var kept = data.serializeNBT(player.registryAccess());
+        kept.putInt("rebirthWait", 0);
+        data.deserializeNBT(player.registryAccess(), kept);
+        player.die(helper.getLevel().damageSources().generic());
+        helper.assertTrue(data.robot() > 0, "Recharged: the robot again");
         var hen = helper.spawn(EntityType.CHICKEN, new BlockPos(8, 2, 8));
         helper.assertTrue(com.marco.otherside.cyber.Scanner.read(hen).stream().anyMatch(c -> c.toString().contains("scan.otherside.egg")), "A hen's egg");
         helper.succeed();
@@ -10496,7 +10531,8 @@ public class OtherSideGameTests {
                 .containsKey(com.marco.otherside.hearth.Hearthlands.VIOLET_BIRCH), "The violet birch tree");
         // the GameTest server makes no extra dimensions (see the Spirit Dimension), so the biome source is checked on its own
         var source = new com.marco.otherside.hearth.HearthBiomeSource(level.getChunkSource().getGenerator().getBiomeSource(),
-                level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(com.marco.otherside.hearth.Hearthlands.VIOLET_BIRCH_FOREST));
+                level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(com.marco.otherside.hearth.Hearthlands.VIOLET_BIRCH_FOREST),
+                level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(com.marco.otherside.flora.VioletCaves.BIOME));
         helper.assertTrue(source.possibleBiomes().stream().anyMatch(b -> b.is(com.marco.otherside.hearth.Hearthlands.VIOLET_BIRCH_FOREST)), "The Hearthlands' biomes");
         helper.assertTrue(OtherSide.VIOLET_BIRCH_LEAVES.get().defaultBlockState().is(net.minecraft.tags.BlockTags.LEAVES), "Leaves are leaves");
         BlockPos center = helper.absolutePos(new BlockPos(8, 1, 8));

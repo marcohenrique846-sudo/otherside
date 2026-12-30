@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/big_dripleaf_full_tilt",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "top": "minecraft:block/big_dripleaf_top_otherside_violet",
+    "stem": "minecraft:block/big_dripleaf_stem_otherside_violet",
+    "side": "minecraft:block/big_dripleaf_side_otherside_violet",
+    "tip": "minecraft:block/big_dripleaf_tip_otherside_violet",
+    "particle": "minecraft:block/big_dripleaf_top_otherside_violet"
+  }
+}

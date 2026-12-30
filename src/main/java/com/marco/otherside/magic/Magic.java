@@ -95,6 +95,7 @@ public final class Magic {
         NeoForge.EVENT_BUS.addListener(Shaping::onServerTick);
         NeoForge.EVENT_BUS.addListener(Tentacles::onServerTick);
         NeoForge.EVENT_BUS.addListener(Lasso::onServerTick);
+        Recruits.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(Barrier::onDamage);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> Barrier.forget(e.getEntity().getUUID()));
         MagicPower.register();
@@ -559,12 +560,16 @@ public final class Magic {
                 moved = lock(player, level) ? 1 : 0;
                 yield false;
             }
+            case RECRUIT -> {
+                moved = Recruits.cast(player, level) ? 1 : 0;
+                yield false;
+            }
             case EXCAVATE, SWAP, FLATTEN -> false;
         };
         if (spell == Spell.MORPH && !Morph.isMorphed(player)) {
             return false; // nothing to become: nothing spent
         }
-        if ((spell == Spell.TRANSFER || spell == Spell.BUILD || spell == Spell.TENTACLE || spell == Spell.LASSO || spell == Spell.LOCK) && moved <= 0) {
+        if ((spell == Spell.TRANSFER || spell == Spell.BUILD || spell == Spell.TENTACLE || spell == Spell.LASSO || spell == Spell.LOCK || spell == Spell.RECRUIT) && moved <= 0) {
             return false; // nothing went (or was built): nothing spent
         }
         if (spell.held()) {

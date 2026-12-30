@@ -428,6 +428,9 @@ public final class Cyber {
         if (data.robot > 0) {
             Rebirth.tick(player, data);
         }
+        if (data.rebirthWait > 0) {
+            Rebirth.recharge(player, data);
+        }
         if (data.scanning && player.tickCount % 10 == 0) {
             player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, true));
         }

@@ -6,6 +6,41 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.102.0] - 2026-12-30
+
+### Adicionado
+- **Cavernas Exuberantes Violeta**: uma variação roxa das cavernas exuberantes, nas Terras do Lar. Musgo, azaleias, plantaformas, flores de esporos e trepadeiras são todos roxos.
+- **Bagas Brilhantes Venenosas**, no teto dessas cavernas: comê-las envenena, e de vez em quando uma delas pinga. Se a **gota** cair em você, são 2,5 segundos de veneno.
+- **Vesperita**, um minério roxo raro como o diamante, que só existe nesse bioma. Pede uma picareta de ferro.
+- **Bancada das Almas**: coloque quatro num quadrado de 2 por 2 e elas viram uma só. Não tem tela: clique com o botão direito para pôr um item em cada canto e no círculo do meio para pegar o que foi feito. Com o círculo vazio, ela diz no chat o que sabe fazer.
+- **Espada de Vesperita**: lâmina roxa e ciano com guarda de prata, feita na Bancada das Almas com 4 Vesperitas, 8 Almas, 4 ferros e 2 gravetos.
+  - **Botão direito na hora do golpe**: apara e anula o dano.
+  - **Caindo rente a uma parede**, segure o botão direito: você finca a lâmina e desce devagar, sem dano de queda.
+- **Magia Recrutar**: mire num monstro e ele luta por você por um tempo, até três de uma vez. Chefes resistem.
+
+### Alterado
+- **Traje do Arquimago com modelo novo**: capuz, manto vermelho e dourado, ombreiras, cinto, tabardo e capa que balança.
+- **Asas de Morcego refeitas**: abrem e fecham como as de um morcego de verdade. Ao planar, as pontas deixam fitas de luz; cada batida joga um anel de ar para baixo.
+- **Muros das vilas muito mais grossos e bonitos**: cinco blocos de espessura, arcos com seteiras, ameias, torres com telhado nos cantos e uma casa de portão em cada estrada. Dá para subir pela escada da torre do portão e dar a volta inteira andando por cima. As vilas que já existem trocam o muro sozinhas quando você chega perto.
+- **O ícone do Livro de Aventuras agora é 32×32**, com o olho da capa.
+- **A primeira magia agora é a Tranca** (tranca e destranca Portas Arcanas), e é dela que saem as outras.
+- **O Núcleo de Renascimento recarrega por 5 minutos** depois de cada uso.
+- **O Espreitador Oco e o Veado Oco não aparecem mais transparentes e azulados** à noite na Dimensão Espiritual, e o Espreitador perdeu o fogo.
+- **A Fada e as Asas de Morcego agora pedem Vesperita.**
+
+### Removido
+- **Os outros monstros da noite na Dimensão Espiritual**: agora só os dois Ocos aparecem.
+- **O Guardião do Portal não deixa mais cair o seu escudo.**
+- **Pena Celestial**: o Little Angel agora só aparece no palácio dele.
+
+### Corrigido
+- As Asas de Morcego fechadas atravessavam as costas e a cabeça.
+- Na árvore de magias, o Laço Mágico ficava desenhado em cima da Escavação.
+
+> As cavernas roxas só aparecem em lugares que você ainda não visitou.
+
+---
+
 ## [1.101.0] - 2026-12-29
 
 ### Adicionado

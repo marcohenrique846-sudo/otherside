@@ -2,7 +2,6 @@ package com.marco.otherside.beast;
 
 import com.marco.otherside.OtherSide;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -71,10 +70,6 @@ public class HollowStalkerEntity extends HollowEntity {
         }
         this.voice(OtherSide.HOLLOW_STALKER_SCREAM.get(), 2.4F, 1.0F);
         ServerLevel level = (ServerLevel) this.level();
-        for (int i = 0; i < 40; i++) {
-            double a = Math.PI * 2.0D * i / 40.0D;
-            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY() + 0.6D, this.getZ(), 0, Math.cos(a), 0.02D, Math.sin(a), 0.55D);
-        }
         for (Player player : level.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(12.0D), p -> this.canAttack(p) && this.hasLineOfSight(p))) {
             player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100, 0), this);
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 0), this);

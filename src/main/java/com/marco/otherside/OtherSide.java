@@ -1078,7 +1078,7 @@ public class OtherSide {
                     .build("island_colossus")
     );
 
-    // Little Angel: winged knight called down from the sky with a Celestial Feather; fights its second half on clouds
+    // Little Angel: winged knight who comes down from the sky at his palace; fights its second half on clouds
     public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.entity.LittleAngelEntity>> LITTLE_ANGEL = ENTITY_TYPES.register(
             "little_angel",
             () -> EntityType.Builder.<com.marco.otherside.entity.LittleAngelEntity>of(com.marco.otherside.entity.LittleAngelEntity::new, MobCategory.MONSTER)
@@ -1092,11 +1092,6 @@ public class OtherSide {
     public static final DeferredItem<Item> LITTLE_ANGEL_SPAWN_EGG = ITEMS.register(
             "little_angel_spawn_egg",
             () -> new DeferredSpawnEggItem(LITTLE_ANGEL, 0xE9E7E1, 0xD9A531, new Item.Properties())
-    );
-
-    public static final DeferredItem<com.marco.otherside.item.CelestialFeatherItem> CELESTIAL_FEATHER = ITEMS.register(
-            "celestial_feather",
-            () -> new com.marco.otherside.item.CelestialFeatherItem(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC))
     );
 
     public static final DeferredBlock<com.marco.otherside.block.HeavenlyCloudBlock> HEAVENLY_CLOUD = BLOCKS.registerBlock(
@@ -1545,7 +1540,6 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(GRAPPLING_HOOK.get()),
                             () -> new net.minecraft.world.item.ItemStack(TRAINING_DUMMY.get()),
                             () -> new net.minecraft.world.item.ItemStack(DUNE_CORE.get()),
-                            () -> new net.minecraft.world.item.ItemStack(CELESTIAL_FEATHER.get()),
                             () -> new net.minecraft.world.item.ItemStack(SAF_PROCESSOR.get()),
                             () -> new net.minecraft.world.item.ItemStack(CYBER_OPTICS.get()),
                             () -> new net.minecraft.world.item.ItemStack(NEURAL_ACCELERATOR.get()),
@@ -1638,6 +1632,21 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(INFERNAL_ARCANE_DOOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(DRUID_ARCANE_DOOR_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(VIOLET_BIRCH_LEAVES_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.VESPERITE.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.ORE_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.DEEP_ORE_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.bench.SoulBench.ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.bench.SoulBench.SWORD.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.BERRIES.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.MOSS_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.CARPET_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.AZALEA_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.FLOWERING_AZALEA_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.LEAVES_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.FLOWERING_LEAVES_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.BLOSSOM_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.BIG_DRIPLEAF_ITEM.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.VioletCaves.SMALL_DRIPLEAF_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.Flora.LOW_GRASS_ITEM.get()),
                             () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.Flora.BANANA.get()),
                             () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.flora.Flora.BANANA_SAPLING_ITEM.get()),
@@ -1685,6 +1694,7 @@ public class OtherSide {
         SOUND_EVENTS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
         com.marco.otherside.flora.Flora.register();
+        com.marco.otherside.flora.VioletCaves.register(); // (1.102.0)
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.beast.HollowEntity::addSpawns);
         FEATURES.register(modEventBus);
         STRUCTURE_TYPES.register(modEventBus);
@@ -1692,6 +1702,7 @@ public class OtherSide {
         DATA_COMPONENTS.register(modEventBus);
         com.marco.otherside.energy.Energy.register(modEventBus);
         com.marco.otherside.clockwork.Clockwork.register(modEventBus);
+        com.marco.otherside.bench.SoulBench.register(modEventBus); // (1.102.0)
         Accessories.register(modEventBus);
         com.marco.otherside.magic.Magic.register(modEventBus);
         com.marco.otherside.magic.Bestiary.register(modEventBus);
@@ -1742,6 +1753,7 @@ public class OtherSide {
 
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.addListener(SentinelShieldItem::onIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.item.VesperiteSwordItem::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.nether.FrozenSpires::onServerAboutToStart);
         modEventBus.addListener(this::addCreative);
 

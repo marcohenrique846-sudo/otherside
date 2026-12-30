@@ -1,0 +1,91 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "side": "minecraft:block/stone",
+    "end": "minecraft:block/stone",
+    "gems": "otherside:block/vesperite_ore",
+    "particle": "minecraft:block/stone"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#side",
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#side",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#side",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#end",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#end",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "neoforge_data": {
+        "block_light": 7
+      },
+      "faces": {
+        "north": {
+          "texture": "#gems",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#gems",
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#gems",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#gems",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#gems",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#gems",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

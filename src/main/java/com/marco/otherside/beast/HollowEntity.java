@@ -27,12 +27,18 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 
 import javax.annotation.Nullable;
 
-/** 1.101.0: the two that come out in the Spirit Dimension's night, under its open sky; those the night brought go with it. */
+/**
+ * 1.101.0: the two that come out in the Spirit Dimension's night, under its open sky; those the night brought go with it.
+ * Since 1.102.0 they are its only monsters while it lasts.
+ */
 public abstract class HollowEntity extends Beast {
 
-    /** How often each comes, against some five hundred for all the monsters of a common night. */
+    /** How often each comes, against the other. */
     private static final int STALKERS = 130;
     private static final int DEER = 170;
+    /** Alone in the night, they must not fill it: at most so many within {@link #APART} blocks, and one try in four. */
+    private static final int AROUND = 3;
+    private static final double APART = 44.0D;
 
     @Nullable
     private static java.util.List<MobSpawnSettings.SpawnerData> spawns;
@@ -58,10 +64,11 @@ public abstract class HollowEntity extends Beast {
         return spawns;
     }
 
-    /** They join the monsters of the night there, and no other world's. */
+    /** They take the place of all the monsters of the night there, and of no other world. */
     public static void addSpawns(LevelEvent.PotentialSpawns event) {
         LevelAccessor level = event.getLevel();
         if (event.getMobCategory() == MobCategory.MONSTER && level instanceof ServerLevel server && theirHour(server.dimension(), server.isNight())) {
+            java.util.List.copyOf(event.getSpawnerDataList()).forEach(event::removeSpawnerData);
             spawns().forEach(event::addSpawnerData);
         }
     }
@@ -71,7 +78,8 @@ public abstract class HollowEntity extends Beast {
             return false;
         }
         return reason == MobSpawnType.SPAWNER || theirHour(level.getLevel().dimension(), level.getLevel().isNight()) && level.canSeeSky(pos)
-                && Monster.isDarkEnoughToSpawn(level, pos, random);
+                && Monster.isDarkEnoughToSpawn(level, pos, random) && (reason != MobSpawnType.NATURAL || random.nextInt(4) == 0
+                && level.getEntitiesOfClass(HollowEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(APART)).size() < AROUND);
     }
 
     @Override

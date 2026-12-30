@@ -6,7 +6,6 @@ import com.marco.otherside.client.accessory.AccessoryHud;
 import com.marco.otherside.client.accessory.LevelHud;
 import com.marco.otherside.client.accessory.XRayClient;
 import com.marco.otherside.client.renderer.XRayMonocleLayer;
-import com.marco.otherside.client.model.BatWingsModel;
 import com.marco.otherside.client.model.BoneNightmareModel;
 import com.marco.otherside.client.renderer.BatWingsLayer;
 import com.marco.otherside.client.renderer.BoneNightmareRenderer;
@@ -91,6 +90,7 @@ public class OtherSideClient {
         modEventBus.addListener(XRayMonocleLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.renderer.EtherealGogglesLayer::addLayers);
         modEventBus.addListener(BatWingsLayer::addLayers);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.accessory.BatWingsClient::renderTrails); // (1.102.0)
         modEventBus.addListener(com.marco.otherside.client.renderer.SeraphWingLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.cyber.SpineMarkLayer::addLayers);
         modEventBus.addListener(com.marco.otherside.client.renderer.ElectricAuraLayer::addLayers);
@@ -99,6 +99,9 @@ public class OtherSideClient {
         modEventBus.addListener(com.marco.otherside.client.armor.ArchmageModel::registerLayers); // (1.77.0: the Archmage's attire)
         modEventBus.addListener(com.marco.otherside.client.armor.ArchmageModel::forget);
         modEventBus.addListener(com.marco.otherside.client.armor.ArchmageModel::registerExtensions);
+        modEventBus.addListener(com.marco.otherside.client.VesperiteBlade::registerExtensions); // (1.102.0)
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.VesperiteBlade::tick);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.VesperiteBlade::render);
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) -> {
             event.register(com.marco.otherside.energy.Energy.SOLAR_PANEL_MENU.get(), com.marco.otherside.client.energy.SolarPanelScreen::new);
             event.register(com.marco.otherside.energy.Energy.ELECTRIC_FURNACE_MENU.get(), com.marco.otherside.client.energy.ElectricFurnaceScreen::new);
@@ -571,6 +574,7 @@ public class OtherSideClient {
         event.registerBlockEntityRenderer(com.marco.otherside.energy.Energy.ITEM_CABLE.get(), com.marco.otherside.client.energy.ItemCableRenderer::new);
         event.registerBlockEntityRenderer(OtherSide.HOLO_PROJECTOR_ENTITY.get(), com.marco.otherside.client.computer.HologramRenderer::new);
         event.registerBlockEntityRenderer(OtherSide.SURGERY_TABLE_ENTITY.get(), com.marco.otherside.client.cyber.SurgeryTableRenderer::new);
+        event.registerBlockEntityRenderer(com.marco.otherside.bench.SoulBench.ENTITY.get(), com.marco.otherside.client.renderer.SoulBenchRenderer::new);
         event.registerBlockEntityRenderer(OtherSide.SOUL_ALTAR_ENTITY.get(), com.marco.otherside.client.renderer.SoulAltarRenderer::new);
         event.registerEntityRenderer(OtherSide.STONE_MIMIC.get(), com.marco.otherside.client.renderer.StoneMimicRenderer::new);
         event.registerBlockEntityRenderer(com.marco.otherside.energy.Energy.WIRE_CONNECTOR.get(), com.marco.otherside.client.energy.WireRenderer::new);
@@ -611,6 +615,7 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.SILHOUETTE_TORNADO.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(OtherSide.VOID_KNIGHT.get(), com.marco.otherside.client.renderer.VoidKnightRenderer::new);
         event.registerEntityRenderer(OtherSide.CONJURED_BLOCK.get(), ConjuredBlockRenderer::new);
+        event.registerEntityRenderer(com.marco.otherside.flora.VioletCaves.POISON_DROP.get(), com.marco.otherside.client.renderer.PoisonDropRenderer::new);
         event.registerEntityRenderer(OtherSide.TRAINING_DUMMY_ENTITY.get(), com.marco.otherside.client.renderer.TrainingDummyRenderer::new);
         event.registerEntityRenderer(OtherSide.MIT.get(), com.marco.otherside.client.renderer.MitRenderer::new);
         event.registerEntityRenderer(OtherSide.MIT_OLDER.get(), com.marco.otherside.client.renderer.MitOlderRenderer::new);
@@ -692,7 +697,6 @@ public class OtherSideClient {
         event.registerLayerDefinition(com.marco.otherside.client.model.HumpbackWhaleModel.LAYER_LOCATION, com.marco.otherside.client.model.HumpbackWhaleModel::createBodyLayer);
         event.registerLayerDefinition(ButterflyModel.LAYER_LOCATION, ButterflyModel::createBodyLayer);
         event.registerLayerDefinition(PortalGuardianModel.LAYER_LOCATION, PortalGuardianModel::createBodyLayer);
-        event.registerLayerDefinition(BatWingsModel.LAYER_LOCATION, BatWingsModel::createLayer);
         event.registerLayerDefinition(XRayMonocleLayer.LAYER_LOCATION, XRayMonocleLayer::createLayer);
         event.registerLayerDefinition(com.marco.otherside.client.renderer.EtherealGogglesLayer.LAYER_LOCATION, com.marco.otherside.client.renderer.EtherealGogglesLayer::createLayer);
         event.registerLayerDefinition(BoneNightmareModel.SKULL_LAYER, BoneNightmareModel::createSkullLayer);

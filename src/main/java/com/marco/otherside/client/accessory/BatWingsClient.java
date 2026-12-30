@@ -3,8 +3,11 @@ package com.marco.otherside.client.accessory;
 import com.marco.otherside.accessory.Accessories;
 import com.marco.otherside.accessory.AccessoryPayloads;
 import com.marco.otherside.item.BatWingsItem;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
@@ -14,11 +17,14 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import org.joml.Vector3f;
 
+import java.util.ArrayDeque;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -30,8 +36,9 @@ import java.util.Map;
  *       speeds up along the look ({@link Accessories#glideBoost}, {@link Accessories#glideThrust}).</li>
  *   <li>Animation of every player wearing them: folded on the ground, flapping while flying or falling, spread wide
  *       while gliding; the veins glow with each beat and brighter the faster the glide.</li>
- *   <li>Effects: crimson dust fading to black shaken off at each beat, a trail from both wing tips while gliding, a
- *       burst when the glide opens and when the player takes off.</li>
+ *   <li>Effects (redone in 1.102.0): each downstroke throws a ring of air down from the wings, with embers off the tips; a glide
+ *       draws two ribbons of light from the longest fingers, crimson turning violet, the longer the faster; opening it breaks
+ *       a double ring round the player, and taking off raises dust round the feet.</li>
  * </ul>
  */
 public final class BatWingsClient {
@@ -45,6 +52,9 @@ public final class BatWingsClient {
     /** Dark crimson fading to black: the dust of the wings. */
     private static final DustColorTransitionOptions CRIMSON = new DustColorTransitionOptions(
             new Vector3f(0.62F, 0.04F, 0.09F), new Vector3f(0.08F, 0.0F, 0.02F), 1.0F);
+    /** What the Vesperite in them adds. */
+    private static final DustColorTransitionOptions VIOLET = new DustColorTransitionOptions(
+            new Vector3f(0.60F, 0.26F, 1.0F), new Vector3f(0.20F, 0.02F, 0.16F), 0.8F);
     /** The same dust, finer, for the trail of a glide (it is left hanging where the camera flies past). */
     private static final DustColorTransitionOptions CRIMSON_TRAIL = new DustColorTransitionOptions(
             new Vector3f(0.62F, 0.04F, 0.09F), new Vector3f(0.08F, 0.0F, 0.02F), 0.55F);
@@ -58,6 +68,22 @@ public final class BatWingsClient {
         float spread, spreadO, glide, glideO, phase, phaseO, glow, glowO, amp, ampO, bank, bankO;
         float lastYaw;
         boolean wasGliding, wasFlying;
+        /** Where each longest finger's tip has just been (the newest last), with the time. */
+        final List<ArrayDeque<Point>> trails = List.of(new ArrayDeque<>(), new ArrayDeque<>());
+
+        public void trail(int side, Vec3 at, float time) {
+            ArrayDeque<Point> trail = this.trails.get(side > 0 ? 0 : 1);
+            Point last = trail.peekLast();
+            if (last == null || time - last.time >= 0.5F && at.distanceToSqr(last.at) > 0.003D) {
+                if (last != null && (at.distanceToSqr(last.at) > 64.0D || time < last.time)) {
+                    trail.clear();
+                }
+                trail.addLast(new Point(at, time));
+                if (trail.size() > 60) {
+                    trail.removeFirst();
+                }
+            }
+        }
 
         public float spread(float partialTick) {
             return Mth.lerp(partialTick, this.spreadO, this.spread);
@@ -81,6 +107,66 @@ public final class BatWingsClient {
 
         public float bank(float partialTick) {
             return Mth.lerp(partialTick, this.bankO, this.bank);
+        }
+    }
+
+    private record Point(Vec3 at, float time) {
+    }
+
+    /** Ticks a point of the ribbons lasts. */
+    private static final float RIBBON = 15.0F;
+
+    public static void renderTrails(RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || STATES.isEmpty() || mc.level == null) {
+            return;
+        }
+        float now = mc.level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        Vec3 eye = event.getCamera().getPosition();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        VertexConsumer out = null;
+        for (WingState state : STATES.values()) {
+            for (ArrayDeque<Point> trail : state.trails) {
+                while (!trail.isEmpty() && (now - trail.peekFirst().time > RIBBON || now < trail.peekFirst().time - 5.0F)) {
+                    trail.removeFirst();
+                }
+                Point last = null;
+                Vec3 lastSide = null;
+                for (Point point : trail) {
+                    if (last != null) {
+                        Vec3 along = point.at.subtract(last.at);
+                        Vec3 side = along.cross(point.at.subtract(eye));
+                        side = side.lengthSqr() < 1.0E-8D ? new Vec3(0.0D, 1.0D, 0.0D) : side.normalize();
+                        if (lastSide == null) {
+                            lastSide = side;
+                        }
+                        out = out == null ? buffers.getBuffer(RenderType.lightning()) : out;
+                        ribbon(out, last, point, lastSide, side, now, eye, 0.065F, 0.2F);
+                        ribbon(out, last, point, lastSide, side, now, eye, 0.018F, 0.6F);
+                        lastSide = side;
+                    }
+                    last = point;
+                }
+            }
+        }
+        if (out != null) {
+            buffers.endBatch(RenderType.lightning());
+        }
+    }
+
+    /** A length of ribbon seen from either side: broad and dim, or narrow and bright; it thins, cools to violet and fades with age. */
+    private static void ribbon(VertexConsumer out, Point a, Point b, Vec3 sideA, Vec3 sideB, float now, Vec3 eye, float width, float bright) {
+        float ka = 1.0F - Mth.clamp((now - a.time) / RIBBON, 0.0F, 1.0F), kb = 1.0F - Mth.clamp((now - b.time) / RIBBON, 0.0F, 1.0F);
+        Vec3 pa = a.at.subtract(eye), pb = b.at.subtract(eye);
+        Vec3 wa = sideA.scale(width * (0.25F + 0.75F * ka)), wb = sideB.scale(width * (0.25F + 0.75F * kb));
+        Vec3[] corners = {pa.subtract(wa), pa.add(wa), pb.add(wb), pb.subtract(wb)};
+        for (int turn = 0; turn < 2; turn++) {
+            for (int i = 0; i < 4; i++) {
+                int n = turn == 0 ? i : 3 - i;
+                float k = n < 2 ? ka : kb;
+                Vec3 at = corners[n];
+                out.addVertex((float) at.x, (float) at.y, (float) at.z).setColor(Mth.lerp(k, 0.45F, 1.0F), 0.12F + 0.10F * k, Mth.lerp(k, 0.95F, 0.26F), bright * k * k);
+            }
         }
     }
 
@@ -185,13 +271,15 @@ public final class BatWingsClient {
         RandomSource random = level.getRandom();
         Vec3 forward = Vec3.directionFromRotation(0.0F, player.yBodyRot);
         Vec3 left = new Vec3(forward.z, 0.0D, -forward.x);
+        boolean own = player == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
         if (gliding && !s.wasGliding) {
             // The glide opens: a ring of dust thrown off the wings and a puff of smoke behind
             Vec3 center = player.position().add(0.0D, player.getBbHeight() * 0.5D, 0.0D);
-            for (int i = 0; i < 20; i++) {
-                double a = Mth.TWO_PI * i / 20.0D;
+            for (int i = 0; i < 44; i++) {
+                double a = Mth.TWO_PI * i / 22.0D;
                 Vec3 out = left.scale(Math.cos(a)).add(0.0D, Math.sin(a), 0.0D);
-                level.addParticle(CRIMSON, center.x + out.x * 0.8D, center.y + out.y * 0.8D, center.z + out.z * 0.8D,
+                double far = i < 22 ? 0.8D : 1.5D;
+                level.addParticle(i < 22 ? CRIMSON : VIOLET, center.x + out.x * far - forward.x * (far - 0.8D), center.y + out.y * far, center.z + out.z * far - forward.z * (far - 0.8D),
                         out.x * 0.25D, out.y * 0.25D, out.z * 0.25D);
             }
             for (int i = 0; i < 5; i++) {
@@ -201,18 +289,20 @@ public final class BatWingsClient {
         }
         if (flying && !s.wasFlying && airborne) {
             // Take-off: the first beat blows dust down
-            for (int i = 0; i < 14; i++) {
-                level.addParticle(CRIMSON, player.getX() + (random.nextDouble() - 0.5D) * 1.6D, player.getY() + 0.2D,
-                        player.getZ() + (random.nextDouble() - 0.5D) * 1.6D, 0.0D, -0.05D, 0.0D);
+            for (int i = 0; i < 24; i++) {
+                double a = Mth.TWO_PI * i / 24.0D;
+                level.addParticle(i % 2 == 0 ? CRIMSON : VIOLET, player.getX() + Math.cos(a) * 0.7D, player.getY() + 0.15D, player.getZ() + Math.sin(a) * 0.7D, 0.0D, 0.0D, 0.0D);
+                if (i % 3 == 0) {
+                    level.addParticle(ParticleTypes.POOF, player.getX(), player.getY() + 0.05D, player.getZ(), Math.cos(a) * 0.14D, 0.01D, Math.sin(a) * 0.14D);
+                }
             }
-            level.addParticle(ParticleTypes.POOF, player.getX(), player.getY(), player.getZ(), 0.0D, 0.0D, 0.0D);
         }
         s.wasGliding = gliding;
         s.wasFlying = flying;
 
         if (gliding) {
             // A trail from both wing tips, denser the faster the glide
-            if (random.nextDouble() < 0.4D + speed * 0.4D) {
+            if (own ? random.nextDouble() < 0.4D + speed * 0.4D : random.nextInt(4) == 0) { // (from within one does not see the ribbons)
                 Vec3 center = player.position().add(0.0D, player.getBbHeight() * 0.5D, 0.0D);
                 for (int side = -1; side <= 1; side += 2) {
                     Vec3 tip = center.add(left.scale(1.35D * side));
@@ -225,9 +315,14 @@ public final class BatWingsClient {
             double y = player.getY() + player.getBbHeight() * 0.65D;
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 under = new Vec3(player.getX(), y, player.getZ()).add(left.scale(0.9D * side)).subtract(forward.scale(0.3D));
-                for (int i = 0; i < 3; i++) {
-                    level.addParticle(CRIMSON, under.x + (random.nextDouble() - 0.5D) * 0.5D, under.y + (random.nextDouble() - 0.5D) * 0.3D,
-                            under.z + (random.nextDouble() - 0.5D) * 0.5D, 0.0D, -0.06D, 0.0D);
+                for (int i = 0; i < 9; i++) {
+                    // a ring of air pressed down under each wing
+                    double a = Mth.TWO_PI * i / 9.0D;
+                    level.addParticle(i % 3 == 0 ? VIOLET : CRIMSON, under.x + Math.cos(a) * 0.45D, under.y - 0.25D, under.z + Math.sin(a) * 0.45D, 0.0D, -0.06D, 0.0D);
+                }
+                if (random.nextInt(2) == 0) {
+                    Vec3 ember = under.add(left.scale(0.45D * side));
+                    level.addParticle(ParticleTypes.SMALL_FLAME, ember.x, ember.y - 0.1D, ember.z, left.x * 0.03D * side, -0.03D, left.z * 0.03D * side);
                 }
                 if (random.nextInt(3) == 0) {
                     level.addParticle(ParticleTypes.ASH, under.x, under.y, under.z, 0.0D, 0.0D, 0.0D);

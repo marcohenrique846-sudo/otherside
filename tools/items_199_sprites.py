@@ -1,4 +1,4 @@
-"""The items' sprites of 1.99.0, since 1.100.0 at 16 by 16 as the game's own, in the manner of the Adventure Book's (Marco's picture): rich
+"""The items' sprites of 1.99.0, since 1.100.0 at 16 by 16 as the game's own (but for the Adventure Book, 32 by 32), in the manner of the Adventure Book's (Marco's picture): rich
 ramps whose shadows turn to violet and whose lights turn to yellow, light from the upper left, a dark line round each part.
 
     python tools/items_199_sprites.py [name...]        draws them (all of them, or those named)
@@ -50,6 +50,7 @@ R = {
     'cyan': ramp('30d0f4', '082860', 'f0ffff'), 'lilac': ramp('c4a0f8', '3c2080', 'fff4ff'), 'white': ramp('dcdce8', '3c3868', 'ffffff'),
     'orange': ramp('f08424', '4c0c24', 'ffe890'), 'fire': ramp('ff7a28', '7a0c20', 'fff080'), 'teal': ramp('1f9080', '04183c', 'c0ffd8'),
     'blue': ramp('3a78d8', '0a1048', 'c8f0ff'), 'red': ramp('dc3a34', '3c0430', 'ffc898'), 'stone': ramp('8c8478', '241c38', 'fff4dc'),
+    'crimson': ramp('a02634', '200826', 'ff9a78'), 'maroon': ramp('5c1a30', '14061c', 'd06068'), 'vesper': ramp('8a3ee0', '12062e', 'f0c8ff'),
     'moss': ramp('6c8c3c', '101c30', 'f0f0a0'), 'coal': ramp('26222e', '06040e', '8c7c9c'), 'sand': ramp('e4c078', '5a2c30', 'fffce0'),
 }
 
@@ -475,7 +476,7 @@ def plasma_rifle(s, name):
 
 # ----- garments
 
-SETS = {'archmage': ('violet', 'gold', 'dark'), 'bone_mail': ('bone', 'stone', 'leather'), 'padded': ('linen', 'leather', 'leather'),
+SETS = {'archmage': ('crimson', 'gold', 'leather'), 'bone_mail': ('bone', 'stone', 'leather'), 'padded': ('linen', 'leather', 'leather'),
         'spirit_weave': ('weave', 'soul', 'weave')}
 KIND = {}
 
@@ -504,12 +505,18 @@ def shirt(s, name):
     s.put(poly([(9.4, 4), (22.6, 4), (23.4, 14), (23.4 + flare, low), (8.6 - flare, low), (8.6, 14)], 4, 0.55), main, 0.04, pattern=weave(kind))
     s.put(ell(16, 4.2, 4.4, 3.4, 0.3), 'coal', -0.12)
     s.put(tube(arc(16, 4.2, 4.8, 0, 180, 14, 3.9), 0.9), trim, 0.08)
-    if kind == 'archmage':
-        s.put(rect(14.4, 9, 17.6, low, 1), trim, 0.03)
-        s.put(rect(9, 17, 23, 19.4, 0.9), belt, 0.05)
-        s.put(ell(16, 18.2, 2.0), 'cyan', 0.1)
-        s.put(rect(6.4, low - 1.6, 25.6, low, 0.8), trim, -0.02, line=False)
-        s.dots('gold', 4, (11, 12), (20, 24), (11, 24), (21, 12))
+    if kind == 'archmage':                                              # guards on the shoulders, the strap and its buckle, the sash, the belt
+        s.put(rect(9.6, 15.6, 22.4, 18, 0.9), 'gold', -0.02)
+        s.put(tube([(8.8, 17), (23.4, 9.6)], 1.7), 'dark', 0.06)
+        s.put(rect(13, 10.6, 18.6, 15.6, 1.0), 'gold', 0.14)
+        s.put(rect(15, 12.4, 16.8, 13.8, 0.4), 'dark', -0.1, line=False)
+        s.put(rect(8.4, 20.4, 23.6, 22.6, 0.9), 'dark', 0.05)
+        s.put(poly([(16, 18.6), (19.4, 21.8), (16, 25.4), (12.6, 21.8)], 1.4), 'gold', 0.14)
+        s.put(rect(6.4, low - 1.8, 25.6, low, 0.8), trim, -0.02, line=False)
+        for m in (0, 1):
+            pad = [(10.4, 3.6), (4.4, 5.4), (2.2, 10.4), (9.2, 11.4)]
+            s.put(poly(mirror(pad) if m else pad, 2.4, 0.7), 'crimson', 0.10)
+            s.put(tube(mirror([(2.2, 10.4), (9.2, 11.6)]) if m else [(2.2, 10.4), (9.2, 11.6)], 1.0), 'gold', 0.1)
     elif kind == 'bone_mail':
         for y in (11, 15, 19):
             s.put(tube([(10.6, y), (15.4, y + 1.4)], 0.8), 'bone', 0.22)
@@ -530,7 +537,7 @@ def shirt(s, name):
 def trousers(s, name):
     kind = 'archmage' if name.startswith('arch') else 'bone_mail' if name.startswith('bone') else 'padded' if name.startswith('padded') else 'spirit_weave'
     main, trim, belt = SETS[kind]
-    main = 'navy' if kind == 'archmage' else main
+    main = 'maroon' if kind == 'archmage' else main
     s.put(poly([(7, 4), (25, 4), (26, 28), (18.4, 28), (16.8, 15), (15.2, 15), (13.6, 28), (6, 28)], 3.4, 0.6), main, 0.03, pattern=weave(kind))
     s.put(rect(6.6, 3, 25.4, 6.6, 1.2), belt if kind != 'archmage' else 'dark', 0.05)
     s.put(rect(14, 3, 18, 6.6, 0.8), 'gold' if kind != 'spirit_weave' else 'soul', 0.08)
@@ -543,8 +550,14 @@ def trousers(s, name):
             s.put(ell(kx, knee[1], 2.8, 3.2), 'leather', 0.02)
         elif kind == 'spirit_weave':
             s.put(ell(kx, knee[1], 1.5, 2.2), 'soul', 0.15)
+        else:
+            s.put(rect(kx - 3.6, 9, kx + 3.6, 13, 1), 'gold', 0.02)
+            s.put(ell(kx, 19, 2.6, 3.6), 'gold', 0.12)
         x0 = 18.6 if m else 6.2
-        s.put(rect(x0, 25.6, x0 + 7.2, 28.2, 1), trim, 0.03)
+        s.put(rect(x0, 25.6, x0 + 7.2, 28.2, 1), trim if kind != 'archmage' else 'dark', 0.03)
+    if kind == 'archmage':                                              # the tabard
+        s.put(poly([(13.4, 6.6), (18.6, 6.6), (18.6, 18), (16, 22), (13.4, 18)], 1.2), 'gold', 0.06)
+        s.put(poly([(14.8, 7.4), (17.2, 7.4), (17.2, 17), (16, 19), (14.8, 17)], 0.8), 'crimson', 0.1, line=False)
 
 
 @sprite('archmage_boots', 'bone_mail_boots', 'padded_boots', 'spirit_weave_shoes')
@@ -559,19 +572,19 @@ def boots(s, name):
         s.put(rect(x + 2.4, y + 15, x + 10.6, y + 17, 0.8), belt if kind != 'archmage' else 'leather', 0.05)
         s.put(ell(x + 7.6, y + 16, 1.4), 'gold' if kind != 'spirit_weave' else 'soul', 0.12)
         if kind == 'archmage':
-            s.put(ell(x + 11, y + 21, 1.3), 'cyan', 0.1)
+            s.put(rect(x + 2.6, y + 19, x + 12, y + 20.6, 0.6), 'leather', 0.12, line=False)
 
 
 @sprite('archmage_hat')
 def archmage_hat(s, name):
-    s.put(ell(16, 25.6, 14.4, 4.4, 2.6), 'violet', -0.02)
-    s.put(ell(16, 24.6, 9.4, 2.4, 0.5), 'coal', -0.05, line=False)
-    s.put(poly([(7.6, 24), (12, 12), (16, 5), (23.4, 2), (26.6, 6.4), (22.4, 7.4), (22, 13), (24.4, 24), (16, 26.4)], 4.6, 0.6), 'violet', 0.05, pattern=0.10 * np.sin(X * 0.7 + Y * 0.5))
-    s.put(tube([(7.6, 22.4), (12, 24.6), (20, 24.6), (24.4, 22.4)], 1.5), 'gold', 0.05)
-    s.put(ell(16, 24, 2.3), 'cyan', 0.1)
-    s.put(poly([(15.6, 11), (16.8, 14), (19.6, 15.2), (16.8, 16.4), (15.6, 19.4), (14.4, 16.4), (11.6, 15.2), (14.4, 14)], 1), 'gold', 0.16)
-    s.put(tube(arc(16, 25.6, 14, 8, 172, 24, 4.0), 0.75), 'gold', 0.02, line=False)
-    s.dots('gold', 5, (19, 9), (20, 18), (12, 20)).dots('lilac', 6, (25, 4), (24, 3))
+    """The hood: a peak, straight sides opening down, its golden border round the dark."""
+    s.put(poly([(16, 2), (24, 5.6), (29.6, 21), (24, 29), (8, 29), (2.4, 21), (8, 5.6)], 4, 0.6), 'crimson', 0.04, pattern=np.where((X.astype(int) // 5 + Y.astype(int) // 6) % 2 == 0, -0.08, 0.05))
+    inner = poly([(16, 9), (20.6, 11), (24, 20.6), (20, 25), (12, 25), (8, 20.6), (11.4, 11)], 0.6, -0.4)
+    s.put(cut(poly([(16, 5.6), (22.6, 8.4), (27, 21), (21.4, 28), (10.6, 28), (5, 21), (9.4, 8.4)], 1.2), inner), 'gold', 0.10)
+    s.put(inner, 'coal', -0.16)
+    for m in (0, 1):
+        tab = [(8.6, 20.6), (13, 20.6), (13, 27.6), (8.6, 27.6)]
+        s.put(poly(mirror(tab) if m else tab, 1.2), 'gold', 0.16)
 
 
 @sprite('bone_mail_coif', 'padded_cap', 'spirit_weave_hood')
@@ -684,16 +697,6 @@ def red_bat_wing(s, name):
     s.put(poly([(3.6, 7), (2.4, 1.8), (8, 4)], 0.8), 'bone', 0.1)
 
 
-@sprite('celestial_feather')
-def celestial_feather(s, name):
-    s.put(tube([(3, 29.4), (10, 22)], 0.9), 'cyan', 0.1)
-    barb = np.where(((X + Y * 0.2) * 1.0).astype(int) % 4 == 0, -0.14, 0)
-    s.put(poly([(8, 23.4), (9, 16), (16, 8), (29.4, 2), (28, 10), (22, 18), (14.4, 23.6)], 3, 0.6), 'gold', 0.02, pattern=barb)
-    s.put(poly([(8, 23.6), (9, 17), (13, 18.4), (14, 23.4)], 1.4), 'cyan', 0.05)
-    s.put(tube([(7, 25), (17, 15), (27, 4.6)], 0.8, 0.5), 'gold', 0.30)
-    s.dots('gold', 0, (20, 18), (21, 17), (12, 13), (13, 13))
-
-
 @sprite('butterfly_body')
 def butterfly_body(s, name):
     for m in (0, 1):
@@ -733,6 +736,16 @@ def fairy_crystal(s, name):
     s.put(poly([(9.6, 9.4), (14, 12.4), (13.6, 24), (16, 30), (10.6, 23)], 0.6), 'alloy', 0.10, line=False)
     s.put(poly([(16, 2), (22.4, 9.4), (14, 12.4)], 0.6), 'cyan', 0.10, line=False)
     s.dots('lilac', 6, (12, 10), (12, 11), (12, 12), (13, 7), (14, 6), (18, 15), (18, 16), (19, 14))
+
+
+@sprite('vesperite')
+def vesperite(s, name):
+    """A cut gem, broad above and pointed below, with a thread of cyan in it."""
+    s.put(poly([(9, 5), (23, 5), (29, 12.6), (16, 29), (3, 12.6)], 1.6), 'vesper', -0.02)
+    s.put(poly([(9, 5), (23, 5), (20.4, 12.6), (11.6, 12.6)], 0.8), 'vesper', 0.22, line=False)
+    s.put(poly([(3, 12.6), (11.6, 12.6), (16, 29)], 0.8), 'vesper', 0.08, line=False)
+    s.put(poly([(20.4, 12.6), (29, 12.6), (16, 29)], 0.8), 'vesper', -0.22, line=False)
+    s.dots('vesper', 6, (10, 7), (11, 6), (9, 9), (12, 7)).dots('cyan', 5, (16, 17), (17, 15), (15, 20)).dots('cyan', 6, (17, 17))
 
 
 @sprite('colossal_heart')
@@ -1084,28 +1097,81 @@ def arcane_door(s, name):
             s.img[y, i] = (*np.clip(color * (1.15 if i == 5 else 1.0), 0, 255).astype(int), 255)
 
 
-# ----- by hand: those whose shapes say too little at this size, and the two that were pictures (the book, the wing)
+# ----- by hand: those whose shapes say too little at this size, and the one that was a picture (the wing)
+
+# (the Archmage's attire, after its sheet)
+ARCHMAGE = {'k': '1c0a18', 'd': '4c1228', 'm': '7a1a30', 'r': 'a4282f', 'R': 'c83a36', 'h': 'ee6a54', 'o': 'a8601c',
+            'g': 'dc982e', 'y': 'f6c84e', 'w': 'fff0a4', 'x': '120a18', 'b': '3c1c28', 'B': '6c3834', 'l': '9a5638'}
 
 HAND = {
-    # 1.101.0: redrawn standing, so that it reads as a book at this size: spine, sun, clasp, leaves and ribbon
-    'adventure_book': ({'k': '2a0f0c', 'd': '5a2414', 'b': '86401e', 'l': 'ad5c2a', 'h': 'd28240', 'o': 'c8600f', 'g': 'f0a01e', 'y': 'ffd04a', 'w': 'fff4b8',
-                       'p': 'b8935f', 'P': 'ecd8ac', 'W': 'fff6dc', 'r': 'e8791a', 'R': 'a8420e'}, """
+    'archmage_hat': (ARCHMAGE, """
+        .......kk.......
+        ......khhk......
+        ....kkRRRRkk....
+        ...khRwwwyRmk...
+        ..khRwwkkyyRmk..
+        ..kRwykxxkygrk..
+        ..kRwkxxxxkgrk..
+        .khwykxxxxkygmk.
+        .kRwkxxxxxxkgmk.
+        .kRykxxxxxxkgmk.
+        .krykxxxxxxkomk.
+        kRrgwwkxxkwwomdk
+        krmkgykxxkgykmdk
+        .kdmkggkkggokdk.
+        ..kddmmrrmmddk..
+        ...kkkkkkkkkk..."""),
+    'archmage_robe': (ARCHMAGE, """
+        ...kkkk..kkkk...
+        ..khRRkkkkRRmk..
+        .khRrrRRRRrrmmk.
+        .kRrrkRrrmkmmdk.
+        kwyygkrrmbBkyygk
+        kkkkkkybBBbkkkkk
+        kBbkwwwwwbrmkBbk
+        kyygkwbbygrmkygk
+        krdkBwbbygrmkRdk
+        krmkbyyyygodkrmk
+        .kk.kddddddk.kk.
+        ....kBbwyBbk....
+        ....kRwggomk....
+        ...khRrgomrmk...
+        ...kyyyyyyggk...
+        ....kkkkkkkk...."""),
+    'archmage_trousers': (ARCHMAGE, """
         ................
-        ..kkkkkkkkkkk...
-        .khdyyhhhhhygk..
-        .kgdyhlllllbgkk.
-        .kydhllgylllkWk.
-        .kldhlgwygbbkPk.
-        .kldlgwyyglyygk.
-        .kldllgygobgook.
-        .kgdlllgobbbkPk.
-        .kydyllbbbbgkpk.
-        .kbdyylbbbggkPk.
-        .kbkkkkkkkkkkpk.
-        .kkWPPPrPPPPPpk.
-        ..kpPPPrPPppkk..
-        ...kkkkrokkk....
-        ......rr.R......"""),
+        ...kkkkkkkkkk...
+        ..klBbwyygBbbk..
+        ..kBbwwyggobbk..
+        ..kyyygwyogggk..
+        ..kwyykyrgkygk..
+        ..kbBokyrgkbBk..
+        ..kyygkyRgkygk..
+        ..kbBbkgrokbbk..
+        ..krwykkgkkwyk..
+        ..krwyk.k.kwyk..
+        ..kRygk...kygk..
+        ..krmdk...krdk..
+        ..kyygk...kygk..
+        ..kkkkk...kkkk..
+        ................"""),
+    'archmage_boots': (ARCHMAGE, """
+        ................
+        ................
+        .......kkkkkk...
+        ......kllBBBbk..
+        ......kkwykkkk..
+        ..kkkkkkygBbbk..
+        .kllBBBbkBBbbk..
+        .kkwykkkkbbbbk..
+        ..kygBbbkllBbkk.
+        ..kBBbbbkBBBbbbk
+        ..kbbbbbkddddddk
+        ..kllBbkkkkkkkkk
+        ..kBBBbbbk......
+        ..kbbbbbbbk.....
+        ..kddddddddk....
+        ..kkkkkkkkkk...."""),
     'banana': ({'k': '4a2410', 'b': '7a5a1c', 'w': 'fff6a0', 'y': 'ffdc3c', 'g': 'eaae1c', 'o': 'b8700f'}, """
         ................
         ............kk..
@@ -1177,6 +1243,89 @@ HAND = {
 }
 
 
+# ----- the Adventure Book, alone at 32 by 32 (1.102.0): the book of client/book as it lies closed, a little open to the light
+
+BOOK = {'k': '1e0b0c', 'K': '3a1512', 'd': '55220f', 'b': '7a3617', 'B': '8f431d', 'l': 'a95426', 'h': 'c66d34', 'o': '9a5410', 'g': 'd8921c', 'y': 'f6c53c', 'w': 'fff0a6',
+        'q': '8c6a44', 'p': 'b99868', 'P': 'e2cb9a', 'W': 'fbf0cf', 't': '0c3a48', 'c': '1f8f9e', 'C': '4fd6d8', 'e': 'd8fffa', 'r': 'b3261f', 'R': 'e0482c', 's': '70140f'}
+
+
+def adventure_book():
+    n = 32
+    img = Image.new('RGBA', (n, n))
+    at = {}
+
+    def dot(x, y, k):
+        at[x, y] = k
+    # its leaves: under the cover to the right and at the foot, line on line
+    for y in range(4, 29):
+        for x in range(22, 28):
+            dot(x, y, 'WPPpPq'[x - 22] if y % 3 else 'PpPqpq'[x - 22])
+    for y in range(24, 29):
+        for x in range(6, 27):
+            dot(x, y, ('W', 'P', 'p', 'P', 'q')[y - 24] if (x + y) % 7 else ('P', 'p', 'q', 'p', 'q')[y - 24])
+    # the back cover, seen past them
+    for x in range(5, 29):
+        dot(x, 29, 'b' if x < 26 else 'd')
+        dot(x, 30, 'K')
+    for y in range(5, 30):
+        dot(28, y, 'b' if y < 20 else 'd')
+    # the spine, round, with three golden bands
+    for y in range(2, 30):
+        for x, k in zip(range(2, 6), 'dlBd'):
+            band = y in (6, 7, 14, 15, 23, 24)
+            dot(x, y, ('oywg' if y in (6, 14, 23) else 'dgyo')[x - 2] if band else k)
+    # the front cover
+    for y in range(2, 25):
+        for x in range(6, 25):
+            mottle = math.sin(x * 0.9 + y * 0.35) + math.sin(y * 0.8 - x * 0.3 + 2)
+            k = 'B' if mottle > 0.55 else 'b' if mottle > -1.1 else 'd'
+            if y == 2 or x == 6:
+                k = 'h' if y == 2 else 'K'
+            elif y == 3 or x == 7:
+                k = 'l' if y == 3 else 'd'
+            elif y == 24 or x == 24:
+                k = 'd'
+            dot(x, y, k)
+    # a golden line round it and corners of gold
+    for x in range(9, 23):
+        dot(x, 5, 'g' if x % 5 else 'y')
+        dot(x, 22, 'o' if x % 5 else 'g')
+    for y in range(5, 23):
+        dot(9, y, 'g' if y % 5 else 'y')
+        dot(22, y, 'o' if y % 5 else 'g')
+    for cx, cy, sx, sy in ((7, 2, 1, 1), (24, 2, -1, 1), (7, 24, 1, -1), (24, 24, -1, -1)):
+        for a in range(5):
+            for b in range(5 - a):
+                k = 'w' if a + b == 0 or (a, b) == (1, 1) and sy > 0 else 'o' if a + b == 4 else 'y' if (sy > 0) == (b < 2) else 'g'
+                dot(cx + sx * a, cy + sy * b, k)
+    # the eye, open, with its rays
+    eye = {9: '....wyyyyw....', 10: '..yygKKKKgyy..', 11: '.ygKKcCCcKKgy.', 12: 'wgKWcCttCcWKgw', 13: '.ogKPctecPKgo.', 14: '..oogKccKgoo..', 15: '....oggggo....'}
+    for y, row in eye.items():
+        for i, k in enumerate(row):
+            if k != '.':
+                dot(9 + i, y + 1, k)
+    for x, y in ((15, 7), (16, 7), (15, 8), (16, 8), (11, 7), (12, 8), (20, 7), (19, 8), (15, 18), (16, 18), (15, 19), (16, 19), (12, 18), (11, 19), (19, 18), (20, 19)):
+        dot(x, y, 'y' if y < 12 else 'g')
+    # the strap round the fore edge and its clasp
+    for y, row in ((11, 'gyyyg'), (12, 'ywwyo'), (13, 'yKkyo'), (14, 'yKkgo'), (15, 'gyygo'), (16, 'ooooK')):
+        for i, k in enumerate(row):
+            dot(24 + i, y, k)
+    # the ribbon, out at the foot
+    for x, y, k in ((17, 25, 'R'), (18, 25, 'r'), (17, 26, 'R'), (18, 26, 'r'), (17, 27, 'R'), (18, 27, 'r'), (17, 28, 'R'), (18, 28, 'r'), (17, 29, 'R'), (18, 29, 'r'), (17, 30, 'R'), (18, 30, 'r'),
+                    (16, 31, 'r'), (19, 31, 's'), (17, 31, 's')):
+        dot(x, y, k)
+    solid = dict(at)
+    for (x, y) in list(solid):                                          # a dark line round it all
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + a, y + b) not in solid and 0 <= x + a < n and 0 <= y + b < n:
+                at[x + a, y + b] = 'k'
+    for x, y in ((1, 1), (1, 30), (2, 2), (2, 30)):                     # the spine's round ends
+        at.pop((x, y), None)
+    for (x, y), k in at.items():
+        img.putpixel((x, y), (*(int(BOOK[k][i:i + 2], 16) for i in (0, 2, 4)), 255))
+    return img
+
+
 def by_hand(s, name):
     colors, rows = HAND[name]
     for y, row in enumerate(rows.split()):
@@ -1188,10 +1337,13 @@ def by_hand(s, name):
 
 for _n in HAND:
     SPRITES[_n] = (by_hand, _n)
+SPRITES['adventure_book'] = (adventure_book, None)
 
 
 def draw(name):
     f, n = SPRITES[name]
+    if n is None:
+        return f()
     s = Sprite()
     f(s, n)
     return s.image()

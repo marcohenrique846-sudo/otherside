@@ -181,7 +181,7 @@ public final class CutsceneDemo {
             Vec3 ahead = player.position().add(Vec3.directionFromRotation(0.0F, player.getYRot()).scale(8.0D));
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(ahead.x), (int) Math.floor(ahead.z));
             if (MODE.equals("angel_intro")) {
-                // called down from the sky, as with the Celestial Feather (it starts coming down at once)
+                // called down from the sky (it starts coming down at once)
                 boss = com.marco.otherside.entity.LittleAngelEntity.summon(level, ahead, player);
                 return;
             }

@@ -24,6 +24,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 public final class BatWingsDemo {
 
     private static int ticks;
+    private static int waited;
     private static Vec3 startPos;
     private static BlockPos platform;
     private static float startYaw;
@@ -46,6 +47,9 @@ public final class BatWingsDemo {
         MinecraftServer server = mc.getSingleplayerServer();
         var uuid = mc.player.getUUID();
         ticks++;
+        if (ticks == 49 && waited++ < 80 || ticks == 71 && waited++ < 110) {
+            ticks--; // (the land and the platform take their time)
+        }
         if (ticks >= 106 && ticks <= 170 && ticks % 4 == 2) {
             OtherSide.LOGGER.info("[wings demo] tick {}: gliding={} speed={}", ticks, mc.player.isFallFlying(),
                     String.format("%.3f", mc.player.getDeltaMovement().length()));
@@ -109,10 +113,13 @@ public final class BatWingsDemo {
         previousBack = Accessories.of(player).getStackInSlot(Accessories.BACK).copy();
         player.setGameMode(GameType.SURVIVAL);
         player.setInvulnerable(true);
+        for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+            player.setItemSlot(slot, ItemStack.EMPTY);
+        }
         Accessories.of(player).setStackInSlot(Accessories.BACK, new ItemStack(OtherSide.BAT_WINGS.get()));
         platform = BlockPos.containing(player.getX(), Math.min(player.getY() + 60.0D, 250.0D), player.getZ());
         for (BlockPos pos : BlockPos.betweenClosed(platform.offset(-3, 0, -3), platform.offset(3, 0, 3))) {
-            player.serverLevel().setBlock(pos, Blocks.BARRIER.defaultBlockState(), 2);
+            player.serverLevel().setBlock(pos, Blocks.SMOOTH_STONE.defaultBlockState(), 2);
         }
         player.teleportTo(player.serverLevel(), platform.getX() + 0.5D, platform.getY() + 1.0D, platform.getZ() + 0.5D, startYaw, 10.0F);
     }

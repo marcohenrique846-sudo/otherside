@@ -1,8 +1,10 @@
 package com.marco.otherside.hearth;
 
+import com.marco.otherside.flora.VioletCaves;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
@@ -12,21 +14,26 @@ import java.util.stream.Stream;
 
 /**
  * 1.86.0: the biomes of the Hearthlands: those of the Overworld, with the birch forests turned into the Violet Birch
- * Forest, and great patches of it (a slow noise, some 200 blocks a cell) over the plains, forests and meadows.
+ * Forest, and great patches of it (a slow noise, some 200 blocks a cell) over the plains, forests and meadows. Since
+ * 1.102.0 about half of the lush caves are violet ones ({@link VioletCaves#BIOME}), in patches of their own; that biome is
+ * looked up rather than written, so the worlds that were there before have it too, in the land they have yet to make.
  */
 public final class HearthBiomeSource extends BiomeSource {
 
     public static final MapCodec<HearthBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             BiomeSource.CODEC.fieldOf("base").forGetter(s -> s.base),
-            Biome.CODEC.fieldOf("violet").forGetter(s -> s.violet)
+            Biome.CODEC.fieldOf("violet").forGetter(s -> s.violet),
+            RegistryOps.retrieveElement(VioletCaves.BIOME)
     ).apply(i, HearthBiomeSource::new));
 
     private final BiomeSource base;
     private final Holder<Biome> violet;
+    private final Holder<Biome> caves;
 
-    public HearthBiomeSource(BiomeSource base, Holder<Biome> violet) {
+    public HearthBiomeSource(BiomeSource base, Holder<Biome> violet, Holder<Biome> caves) {
         this.base = base;
         this.violet = violet;
+        this.caves = caves;
     }
 
     @Override
@@ -36,12 +43,15 @@ public final class HearthBiomeSource extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return Stream.concat(base.possibleBiomes().stream(), Stream.of(violet)).distinct();
+        return Stream.concat(base.possibleBiomes().stream(), Stream.of(violet, caves)).distinct();
     }
 
     @Override
     public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler) {
         Holder<Biome> b = base.getNoiseBiome(x, y, z, sampler);
+        if (b.is(Biomes.LUSH_CAVES)) {
+            return patch(x + 4096, z - 4096) > 0.5D ? caves : b;
+        }
         if (b.is(Biomes.BIRCH_FOREST) || b.is(Biomes.OLD_GROWTH_BIRCH_FOREST)) {
             return violet;
         }

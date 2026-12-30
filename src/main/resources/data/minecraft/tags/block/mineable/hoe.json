@@ -3,6 +3,10 @@
   "values": [
     "otherside:violet_birch_leaves",
     "otherside:glowing_violet_birch_leaves",
-    "otherside:banana_crown"
+    "otherside:banana_crown",
+    "otherside:violet_azalea_leaves",
+    "otherside:flowering_violet_azalea_leaves",
+    "otherside:violet_moss_block",
+    "otherside:violet_moss_carpet"
   ]
 }

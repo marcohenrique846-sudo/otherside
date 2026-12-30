@@ -15,12 +15,12 @@ import net.minecraft.world.item.Items;
  * Building is the advanced one.
  */
 public enum Spell {
-    /** A bolt of arcane light at what the caster looks at. Known as soon as the book is read. */
-    ARCANE_BOLT("arcane_bolt", Items.AMETHYST_SHARD, 6, 12, 0, 0, 0x7FE8FF, -1, 1.8F, 0.0F, SpellGroup.BASIC),
+    /** A bolt of arcane light at what the caster looks at. The first spell until 1.102.0, when {@link #LOCK} took its place. */
+    ARCANE_BOLT("arcane_bolt", Items.AMETHYST_SHARD, 6, 12, 4, 1, 0x7FE8FF, 21, 3.4F, 0.0F, SpellGroup.BASIC),
     /** Absorption hearts for 10 seconds. */
-    MANA_SHIELD("mana_shield", Items.SHIELD, 15, 60, 12, 5, 0x5FA8FF, 0, 3.4F, -1.3F, SpellGroup.BASIC),
+    MANA_SHIELD("mana_shield", Items.SHIELD, 15, 60, 12, 5, 0x5FA8FF, 21, 3.4F, -1.3F, SpellGroup.BASIC),
     /** A short teleport forward, stopped by walls. */
-    BLINK("blink", Items.ENDER_PEARL, 12, 40, 16, 10, 0xB07FFF, 0, 3.4F, 1.3F, SpellGroup.BASIC),
+    BLINK("blink", Items.ENDER_PEARL, 12, 40, 16, 10, 0xB07FFF, 21, 3.4F, 1.3F, SpellGroup.BASIC),
     /** Heals the caster. */
     HEAL("heal", Items.GLISTERING_MELON_SLICE, 18, 80, 20, 15, 0x7FFF9F, 1, 5.2F, -1.3F, SpellGroup.BASIC),
     /** Spirit roots grab every hostile mob around: damage and a strong slow. */
@@ -99,11 +99,19 @@ public enum Spell {
      * Magic Lasso (1.63.0): a loop of golden light thrown at a creature drags it to the caster and keeps it tied for a
      * while, following like on a lead (see {@link Lasso}). A utility spell (it grows from Item Transfer).
      */
-    LASSO("lasso", Items.LEAD, 12, 30, 10, 10, 0xFFD36A, 10, -1.8F, 2.2F, SpellGroup.UTILITY),
+    LASSO("lasso", Items.LEAD, 12, 30, 10, 10, 0xFFD36A, 10, 1.8F, 3.8F, SpellGroup.UTILITY),
     /** Arcane Barrier (1.83.0): a dome that takes every blow until it breaks, drinking mana while up (see {@link Barrier}). */
     BARRIER("barrier", Items.CONDUIT, 30, 300, 40, 25, 0x74A8FF, 1, 3.4F, -2.9F, SpellGroup.ADVANCED),
-    /** Arcane Lock (1.83.0): seals or unseals the Arcane Door looked at. A utility spell (it grows from Item Transfer). */
-    LOCK("lock", Items.TRIPWIRE_HOOK, 10, 20, 15, 10, 0xD58CFF, 10, -3.6F, 2.2F, SpellGroup.UTILITY);
+    /**
+     * Arcane Lock (1.83.0): seals or unseals the Arcane Door looked at. Since 1.102.0 the first spell, known as soon as
+     * the book is read: the common branch grows from it.
+     */
+    LOCK("lock", Items.TRIPWIRE_HOOK, 10, 20, 0, 0, 0xD58CFF, -1, 1.8F, 0.0F, SpellGroup.UTILITY),
+    /**
+     * Recruitment (1.102.0): the hostile creature looked at fights at the caster's side for a while (see {@link Recruits}).
+     * A utility spell (it grows from the Magic Lasso).
+     */
+    RECRUIT("recruit", Items.WHITE_BANNER, 35, 400, 35, 20, 0xFF6FB0, 19, 3.6F, 3.8F, SpellGroup.UTILITY);
 
     public static final int MAX_LEVEL = 3;
     /** Every this many Magic Practice levels shorten all the cooldowns a little ({@link #COOLDOWN_STEP} more of a cut). */
@@ -213,6 +221,7 @@ public enum Spell {
             case LASSO -> 6.0F + 6.0F * l;         // range 12 / 18 / 24
             case BARRIER -> 10.0F + 15.0F * l;     // damage it takes 25 / 40 / 55
             case LOCK -> l;                        // the seal's level
+            case RECRUIT -> 15.0F + 15.0F * l;     // seconds 30 / 45 / 60
         };
     }
 
@@ -231,11 +240,11 @@ public enum Spell {
 
     /** Whether a grimoire makes it stronger (not Flight: its number is what it spends; not the building helpers: theirs are sizes). */
     public boolean boosted() {
-        return this != FLIGHT && this != LASSO && this != LOCK && this != BUILD && this != EXCAVATE && this != SWAP && this != FLATTEN;
+        return this != FLIGHT && this != LASSO && this != LOCK && this != RECRUIT && this != BUILD && this != EXCAVATE && this != SWAP && this != FLATTEN;
     }
 
     public static Spell byIndex(int index) {
-        return index >= 0 && index < VALUES.length ? VALUES[index] : ARCANE_BOLT;
+        return index >= 0 && index < VALUES.length ? VALUES[index] : LOCK;
     }
 
     public static int count() {

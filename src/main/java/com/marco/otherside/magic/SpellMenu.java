@@ -40,7 +40,7 @@ public final class SpellMenu {
     public static final double GAP = 0.05D;
     public static final double ROW_GAP = 0.07D;
     /** The most cards in a row. */
-    public static final int PER_ROW = 8; // (1.83.0: eight common spells)
+    public static final int PER_ROW = 9; // (1.102.0: nine utility spells)
     /** How much lower the cards at the ends of a row are than its middle (blocks): a slight fan. */
     public static final double CURVE = 0.03D;
     /** How far up the card pointed at rises (blocks): it can be pointed at up there too. */

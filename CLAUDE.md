@@ -176,6 +176,10 @@ entre as contas do Claude.
 - Desde a 1.101.0 **não há mais** ferimentos nem Curativo (`injury/`). Criaturas novas em `beast/` (`Beast` = golpes comuns; o Bruto de Carne nasce do rato que comeu 10; os dois Ocos só à noite na Dimensão Espiritual, por `HollowEntity.addSpawns`): modelos em
   `tools/{flesh_brute,hollow_stalker,hollow_deer}_1101_model.*`, sons e textos em `tools/beasts_1101_assets.py`. Plantas em `flora/` (`tools/flora_1101_assets.py`). A boca do dragão adulto é `nether/ColossalDragonPose` (mudou a animação? mude lá). Pontos de reencarnação
   só em mundo de sobrevivência sem comandos (`Reincarnation.fair`); o comando é só do MarcoH4. Demos: `beasts`, `night`, `flora`, `breath`.
+- Desde a 1.102.0: as **Cavernas Exuberantes Violeta** (bioma só das Terras do Lar, em `HearthBiomeSource`), o minério **Vesperita** e as bagas que pingam são de `flora/VioletCaves` (`tools/violet_1102_assets.py`: as texturas das plantas são as do jogo
+  com a paleta trocada por `atlases/blocks.json`). A **Bancada das Almas** (`bench/`, receitas do tipo `otherside:soul_bench`) e os textos da versão: `tools/bench_1102_assets.py`. Espada: `tools/vesperite_sword_1102_model.*`; traje do Arquimago: `tools/archmage_1102_model.*`
+  (gera `client/armor/ArchmageParts`); as Asas de Morcego são uma malha desenhada a cada quadro (`BatWingsModel`, textura em `tools/bat_wings_1102.py`). O muro das vilas é `hearth/village/VillageWall`, coluna a coluna, sem tocar no mundo (`testVillageWall` anda por ele). A primeira
+  magia é `Spell.LOCK`. Item que brilha com cor própria no shader: id 10041 (`tools/shaderpack_190.py`). Demos: `vesper`, `violet`, `walls`, `wings`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

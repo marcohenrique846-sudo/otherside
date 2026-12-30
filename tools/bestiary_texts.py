@@ -89,14 +89,9 @@ DATA = {
    ('1.31.0', 'Cutscene só uma vez; virou a 5ª missão.', 'Cutscene only once; became the 5th mission.')]),
 
  (C, 'little_angel'): (
-  'Um anjo gigante de armadura negra e dourada, sem rosto sob o capuz, com uma auréola partida e enormes asas de penas. Chamado do céu com a Pena Celestial, desce envolto nas próprias asas e, perto do chão, as abre com força numa ventania de luz amarela. Luta com um montante de runas, corta três vezes surgindo do nada, arremessa lanças e a própria espada, dispara um raio de luz que persegue, abre auréolas que atiram uma depois da outra, racha o chão numa cruz de luz e puxa tudo para si antes de explodir. Rouba a Espada Ancestral de quem a tiver equipada. Na metade da vida leva todos para uma arena de nuvens no céu e, com um quarto da vida, entra em ira: mais rápido e mais forte até o fim. A Proteção Anti-Divina, do Altar das Almas, diminui o dano dele. Vencido no palácio dele, não volta sozinho; a Pena Celestial o chama de novo.',
-  'A giant angel in black and gold armour, with no face under its hood, a broken halo and vast feathered wings. Called down from the sky with the Celestial Feather, it comes down wrapped in its own wings and, near the ground, flings them open in a gale of golden light. It fights with a rune greatsword, cuts three times out of nowhere, hurls spears and its own sword, fires a beam of light that follows its prey, opens halos that shoot one after another, cracks the ground in a cross of light and drags everything to itself before bursting. It steals the Ancient Sword from anyone who has it equipped. At half health it carries everyone up to an arena of clouds in the sky and, at a quarter of its health, flies into its wrath: faster and stronger to the end. Divine Ward, from the Soul Altar, lessens its harm. Beaten in its palace, it does not come back by itself; the Celestial Feather calls it again.',
+  'Um anjo gigante de armadura negra e dourada, sem rosto sob o capuz, com uma auréola partida e enormes asas de penas. Desce do céu sobre o seu palácio nas nuvens envolto nas próprias asas e, perto do chão, as abre com força numa ventania de luz amarela. Luta com um montante de runas, corta três vezes surgindo do nada, arremessa lanças e a própria espada, dispara um raio de luz que persegue, abre auréolas que atiram uma depois da outra, racha o chão numa cruz de luz e puxa tudo para si antes de explodir. Rouba a Espada Ancestral de quem a tiver equipada. Na metade da vida leva todos para uma arena de nuvens no céu e, com um quarto da vida, entra em ira: mais rápido e mais forte até o fim. A Proteção Anti-Divina, do Altar das Almas, diminui o dano dele. Vencido no palácio dele, não volta sozinho; a Pena Celestial o chama de novo.',
+  'A giant angel in black and gold armour, with no face under its hood, a broken halo and vast feathered wings. It comes down over its palace in the clouds wrapped in its own wings and, near the ground, flings them open in a gale of golden light. It fights with a rune greatsword, cuts three times out of nowhere, hurls spears and its own sword, fires a beam of light that follows its prey, opens halos that shoot one after another, cracks the ground in a cross of light and drags everything to itself before bursting. It steals the Ancient Sword from anyone who has it equipped. At half health it carries everyone up to an arena of clouds in the sky and, at a quarter of its health, flies into its wrath: faster and stronger to the end. Divine Ward, from the Soul Altar, lessens its harm. Beaten in its palace, it does not come back by itself; the Celestial Feather calls it again.',
   [('1.34.0', 'Chegou: 900 de vida e uma segunda fase no céu.', 'Came: 900 health and a second phase in the sky.')]),
-
- (I, 'celestial_feather'): (
-  'Uma pena dourada que chama o Little Angel. Use a céu aberto e ele desce do céu à sua frente.',
-  'A golden feather that calls the Little Angel. Use it under the open sky and he comes down in front of you.',
-  [('1.34.0', 'Chegou.', 'Came.')]),
 
  (I, 'server'): (
   'Um rack de servidor com luzinhas piscando. Os do castelo da Saf guardam pedaços da memória dela.',
@@ -210,8 +205,8 @@ DATA = {
    ('1.14.0', 'Estilo Dr. Octopus: pulo duplo para se erguer nos tentáculos.', 'Dr. Octopus style: double-jump to rise on the tentacles.'),
    ('1.24.3', 'Sprite novo.', 'New sprite.')]),
  (I, 'sentinel_shield'): (
-  'O escudo do Guardião do Portal. Defenda logo depois de erguer para um parry: anula o golpe, atordoa e dá Força.',
-  'The Portal Guardian\'s shield. Block right after raising it to parry: the hit is cancelled, the attacker stunned and you get Strength.',
+  'O escudo que era do Guardião do Portal. Defenda logo depois de erguer para um parry: anula o golpe, atordoa e dá Força.',
+  'The shield that was the Portal Guardian\'s. Block right after raising it to parry: the hit is cancelled, the attacker stunned and you get Strength.',
   [('1.16.0', 'Chegou como drop garantido do chefe, com parry.', 'Came as the boss\'s guaranteed drop, with parry.'),
    ('1.23.0', 'Modelo novo.', 'New model.'),
    ('1.23.1', 'Parry de 0,2 s com recarga e pose de defesa.', '0.2 s parry with a cooldown and a blocking pose.')]),
@@ -638,6 +633,7 @@ DATES = {
     '1.99.0': '2026-12-28',
     '1.100.0': '2026-12-28',
     '1.101.0': '2026-12-29',
+    '1.102.0': '2026-12-30',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -697,7 +693,7 @@ DATA[(I, 'archmage_key')] = (
     'Guardada num baú dentro do velho poço, a sudoeste da Praça da Fonte. Girada na fechadura do chão do coreto, no lago, abre o chão e revela a escada em espiral até a sala do mago. A chave fica na fechadura.',
     'Kept in a chest inside the old well, south-west of the Fountain Plaza. Turned in the lock in the lake pavilion\'s floor, it opens the ground onto the spiral stair down to the mage\'s room. The key stays in the lock.',
     [('1.77.0', 'Chegou junto com a sala do mago.', "Came with the mage's room.")])
-for _id, _pt, _en in [('archmage_hat', 'O chapéu', 'The hat'), ('archmage_robe', 'O manto', 'The robe'),
+for _id, _pt, _en in [('archmage_hat', 'O capuz', 'The hood'), ('archmage_robe', 'O manto', 'The robe'),
                       ('archmage_trousers', 'As calças', 'The trousers'), ('archmage_boots', 'As botas', 'The boots')]:
     DATA[(I, _id)] = (
         _pt + ' do traje do Arquimago, achado na sala debaixo do lago da Praça da Fonte. Cada peça protege um pouco, tira 8% do dano mágico e 15% do dano de Magia Divina (como o do Little Angel). Com o traje completo, as magias do Grimório funcionam sem o Grimório e cada magia dá o dobro de XP.',
@@ -1047,6 +1043,48 @@ for _id, _pt, _en, _npt, _nen in (
     ('pineapple', 'Dá para comer ou plantar em terra, areia ou solo arado. Maduro, colha com o botão direito e o pé dá outro. Nasce nas selvas.', 'It can be eaten, or planted in earth, sand or tilled soil. When ripe, pick it with a right click and the plant bears another. It grows in jungles.', 'Chegou às selvas.', 'Came to the jungles.'),
 ):
     DATA[(I, _id)] = (_pt, _en, [('1.101.0', _npt, _nen)])
+
+# 1.102.0: the violet caves, the Soul Bench and the Vesperite; the mage's new attire, the wings, the book
+V = '1.102.0'
+_CAVE = ('Chegou com as Cavernas Exuberantes Violeta.', 'Came with the Violet Lush Caves.')
+for _id, _pt, _en, _npt, _nen in (
+    ('violet_moss_block', 'Musgo violeta das Cavernas Exuberantes Violeta, nas Terras do Lar. Com farinha de osso se espalha pela pedra e faz brotar as plantas da caverna.', 'Violet moss of the Violet Lush Caves, in the Hearthlands. Bone meal spreads it over stone and makes the cave\'s plants sprout.', *_CAVE),
+    ('violet_moss_carpet', 'Uma camada fina de musgo violeta.', 'A thin layer of violet moss.', *_CAVE),
+    ('violet_azalea', 'Arbusto das cavernas violeta. Com farinha de osso vira árvore.', 'A bush of the violet caves. Bone meal makes a tree of it.', *_CAVE),
+    ('flowering_violet_azalea', 'A azaleia violeta em flor. Com farinha de osso vira árvore.', 'The violet azalea in bloom. Bone meal makes a tree of it.', *_CAVE),
+    ('violet_azalea_leaves', 'As folhas da azaleia violeta.', 'The leaves of the violet azalea.', *_CAVE),
+    ('flowering_violet_azalea_leaves', 'As folhas da azaleia violeta, com flores.', 'The leaves of the violet azalea, in bloom.', *_CAVE),
+    ('violet_spore_blossom', 'Uma flor do teto das cavernas violeta, que solta esporos brilhantes.', 'A flower from the ceilings of the violet caves, shedding glowing spores.', *_CAVE),
+    ('violet_big_dripleaf', 'Uma folha larga que aguenta o seu peso por um instante e depois se dobra.', 'A broad leaf that bears your weight for a moment and then bends.', *_CAVE),
+    ('violet_small_dripleaf', 'Cresce perto da água; com farinha de osso vira a grande.', 'Grows near water; bone meal makes the big one of it.', *_CAVE),
+    ('violet_glow_berries', 'Bagas que brilham no teto das cavernas violeta. São venenosas: comê-las envenena por 5 segundos, e de vez em quando uma delas pinga uma gota que envenena por 2,5 segundos quem está embaixo.',
+     'Berries that glow on the ceilings of the violet caves. They are poisonous: eating them poisons for 5 seconds, and now and then one lets fall a drop that poisons whoever is under it for 2.5 seconds.', *_CAVE),
+    ('vesperite_ore', 'O minério da Vesperita, raro como o diamante. Só existe no fundo das Cavernas Exuberantes Violeta; pede uma picareta de ferro.', 'Vesperite\'s ore, as rare as diamond. It is only found deep in the Violet Lush Caves; it takes an iron pickaxe.', *_CAVE),
+    ('deepslate_vesperite_ore', 'O minério da Vesperita na ardósia profunda.', 'Vesperite\'s ore in deepslate.', *_CAVE),
+    ('vesperite', 'Uma gema roxa com um fio ciano dentro. Vai na Espada de Vesperita, na Fada e nas Asas de Morcego.', 'A violet gem with a cyan thread in it. It goes into the Vesperite Sword, the Fairy and the Bat Wings.', *_CAVE),
+    ('soul_bench', 'Coloque quatro num quadrado de 2 por 2 e elas viram uma só bancada. Não tem tela: clique com o botão direito para pôr um item em cada canto e no círculo do meio para pegar o que foi feito. Com o círculo vazio, ela diz o que sabe fazer.',
+     'Set four in a square of 2 by 2 and they become one bench. It has no screen: right-click to lay an item on each corner, and on the circle in the middle to take what was made. With nothing in the circle, it tells what it can make.', 'Chegou como a bancada da Espada de Vesperita.', 'Came as the bench of the Vesperite Sword.'),
+    ('vesperite_sword', 'Uma espada de prata com a lâmina de Vesperita, feita na Bancada das Almas. O botão direito na hora do golpe apara e anula o dano. Caindo rente a uma parede, segure o botão direito para fincar a lâmina e descer devagar.',
+     'A silver sword with a blade of Vesperite, made on the Soul Bench. A right click as a blow falls parries it and undoes its harm. Falling along a wall, hold right click to drive the blade in and come down slowly.', 'Chegou com a Bancada das Almas.', 'Came with the Soul Bench.'),
+):
+    DATA[(I, _id)] = (_pt, _en, [(V, _npt, _nen)])
+
+
+def told(kind, id_, pt, en):
+    DATA[(kind, id_)][2].append((V, pt, en))
+
+
+told(I, 'sentinel_shield', 'O Guardião do Portal não o deixa mais cair.', 'The Portal Guardian no longer drops it.')
+told(C, 'stone_sentinel', 'Não deixa mais cair o seu escudo.', 'No longer drops its shield.')
+told(C, 'little_angel', 'A Pena Celestial, que o chamava, saiu do jogo: agora ele só aparece no seu palácio.', 'The Celestial Feather, which called him, left the game: he is now only met in his palace.')
+told(C, 'hollow_stalker', 'Perdeu o anel de fogo e não aparece mais translúcido: à noite, na Dimensão Espiritual, é de carne e osso.', 'Lost its ring of fire and is no longer see-through: at night, in the Spirit Dimension, it is flesh and bone.')
+told(C, 'hollow_deer', 'Não aparece mais translúcido: à noite, na Dimensão Espiritual, é de carne e osso.', 'No longer see-through: at night, in the Spirit Dimension, it is flesh and bone.')
+for _id in ('archmage_hat', 'archmage_robe', 'archmage_trousers', 'archmage_boots'):
+    told(I, _id, 'Traje refeito no Blockbench: capuz, manto vermelho com ouro, ombreiras e capa.', 'The attire was remade in Blockbench: a hood, a red robe with gold, shoulder guards and a cape.')
+told(I, 'bat_wings', 'Asas novas, que se fecham como um manto sem atravessar o corpo, com fitas de luz nas pontas ao planar. Agora pedem Vesperita.', 'New wings, which close like a cloak without crossing the body, with ribbons of light from their tips in a glide. They now take Vesperite.')
+told(I, 'fairy', 'Agora pede Vesperita.', 'Now takes Vesperite.')
+told(I, 'adventure_book', 'Ícone novo em 32 por 32, com o olho da capa.', 'A new icon, 32 by 32, with the eye of its cover.')
+told(I, 'rebirth_core', 'Recarrega por 5 minutos depois de cada renascimento.', 'Recharges for 5 minutes after each rebirth.')
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

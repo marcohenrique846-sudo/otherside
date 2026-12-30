@@ -23,11 +23,14 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 /**
  * 1.83.0: the Rebirth Core, an implant in the chest. Instead of dying, the cyber-human becomes a small robot, a
  * mechanical heart on two legs (1.85.0) (their own self, shrunk and fragile, unable to strike or use anything). If the robot lasts {@link #TICKS}, the
- * body grows back round it and they live; if it is destroyed, they die for good.
+ * body grows back round it and they live; if it is destroyed, they die for good. Either way the core then recharges for
+ * {@link #WAIT} (1.102.0), and a death meanwhile is a death.
  */
 public final class Rebirth {
 
     public static final int TICKS = 600;
+    /** 1.102.0: the core recharges for five minutes after the body is back (or the robot lost) before it works again. */
+    public static final int WAIT = 6000;
     /** 1.85.0: how long the body takes to grow back round the robot, unable to move and unharmed meanwhile. */
     public static final int REGROW_TICKS = 100;
     /** Server: the players whose bodies are growing back, and the ticks left. */
@@ -85,8 +88,13 @@ public final class Rebirth {
         if (!data.has(Implant.REBIRTH_CORE) || Races.of(player).race() != Race.CYBER || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return;
         }
+        if (data.rebirthWait > 0) {
+            player.displayClientMessage(Component.translatable("message.otherside.rebirth_recharging", time(data.rebirthWait)), false);
+            return;
+        }
         event.setCanceled(true);
         data.robot = TICKS;
+        data.rebirthWait = TICKS + WAIT;
         Cyber.apply(player, data);
         player.setHealth(player.getMaxHealth());
         player.clearFire();
@@ -97,6 +105,19 @@ public final class Rebirth {
         burst(player);
         player.displayClientMessage(Component.translatable("message.otherside.rebirth_start"), false);
         Cyber.syncNow(player);
+    }
+
+    /** Every tick of the core's recharge; it says when it is ready again. */
+    static void recharge(ServerPlayer player, CyberData data) {
+        if (--data.rebirthWait == 0 && data.has(Implant.REBIRTH_CORE)) {
+            player.displayClientMessage(Component.translatable("message.otherside.rebirth_ready"), true);
+            player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.6F, 1.8F);
+        }
+    }
+
+    private static String time(int ticks) {
+        int seconds = (ticks + 19) / 20;
+        return seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
     }
 
     /** Every tick of the robot: the count down, and the body grown back at its end. */
