@@ -133,7 +133,9 @@ vec3 skyAt(vec3 dir) {
     }
     float h = exp(-max(up, 0.0) * 5.5);
     vec3 col = mix(zenith, horizon, h);
-    col *= mix(0.55, 1.0, smoothstep(-0.35, 0.0, up));
+    // 1.104.0: an air nearly white and warm (the Crimson Eden's; no other world's is) stays light, above and below
+    float pale = smoothstep(0.66, 0.74, luma(horizon)) * smoothstep(0.16, 0.24, horizon.r - horizon.b) * clear;
+    col *= mix(mix(0.55, 1.35, pale), 1.0 + 0.45 * pale, smoothstep(-0.35, 0.0, up));
     if (hasSkylight && e > -0.22) {
         float strength;
         vec3 lc = celestialLight(strength);

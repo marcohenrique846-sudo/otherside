@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "otherside:block/blushwood_slab"
+    },
+    "type=double": {
+      "model": "otherside:block/blushwood_planks"
+    },
+    "type=top": {
+      "model": "otherside:block/blushwood_slab_top"
+    }
+  }
+}

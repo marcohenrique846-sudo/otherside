@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    {
+      "tag": "otherside:blushwood_logs"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "otherside:blushwood_planks"
+  }
+}

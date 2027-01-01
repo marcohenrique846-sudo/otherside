@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    {
+      "item": "otherside:veilcap_stem"
+    }
+  ],
+  "result": {
+    "id": "otherside:blushwood_planks",
+    "count": 2
+  }
+}

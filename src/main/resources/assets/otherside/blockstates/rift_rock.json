@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "otherside:block/rift_rock"
+      },
+      {
+        "model": "otherside:block/rift_rock",
+        "y": 180
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+newmtl chair
+map_Kd #chair
+newmtl glow
+Ka 1 1 1
+map_Kd #chair

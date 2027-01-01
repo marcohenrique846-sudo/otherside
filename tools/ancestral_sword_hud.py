@@ -3,7 +3,7 @@
 Usage: python tools/ancestral_sword_hud.py
 
 - textures/gui/cutscene/ancient_blade_title.png: the title (F:/Mod/assets/Imagens/Ancestral_Sword.png), cut to its letters;
-- textures/gui/ancient_blade_bar.png: the health bar, a sword (F:/Mod/assets/Imagens/Barra_ancestralSword.png), cut to
+- (until 1.104.0 also the health bar, now tools/ancient_bar_1104.py)
   its drawing; the groove down the blade is where the health shows (its box is printed, see AncientBladeBossBar);
 - sounds/ui/blade_slash.ogg: the slash across the title in the intro: a swish of air, the steel's ring and a scrape.
 """
@@ -87,6 +87,5 @@ def write(path, x):
 if __name__ == '__main__':
     import os
     crop('Ancestral_Sword.png', 'cutscene/ancient_blade_title.png')
-    groove(crop('Barra_ancestralSword.png', 'ancient_blade_bar.png'))
     os.makedirs(RES + 'sounds/ui', exist_ok=True)
     write('sounds/ui/blade_slash.ogg', slash())

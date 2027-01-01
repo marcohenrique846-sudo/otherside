@@ -7241,12 +7241,11 @@ public class OtherSideGameTests {
         }
     }
 
-    /** 1.52.0: the Star Atlas is a 3D tome (its sky chart glowing) and the Surgery Table a ripperdoc's chair, both baked with shadows. */
+    /** 1.52.0: the Star Atlas is a 3D tome (its sky chart glowing), baked with shadows (the Surgery Table's chair: ClinicGameTests). */
     @GameTest(template = "empty3x3")
     public static void testStarAtlasAndSurgeryTableModels(GameTestHelper helper) {
         checkBakedModel(helper, "item/star_atlas", "item/star_atlas", 20000, 200, 1200);
         checkBakedModel(helper, "item/radiant_atlas", "item/radiant_atlas", 20000, 2000, 9000);
-        checkBakedModel(helper, "block/surgery_table", "block/surgery_table", 2500, 30, 200);
         helper.succeed();
     }
 

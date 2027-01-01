@@ -609,7 +609,7 @@ public class OtherSide {
                     lines.add(net.minecraft.network.chat.Component.translatable("item.otherside.colossal_heart.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
             });
-    // 1.98.0: the Dune Guardian (tools/dune_198_sounds.py)
+    // 1.98.0: the Dune Guardian
     public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_AWAKEN = sound("dune.awaken");
     public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_ROAR = sound("dune.roar");
     public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_ENRAGE = sound("dune.enrage");
@@ -632,6 +632,29 @@ public class OtherSide {
     public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_AMBIENT = sound("dune.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_HURT = sound("dune.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_DEATH = sound("dune.death");
+    // 1.104.0: what plays along with those, out of the game's own recordings (tools/dune_1104_sounds.py)
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_CRY = sound("dune.cry");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_EFFORT = sound("dune.effort");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_PLATE = sound("dune.plate");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_FADE = sound("dune.fade");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_RING = sound("dune.ring");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_SLEEP = sound("dune.sleep");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_STIR = sound("dune.stir");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_EDGE = sound("dune.edge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_BLOW = sound("dune.blow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_GUST = sound("dune.gust");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_FALL = sound("dune.fall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_GOLD = sound("dune.gold");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_QUAKE = sound("dune.quake");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_SAND = sound("dune.sand");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_STEP = sound("dune.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_CLINK = sound("dune.clink");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_SISTRUM = sound("dune.sistrum");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_RISEN = sound("dune.risen");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_GLOW = sound("dune.glow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_CHARGE = sound("dune.charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_BURN = sound("dune.burn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DUNE_GONG = sound("dune.gong");
     public static final DeferredHolder<SoundEvent, SoundEvent> DRAGON_ROAR = sound("dragon.roar");
     public static final DeferredBlock<Block> FROZEN_BRICKS = BLOCKS.registerSimpleBlock("frozen_bricks",
             BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.NETHER_BRICKS).mapColor(MapColor.COLOR_LIGHT_BLUE));
@@ -1682,7 +1705,9 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(EFFICIENCY_CHIP.get()),
                             () -> new net.minecraft.world.item.ItemStack(CREATIVE_CHIP.get()))),
                     // 1.94.0: the clockwork
-                    new com.marco.otherside.item.SectionMarkerItem.Section("clockwork", com.marco.otherside.clockwork.Clockwork.tab())))).build());
+                    new com.marco.otherside.item.SectionMarkerItem.Section("clockwork", com.marco.otherside.clockwork.Clockwork.tab()),
+                    // 1.104.0: the Crimson Eden
+                    new com.marco.otherside.item.SectionMarkerItem.Section("eden", com.marco.otherside.eden.CrimsonEden.tab())))).build());
 
     public OtherSide(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener(this::commonSetup);
@@ -1704,6 +1729,8 @@ public class OtherSide {
         com.marco.otherside.energy.Energy.register(modEventBus);
         com.marco.otherside.clockwork.Clockwork.register(modEventBus);
         com.marco.otherside.bench.SoulBench.register(modEventBus); // (1.102.0)
+        com.marco.otherside.eden.CrimsonEden.register(modEventBus); // (1.104.0)
+        com.marco.otherside.rift.Rift.register(modEventBus);
         Accessories.register(modEventBus);
         com.marco.otherside.magic.Magic.register(modEventBus);
         com.marco.otherside.magic.Bestiary.register(modEventBus);

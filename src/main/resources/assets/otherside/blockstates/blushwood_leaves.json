@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "otherside:block/blushwood_leaves"
+      },
+      {
+        "model": "otherside:block/blushwood_leaves",
+        "y": 90
+      },
+      {
+        "model": "otherside:block/blushwood_leaves",
+        "y": 180
+      },
+      {
+        "model": "otherside:block/blushwood_leaves",
+        "y": 270
+      }
+    ]
+  }
+}

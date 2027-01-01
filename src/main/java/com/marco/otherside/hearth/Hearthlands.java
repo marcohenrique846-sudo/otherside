@@ -167,7 +167,7 @@ public final class Hearthlands {
         return n;
     }
 
-    /** To the Hearthlands, south of the first village and facing it; where one was is kept for {@link #home}. */
+    /** To where one is born in the Hearthlands ({@link #arrival}); where one was is kept for {@link #home}. */
     public static boolean travel(ServerPlayer player) {
         ServerLevel target = level(player.server);
         if (target == null) {
@@ -196,33 +196,71 @@ public final class Hearthlands {
         return true;
     }
 
-    /** How near the first village's middle one is never set down (its buildings and streets). */
+    /** How near a village's middle one is never set down (its buildings and streets). */
     private static final int CLEAR_OF_VILLAGE = 70;
 
-    /** Where one arrives, or is born again: on dry land by the first village, south of it if that is land. */
+    /**
+     * 1.104.0: where one is born in the Hearthlands: the world's spawn or, where they are a world apart, a place of their own, found
+     * once and kept: by the village one used to arrive at if it stands, else on open land. No village is founded near it
+     * ({@link Villages#SPAWN_CLEAR}).
+     */
+    public static BlockPos hub(ServerLevel level) {
+        if (!apart(level)) {
+            return level.getSharedSpawnPos();
+        }
+        Villages data = Villages.get(level);
+        if (data.arrival == null) {
+            data.arrival = Villages.oldFirst(level).map(v -> land(level, v.center.getX(), v.center.getZ() + 74, v.center)).orElseGet(() -> openLand(level));
+            data.setDirty();
+        }
+        return data.arrival;
+    }
+
+    /** Where one arrives, or is born again: on dry land at the {@link #hub}, clear of the houses if a village of old stands by it. */
     public static Vec3 arrival(ServerLevel level) {
-        // the first village stands, at its age, before the player sees it
-        prepareFirstVillage(level);
-        return Vec3.atBottomCenterOf(landing(level));
+        BlockPos hub = hub(level);
+        var village = Villages.get(level).nearest(hub, 150);
+        return Vec3.atBottomCenterOf(land(level, hub.getX(), hub.getZ(), village == null ? null : village.center));
     }
 
-    /** The dry land by the first village. */
-    private static BlockPos landing(ServerLevel level) {
-        BlockPos site = Villages.firstSite(level).orElse(BlockPos.ZERO);
-        return land(level, site.getX(), site.getZ() + 74, site);
+    /** Good ground to begin a world on, the nearest to its middle: a mild land, no slope to speak of, away from the water. */
+    private static BlockPos openLand(ServerLevel level) {
+        var generator = level.getChunkSource().getGenerator();
+        var random = level.getChunkSource().randomState();
+        // (neither snow nor desert, when there is milder land within two kilometres)
+        for (int ring = 0, far = 0; ring <= 90; ring++) {
+            if (ring == 32 && far == 0) {
+                ring = 0;
+                far = 1;
+            }
+            int n = Math.max(1, ring * 6);
+            for (int i = 0; i < n; i++) {
+                double a = Math.PI * 2.0D * i / n;
+                int x = (int) Math.round(Math.cos(a) * ring * 64.0D);
+                int z = (int) Math.round(Math.sin(a) * ring * 64.0D);
+                float warmth = generator.getBiomeSource().getNoiseBiome(x >> 2, 64 >> 2, z >> 2, random.sampler()).value().getBaseTemperature();
+                if (!Villages.good(level, x, z) || far == 0 && (warmth < 0.3F || warmth > 1.3F)) {
+                    continue;
+                }
+                int lo = Integer.MAX_VALUE;
+                int hi = Integer.MIN_VALUE;
+                for (int k = 0; k < 5; k++) {
+                    int h = generator.getBaseHeight(x + (k == 1 ? 20 : k == 2 ? -20 : 0), z + (k == 3 ? 20 : k == 4 ? -20 : 0), Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+                    lo = Math.min(lo, h);
+                    hi = Math.max(hi, h);
+                }
+                if (lo > level.getSeaLevel() && hi - lo <= 9) {
+                    return land(level, x, z, null);
+                }
+            }
+        }
+        return land(level, 0, 0, null);
     }
 
-    static void prepareFirstVillage(ServerLevel level) {
-        BlockPos site = Villages.firstSite(level).orElse(BlockPos.ZERO);
-        Villages.prepareNear(level, site.getX(), site.getZ());
-    }
-
-    /** A new world whose Overworld is the Hearthlands begins by the first village. */
+    /** A new world whose Overworld is the Hearthlands begins on open land, with no village in sight (1.104.0). */
     private static void placeSpawn(net.neoforged.neoforge.event.level.LevelEvent.CreateSpawnPosition event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD && in(level)) {
-            event.getSettings().setSpawn(landing(level), 180.0F);
-            // (built while the world is being made, not once one stands in it)
-            prepareFirstVillage(level);
+            event.getSettings().setSpawn(openLand(level), 180.0F);
             event.setCanceled(true);
         }
     }

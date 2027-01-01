@@ -44,7 +44,7 @@ public final class WildsDemo {
     private static int waited;
     /** A step is still being done by the server. */
     private static volatile boolean busy;
-    private static volatile BlockPos spot;
+    static volatile BlockPos spot;
     private static volatile TigerEntity tiger;
     private static volatile LivingEntity prey;
 
@@ -58,10 +58,15 @@ public final class WildsDemo {
     public static boolean enabled() {
         return demo().equals("tiger") || demo().equals("trees") || demo().equals("clearing") || demo().equals("frozen") || demo().equals("colossal")
                 || demo().equals("bastion") || demo().equals("worlds") || demo().equals("screens") || demo().equals("pyramid") || demo().equals("base") || demo().equals("duel") || demo().equals("dune") || demo().equals("dance") || demo().equals("throne")
-                || demo().equals("breath") || demo().equals("vesper") || demo().equals("vesper2") || demo().equals("slash") || demo().equals("violet") || demo().equals("walls") || demo().equals("flora") || demo().equals("beasts") || demo().equals("night") || demo().equals("sketch") || demo().equals("book") || demo().equals("fresh");
+                || demo().equals("breath") || demo().equals("vesper") || demo().equals("vesper2") || demo().equals("slash") || demo().equals("violet") || demo().equals("walls") || demo().equals("flora") || demo().equals("beasts") || demo().equals("night") || demo().equals("sketch") || demo().equals("book") || demo().equals("fresh")
+                || PARTS.containsKey(demo());
     }
 
-    private interface Act {
+    /** 1.104.0: demos that live in classes of their own; each fills in the steps. */
+    private static final java.util.Map<String, Runnable> PARTS = java.util.Map.of("settle", SettleDemo::plan, "grove", GroveDemo::plan, "ancient", AncientDemo::plan,
+            "clinic", ClinicDemo::plan, "eden", EdenDemo::plan, "rift", RiftDemo::plan);
+
+    interface Act {
         void run(Minecraft mc, MinecraftServer server, ServerPlayer player);
     }
 
@@ -70,16 +75,16 @@ public final class WildsDemo {
 
     private static final List<Step> STEPS = new ArrayList<>();
 
-    private static void server(int after, Act act) {
+    static void server(int after, Act act) {
         STEPS.add(new Step(after, true, act));
     }
 
-    private static void client(int after, Act act) {
+    static void client(int after, Act act) {
         STEPS.add(new Step(after, false, act));
     }
 
     /** Waits (45 seconds at the most) until the land round the player is there. */
-    private static void land() {
+    static void land() {
         STEPS.add(null);
     }
 
@@ -104,7 +109,7 @@ public final class WildsDemo {
         return found == null ? null : found.getFirst();
     }
 
-    private static BlockPos ground(ServerLevel level, BlockPos at) {
+    static BlockPos ground(ServerLevel level, BlockPos at) {
         BlockPos.MutableBlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at).mutable();
         while (pos.getY() > level.getSeaLevel() - 4 && (level.getBlockState(pos.below()).is(BlockTags.LOGS) || !level.getBlockState(pos.below()).isSolid())) {
             pos.move(0, -1, 0);
@@ -244,6 +249,8 @@ public final class WildsDemo {
             dance();
         } else if (demo().equals("dune")) {
             dune();
+        } else if (PARTS.containsKey(demo())) {
+            PARTS.get(demo()).run();
         } else {
             tiger();
         }
@@ -267,7 +274,7 @@ public final class WildsDemo {
     }
 
     /** The camera at {@code x, y, z} from {@code spot}, looking at what stands there. */
-    private static void near(ServerPlayer player, double x, double y, double z, double up) {
+    static void near(ServerPlayer player, double x, double y, double z, double up) {
         Vec3 at = Vec3.atBottomCenterOf(spot);
         view(player, at.add(x, y, z), at.add(0.0D, up, 0.0D));
     }
@@ -778,7 +785,7 @@ public final class WildsDemo {
     }
 
     /** The camera at {@code x, y, z} from the middle of the hall, on the midst of what happens there. */
-    private static void stage(ServerPlayer player, double x, double y, double z) {
+    static void stage(ServerPlayer player, double x, double y, double z) {
         Vec3 at = Vec3.atBottomCenterOf(spot);
         view(player, at.add(x, y, z), at.add(0.0D, 1.9D, -1.0D));
     }
@@ -827,7 +834,7 @@ public final class WildsDemo {
     }
 
     /** A flat of grass (radius 24) with nothing over it, in the plains nearest the middle of the world; the camera near it. */
-    private static void stage() {
+    static void stage() {
         server(30, (mc, server, player) -> {
             var found = server.overworld().findClosestBiome3d(b -> b.is(Biomes.SNOWY_PLAINS) || b.is(Biomes.PLAINS), new BlockPos(900, 70, 900), 6400, 64, 64);
             spot = found == null ? new BlockPos(900, 70, 900) : found.getFirst();
@@ -2186,7 +2193,7 @@ public final class WildsDemo {
         }
     }
 
-    private static void view(ServerPlayer player, Vec3 eye, Vec3 at) {
+    static void view(ServerPlayer player, Vec3 eye, Vec3 at) {
         if (player.gameMode.getGameModeForPlayer() != GameType.SPECTATOR) {
             player.setGameMode(GameType.SPECTATOR);
         }
@@ -2196,7 +2203,7 @@ public final class WildsDemo {
         player.teleportTo(player.serverLevel(), eye.x, eye.y - player.getEyeHeight(), eye.z, yaw, pitch);
     }
 
-    private static void shot(Minecraft mc, String name) {
+    static void shot(Minecraft mc, String name) {
         Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), msg -> {
         });
     }

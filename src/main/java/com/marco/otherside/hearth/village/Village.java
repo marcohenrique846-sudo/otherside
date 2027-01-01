@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.common.Tags;
 
 import java.util.List;
 
@@ -61,6 +62,11 @@ public final class Village {
     /** 1.95.0: the way its buildings are drawn; an older village is put right once, when near ({@link #refit}). */
     public static final int LAYOUT = 3; // (3: the walls of 1.102.0)
     public int layout = LAYOUT;
+    /** 1.104.0: whether what earlier versions left hanging over it was looked for and taken away ({@link #sweep}). */
+    public static final int SWEEP = 1;
+    public int swept;
+    private int sweeping;
+    private Hanging hanging;
     private int refitting;
     private Job refit;
     private Job wallAgain;
@@ -102,6 +108,7 @@ public final class Village {
         int[] shape;
         Canvas old;
         float[] weight;
+        Hanging hanging;
         /** When it was last hammered at, and how hard (blocks a tick, summed over the builders at it this tick). */
         long hammered = Long.MIN_VALUE / 2;
         double boost;
@@ -458,7 +465,7 @@ public final class Village {
             }
             want = top == -1 && jobCanvas.has(lx, 0, lz) ? style.base.defaultBlockState() : Blocks.DIRT.defaultBlockState();
         } else if (y == top) {
-            if (natural(now) && !now.is(Blocks.DIRT)) {
+            if (earth(now) && !now.is(Blocks.DIRT)) {
                 return false;
             }
             want = ground();
@@ -589,11 +596,60 @@ public final class Village {
         return out;
     }
 
-    /** Soil, stone and the like: ground that shaping the land may cut or keep. */
-    static boolean natural(BlockState s) {
+    /** Soil, stone and the like: what the top of the ground may be made of. */
+    private static boolean earth(BlockState s) {
         return s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL)
                 || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.CLAY) || s.is(BlockTags.TERRACOTTA) || s.is(Blocks.DIRT_PATH)
                 || s.is(Blocks.COARSE_DIRT) || s.is(Blocks.SANDSTONE) || s.is(Blocks.RED_SANDSTONE) || s.is(Blocks.PACKED_ICE);
+    }
+
+    /** 1.104.0: an ore of the game, of this mod or of another (by the common tag, or made like the game's). */
+    static boolean ore(BlockState s) {
+        return s.is(Tags.Blocks.ORES) || s.is(Blocks.RAW_IRON_BLOCK) || s.is(Blocks.RAW_COPPER_BLOCK)
+                || s.getBlock() instanceof net.minecraft.world.level.block.DropExperienceBlock && !s.is(Blocks.SCULK)
+                || s.getBlock() instanceof net.minecraft.world.level.block.RedStoneOreBlock;
+    }
+
+    /**
+     * Ground that shaping the land may cut. 1.104.0: with all that lies in it, ores, veins of other stone, geodes (only the soil and
+     * the plain stone round them used to go, and they were left hanging over the village).
+     */
+    public static boolean natural(BlockState s) {
+        return earth(s) || ore(s) || s.is(Tags.Blocks.STONES) || s.is(BlockTags.ICE) || s.is(Blocks.CALCITE) || s.is(Blocks.SMOOTH_BASALT)
+                || s.is(Blocks.DRIPSTONE_BLOCK) || s.is(Blocks.SUSPICIOUS_GRAVEL) || s.is(Blocks.INFESTED_STONE) || s.is(Blocks.INFESTED_DEEPSLATE)
+                || s.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES) && s.getFluidState().isEmpty();
+    }
+
+    /** What is {@link #natural}, and what is so only where nobody has built yet: boulders, geodes, fossils, sculk. */
+    static boolean wild(BlockState s) {
+        return natural(s) || s.is(Blocks.MOSSY_COBBLESTONE) || s.is(Blocks.OBSIDIAN) || s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.AMETHYST_BLOCK)
+                || s.is(Blocks.BUDDING_AMETHYST) || s.is(Blocks.BONE_BLOCK) || s.is(Blocks.SCULK) || s.is(Blocks.SCULK_CATALYST)
+                || s.getBlock() instanceof net.minecraft.world.level.block.AmethystClusterBlock;
+    }
+
+    /** The parts of a banana plant, whatever they are (the mod's blocks so named). */
+    private static java.util.Set<Block> banana;
+
+    static boolean banana(BlockState s) {
+        if (banana == null) {
+            java.util.Set<Block> all = new java.util.HashSet<>();
+            for (var key : net.minecraft.core.registries.BuiltInRegistries.BLOCK.keySet()) {
+                if (key.getNamespace().equals(com.marco.otherside.OtherSide.MODID) && key.getPath().startsWith("banana_")) {
+                    all.add(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(key));
+                }
+            }
+            banana = all;
+        }
+        return banana.contains(s.getBlock());
+    }
+
+    /** All that grows on the ground or on what grows there, and is no part of the ground itself. */
+    static boolean growth(BlockState s) {
+        return plant(s) || woody(s) || banana(s) || s.is(BlockTags.LEAVES) || s.is(Blocks.BEE_NEST) || s.is(Blocks.COCOA) || s.is(Blocks.CACTUS)
+                || s.is(Blocks.BAMBOO) || s.is(Blocks.PUMPKIN) || s.is(Blocks.MELON) || s.is(Blocks.MANGROVE_ROOTS) || s.is(Blocks.POINTED_DRIPSTONE)
+                || s.is(Blocks.BIG_DRIPLEAF) || s.is(Blocks.BIG_DRIPLEAF_STEM) || s.is(Blocks.SPORE_BLOSSOM) || s.is(BlockTags.CAVE_VINES)
+                || s.getBlock() instanceof net.minecraft.world.level.block.CarpetBlock && !s.is(BlockTags.WOOL_CARPETS)
+                || s.getBlock() instanceof net.minecraft.world.level.block.AmethystClusterBlock;
     }
 
     private BlockState ground() {
@@ -645,18 +701,7 @@ public final class Village {
                     }
                 }
                 if (target < nat) {
-                    clearPlantsOn(level, wx, nat, wz);
-                    for (int y = nat; y > target; y--) {
-                        BlockPos p = new BlockPos(wx, y, wz);
-                        if (natural(level.getBlockState(p))) {
-                            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
-                        }
-                    }
-                    BlockPos top = new BlockPos(wx, target, wz);
-                    if (natural(level.getBlockState(top))) {
-                        level.setBlock(top, ground(), 2 | 16);
-                    }
-                    clearPlants(level, top.above());
+                    cut(level, wx, nat, target, wz, false);
                 } else if (target > nat) {
                     for (int y = nat; y <= target; y++) {
                         BlockPos p = new BlockPos(wx, y, wz);
@@ -749,6 +794,28 @@ public final class Village {
         return true;
     }
 
+    /**
+     * 1.104.0: looks over {@code columns} of the village's ground for what the shaping of its land left in the air before this version
+     * (ores, banana plants with no foot) and takes it away ({@link Hanging}); in the end it is marked as done, and kept so.
+     */
+    public void sweep(ServerLevel level, int columns) {
+        int side = 2 * GR + 1;
+        if (hanging == null) {
+            hanging = new Hanging(level, this, false);
+        }
+        for (int n = 0; n < columns && sweeping < side * side; n++, sweeping++) {
+            hanging.column(center.getX() - GR + sweeping % side, center.getZ() - GR + sweeping / side);
+        }
+        if (sweeping >= side * side) {
+            if (hanging.taken > 0) {
+                com.marco.otherside.OtherSide.LOGGER.info("Hearthlands: {} blocks that hung over {} taken away", hanging.taken, name);
+            }
+            swept = SWEEP;
+            sweeping = 0;
+            hanging = null;
+        }
+    }
+
     private static void clearPlants(ServerLevel level, BlockPos p) {
         for (int dy = 0; dy <= 1; dy++) {
             BlockState st = level.getBlockState(p.above(dy));
@@ -761,11 +828,165 @@ public final class Village {
     }
 
     /**
-     * 1.89.0: the plants on a column's ground before the ground is cut away (grass, flowers, ferns, both halves of the
-     * tall ones): left, they hung in the air over the lowered ground.
+     * Cuts a column of the land down from {@code nat} to {@code target}, with all that is in it and on it: what grows there goes
+     * whole, root and crown (half felled, or on ground dug from under it, it hung in the air), and so does what it leaves without a
+     * hold. What somebody built stays. {@code wild}: nobody has been here yet ({@link #wild}).
      */
-    private static void clearPlantsOn(ServerLevel level, int x, int ground, int z) {
-        clearPlants(level, new BlockPos(x, ground + 1, z));
+    private void cut(ServerLevel level, int wx, int nat, int target, int wz, boolean wild) {
+        for (int y = nat + 1; y <= nat + 3; y++) {
+            BlockPos p = new BlockPos(wx, y, wz);
+            if (woody(level.getBlockState(p))) {
+                fellTree(level, p);
+                break;
+            }
+        }
+        List<BlockPos> gone = new ArrayList<>();
+        int top = nat;
+        while (top < nat + 24 && growth(level.getBlockState(new BlockPos(wx, top + 1, wz))) && !level.getBlockState(new BlockPos(wx, top + 1, wz)).is(BlockTags.LEAVES)) {
+            top++; // (cactus, cane, bamboo, both halves of the tall flowers)
+        }
+        for (int y = top; y > target; y--) {
+            BlockPos p = new BlockPos(wx, y, wz);
+            BlockState st = level.getBlockState(p);
+            if (st.isAir()) {
+                continue;
+            }
+            if (wild ? wild(st) || !st.getFluidState().isEmpty() : natural(st)) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                gone.add(p);
+            } else if (growth(st) && !st.is(BlockTags.LEAVES)) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                gone.add(p);
+            }
+        }
+        BlockPos floor = new BlockPos(wx, target, wz);
+        BlockState under = level.getBlockState(floor);
+        if (wild ? wild(under) || loose(under) : natural(under)) {
+            level.setBlock(floor, ground(), 2 | 16); // (a cave that came open is roofed over)
+            if (wild && loose(level.getBlockState(floor.below()))) {
+                level.setBlock(floor.below(), Blocks.DIRT.defaultBlockState(), 2 | 16);
+            }
+        }
+        if (wild) {
+            for (BlockPos p : gone) {
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    drain(level, p.relative(d)); // (a pond or a spring whose bank this was)
+                }
+            }
+        }
+        prune(level, gone);
+    }
+
+    /**
+     * Empties the water (or lava) at {@code at} with all that is joined to it, above the level of the sea; a great lake is left as it
+     * is. Returns where it was.
+     */
+    static java.util.Set<BlockPos> drain(ServerLevel level, BlockPos at) {
+        if (!fluid(level, at)) {
+            return java.util.Set.of();
+        }
+        java.util.Set<BlockPos> body = body(level, at);
+        if (body.size() > LAKE) {
+            return java.util.Set.of();
+        }
+        body.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
+        prune(level, body);
+        return body;
+    }
+
+    private static final int LAKE = 6000;
+
+    /** The water joined to {@code at}, above the sea's (more than {@link #LAKE}: not all of it). */
+    private static java.util.Set<BlockPos> body(ServerLevel level, BlockPos at) {
+        java.util.ArrayDeque<BlockPos> open = new java.util.ArrayDeque<>();
+        java.util.Set<BlockPos> body = new java.util.LinkedHashSet<>();
+        open.add(at);
+        body.add(at);
+        while (!open.isEmpty() && body.size() <= LAKE) {
+            BlockPos p = open.poll();
+            for (Direction d : Direction.values()) {
+                BlockPos q = p.relative(d);
+                if (!body.contains(q) && level.hasChunk(q.getX() >> 4, q.getZ() >> 4) && fluid(level, q)) {
+                    body.add(q);
+                    open.add(q);
+                }
+            }
+        }
+        return body;
+    }
+
+    /** Water or lava above the level of the sea, with the plants that live in it (not what somebody filled with it). */
+    private static boolean fluid(ServerLevel level, BlockPos p) {
+        if (p.getY() < level.getChunkSource().getGenerator().getSeaLevel()) {
+            return false;
+        }
+        BlockState s = level.getBlockState(p);
+        return !s.getFluidState().isEmpty() && (s.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock || s.canBeReplaced()
+                || s.is(Blocks.KELP) || s.is(Blocks.KELP_PLANT) || s.is(Blocks.SEAGRASS) || s.is(Blocks.TALL_SEAGRASS));
+    }
+
+    /**
+     * 1.104.0: takes away a pond left standing in the air where its hill was cut from round it: still water with nothing beside it,
+     * which no water somebody poured can be (it would run). The earth left under it is brought down to the village's ground, and the
+     * roads, which bridged it, are laid again. Returns how many blocks of water there were. {@code known}: water looked at before.
+     */
+    int dryOut(ServerLevel level, BlockPos at, it.unimi.dsi.fastutil.longs.LongSet known) {
+        if (known.contains(at.asLong()) || !fluid(level, at)) {
+            return 0;
+        }
+        java.util.Set<BlockPos> body = body(level, at);
+        body.forEach(p -> known.add(p.asLong()));
+        int bare = 0;
+        int top = Integer.MIN_VALUE;
+        for (BlockPos p : body) {
+            top = Math.max(top, p.getY());
+            if (level.getFluidState(p).isSource()) {
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    if (level.getBlockState(p.relative(d)).isAir()) {
+                        bare++;
+                        break;
+                    }
+                }
+            }
+        }
+        if (body.size() > LAKE || bare < 6 || body.stream().anyMatch(p -> inAnyLot(p.getX() - center.getX(), p.getZ() - center.getZ()))) {
+            return 0; // (the water of a lot is the village's own)
+        }
+        java.util.Set<Long> columns = new java.util.HashSet<>();
+        for (BlockPos p : drain(level, at)) {
+            columns.add(BlockPos.asLong(p.getX() - center.getX(), 0, p.getZ() - center.getZ()));
+        }
+        boolean road = false;
+        float[] weight = grade == null ? null : gradeWeights();
+        for (long c : java.util.List.copyOf(columns)) {
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    int x = BlockPos.getX(c) + dx;
+                    int z = BlockPos.getZ(c) + dz;
+                    BlockPos p = new BlockPos(center.getX() + x, top, center.getZ() + z);
+                    if (Math.min(Math.abs(x), Math.abs(z)) <= 3 && (level.getBlockState(p).is(style.floor) || level.getBlockState(p).is(style.fence))) {
+                        level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                        if (level.getBlockState(p.above()).is(style.fence)) {
+                            level.setBlock(p.above(), Blocks.AIR.defaultBlockState(), 2 | 16);
+                        }
+                        columns.add(BlockPos.asLong(x, 0, z));
+                        road = true;
+                    }
+                }
+            }
+        }
+        for (long c : columns) {
+            int x = BlockPos.getX(c);
+            int z = BlockPos.getZ(c);
+            if (weight != null && Math.abs(x) <= GR && Math.abs(z) <= GR && weight[x + GR + (z + GR) * (2 * GR + 1)] > 0.0F && !inAnyLot(x, z)) {
+                gradeColumn(level, x, z, weight[x + GR + (z + GR) * (2 * GR + 1)], false);
+            }
+        }
+        if (road) {
+            roadTier = 0;
+            roadLength = 0;
+        }
+        return body.size();
     }
 
     /** Grass, ferns, flowers, bushes, saplings, mushrooms and the like (water plants excepted). */
@@ -909,10 +1130,18 @@ public final class Village {
      */
     private boolean gradeStep(ServerLevel level, Job job) {
         int side = 2 * GR + 1;
-        if (job.index >= side * side || grade == null) {
+        // 1.104.0: then a second look at it all, for whatever of the wild the cutting left without a hold
+        if (job.index >= side * side * (ready ? 1 : 2) || grade == null) {
             graded = true;
             jobs.remove(job);
             return false;
+        }
+        if (job.index >= side * side) {
+            if (job.hanging == null) {
+                job.hanging = new Hanging(level, this, true);
+            }
+            int at = job.index++ - side * side;
+            return job.hanging.column(center.getX() - GR + at % side, center.getZ() - GR + at / side) > 0;
         }
         if (job.weight == null) {
             job.weight = gradeWeights();
@@ -922,14 +1151,24 @@ public final class Village {
         if (w <= 0.0F) {
             return false;
         }
-        int lx = -GR + i % side;
-        int lz = -GR + i / side;
+        return gradeColumn(level, -GR + i % side, -GR + i / side, w, true);
+    }
+
+    private boolean gradeColumn(ServerLevel level, int lx, int lz, float w, boolean wild) {
         int wx = center.getX() + lx;
         int wz = center.getZ() + lz;
         int nat = groundY(level, wx, wz);
         BlockPos top0 = new BlockPos(wx, nat, wz);
         if (!level.getFluidState(top0).isEmpty()) {
-            return false;
+            // 1.104.0: a pond up on a hill goes with the hill (it was left standing in the air, a block of water); the sea and the
+            // rivers stay
+            if (!wild || Math.round(nat + (gradeAt(grade, lx, lz) - nat) * w) >= nat || drain(level, top0).isEmpty()) {
+                return false;
+            }
+            nat = groundY(level, wx, wz);
+            if (!level.getFluidState(new BlockPos(wx, nat, wz)).isEmpty()) {
+                return false;
+            }
         }
         int target = (int) Math.round(nat + (gradeAt(grade, lx, lz) - nat) * w);
         target = Math.max(nat - 12, Math.min(nat + 12, target)); // never a pit or a tower, whatever the grade says
@@ -937,26 +1176,7 @@ public final class Village {
             return false;
         }
         if (target < nat) {
-            // a tree on ground that is cut away goes whole (left, it stood on a pillar of earth; half felled, its crown
-            // hung in the air)
-            for (int y = nat + 1; y <= nat + 3; y++) {
-                if (level.getBlockState(new BlockPos(wx, y, wz)).is(BlockTags.LOGS)) {
-                    fellTree(level, new BlockPos(wx, y, wz));
-                    break;
-                }
-            }
-            clearPlantsOn(level, wx, nat, wz);
-            for (int y = nat; y > target; y--) {
-                BlockPos p = new BlockPos(wx, y, wz);
-                if (natural(level.getBlockState(p))) {
-                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
-                }
-            }
-            BlockPos top = new BlockPos(wx, target, wz);
-            if (natural(level.getBlockState(top))) {
-                level.setBlock(top, ground(), 2 | 16);
-            }
-            clearPlants(level, top.above());
+            cut(level, wx, nat, target, wz, wild);
         } else {
             for (int y = nat; y <= target; y++) {
                 BlockPos p = new BlockPos(wx, y, wz);
@@ -1029,7 +1249,7 @@ public final class Village {
         int ground = groundY(level, x, z);
         boolean felled = false;
         for (int y = ground + 1; y <= ground + 3; y++) {
-            if (level.getBlockState(new BlockPos(x, y, z)).is(BlockTags.LOGS)) {
+            if (woody(level.getBlockState(new BlockPos(x, y, z)))) {
                 felled = fellTree(level, new BlockPos(x, y, z));
                 break;
             }
@@ -1038,8 +1258,9 @@ public final class Village {
         for (int y = ground + 1; y <= ground + 44; y++) {
             BlockPos p = new BlockPos(x, y, z);
             BlockState st = level.getBlockState(p);
-            if (st.is(BlockTags.LOGS) || st.is(BlockTags.LEAVES) || st.is(Blocks.VINE) || st.is(Blocks.BEE_NEST)
-                    || st.is(Blocks.COCOA) || st.is(Blocks.MUSHROOM_STEM) || st.is(Blocks.BROWN_MUSHROOM_BLOCK) || st.is(Blocks.RED_MUSHROOM_BLOCK)) {
+            if (woody(st)) {
+                felled = fellTree(level, p); // (a bough over it: cut off by itself, it left a bare trunk standing beside)
+            } else if (growth(st) && !plant(st) || st.is(Blocks.VINE)) {
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
                 gone.add(p);
                 felled = true;
@@ -1049,9 +1270,9 @@ public final class Village {
         return felled;
     }
 
-    /** What stands of itself in a tree: its wood, and the stems and caps of great mushrooms. */
+    /** What stands of itself in a tree: its wood, the stems and caps of great mushrooms, a banana plant's stem. */
     private static boolean woody(BlockState st) {
-        return st.is(BlockTags.LOGS) || st.is(Blocks.MUSHROOM_STEM) || st.is(Blocks.BROWN_MUSHROOM_BLOCK) || st.is(Blocks.RED_MUSHROOM_BLOCK);
+        return st.is(BlockTags.LOGS) || st.is(com.marco.otherside.flora.Flora.BANANA_STEM.get()) || st.is(Blocks.MUSHROOM_STEM) || st.is(Blocks.BROWN_MUSHROOM_BLOCK) || st.is(Blocks.RED_MUSHROOM_BLOCK);
     }
 
     private static boolean wildLeaf(BlockState st) {
@@ -1120,9 +1341,9 @@ public final class Village {
                     continue;
                 }
                 boolean falls = wildLeaf(st) ? !held(level, q, st)
-                        : st.is(Blocks.VINE) || st.is(Blocks.COCOA) ? !st.canSurvive(level, q)
                         : st.is(Blocks.SNOW) ? q.getY() > p.getY()
-                        : st.is(Blocks.BEE_NEST) && java.util.Arrays.stream(net.minecraft.core.Direction.values()).noneMatch(d -> woody(level.getBlockState(q.relative(d))));
+                        : st.is(Blocks.BEE_NEST) && java.util.Arrays.stream(net.minecraft.core.Direction.values()).noneMatch(d -> woody(level.getBlockState(q.relative(d))))
+                        || growth(st) && !st.is(BlockTags.LEAVES) && !st.canSurvive(level, q);
                 if (falls) {
                     level.setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 16);
                     open.add(q.immutable());
@@ -1159,8 +1380,7 @@ public final class Village {
     private static boolean onSomething(ServerLevel level, BlockPos wood) {
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
             BlockState st = level.getBlockState(wood.relative(d));
-            if (!st.isAir() && !st.canBeReplaced() && !woody(st) && !st.is(BlockTags.LEAVES) && !st.is(Blocks.COCOA) && !st.is(Blocks.BEE_NEST) && !plant(st)
-                    && !st.is(Blocks.SNOW)) {
+            if (!st.isAir() && !st.canBeReplaced() && !growth(st)) {
                 return true;
             }
         }
@@ -1280,13 +1500,16 @@ public final class Village {
             }
         }
         // the road is clear of plants, logs and leaves above it
+        List<BlockPos> gone = new ArrayList<>();
         for (int dy = 1; dy <= 5; dy++) {
             BlockPos p = pos.above(dy);
             BlockState up = level.getBlockState(p);
-            if (!up.isAir() && (up.canBeReplaced() || plant(up) || up.is(BlockTags.LOGS) || up.is(BlockTags.LEAVES) || up.is(Blocks.SNOW))) {
+            if (!up.isAir() && growth(up)) {
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                gone.add(p);
             }
         }
+        prune(level, gone);
         if (want == null || now == want) {
             return false;
         }
@@ -1439,12 +1662,12 @@ public final class Village {
         }
     }
 
-    /** Whether a block gives way to a foundation (air, water, plants, leaves, snow). */
+    /** Whether a block gives way to a foundation (air, water, plants, flowers too, leaves, snow). */
     static boolean loose(BlockState state) {
-        return state.isAir() || state.canBeReplaced() || !state.getFluidState().isEmpty() || state.is(BlockTags.LEAVES);
+        return state.isAir() || state.canBeReplaced() || !state.getFluidState().isEmpty() || state.is(BlockTags.LEAVES) || plant(state);
     }
 
-    private static boolean lampPart(BlockState state) {
+    static boolean lampPart(BlockState state) {
         Block b = state.getBlock();
         return b == Blocks.LANTERN || b == Blocks.CHAIN || b instanceof net.minecraft.world.level.block.FenceBlock
                 || b instanceof net.minecraft.world.level.block.WallBlock || state.canBeReplaced();
@@ -1459,8 +1682,8 @@ public final class Village {
             if (!s.getFluidState().isEmpty()) {
                 return y;
             }
-            if (s.isAir() || s.canBeReplaced() || plant(s) || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || lampPart(s) || s.is(Blocks.SNOW)
-                    || s.is(Blocks.LANTERN)) {
+            // (1.104.0: all that grows; the stem of a banana plant was taken for a hill, and a road laid over its top)
+            if (s.isAir() || growth(s) || lampPart(s)) {
                 y--;
                 continue;
             }
@@ -1502,6 +1725,7 @@ public final class Village {
         }
         tag.putBoolean("stocked", stocked);
         tag.putInt("layout", layout);
+        tag.putInt("swept", swept);
         tag.putBoolean("cleared", cleared);
         tag.putBoolean("ready", ready);
         tag.putBoolean("graded", graded);
@@ -1552,6 +1776,7 @@ public final class Village {
         }
         v.stocked = tag.getBoolean("stocked");
         v.layout = Math.max(1, tag.getInt("layout"));
+        v.swept = tag.getInt("swept");
         // villages from before the felling had begun to build: their own posts are logs, so they are left as they are
         v.cleared = tag.contains("cleared") ? tag.getBoolean("cleared") : v.built[0] > 0;
         v.gatesOpen = !tag.contains("open") || tag.getBoolean("open");

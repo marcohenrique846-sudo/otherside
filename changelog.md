@@ -6,6 +6,31 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.104.0] - 2027-01-01
+
+### Adicionado
+- **Fenda Rubra**: um buraco no chão dos Bosques de Bétulas Violeta com uma luz rosada no fundo. Pule nele: você cai para dentro do brilho e sai pelo céu de outra dimensão, com uma cutscene para cada queda. Perto de onde você pousa há outra fenda, que leva de volta.
+- **Éden Rubro**, a dimensão do outro lado: lembra o Nether, mas é toda clara, com céu aberto, manhã eterna, florestas de folhas vermelho-claras, mares turquesa, cachoeiras e lagoas no lugar da lava.
+  - Quatro biomas: Bosque de Pau-rubro, Bosque dos Véus (cogumelos gigantes com cipós claros), Campos da Aurora e Rasos Rosados.
+  - Madeira de Pau-rubro com o conjunto completo, Pedra Aurora e seus tijolos, relva, areia, flores, juncos e o **Fruto-lume**, que ilumina.
+  - Só animais pacíficos vivem lá.
+- **Vida, dano, armadura e outros atributos não param mais no limite do jogo.** Armadura acima de 30 continua ajudando, sem nunca dar imunidade. Com mais de 200 de vida, os corações viram uma fileira só, com o número ao lado.
+
+### Alterado
+- **Lâmina Ancestral com modelo novo**: lâmina de cristal com gravuras douradas, gemas, fitas de luz e pequenas espadas espectrais girando em volta. Na segunda fase, ela arde em brasa. A Lâmina de estimação também mudou.
+- **Barra de vida nova da Lâmina Ancestral**, sem texto: um medalhão com a espada, fogo correndo por dentro e gemas que se apagam conforme ela perde vida.
+- **Mesa de Cirurgia com modelo novo**: uma cadeira de couro com dois braços robóticos que se mexem e operam. Agora você senta nela.
+- **Menu do Ciber-humano refeito**: seu personagem na cadeira, com os implantes à mostra, e seis partes do corpo ligadas a ele por linhas de luz. Clique num implante ou arraste até o corpo para instalar, e segure o clique para remover. Cada um tem um cartão com o que faz, a recarga e o que pede.
+- **Bananeiras refeitas**: caule de bainhas, folhas arqueadas e rasgadas, folhas secas, cachos com o coração roxo, brotos e várias alturas. Cortou o pé, cai inteira.
+- **Bananeiras e abacaxis agora nascem só nas selvas.**
+- **Sons novos da Guardiã das Areias**, feitos com gravações do próprio Minecraft: cada golpe, passo e estado dela tem o seu.
+- **Os mundos novos começam em campo aberto, sem vila por perto**: a mais próxima fica a pelo menos 600 blocos. Nenhuma vila nova surge à sua vista nem onde você já mora; as que já existem continuam lá.
+
+### Corrigido
+- **Minérios, bananeiras, pedras e água ficavam voando sobre as vilas.** Nas vilas que já existem, eles somem sozinhos quando você chega perto.
+
+---
+
 ## [1.103.0] - 2026-12-30
 
 ### Adicionado

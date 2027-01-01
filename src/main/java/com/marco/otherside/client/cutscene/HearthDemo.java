@@ -61,7 +61,11 @@ public final class HearthDemo {
                 ServerPlayer player = server.getPlayerList().getPlayer(uuid);
                 player.setGameMode(GameType.CREATIVE);
                 server.overworld().setDayTime(5000L);
-                Hearthlands.travel(player);
+                // (1.104.0: the villages are far from where one arrives: over to the nearest)
+                ServerLevel land = Hearthlands.level(server);
+                BlockPos at = Villages.firstSite(land).orElseThrow();
+                Villages.prepareNear(land, at.getX(), at.getZ());
+                player.teleportTo(land, at.getX() + 0.5D, 150.0D, at.getZ() + 74.5D, 180.0F, 5.0F);
             });
             case 40 -> mc.options.hideGui = true;
             case 150 -> air(server, uuid, 72, 58, 96);
@@ -265,7 +269,7 @@ public final class HearthDemo {
 
     private static Village village(MinecraftServer server) {
         ServerLevel level = Hearthlands.level(server);
-        return level == null ? null : Villages.get(level).nearest(BlockPos.ZERO, 300);
+        return level == null ? null : Villages.get(level).nearest(Villages.firstSite(level).orElse(BlockPos.ZERO), 100);
     }
 
     private static void air(MinecraftServer server, UUID uuid, int dx, int dy, int dz) {

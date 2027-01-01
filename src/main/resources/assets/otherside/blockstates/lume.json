@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "otherside:block/lume"
+    },
+    "hanging=true": {
+      "model": "otherside:block/lume_hanging"
+    }
+  }
+}

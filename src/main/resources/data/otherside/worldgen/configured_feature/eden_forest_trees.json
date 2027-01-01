@@ -1,0 +1,16 @@
+{
+  "type": "otherside:eden_tree",
+  "config": {
+    "trees": [
+      {
+        "kind": "blushwood",
+        "weight": 9
+      },
+      {
+        "kind": "young",
+        "weight": 4
+      }
+    ],
+    "seek": true
+  }
+}

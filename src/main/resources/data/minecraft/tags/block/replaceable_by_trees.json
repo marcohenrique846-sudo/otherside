@@ -1,6 +1,13 @@
 {
   "replace": false,
   "values": [
-    "otherside:low_grass"
+    "otherside:low_grass",
+    "otherside:blush_grass",
+    "otherside:tall_blush_grass",
+    "otherside:blush_reed",
+    "otherside:blushwood_petals",
+    "otherside:coral_star",
+    "otherside:dawn_bell",
+    "otherside:veilcap"
   ]
 }

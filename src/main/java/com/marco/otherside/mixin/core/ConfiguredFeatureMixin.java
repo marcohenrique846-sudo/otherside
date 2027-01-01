@@ -24,8 +24,17 @@ public abstract class ConfiguredFeatureMixin {
     @Final
     private FeatureConfiguration config;
 
+    @Shadow
+    @Final
+    private net.minecraft.world.level.levelgen.feature.Feature<?> feature;
+
     @Inject(method = "place", at = @At("HEAD"), cancellable = true)
     private void otherside$hearthTree(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        // 1.104.0: nothing tall grows over a Crimson Rift
+        if ((this.config instanceof TreeConfiguration || this.feature instanceof com.marco.otherside.hearth.VioletCrystalFeature) && com.marco.otherside.rift.RiftPiece.clears(level, pos)) {
+            cir.setReturnValue(false);
+            return;
+        }
         if (this.config instanceof TreeConfiguration tree && HearthTrees.here(level)) {
             HearthTree kind = HearthTrees.kind(tree, random, pos);
             if (kind != null) {

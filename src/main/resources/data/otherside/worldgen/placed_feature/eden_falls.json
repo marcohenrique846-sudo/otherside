@@ -1,0 +1,9 @@
+{
+  "feature": "otherside:eden_falls",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 2
+    }
+  ]
+}

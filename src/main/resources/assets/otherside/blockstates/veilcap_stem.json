@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "otherside:block/veilcap_stem",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "otherside:block/veilcap_stem"
+    },
+    "axis=z": {
+      "model": "otherside:block/veilcap_stem",
+      "x": 90
+    }
+  }
+}

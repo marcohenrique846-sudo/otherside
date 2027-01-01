@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "otherside:block/blush_sand"
+      },
+      {
+        "model": "otherside:block/blush_sand",
+        "y": 90
+      },
+      {
+        "model": "otherside:block/blush_sand",
+        "y": 180
+      },
+      {
+        "model": "otherside:block/blush_sand",
+        "y": 270
+      }
+    ]
+  }
+}

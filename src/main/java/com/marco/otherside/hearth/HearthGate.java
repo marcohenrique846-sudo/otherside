@@ -110,8 +110,7 @@ public final class HearthGate {
                     PacketDistributor.sendToPlayer(player, new Here(Hearthlands.replaced(player.server)));
                 }
                 if (firstTime(player) && Hearthlands.in(player.level())) {
-                    // the first village stands before one opens one's eyes, and one comes into the world out of light
-                    Hearthlands.prepareFirstVillage(player.serverLevel());
+                    // one comes into the world out of light
                     RISING.put(player.getUUID(), new Rising(null, 0L));
                 }
             }

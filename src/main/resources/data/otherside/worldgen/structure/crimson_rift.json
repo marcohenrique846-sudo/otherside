@@ -1,0 +1,7 @@
+{
+  "type": "otherside:crimson_rift",
+  "biomes": "#otherside:has_structure/crimson_rift",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

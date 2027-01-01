@@ -1,0 +1,84 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.8,
+  "downfall": 0.6,
+  "creature_spawn_probability": 0.14,
+  "carvers": {},
+  "features": [
+    [],
+    [
+      "otherside:eden_pool"
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "otherside:eden_falls"
+    ],
+    [
+      "otherside:eden_meadow_trees",
+      "otherside:eden_bushes",
+      "otherside:eden_growth"
+    ],
+    []
+  ],
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "creature": [
+      {
+        "type": "minecraft:sheep",
+        "weight": 10,
+        "minCount": 2,
+        "maxCount": 5
+      },
+      {
+        "type": "minecraft:cow",
+        "weight": 8,
+        "minCount": 2,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:horse",
+        "weight": 5,
+        "minCount": 2,
+        "maxCount": 5
+      },
+      {
+        "type": "minecraft:rabbit",
+        "weight": 6,
+        "minCount": 2,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:bee",
+        "weight": 8,
+        "minCount": 2,
+        "maxCount": 4
+      }
+    ],
+    "misc": [],
+    "monster": [],
+    "underground_water_creature": [],
+    "water_ambient": [],
+    "water_creature": []
+  },
+  "spawn_costs": {},
+  "effects": {
+    "fog_color": 16771280,
+    "sky_color": 16502200,
+    "water_color": 5429718,
+    "water_fog_color": 5883078,
+    "grass_color": 15900812,
+    "foliage_color": 15629164,
+    "music": {
+      "sound": "minecraft:music.overworld.meadow",
+      "min_delay": 12000,
+      "max_delay": 24000,
+      "replace_current_music": false
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/door_bottom_left",
+  "textures": {
+    "bottom": "otherside:block/blushwood_door_bottom",
+    "top": "otherside:block/blushwood_door_top"
+  },
+  "render_type": "minecraft:cutout"
+}

@@ -1,0 +1,9 @@
+{
+  "type": "otherside:crimson_eden",
+  "generator": {
+    "type": "otherside:crimson_eden",
+    "biome_source": {
+      "type": "otherside:crimson_eden"
+    }
+  }
+}

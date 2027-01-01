@@ -136,8 +136,8 @@ LEAVES = {
         ('...eu não escrevi isto. Escrevi?', '...I did not write this. Did I?')),
     'hearthlands': (
         ('Terras do Lar', 'Hearthlands'),
-        ('Um mundo inteiro, verde e calmo, com bosques de bétulas violeta e vilas que crescem sozinhas: os construtores erguem casa por casa, e os guardas cuidam da noite. O Atlas deixa você ao sul da primeira vila.',
-         'A whole world, green and calm, with violet birch woods and villages that grow by themselves: the builders raise them house by house, and the guards watch the night. The Atlas leaves you south of the first village.'),
+        ('Um mundo inteiro, verde e calmo, com bosques de bétulas violeta e vilas que crescem sozinhas: os construtores erguem casa por casa, e os guardas cuidam da noite. O Atlas deixa você em campo aberto; as vilas ficam mais longe.',
+         'A whole world, green and calm, with violet birch woods and villages that grow by themselves: the builders raise them house by house, and the guards watch the night. The Atlas leaves you on open land; the villages are farther out.'),
         ('Foi aqui que eu aprendi a parar.', 'This is where I learned to stop.')),
     'crystal_garden': (
         ('Jardim de Cristal', 'Crystal Garden'),

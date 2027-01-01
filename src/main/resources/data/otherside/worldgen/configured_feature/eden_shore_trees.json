@@ -1,0 +1,12 @@
+{
+  "type": "otherside:eden_tree",
+  "config": {
+    "trees": [
+      {
+        "kind": "shore",
+        "weight": 1
+      }
+    ],
+    "seek": true
+  }
+}

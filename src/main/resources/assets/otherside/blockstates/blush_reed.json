@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "otherside:block/blush_reed_bottom"
+    },
+    "half=upper": {
+      "model": "otherside:block/blush_reed_top"
+    }
+  }
+}

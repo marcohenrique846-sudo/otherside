@@ -38,20 +38,33 @@ import java.util.UUID;
 
 /**
  * 1.86.0: the villages of the Hearthlands (a {@link SavedData} of that level). One village stands in each region of
- * {@link #REGION} blocks where the land allows (no sea, river, beach, swamp or bare peak), the first by the arrival
- * point; it is founded when a player first comes near, and grows from then on, whether watched or not.
+ * {@link #REGION} blocks where the land allows (no sea, river, beach, swamp or bare peak); it is founded when a player first
+ * comes near, and grows from then on, whether watched or not.
+ *
+ * <p>1.104.0: a world no longer begins by a village. None is founded within {@link #SPAWN_CLEAR} blocks of where one is born
+ * ({@link Hearthlands#hub}), none within anyone's sight, and none where somebody has been living. Those that stand, stay.
  */
 public final class Villages extends SavedData {
 
     public static final String NAME = "otherside_hearth_villages";
     public static final int REGION = 768;
+    /** 1.104.0: no village is founded with its middle nearer than this to where one is born. */
+    public static final int SPAWN_CLEAR = 600;
+    /** Within this of it, the villages are found young, so their growth is seen. */
+    private static final int YOUNG = 1200;
     /**
-     * How near a player must come for a village to be founded: well beyond sight, as it is built at once to its age
-     * (1.87.0; it used to be founded close by and put up block by block before the player's eyes).
+     * How far beyond sight ({@link #sight}) a player is when a village is founded: far enough for its land to be made and it to
+     * be built to its age before they come (1.87.0; it used to be put up block by block before the player's eyes).
      */
-    private static final int FOUND = 420;
+    private static final int AHEAD = 240;
+    /** The farthest a village may be founded from: beyond it lie regions {@link #foundNear} does not look at. */
+    private static final int FARTHEST = 840;
+    /** Ticks a chunk of the site may have had players by it: more, and somebody lives there. */
+    private static final long LIVED_IN = 2400L;
     /** The chunks round a village's centre kept loaded while it is first built. */
     private static final int AREA = (Village.GR + 4 >> 4) + 1;
+    /** Columns looked at per tick for what hangs over a village from before 1.104.0. */
+    private static final int SWEPT = 40;
     /** Blocks put per tick while a village is first built, out of sight. */
     private static final int PREPARE = 6000;
     private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> TICKET =
@@ -64,7 +77,16 @@ public final class Villages extends SavedData {
     }
 
     private final Map<Long, Village> villages = new HashMap<>();
-    private static final Map<Long, Optional<BlockPos>> SITES = new HashMap<>();
+    /** Regions left without a village, as somebody had settled on its site before it was founded. */
+    private final java.util.Set<Long> spared = new java.util.HashSet<>();
+    /** Where one arrives in the Hearthlands as a world apart (see {@link Hearthlands#hub}); null until somebody has. */
+    public BlockPos arrival;
+
+    /** A region's site depends on the world and on where one is born in it. */
+    private record SiteKey(long seed, int rx, int rz, long hub) {
+    }
+
+    private static final Map<SiteKey, Optional<BlockPos>> SITES = new HashMap<>();
     private static final Map<UUID, Long> WHERE = new HashMap<>();
 
     public static void register() {
@@ -169,6 +191,9 @@ public final class Villages extends SavedData {
             if (v.layout < Village.LAYOUT && loaded(level, v.center)) {
                 v.refit(level, 6000);
             }
+            if (v.swept < Village.SWEEP && v.cleared && v.graded && v.layout >= Village.LAYOUT && loaded(level, v.center)) {
+                v.sweep(level, SWEPT);
+            }
             v.grow(now);
             v.tickWork(level);
             if (now % 40 == 0) {
@@ -181,27 +206,49 @@ public final class Villages extends SavedData {
         }
     }
 
-    /** Founds the villages of the regions round a player as they come near them. */
+    /** How far from a village's middle one may still see its edge. */
+    private static int sight(ServerLevel level) {
+        return level.getServer().getPlayerList().getViewDistance() * 16 + VillagePlan.REACH;
+    }
+
+    /** Whether any player would see a village appear at {@code site}. */
+    private static boolean watched(ServerLevel level, BlockPos site) {
+        return watched(site, sight(level), level.players().stream().map(net.minecraft.world.entity.Entity::position).toList());
+    }
+
+    /** {@link #watched(ServerLevel, BlockPos)}, by the players' places and how far they see. */
+    public static boolean watched(BlockPos site, int sight, java.util.Collection<net.minecraft.world.phys.Vec3> players) {
+        return players.stream().anyMatch(p -> site.distToCenterSqr(p.x, site.getY(), p.z) < (double) sight * sight);
+    }
+
+    /**
+     * Founds the villages of the regions round a player as they come near them from afar. Whoever is set down close to a site
+     * (born, through a portal, by a command) gets no village round them: it waits until nobody would see it come.
+     */
     private static void foundNear(ServerLevel level, Villages data, ServerPlayer player) {
         int rx = Math.floorDiv(player.getBlockX() + REGION / 2, REGION);
         int rz = Math.floorDiv(player.getBlockZ() + REGION / 2, REGION);
+        double reach = Math.min(FARTHEST, sight(level) + AHEAD);
         for (int i = -1; i <= 1; i++) {
             for (int j = -1; j <= 1; j++) {
                 long id = regionId(rx + i, rz + j);
-                if (data.villages.containsKey(id)) {
+                if (data.villages.containsKey(id) || data.pending.containsKey(id) || data.spared.contains(id)) {
                     continue;
                 }
                 Optional<BlockPos> site = site(level, rx + i, rz + j);
-                if (site.isPresent() && !data.pending.containsKey(id)
-                        && site.get().distToCenterSqr(player.getX(), site.get().getY(), player.getZ()) < (double) FOUND * FOUND
-                        && data.at(site.get().getX(), site.get().getZ(), VillagePlan.REACH + 8) == null) {
+                if (site.isPresent() && site.get().distToCenterSqr(player.getX(), site.get().getY(), player.getZ()) < reach * reach
+                        && !watched(level, site.get()) && data.at(site.get().getX(), site.get().getZ(), VillagePlan.REACH + 8) == null) {
                     // its chunks are loaded (and made, if need be) in the background first
-                    data.pending.put(id, new Pending(site.get(), id == firstRegion(level) || Math.floorMod(id * 31L + level.getSeed(), 100L) < 45));
+                    data.pending.put(id, new Pending(site.get(), walled(level, id)));
                     level.getChunkSource().addRegionTicket(TICKET, new net.minecraft.world.level.ChunkPos(site.get()), AREA,
                             new net.minecraft.world.level.ChunkPos(site.get()));
                 }
             }
         }
+    }
+
+    private static boolean walled(ServerLevel level, long id) {
+        return Math.floorMod(id * 31L + level.getSeed(), 100L) < 45;
     }
 
     /** Founds the waiting sites whose chunks are all in. */
@@ -210,13 +257,37 @@ public final class Villages extends SavedData {
         while (it.hasNext()) {
             var e = it.next();
             BlockPos site = e.getValue().site();
-            if (!loaded(level, site)) {
+            boolean seen = watched(level, site);
+            if (!seen && !loaded(level, site)) {
                 continue;
             }
             it.remove();
+            boolean home = !seen && livedIn(level, site);
+            if (seen || home) {
+                // they came faster than its land: it waits for another time; or for none, where somebody lives
+                level.getChunkSource().removeRegionTicket(TICKET, new net.minecraft.world.level.ChunkPos(site), AREA, new net.minecraft.world.level.ChunkPos(site));
+                if (home) {
+                    spared.add(e.getKey());
+                    setDirty();
+                }
+                continue;
+            }
             Village v = found(level, e.getKey(), site, e.getValue().walled());
             v.ready = false;
         }
+    }
+
+    /** Whether somebody has spent time on a site before there was a village (the game counts each chunk's ticks with a player near). */
+    private static boolean livedIn(ServerLevel level, BlockPos site) {
+        int r = VillagePlan.REACH >> 4;
+        for (int i = -r; i <= r; i++) {
+            for (int j = -r; j <= r; j++) {
+                if (level.getChunk((site.getX() >> 4) + i, (site.getZ() >> 4) + j).getInhabitedTime() > LIVED_IN) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean loaded(ServerLevel level, BlockPos site) {
@@ -240,6 +311,7 @@ public final class Villages extends SavedData {
         }
         if (!v.work(level, budget)) {
             v.ready = true;
+            v.swept = Village.SWEEP; // (looked over as its land was shaped)
             v.lastTick = level.getGameTime();
             level.getChunkSource().removeRegionTicket(TICKET, new net.minecraft.world.level.ChunkPos(v.center), AREA, new net.minecraft.world.level.ChunkPos(v.center));
             setDirty();
@@ -247,10 +319,7 @@ public final class Villages extends SavedData {
         }
     }
 
-    /**
-     * Founds and builds at once the villages near {@code (x, z)} (the arrival point: they must stand before the player
-     * comes).
-     */
+    /** Founds and builds at once the village of the region of {@code (x, z)}, whoever sees it (the demos). */
     public static void prepareNear(ServerLevel level, int x, int z) {
         Villages data = get(level);
         int rx = Math.floorDiv(x + REGION / 2, REGION);
@@ -266,25 +335,27 @@ public final class Villages extends SavedData {
             return;
         }
         data.pending.remove(id);
-        Village v = data.found(level, id, site.get(), id == firstRegion(level) || Math.floorMod(id * 31L + level.getSeed(), 100L) < 45);
+        Village v = data.found(level, id, site.get(), walled(level, id));
+        v.ready = false;
         v.finishAll(level);
         v.ready = true;
+        v.swept = Village.SWEEP;
         v.lastTick = level.getGameTime();
     }
 
-    /**
-     * How old a village is when found, from its seed: most stand at level 2 to 4, a few are hamlets or towns. The first
-     * village (by the arrival point) is young, so its growth is seen.
-     */
     /** Test helper: {@link #startAge}. */
-    public static double startAgeOf(long seed, boolean first) {
-        return startAge(seed, first);
+    public static double startAgeOf(long seed, boolean young) {
+        return startAge(seed, young);
     }
 
-    static double startAge(long seed, boolean first) {
+    /**
+     * How old a village is when found, from its seed: most stand at level 2 to 4, a few are hamlets or towns. Those nearest to
+     * where one is born are {@code young}, so their growth is seen.
+     */
+    static double startAge(long seed, boolean young) {
         RandomSource r = RandomSource.create(seed ^ 0xA6E5EEDL);
         int level;
-        if (first) {
+        if (young) {
             level = 1 + r.nextInt(2);
         } else {
             int roll = r.nextInt(100);
@@ -311,85 +382,112 @@ public final class Villages extends SavedData {
         return ((long) rx << 32) ^ (rz & 0xFFFFFFFFL);
     }
 
-    /** The regions' first villages, by seed. */
-    private static final Map<Long, Long> FIRST = new java.util.concurrent.ConcurrentHashMap<>();
-
     /**
-     * The region of the first village, by which one arrives (1.100.0: a world begins there): the middle one, or, when that lies
-     * under the sea or among mountains, the nearest with good land for one.
+     * The village by which one used to arrive (before 1.104.0), if it stands: that of the middle region or, when that lay under the
+     * sea or among mountains, of the nearest with good land for one.
      */
-    private static long firstRegion(ServerLevel level) {
-        return FIRST.computeIfAbsent(level.getSeed(), seed -> {
-            for (int ring = 0; ring <= 24; ring++) {
-                long best = Long.MIN_VALUE;
-                double near = Double.MAX_VALUE;
-                for (int rx = -ring; rx <= ring; rx++) {
-                    for (int rz = -ring; rz <= ring; rz++) {
-                        if (Math.max(Math.abs(rx), Math.abs(rz)) != ring) {
-                            continue;
-                        }
-                        Optional<BlockPos> site = site(level, rx, rz);
-                        if (site.isPresent() && site.get().distToCenterSqr(0.0D, 64.0D, 0.0D) < near) {
-                            near = site.get().distToCenterSqr(0.0D, 64.0D, 0.0D);
-                            best = regionId(rx, rz);
-                        }
+    public static Optional<Village> oldFirst(ServerLevel level) {
+        Villages data = get(level);
+        if (data.villages.isEmpty()) {
+            return Optional.empty();
+        }
+        for (int ring = 0; ring <= 24; ring++) {
+            long best = 0L;
+            double near = Double.MAX_VALUE;
+            for (int rx = -ring; rx <= ring; rx++) {
+                for (int rz = -ring; rz <= ring; rz++) {
+                    Optional<BlockPos> site = Math.max(Math.abs(rx), Math.abs(rz)) != ring ? Optional.empty() : find(level, rx, rz, null);
+                    if (site.isPresent() && site.get().distToCenterSqr(0.0D, 64.0D, 0.0D) < near) {
+                        near = site.get().distToCenterSqr(0.0D, 64.0D, 0.0D);
+                        best = regionId(rx, rz);
                     }
                 }
-                if (near < Double.MAX_VALUE) {
-                    return best;
-                }
             }
-            return regionId(0, 0);
-        });
+            if (near < Double.MAX_VALUE) {
+                return Optional.ofNullable(data.villages.get(best));
+            }
+        }
+        return Optional.empty();
     }
 
-    /** The place of the first village; none in a world with no land for one for miles. */
+    /** The place of the village nearest to where one is born (standing or not yet); none in a world with no land for one for miles. */
     public static Optional<BlockPos> firstSite(ServerLevel level) {
-        long id = firstRegion(level);
-        return site(level, (int) (id >> 32), (int) id);
+        BlockPos hub = Hearthlands.hub(level);
+        int hx = Math.floorDiv(hub.getX() + REGION / 2, REGION);
+        int hz = Math.floorDiv(hub.getZ() + REGION / 2, REGION);
+        for (int ring = 1; ring <= 6; ring++) {
+            BlockPos best = null;
+            for (int i = -ring; i <= ring; i++) {
+                for (int j = -ring; j <= ring; j++) {
+                    BlockPos at = site(level, hx + i, hz + j).orElse(null);
+                    if (at != null && (best == null || flat(at, hub) < flat(best, hub))) {
+                        best = at;
+                    }
+                }
+            }
+            if (best != null) {
+                return Optional.of(best);
+            }
+        }
+        return Optional.empty();
     }
 
-    /** The site of a region's village (x and z; y is filled in when it is founded), or none if the land is bad. */
+    private static double flat(BlockPos a, BlockPos b) {
+        return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
+    }
+
+    /**
+     * The site of a region's village (x and z; y is filled in when it is founded), or none if the land is bad or all of it lies
+     * too near to where one is born.
+     */
     public static Optional<BlockPos> site(ServerLevel level, int rx, int rz) {
-        long key = regionId(rx, rz) ^ level.getSeed();
-        return SITES.computeIfAbsent(key, k -> {
-            RandomSource random = RandomSource.create(level.getSeed() ^ (rx * 341873128712L + rz * 132897987541L));
-            int bx = rx * REGION + random.nextInt(301) - 150;
-            int bz = rz * REGION + random.nextInt(301) - 150;
-            if (rx == 0 && rz == 0) {
-                bx = 0;
-                bz = 0;
+        BlockPos hub = Hearthlands.hub(level);
+        return SITES.computeIfAbsent(new SiteKey(level.getSeed(), rx, rz, BlockPos.asLong(hub.getX(), 0, hub.getZ())), k -> find(level, rx, rz, hub));
+    }
+
+    /** Where in a region its village is looked for: five by five places round a point of its own (the middle one left out). */
+    public static java.util.List<BlockPos> places(long seed, int rx, int rz, @org.jetbrains.annotations.Nullable BlockPos hub) {
+        RandomSource random = RandomSource.create(seed ^ (rx * 341873128712L + rz * 132897987541L));
+        int bx = rx * REGION + random.nextInt(301) - 150;
+        int bz = rz * REGION + random.nextInt(301) - 150;
+        if (rx == 0 && rz == 0) {
+            bx = 0;
+            bz = 0;
+        }
+        java.util.List<BlockPos> out = new java.util.ArrayList<>();
+        for (int t = 0; t < 25; t++) {
+            BlockPos at = new BlockPos(t == 0 ? bx : bx + (t % 5 - 2) * 72, 64, t == 0 ? bz : bz + (t / 5 - 2) * 72);
+            if (t != 12 && (hub == null || flat(at, hub) >= SPAWN_CLEAR)) {
+                out.add(at);
             }
-            var generator = level.getChunkSource().getGenerator();
-            var source = generator.getBiomeSource();
-            var sampler = level.getChunkSource().randomState().sampler();
-            // 1.88.0: of the places with good land, the flattest (the first one flat enough)
-            BlockPos best = null;
-            int bestRough = Integer.MAX_VALUE;
-            for (int t = 0; t < 25; t++) {
-                int x = bx + (t % 5 - 2) * 72;
-                int z = bz + (t / 5 - 2) * 72;
-                if (t == 0) {
-                    x = bx;
-                    z = bz;
-                } else if (t == 12) {
-                    continue;
-                }
-                Holder<Biome> biome = source.getNoiseBiome(x >> 2, 64 >> 2, z >> 2, sampler);
-                if (!good(biome)) {
-                    continue;
-                }
-                int rough = roughness(level, generator, x, z);
-                if (rough < bestRough) {
-                    bestRough = rough;
-                    best = new BlockPos(x, 64, z);
-                }
-                if (rough <= 8) {
-                    break;
-                }
+        }
+        return out;
+    }
+
+    private static Optional<BlockPos> find(ServerLevel level, int rx, int rz, @org.jetbrains.annotations.Nullable BlockPos hub) {
+        var generator = level.getChunkSource().getGenerator();
+        // 1.88.0: of the places with good land, the flattest (the first one flat enough)
+        BlockPos best = null;
+        int bestRough = Integer.MAX_VALUE;
+        for (BlockPos at : places(level.getSeed(), rx, rz, hub)) {
+            if (!good(level, at.getX(), at.getZ())) {
+                continue;
             }
-            return Optional.ofNullable(best);
-        });
+            int rough = roughness(level, generator, at.getX(), at.getZ());
+            if (rough < bestRough) {
+                bestRough = rough;
+                best = at;
+            }
+            if (rough <= 8) {
+                break;
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
+    /** Whether the land at {@code (x, z)} is of a kind to live on, by the noise (no chunk is made): no sea, beach, swamp or peak. */
+    public static boolean good(ServerLevel level, int x, int z) {
+        return good(level.getChunkSource().getGenerator().getBiomeSource().getNoiseBiome(x >> 2, 64 >> 2, z >> 2, level.getChunkSource().randomState().sampler()));
     }
 
     /** How uneven the land is round {@code (x, z)}: the spread of its heights over the village's ground (from the noise). */
@@ -431,7 +529,7 @@ public final class Villages extends SavedData {
         long seed = level.getSeed() ^ id * 0x2545F4914F6CDD1DL;
         Village v = new Village(id, name(seed), center, seed, Style.of(level.getBiome(center)), walled);
         v.lastTick = level.getGameTime();
-        v.growth = startAge(seed, id == firstRegion(level));
+        v.growth = startAge(seed, flat(site, Hearthlands.hub(level)) < YOUNG);
         v.grade = grade;
         v.graded = false;
         villages.put(id, v);
@@ -538,6 +636,10 @@ public final class Villages extends SavedData {
             Village v = Village.load(list.getCompound(i));
             data.villages.put(v.id, v);
         }
+        for (long id : tag.getLongArray("spared")) {
+            data.spared.add(id);
+        }
+        data.arrival = tag.contains("arrival") ? BlockPos.of(tag.getLong("arrival")) : null;
         return data;
     }
 
@@ -548,6 +650,10 @@ public final class Villages extends SavedData {
             list.add(v.save());
         }
         tag.put("villages", list);
+        tag.putLongArray("spared", spared.stream().mapToLong(Long::longValue).toArray());
+        if (arrival != null) {
+            tag.putLong("arrival", arrival.asLong());
+        }
         return tag;
     }
 

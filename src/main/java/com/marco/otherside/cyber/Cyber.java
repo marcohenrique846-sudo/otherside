@@ -43,6 +43,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.joml.Vector3f;
 
+import javax.annotation.Nullable;
+
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -111,15 +113,16 @@ public final class Cyber {
         return ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, path);
     }
 
-    /** Server to clients: a player's implants (bits by ordinal), the accelerator's ticks left and its wait. */
-    public record Sync(int entity, int implants, int active, int cooldown) implements CustomPacketPayload {
+    /** Server to clients: a player's implants (bits by ordinal), the accelerator's ticks left and its wait, and (1.104.0) the Rebirth Core's. */
+    public record Sync(int entity, int implants, int active, int cooldown, int core) implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(id("cyber_sync"));
         public static final StreamCodec<FriendlyByteBuf, Sync> CODEC = CustomPacketPayload.codec((p, buf) -> {
             buf.writeVarInt(p.entity);
             buf.writeVarInt(p.implants);
             buf.writeVarInt(p.active);
             buf.writeVarInt(p.cooldown);
-        }, buf -> new Sync(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+            buf.writeVarInt(p.core);
+        }, buf -> new Sync(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
 
         /** Over the implants' bits in {@link #implants}: the accelerator's mark shows on the back. */
         public static final int SPINE = 1 << 16;
@@ -152,6 +155,8 @@ public final class Cyber {
         public static final int SPINE_MARK = 3;
         /** 1.83.0: the Scanner Eye's key pressed ({@code value} 1) or let go (0). */
         public static final int SCAN = 4;
+        /** 1.104.0: the surgery's menu closed: the player gets up from the chair. */
+        public static final int LEAVE = 5;
         public static final Type<Action> TYPE = new Type<>(id("cyber_action"));
         public static final StreamCodec<FriendlyByteBuf, Action> CODEC = CustomPacketPayload.codec((p, buf) -> {
             buf.writeVarInt(p.action);
@@ -167,6 +172,7 @@ public final class Cyber {
 
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
+        SurgerySeatEntity.ENTITIES.register(modBus);
         Rebirth.register();
         modBus.addListener(Scanner::register);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> {
@@ -206,13 +212,15 @@ public final class Cyber {
         }
         switch (action.action) {
             case Action.INSTALL -> {
-                if (atTable(player, action.table)) {
-                    install(player, action.value);
+                Implant.Part part = atTable(player, action.table) ? partOf(player, action.value) : null;
+                if (part != null && install(player, action.value)) {
+                    operated(player, action.table, part);
                 }
             }
             case Action.REMOVE -> {
-                if (atTable(player, action.table)) {
-                    remove(player, Implant.byIndex(action.value));
+                Implant implant = Implant.byIndex(action.value);
+                if (atTable(player, action.table) && remove(player, implant)) {
+                    operated(player, action.table, implant.part);
                 }
             }
             case Action.ACCELERATE -> accelerate(player);
@@ -222,9 +230,22 @@ public final class Cyber {
                 }
             }
             case Action.SCAN -> scan(player, action.value != 0);
+            case Action.LEAVE -> SurgerySeatEntity.leave(player, action.table);
             default -> {
             }
         }
+    }
+
+    /** The part of the body the implant in inventory slot {@code slot} goes in (null: there is none there). */
+    @Nullable
+    private static Implant.Part partOf(ServerPlayer player, int slot) {
+        return slot >= 0 && slot < player.getInventory().getContainerSize() && player.getInventory().getItem(slot).getItem() instanceof ImplantItem item
+                ? item.implant.part : null;
+    }
+
+    /** Everyone near sees the chair's arms at work on {@code part}. */
+    private static void operated(ServerPlayer player, BlockPos table, Implant.Part part) {
+        player.level().blockEvent(table, OtherSide.SURGERY_TABLE.get(), SurgeryTableBlock.OPERATE, part.ordinal());
     }
 
     /** Whether {@code player} stands near the Surgery Table at {@code pos}. */
@@ -558,7 +579,7 @@ public final class Cyber {
 
     static Sync sync(ServerPlayer player) {
         CyberData data = of(player);
-        return new Sync(player.getId(), data.implants | (data.spine ? Sync.SPINE : 0) | (data.robot > 0 ? Sync.ROBOT : 0), data.active, data.cooldown);
+        return new Sync(player.getId(), data.implants | (data.spine ? Sync.SPINE : 0) | (data.robot > 0 ? Sync.ROBOT : 0), data.active, data.cooldown, data.rebirthWait);
     }
 
     /** Sends the player's implants to them and to everyone who sees them. */

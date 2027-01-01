@@ -4,6 +4,7 @@ import com.marco.otherside.OtherSide;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -28,23 +29,22 @@ import javax.annotation.Nullable;
 import java.util.function.Consumer;
 
 /**
- * The Surgery Table (since 1.42.0): an iron operating table with robotic arms around it (since 1.44.0 a ripperdoc's
- * reclined chair, padded, on a pedestal, with the arms on posts at its sides and a monitor). Right-clicking opens the
- * surgery (client): the camera zooms into the player's body, which turns to bones and nerves, and implants are put in or
- * taken out ({@link Cyber#install}, {@link Cyber#remove}).
+ * The Surgery Table (since 1.42.0): since 1.104.0 the chair of Marco's sheet, padded in dark leather on a pedestal, with two
+ * robotic arms at its shoulders (model: tools/clinic_1104_chair.py; the arms: SurgeryTableRenderer). Right-clicking sits the
+ * player on it ({@link SurgerySeatEntity}) and opens the surgery (client), where implants are put in or taken out
+ * ({@link Cyber#install}, {@link Cyber#remove}). The facing is the side its back is at, as it was in the tables before it.
  */
 public class SurgeryTableBlock extends BaseEntityBlock {
 
     public static final MapCodec<SurgeryTableBlock> CODEC = simpleCodec(SurgeryTableBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
-    /** Since 1.44.0 a reclined chair: the seat on its pedestal, and the backrest rising at the head (the facing side). */
-    private static final VoxelShape SEAT = Shapes.or(Block.box(3.0D, 0.0D, 4.0D, 13.0D, 8.0D, 13.0D), Block.box(0.0D, 8.0D, 4.0D, 16.0D, 13.0D, 16.0D));
+    /** The foot, the pedestal, the seat with its armrests and the back, its back toward the north. */
+    private static final VoxelShape CHAIR = Shapes.or(Block.box(2.0D, 0.0D, 2.0D, 14.0D, 4.0D, 14.0D), Block.box(5.0D, 4.0D, 5.0D, 11.0D, 10.3D, 11.0D),
+            Block.box(1.4D, 10.3D, 1.2D, 14.6D, 15.6D, 15.3D), Block.box(-1.0D, 11.0D, 4.1D, 1.5D, 20.0D, 14.7D), Block.box(14.5D, 11.0D, 4.1D, 17.0D, 20.0D, 14.7D),
+            Block.box(2.0D, 13.0D, -0.3D, 14.0D, 29.6D, 4.6D), Block.box(4.0D, 29.6D, -0.5D, 12.0D, 35.2D, 3.4D));
     private static final java.util.Map<Direction, VoxelShape> SHAPES = new java.util.EnumMap<>(java.util.Map.of(
-            Direction.NORTH, Shapes.or(SEAT, Block.box(1.0D, 8.0D, 0.0D, 15.0D, 20.0D, 7.0D)),
-            Direction.SOUTH, Shapes.or(rotated(SEAT, 2), Block.box(1.0D, 8.0D, 9.0D, 15.0D, 20.0D, 16.0D)),
-            Direction.EAST, Shapes.or(rotated(SEAT, 1), Block.box(9.0D, 8.0D, 1.0D, 16.0D, 20.0D, 15.0D)),
-            Direction.WEST, Shapes.or(rotated(SEAT, 3), Block.box(0.0D, 8.0D, 1.0D, 7.0D, 20.0D, 15.0D))));
+            Direction.NORTH, CHAIR, Direction.SOUTH, rotated(CHAIR, 2), Direction.EAST, rotated(CHAIR, 1), Direction.WEST, rotated(CHAIR, 3)));
 
     /** {@code shape} turned {@code quarters} times clockwise (seen from above) round the block's middle. */
     private static VoxelShape rotated(VoxelShape shape, int quarters) {
@@ -78,7 +78,7 @@ public class SurgeryTableBlock extends BaseEntityBlock {
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return RenderShape.ENTITYBLOCK_ANIMATED; // (SurgeryTableRenderer draws all of it)
     }
 
     @Override
@@ -89,7 +89,8 @@ public class SurgeryTableBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        // its back away from the one who sets it down
+        return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection());
     }
 
     @Override
@@ -106,6 +107,8 @@ public class SurgeryTableBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) {
             clientOpen.accept(pos);
+        } else if (player instanceof ServerPlayer sitting) {
+            SurgerySeatEntity.sit(sitting, pos, state); // (taken by another: they operate standing beside it)
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -116,15 +119,34 @@ public class SurgeryTableBlock extends BaseEntityBlock {
         return new SurgeryTableBlockEntity(pos, state);
     }
 
-    /** The block entity only carries the arms' animation (client). */
+    /** Event of {@link #triggerEvent}: the arms put an implant in or take one out; its value, the part of the body. */
+    public static final int OPERATE = 1;
+
+    /** The block entity only carries what the arms do (client). */
     public static class SurgeryTableBlockEntity extends BlockEntity {
 
-        /** Client: how busy the arms are (0 idle, 1 operating), eased. */
-        public float busy;
-        public long lastFrame;
+        /** Client: the game time somebody was last seen on the chair, and the time the arms last began to operate, with the part. */
+        public long seatedAt = -1000L;
+        public long operatedAt = -1000L;
+        public Implant.Part part = Implant.Part.CHEST;
+        /** Client: what the renderer keeps between frames (how busy the arms are, where their claws are). */
+        @Nullable
+        public Object arms;
 
         public SurgeryTableBlockEntity(BlockPos pos, BlockState state) {
             super(OtherSide.SURGERY_TABLE_ENTITY.get(), pos, state);
+        }
+
+        @Override
+        public boolean triggerEvent(int id, int value) {
+            if (id != OPERATE) {
+                return super.triggerEvent(id, value);
+            }
+            if (this.level != null) {
+                this.operatedAt = this.level.getGameTime();
+                this.part = Implant.Part.values()[Math.floorMod(value, Implant.Part.values().length)];
+            }
+            return true;
         }
     }
 }

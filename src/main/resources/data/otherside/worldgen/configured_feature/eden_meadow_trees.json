@@ -1,0 +1,16 @@
+{
+  "type": "otherside:eden_tree",
+  "config": {
+    "trees": [
+      {
+        "kind": "windswept",
+        "weight": 3
+      },
+      {
+        "kind": "young",
+        "weight": 1
+      }
+    ],
+    "seek": true
+  }
+}

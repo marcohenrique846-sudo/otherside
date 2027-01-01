@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "otherside:block/veilcap_stem",
+    "end": "otherside:block/veilcap_stem_top"
+  }
+}

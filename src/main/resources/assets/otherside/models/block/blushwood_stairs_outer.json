@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "otherside:block/blushwood_planks",
+    "side": "otherside:block/blushwood_planks",
+    "top": "otherside:block/blushwood_planks"
+  }
+}

@@ -46,6 +46,7 @@ public final class OtsCommand {
                 .then(Magic.command().requires(source -> source.hasPermission(2)))
                 .then(com.marco.otherside.city.Bytecoins.command().requires(source -> source.hasPermission(2)))
                 .then(com.marco.otherside.hearth.Hearthlands.command().requires(source -> source.hasPermission(2)))
+                .then(com.marco.otherside.eden.CrimsonEden.command().requires(source -> source.hasPermission(2))) // (1.104.0)
                 .then(com.marco.otherside.hearth.village.Villages.command().requires(source -> source.hasPermission(2)))
                 .then(race().requires(source -> source.hasPermission(2)))
                 .then(reincarnation()));

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "otherside:block/dawnstone_brick_slab"
+    },
+    "type=double": {
+      "model": "otherside:block/dawnstone_bricks"
+    },
+    "type=top": {
+      "model": "otherside:block/dawnstone_brick_slab_top"
+    }
+  }
+}

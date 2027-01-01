@@ -23,7 +23,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 /**
  * 1.101.0: the plants: grass shorter than short grass, banana plants (a stem that falls whole when cut, a crown of great leaves, a bunch
  * that ripens on its side and is picked by hand) and pineapples, eaten and planted alike. Textures, models, loot and where they grow:
- * {@code tools/flora_1101_assets.py}.
+ * {@code tools/flora_1101_assets.py}; the banana plant since 1.104.0 and where both grow (jungles only): {@code tools/grove_1104_assets.py}.
  */
 public final class Flora {
 
@@ -32,7 +32,7 @@ public final class Flora {
     public static final DeferredItem<BlockItem> LOW_GRASS_ITEM = OtherSide.ITEMS.registerSimpleBlockItem(LOW_GRASS);
 
     public static final DeferredBlock<BananaPlant.Stem> BANANA_STEM = OtherSide.BLOCKS.registerBlock("banana_stem", BananaPlant.Stem::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).strength(0.8F).sound(SoundType.BAMBOO_WOOD).ignitedByLava().pushReaction(PushReaction.DESTROY).noOcclusion());
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).strength(0.8F).sound(SoundType.BAMBOO_WOOD).randomTicks().ignitedByLava().pushReaction(PushReaction.DESTROY).noOcclusion());
     public static final DeferredItem<BlockItem> BANANA_STEM_ITEM = OtherSide.ITEMS.registerSimpleBlockItem(BANANA_STEM);
     public static final DeferredBlock<BananaPlant.Crown> BANANA_CROWN = OtherSide.BLOCKS.registerBlock("banana_crown", BananaPlant.Crown::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).strength(0.3F).sound(SoundType.AZALEA_LEAVES).noCollission().noOcclusion().randomTicks().ignitedByLava().pushReaction(PushReaction.DESTROY));

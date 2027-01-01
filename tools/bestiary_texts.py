@@ -635,6 +635,7 @@ DATES = {
     '1.101.0': '2026-12-29',
     '1.102.0': '2026-12-30',
     '1.103.0': '2026-12-30',
+    '1.104.0': '2027-01-01',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -1099,6 +1100,65 @@ told(I, 'soul_bench', 'Visual refeito pela folha de referência, com luzes e alm
 told(I, 'vesperite_sword', 'Guarda própria com as duas mãos, três golpes em sequência e cortes de luz. Agora pede barras de Vesperita.', 'A guard of its own with both hands, three blows in a chain and cuts of light. Now takes Vesperite Ingots.')
 told(I, 'archmage_robe', 'A gola e as ombreiras desceram: não atravessam mais o pescoço.', 'The collar and the shoulder guards sit lower: they no longer cross the neck.')
 told(I, 'adventure_book', 'Ganhou o capítulo da Bancada das Almas, e a página de um item mostra também o que se faz na fornalha.', 'It gained the chapter of the Soul Bench, and an item\'s page also shows what a furnace makes.')
+
+# 1.104.0: the Crimson Eden and the rift to it; the surgery chair, the Ancient Blade, the banana plants, the guardian's voice
+V = '1.104.0'
+for _id, _pt, _en in (
+    ('blushwood_log', 'Tronco das árvores vermelhas do Éden Rubro.', "Log of the Crimson Eden's red trees."),
+    ('stripped_blushwood_log', 'O tronco de Pau-rubro sem casca, rosado e liso.', 'The blushwood log without its bark, rosy and smooth.'),
+    ('blushwood_wood', 'Casca de Pau-rubro em todos os lados.', 'Blushwood bark on every side.'),
+    ('stripped_blushwood_wood', 'Madeira de Pau-rubro lisa em todos os lados.', 'Smooth blushwood on every side.'),
+    ('blushwood_planks', 'Tábuas cor de coral, feitas do tronco ou do Talo de Cogumelo-véu.', 'Coral planks, made from the log or from Veilcap Stem.'),
+    ('blushwood_stairs', 'Escadas de madeira coral.', 'Stairs of coral wood.'),
+    ('blushwood_slab', 'Meio bloco de madeira coral.', 'Half a block of coral wood.'),
+    ('blushwood_fence', 'Cerca de madeira coral.', 'A fence of coral wood.'),
+    ('blushwood_fence_gate', 'Portão para a cerca de Pau-rubro.', 'A gate for the blushwood fence.'),
+    ('blushwood_door', 'Porta com uma janela redonda.', 'A door with a round window.'),
+    ('blushwood_trapdoor', 'Alçapão vazado, com uma cruz no meio.', 'An open trapdoor with a cross in the middle.'),
+    ('blushwood_button', 'Botão de madeira coral.', 'A button of coral wood.'),
+    ('blushwood_pressure_plate', 'Dá sinal quando algo pisa nela.', 'Gives a signal when something steps on it.'),
+    ('blushwood_leaves', 'Folhas de um vermelho claro.', 'Leaves of a light red.'),
+    ('flowering_blushwood_leaves', 'Folhas vermelhas com flores cor de creme.', 'Red leaves with cream blossoms.'),
+    ('blushwood_sapling', 'Vira um Pau-rubro; quatro juntas viram um gigante.', 'Grows into a blushwood; four together grow a giant.'),
+    ('blushwood_petals', 'Flores caídas que cobrem o chão.', 'Fallen blossoms that cover the ground.'),
+    ('veilcap_stem', 'O tronco pálido dos cogumelos gigantes do Bosque dos Véus; rende tábuas.', "The pale trunk of the Veil Grove's giant mushrooms; it yields planks."),
+    ('veilcap_block', 'O chapéu coral dos cogumelos gigantes, com pintas claras.', "The giant mushrooms' coral cap, with pale spots."),
+    ('veilcap', 'Pequeno, mas cresce até virar um cogumelo gigante.', 'Small, but it grows into a giant mushroom.'),
+    ('blush_veil', 'Cipó claro que cresce para baixo e pode ser escalado.', 'A pale vine that grows downwards and can be climbed.'),
+    ('lume', 'Fruto que brilha como uma lanterna, no chão ou pendurado.', 'A fruit that shines like a lantern, standing or hanging.'),
+    ('dawnstone', 'A pedra pálida de que o Éden Rubro é feito.', 'The pale stone the Crimson Eden is made of.'),
+    ('dawnstone_bricks', 'Tijolos claros e rosados de Pedra Aurora.', 'Light, rosy bricks of Dawnstone.'),
+    ('dawnstone_brick_stairs', 'Escadas de tijolos claros.', 'Stairs of pale bricks.'),
+    ('dawnstone_brick_slab', 'Meio bloco de tijolos claros.', 'Half a block of pale bricks.'),
+    ('dawnstone_brick_wall', 'Muro de tijolos claros.', 'A wall of pale bricks.'),
+    ('blush_turf', 'Relva coral sobre pedra; só sai inteira com Toque Suave.', 'Coral turf on stone; only Silk Touch takes it whole.'),
+    ('blush_sand', 'Areia clara das praias do Éden Rubro; cai como a comum.', "Light sand of the Crimson Eden's shores; it falls like any sand."),
+    ('blush_grass', 'Capim vermelho-claro; farinha de osso o faz crescer.', 'Light red grass; bone meal makes it taller.'),
+    ('tall_blush_grass', 'Capim de dois blocos com espigas claras.', 'Two-block grass with pale ears.'),
+    ('coral_star', 'Flor em forma de estrela que vira corante rosa.', 'A star-shaped flower that makes pink dye.'),
+    ('dawn_bell', 'Flor de sinos claros que vira corante branco.', 'A flower of pale bells that makes white dye.'),
+    ('blush_reed', "Junco da beira d'água, com o pé na areia ou na água rasa.", 'A waterside reed, its foot in sand or shallow water.'),
+    ('blush_lily', 'Folha com uma flor clara que flutua na água.', 'A pad with a pale flower that floats on water.'),
+):
+    DATA[(I, _id)] = (_pt, _en, [(V, 'Chegou com o Éden Rubro.', 'Came with the Crimson Eden.')])
+for _id, _pt, _en in (
+    ('rift_rock', 'A rocha vermelho-clara das paredes da Fenda Rubra, o buraco de luz dos Bosques de Bétulas Violeta que leva ao Éden Rubro.', 'The light red rock of the walls of the Crimson Rift, the hole of light in the Violet Birch Forests that leads to the Crimson Eden.'),
+    ('veined_rift_rock', 'Rocha da Fenda com veios que brilham.', 'Rift rock with veins that glow.'),
+):
+    DATA[(I, _id)] = (_pt, _en, [(V, 'Chegou com a Fenda Rubra.', 'Came with the Crimson Rift.')])
+DATA[(I, 'surgery_table')] = (
+    'Uma cadeira de cirurgia com dois braços robóticos. Clique nela para sentar e abrir a cirurgia: clique num implante ou arraste-o até o corpo para instalar, e segure o clique num instalado para tirar (um por parte do corpo). O primeiro implante faz de você um Ciber-humano.',
+    'A surgery chair with two robotic arms. Click it to sit down and open the surgery: click an implant or drag it onto the body to install it, and hold the click on an installed one to take it out (one per part of the body). The first implant makes you a Cyber-human.',
+    DATA[(I, 'surgery_table')][2])
+told(I, 'surgery_table', 'Modelo novo pela folha de referência: cadeira de couro com braços que se mexem e operam. Agora você senta nela, e o menu é outro, com o corpo ligado às partes por linhas de luz.',
+     'A new model after its reference sheet: a leather chair whose arms move and operate. You now sit in it, and its menu is another, the body joined to its parts by lines of light.')
+told(C, 'ancient_blade', 'Modelo novo: lâmina de cristal com gravuras douradas, fitas de luz e pequenas espadas espectrais em volta. A barra de vida também é outra, com um medalhão e fogo por dentro.',
+     'A new model: a crystal blade with golden engravings, ribbons of light and small spectral swords about it. Its health bar is another as well, with a medallion and fire inside.')
+told(C, 'dune_guardian', 'Sons novos para cada golpe, passo e estado dela, feitos com gravações do próprio jogo.', 'New sounds for each blow, step and state, made with the game\'s own recordings.')
+for _id in ('banana_stem', 'banana_sapling', 'banana'):
+    told(I, _id, 'Bananeiras refeitas: caule de bainhas, folhas arqueadas e rasgadas, cachos com o coração roxo e várias alturas. Agora só nascem nas selvas.',
+         'Banana plants remade: a stem of sheaths, arched and torn leaves, bunches with their purple heart and several heights. They now only grow in jungles.')
+told(I, 'pineapple', 'Agora só nasce nas selvas.', 'Now only grows in jungles.')
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

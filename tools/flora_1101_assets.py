@@ -468,3 +468,6 @@ if __name__ == '__main__':
     data()
     texts()
     print('done')
+    # 1.104.0: the banana plant is another, and it and the pineapple are of the jungles alone: what was written above for them goes again
+    import runpy
+    runpy.run_path(os.path.join(ROOT, 'tools', 'grove_1104_assets.py'), run_name='__main__')

@@ -44,6 +44,48 @@
     },
     "otherside:violet_glow_berries": {
       "chance": 0.3
+    },
+    "otherside:blushwood_leaves": {
+      "chance": 0.3
+    },
+    "otherside:flowering_blushwood_leaves": {
+      "chance": 0.3
+    },
+    "otherside:blush_grass": {
+      "chance": 0.3
+    },
+    "otherside:blushwood_sapling": {
+      "chance": 0.3
+    },
+    "otherside:blushwood_petals": {
+      "chance": 0.3
+    },
+    "otherside:blush_veil": {
+      "chance": 0.5
+    },
+    "otherside:tall_blush_grass": {
+      "chance": 0.5
+    },
+    "otherside:blush_reed": {
+      "chance": 0.5
+    },
+    "otherside:coral_star": {
+      "chance": 0.65
+    },
+    "otherside:dawn_bell": {
+      "chance": 0.65
+    },
+    "otherside:veilcap": {
+      "chance": 0.65
+    },
+    "otherside:blush_lily": {
+      "chance": 0.65
+    },
+    "otherside:lume": {
+      "chance": 0.65
+    },
+    "otherside:veilcap_block": {
+      "chance": 0.85
     }
   }
 }

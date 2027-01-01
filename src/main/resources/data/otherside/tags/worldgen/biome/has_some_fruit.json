@@ -1,9 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "#minecraft:is_savanna",
-    "minecraft:beach",
-    "minecraft:swamp",
-    "minecraft:mangrove_swamp"
-  ]
-}

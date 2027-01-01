@@ -7,16 +7,19 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.BushBlock;
@@ -26,6 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -36,7 +40,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** 1.101.0: the parts of a banana plant, how one comes up, and the groves of them. */
+/**
+ * 1.101.0: the parts of a banana plant, how one comes up, and the groves of them. Since 1.104.0 the stem narrows from its foot to its top, a shoot grows
+ * through two young plants before it bears, and no part is ever left in the air. Models: {@code tools/grove_1104_assets.py}.
+ */
 public final class BananaPlant {
 
     private BananaPlant() {
@@ -66,7 +73,8 @@ public final class BananaPlant {
             return false;
         }
         for (int y = 0; y < height; y++) {
-            level.setBlock(pos.above(y), Flora.BANANA_STEM.get().defaultBlockState(), 3);
+            Part part = y == 0 ? Part.FOOT : y == height - 1 ? Part.TOP : y == height - 2 ? Part.UPPER : Part.MID;
+            level.setBlock(pos.above(y), Flora.BANANA_STEM.get().defaultBlockState().setValue(Stem.PART, part), 3);
         }
         level.setBlock(pos.above(height), Flora.BANANA_CROWN.get().defaultBlockState(), 3);
         bear(level, pos.above(height), random, ripe ? 1 + random.nextInt(3) : 0);
@@ -99,14 +107,58 @@ public final class BananaPlant {
         return state;
     }
 
+    /** A part that something took the support of without telling it (a builder, another mod) falls too, when its turn comes. */
+    private static boolean fell(BlockState state, ServerLevel level, BlockPos pos) {
+        if (state.canSurvive(level, pos)) {
+            return false;
+        }
+        level.destroyBlock(pos, true);
+        return true;
+    }
+
+    /** How far up the stem: it is widest at its foot. */
+    public enum Part implements StringRepresentable {
+        FOOT("foot", 2.5D), MID("mid", 3.5D), UPPER("upper", 4.0D), TOP("top", 4.5D);
+
+        private final String id;
+        private final VoxelShape shape;
+
+        Part(String id, double in) {
+            this.id = id;
+            this.shape = Block.box(in, 0.0D, in, 16.0D - in, 16.0D, 16.0D - in);
+        }
+
+        @Override
+        public String getSerializedName() {
+            return this.id;
+        }
+    }
+
     /** The stem: leaf stalks one round another. It stands on soil or on more of itself. */
     public static class Stem extends Block {
 
         public static final MapCodec<Stem> CODEC = simpleCodec(Stem::new);
-        private static final VoxelShape SHAPE = Block.box(4.0D, 0.0D, 4.0D, 12.0D, 16.0D, 12.0D);
+        /** (Stems of older worlds have none written: they are the middle one until they are next touched, or ticked.) */
+        public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
 
         public Stem(Properties properties) {
             super(properties);
+            this.registerDefaultState(this.stateDefinition.any().setValue(PART, Part.MID));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(PART);
+        }
+
+        private Part partAt(LevelReader level, BlockPos pos) {
+            return !level.getBlockState(pos.below()).is(this) ? Part.FOOT : !level.getBlockState(pos.above()).is(this) ? Part.TOP
+                    : !level.getBlockState(pos.above(2)).is(this) ? Part.UPPER : Part.MID;
+        }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext context) {
+            return this.defaultBlockState().setValue(PART, this.partAt(context.getLevel(), context.getClickedPos()));
         }
 
         @Override
@@ -116,7 +168,7 @@ public final class BananaPlant {
 
         @Override
         protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-            return SHAPE;
+            return state.getValue(PART).shape;
         }
 
         @Override
@@ -126,13 +178,18 @@ public final class BananaPlant {
 
         @Override
         protected BlockState updateShape(BlockState state, Direction side, BlockState other, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
-            return falling(this, state, level, pos);
+            return falling(this, state, level, pos).setValue(PART, this.partAt(level, pos));
         }
 
         @Override
         protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-            if (!state.canSurvive(level, pos)) {
-                level.destroyBlock(pos, true);
+            fell(state, level, pos);
+        }
+
+        @Override
+        protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+            if (!fell(state, level, pos) && state.getValue(PART) != this.partAt(level, pos)) {
+                level.setBlock(pos, state.setValue(PART, this.partAt(level, pos)), 2);
             }
         }
     }
@@ -169,9 +226,7 @@ public final class BananaPlant {
 
         @Override
         protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-            if (!state.canSurvive(level, pos)) {
-                level.destroyBlock(pos, true);
-            }
+            fell(state, level, pos);
         }
 
         @Override
@@ -181,7 +236,7 @@ public final class BananaPlant {
 
         @Override
         protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-            if (random.nextInt(4) != 0) {
+            if (fell(state, level, pos) || random.nextInt(4) != 0) {
                 return;
             }
             for (Direction side : Direction.Plane.HORIZONTAL) {
@@ -247,9 +302,7 @@ public final class BananaPlant {
 
         @Override
         protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-            if (!state.canSurvive(level, pos)) {
-                level.destroyBlock(pos, true);
-            }
+            fell(state, level, pos);
         }
 
         @Override
@@ -258,13 +311,8 @@ public final class BananaPlant {
         }
 
         @Override
-        protected boolean isRandomlyTicking(BlockState state) {
-            return state.getValue(AGE) < RIPE;
-        }
-
-        @Override
         protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-            if (state.getValue(AGE) < RIPE && random.nextInt(5) == 0) {
+            if (!fell(state, level, pos) && state.getValue(AGE) < RIPE && random.nextInt(5) == 0) {
                 level.setBlock(pos, state.cycle(AGE), 2);
             }
         }
@@ -306,14 +354,23 @@ public final class BananaPlant {
         }
     }
 
-    /** A shoot, from the crown of another. */
+    /** A shoot, from the crown of another: up, knee high, chest high, and then a plant that bears. */
     public static class Sapling extends BushBlock implements BonemealableBlock {
 
         public static final MapCodec<Sapling> CODEC = simpleCodec(Sapling::new);
-        private static final VoxelShape SHAPE = Block.box(3.0D, 0.0D, 3.0D, 13.0D, 13.0D, 13.0D);
+        public static final int GROWN = 2;
+        public static final IntegerProperty STAGE = IntegerProperty.create("stage", 0, GROWN);
+        private static final VoxelShape[] SHAPES = {Block.box(4.0D, 0.0D, 4.0D, 12.0D, 12.0D, 12.0D), Block.box(3.0D, 0.0D, 3.0D, 13.0D, 16.0D, 13.0D),
+                Block.box(3.0D, 0.0D, 3.0D, 13.0D, 24.0D, 13.0D)};
 
         public Sapling(Properties properties) {
             super(properties);
+            this.registerDefaultState(this.stateDefinition.any().setValue(STAGE, 0));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(STAGE);
         }
 
         @Override
@@ -323,7 +380,7 @@ public final class BananaPlant {
 
         @Override
         protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-            return SHAPE;
+            return SHAPES[state.getValue(STAGE)];
         }
 
         @Override
@@ -331,10 +388,19 @@ public final class BananaPlant {
             return Flora.soil(state);
         }
 
+        private static void advance(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+            if (state.getValue(STAGE) < GROWN) {
+                level.setBlock(pos, state.cycle(STAGE), 2);
+            } else {
+                grow(level, pos, random, false);
+            }
+        }
+
+        // (three steps, each three times as quick as the one there was: it takes as long as it did)
         @Override
         protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-            if (random.nextInt(10) == 0 && level.getMaxLocalRawBrightness(pos.above()) >= 9) {
-                grow(level, pos, random, false);
+            if (random.nextInt(10) < 3 && level.getMaxLocalRawBrightness(pos.above()) >= 9) {
+                advance(level, random, pos, state);
             }
         }
 
@@ -345,16 +411,16 @@ public final class BananaPlant {
 
         @Override
         public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
-            return random.nextFloat() < 0.4F;
+            return random.nextFloat() < 0.8F;
         }
 
         @Override
         public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
-            grow(level, pos, random, false);
+            advance(level, random, pos, state);
         }
     }
 
-    /** One to five of them close together. */
+    /** One to five of them close together, with a young one or two between. */
     public static class Grove extends Feature<NoneFeatureConfiguration> {
 
         public Grove() {
@@ -368,17 +434,28 @@ public final class BananaPlant {
             int want = 1 + random.nextInt(5);
             int up = 0;
             for (int i = 0; i < want * 4 && up < want; i++) {
-                BlockPos at = i == 0 ? context.origin() : context.origin().offset(random.nextInt(9) - 4, 0, random.nextInt(9) - 4);
-                at = level.getHeightmapPos(Heightmap.Types.OCEAN_FLOOR_WG, at);
-                // (a jungle's roof is over most of its ground: down through it)
-                for (int down = 0; down < 40 && !Flora.soil(level, at.below()) && at.getY() > level.getMinBuildHeight() + 1; down++) {
-                    at = at.below();
-                }
+                BlockPos at = ground(level, i == 0 ? context.origin() : context.origin().offset(random.nextInt(9) - 4, 0, random.nextInt(9) - 4));
                 if (Math.abs(at.getY() - context.origin().getY()) < 45 && !crowded(level, at) && grow(level, at, random, true)) {
                     up++;
                 }
             }
+            for (int i = up == 0 ? 0 : random.nextInt(3); i > 0; i--) {
+                BlockPos at = ground(level, context.origin().offset(random.nextInt(11) - 5, 0, random.nextInt(11) - 5));
+                BlockState shoot = Flora.BANANA_SAPLING.get().defaultBlockState().setValue(Sapling.STAGE, random.nextInt(Sapling.GROWN + 1));
+                if (Math.abs(at.getY() - context.origin().getY()) < 45 && level.isEmptyBlock(at) && level.isEmptyBlock(at.above()) && !crowded(level, at) && shoot.canSurvive(level, at)) {
+                    level.setBlock(at, shoot, 3);
+                }
+            }
             return up > 0;
+        }
+
+        private static BlockPos ground(WorldGenLevel level, BlockPos pos) {
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.OCEAN_FLOOR_WG, pos);
+            // (a jungle's roof is over most of its ground: down through it)
+            for (int down = 0; down < 40 && !Flora.soil(level, at.below()) && at.getY() > level.getMinBuildHeight() + 1; down++) {
+                at = at.below();
+            }
+            return at;
         }
 
         /** Another stem right beside it. */

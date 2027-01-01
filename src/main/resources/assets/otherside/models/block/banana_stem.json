@@ -1,81 +1,16 @@
 {
   "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "otherside:models/block/banana_stem.obj",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "flip_v": false,
   "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
   "textures": {
-    "t": "otherside:block/banana_stem",
-    "top": "otherside:block/banana_stem_top",
+    "stem": "otherside:block/banana_stem",
+    "end": "otherside:block/banana_stem_top",
+    "leaf": "otherside:block/banana_leaf",
     "particle": "otherside:block/banana_stem"
-  },
-  "elements": [
-    {
-      "from": [
-        4,
-        0,
-        4
-      ],
-      "to": [
-        12,
-        16,
-        12
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            8,
-            16
-          ],
-          "texture": "#t"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            8,
-            16
-          ],
-          "texture": "#t"
-        },
-        "west": {
-          "uv": [
-            8,
-            0,
-            16,
-            16
-          ],
-          "texture": "#t"
-        },
-        "east": {
-          "uv": [
-            8,
-            0,
-            16,
-            16
-          ],
-          "texture": "#t"
-        },
-        "up": {
-          "uv": [
-            4,
-            4,
-            12,
-            12
-          ],
-          "texture": "#top",
-          "cullface": "up"
-        },
-        "down": {
-          "uv": [
-            4,
-            4,
-            12,
-            12
-          ],
-          "texture": "#top",
-          "cullface": "down"
-        }
-      }
-    }
-  ]
+  }
 }

@@ -76,6 +76,8 @@ public class OtherSideClient {
         }
 
         modEventBus.addListener(this::onClientSetup);
+        com.marco.otherside.client.eden.EdenClient.register(modEventBus); // (1.104.0)
+        com.marco.otherside.client.rift.RiftClient.register(modEventBus);
         modEventBus.addListener(this::registerRenderers);
         modEventBus.addListener(this::registerLayerDefinitions);
         modEventBus.addListener(this::registerGuiLayers);
@@ -384,6 +386,7 @@ public class OtherSideClient {
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AgentBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AncientBladeBossBar::onBossBar);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AncientBladeBossBar::onLayer);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.DuneBossBar::onBossBar);
         // 1.78.0: the colossus of the grey isle: drawn where the clock puts it, heard and felt
@@ -574,6 +577,7 @@ public class OtherSideClient {
         event.registerBlockEntityRenderer(com.marco.otherside.energy.Energy.ITEM_CABLE.get(), com.marco.otherside.client.energy.ItemCableRenderer::new);
         event.registerBlockEntityRenderer(OtherSide.HOLO_PROJECTOR_ENTITY.get(), com.marco.otherside.client.computer.HologramRenderer::new);
         event.registerBlockEntityRenderer(OtherSide.SURGERY_TABLE_ENTITY.get(), com.marco.otherside.client.cyber.SurgeryTableRenderer::new);
+        event.registerEntityRenderer(com.marco.otherside.cyber.SurgerySeatEntity.TYPE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerBlockEntityRenderer(com.marco.otherside.bench.SoulBench.ENTITY.get(), com.marco.otherside.client.renderer.SoulBenchRenderer::new);
         event.registerBlockEntityRenderer(OtherSide.SOUL_ALTAR_ENTITY.get(), com.marco.otherside.client.renderer.SoulAltarRenderer::new);
         event.registerEntityRenderer(OtherSide.STONE_MIMIC.get(), com.marco.otherside.client.renderer.StoneMimicRenderer::new);

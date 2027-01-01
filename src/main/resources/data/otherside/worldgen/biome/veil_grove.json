@@ -1,0 +1,65 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.8,
+  "downfall": 0.6,
+  "creature_spawn_probability": 0.14,
+  "carvers": {},
+  "features": [
+    [],
+    [
+      "otherside:eden_pool"
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "otherside:eden_falls"
+    ],
+    [
+      "otherside:eden_grove_trees",
+      "otherside:eden_growth"
+    ],
+    []
+  ],
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "creature": [
+      {
+        "type": "minecraft:mooshroom",
+        "weight": 10,
+        "minCount": 2,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:rabbit",
+        "weight": 4,
+        "minCount": 2,
+        "maxCount": 3
+      }
+    ],
+    "misc": [],
+    "monster": [],
+    "underground_water_creature": [],
+    "water_ambient": [],
+    "water_creature": []
+  },
+  "spawn_costs": {},
+  "effects": {
+    "fog_color": 16768470,
+    "sky_color": 16236738,
+    "water_color": 5429718,
+    "water_fog_color": 5883078,
+    "grass_color": 15900812,
+    "foliage_color": 15629164,
+    "music": {
+      "sound": "minecraft:music.overworld.lush_caves",
+      "min_delay": 12000,
+      "max_delay": 24000,
+      "replace_current_music": false
+    }
+  }
+}

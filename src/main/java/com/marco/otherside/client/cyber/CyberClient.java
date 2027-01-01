@@ -85,6 +85,41 @@ public final class CyberClient {
             return sync == null ? 0 : sync.implants();
         };
         Cyber.clientRunning = CyberClient::running;
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(CyberClient::onUse);
+    }
+
+    /**
+     * 1.104.0: the Surgery Table is two blocks tall but only one block: a click on its back or headrest, up in the block above,
+     * is passed on to it.
+     */
+    private static void onUse(net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!event.isUseItem() || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || mc.player == null || mc.level == null || mc.gameMode == null
+                || mc.player.isSpectator()) {
+            return;
+        }
+        Vec3 eye = mc.player.getEyePosition();
+        Vec3 look = mc.player.getViewVector(1.0F);
+        double reach = mc.player.blockInteractionRange();
+        if (mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS) {
+            reach = Math.min(reach, mc.hitResult.getLocation().distanceTo(eye));
+        }
+        for (double d = 0.0D; d < reach; d += 0.05D) {
+            Vec3 at = eye.add(look.scale(d));
+            net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(at).below();
+            var state = mc.level.getBlockState(pos);
+            if (!state.is(OtherSide.SURGERY_TABLE.get())) {
+                continue;
+            }
+            for (AABB box : state.getShape(mc.level, pos).toAabbs()) {
+                if (box.move(pos).contains(at)) {
+                    mc.gameMode.useItemOn(mc.player, event.getHand(), new net.minecraft.world.phys.BlockHitResult(at, net.minecraft.core.Direction.UP, pos, false));
+                    event.setSwingHand(true);
+                    event.setCanceled(true);
+                    return;
+                }
+            }
+        }
     }
 
     /** What the client knows of {@code player}'s implants (null: none told). */
@@ -126,8 +161,8 @@ public final class CyberClient {
         // the accelerators count down here between the server's syncs
         for (Map.Entry<Integer, Cyber.Sync> e : STATES.entrySet()) {
             Cyber.Sync s = e.getValue();
-            if (s.active() > 0 || s.cooldown() > 0) {
-                e.setValue(new Cyber.Sync(s.entity(), s.implants(), Math.max(0, s.active() - 1), Math.max(0, s.cooldown() - 1)));
+            if (s.active() > 0 || s.cooldown() > 0 || s.core() > 0) {
+                e.setValue(new Cyber.Sync(s.entity(), s.implants(), Math.max(0, s.active() - 1), Math.max(0, s.cooldown() - 1), Math.max(0, s.core() - 1)));
             }
         }
         local = STATES.get(mc.player.getId());

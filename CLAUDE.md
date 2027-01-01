@@ -164,13 +164,12 @@ entre as contas do Claude.
   os pequenos. Demo de todas as telas: `screens`.
 - Desde a 1.98.0: a Mit mais velha em blocos vem de `tools/mit_block/` (`build.py` → `model.js` → `export.js`; o `tools/mit_adult_export.js` é do modelo antigo, não rode) e o **Guardião das Areias** de `tools/dune_guardian/` (`build.py` →
   `model.js` → `motion.js` → `export.js`; os tempos dos golpes estão também em `DuneGuardianEntity`: mude os dois). O jogo desenha um lado só das faces desses modelos. A **Pirâmide do Sol** é `worldgen/pyramid/SunPyramidPlan` (estrutura ainda com o id
-  `desert_sanctuary`; `testSunPyramid` cobra que tudo seja alcançável a pé). Assets: `tools/dune_198_assets.py` e `dune_198_sounds.py`. Demos: `dune`, `pyramid`, `dance`.
+  `desert_sanctuary`; `testSunPyramid` cobra que tudo seja alcançável a pé). Assets: `tools/dune_198_assets.py` (sons: veja 1.104.0). Demos: `dune`, `pyramid`, `dance`.
 - Desde a 1.99.0 **não há mais** sistema de combate (`combat/`), raça vampiro nem menu F6. No lugar do menu há o **Livro de Aventuras** (`item/AdventureBookItem`, `client/book/`): `BookScreen` é o livro (capa, folhas que se curvam, fitas),
   `BookChapters` os seis capítulos, `BookPage` a escrita e `BookArt` as peças. Arte e textos: `tools/book_199_assets.py`. **Criatura nova pede desenho**: `-PcutsceneDemo=sketch` fotografa todas e `python tools/book_199_sketches.py` faz os
   desenhos a tinta (`testAdventureBook` cobra). Os ícones dos itens (32×32) vêm todos de `tools/items_199_sprites.py` (item novo: acrescente uma função lá; os `tools/*_assets.py` antigos ainda sabem gerar os velhos: não os rode para isso).
   A guardiã dorme no trono (`block/SunThroneBlock`, estados `STATE_THRONE`/`STATE_DESCEND`), tem a altura do jogador, e a barra dela é `client/cutscene/DuneBossBar`. Blocos: `tools/dune_199_blocks.py`. Demos: `book`, `throne`, `dune`.
-- Desde a 1.100.0 as **Terras do Lar são o Overworld dos mundos novos** (`data/minecraft/worldgen/world_preset/normal.json`); nos antigos seguem à parte. Pergunte por `Hearthlands.in/level/replaced`, nunca pela chave da dimensão. Não há mais cartas de mundo; a primeira vila fica na terra boa mais próxima
-  (`Villages.firstSite`) e é construída na tela de criação do mundo.
+- Desde a 1.100.0 as **Terras do Lar são o Overworld dos mundos novos** (`data/minecraft/worldgen/world_preset/normal.json`); nos antigos seguem à parte. Pergunte por `Hearthlands.in/level/replaced`, nunca pela chave da dimensão. Não há mais cartas de mundo.
   A pirâmide é protegida por `worldgen/pyramid/PyramidWard` até a guardiã cair (sem revanche). Ícones de itens em **16×16** (`tools/items_199_sprites.py`). O **Agente B-75**: modelo em `tools/agent_1100_model.py` → `.js` (Blockbench) → `tools/bbmodel_to_java.py`,
   luzes em `client/renderer/AgentLights`, barra em `AgentBossBar` (`tools/agent_bar_1100.py`), base em `worldgen/base/AgentBasePlan` (id ainda `agent_camp`; blocos e textos: `tools/base_1100_assets.py`). Demos: `base`, `duel`, `fresh` (mundo novo).
 - Desde a 1.101.0 **não há mais** ferimentos nem Curativo (`injury/`). Criaturas novas em `beast/` (`Beast` = golpes comuns; o Bruto de Carne nasce do rato que comeu 10; os dois Ocos só à noite na Dimensão Espiritual, por `HollowEntity.addSpawns`): modelos em
@@ -182,6 +181,9 @@ entre as contas do Claude.
   magia é `Spell.LOCK`. Item que brilha com cor própria no shader: id 10041 (`tools/shaderpack_190.py`). Demos: `vesper`, `violet`, `walls`, `wings`.
 - Desde a 1.103.0: a bancada (texturas, luzes e modelos) é de `tools/bench_1103_model.py`, lida da folha do Marco; seus efeitos em `SoulBenchRenderer`, o painel em `client/BenchHud` e o capítulo do livro em `BookChapters.BenchChapter` (receita nova da bancada aparece sozinha). `vesperite` é a **barra**, fundida de
   `raw_vesperite` (`tools/vesper_1103_assets.py`). Guarda e golpes da Espada de Vesperita: poses e tempos no alto de `client/VesperiteBlade`. Demos: `vesper2`, `slash`.
+- Desde a 1.104.0: dimensão **Éden Rubro** em `eden/` (tudo por `tools/eden_1104_assets.py`; chão para pousar: `CrimsonEden.landing`) e a **Fenda Rubra** que leva a ela em `rift/` (`tools/rift_1104_assets.py`). Quem nasce não tem vila por perto (`Villages`: 600 blocos de `Hearthlands.hub`; nada de fundar à vista); `hearth/village/Hanging` limpa o que
+  ficou no ar nas vilas antigas. Limites de atributos: `world/AttributeLimits`. Modelos em malha: Lâmina Ancestral (`tools/ancient_blade_1104_model.py`, barra em `ancient_bar_1104.py`, luzes em `client/renderer/BladeLights`) e a cadeira de cirurgia (`tools/clinic_1104_chair.py`; **não rode** `surgery_*.py` nem `cyber_assets.py`, escrevem por cima).
+  Os sons da Guardiã são arquivos do próprio jogo, escolhidos em `tools/dune_1104_sounds.py`. Demos: `settle`, `grove`, `ancient`, `clinic`, `eden`, `rift`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

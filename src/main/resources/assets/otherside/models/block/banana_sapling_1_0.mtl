@@ -1,0 +1,4 @@
+newmtl stem
+map_Kd #stem
+newmtl leaf
+map_Kd #leaf

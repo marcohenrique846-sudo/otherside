@@ -63,17 +63,23 @@ KINDS = [
 
 # the mod's own blocks (those that give light are with the lights)
 MOD = {
-    10020: "otherside:arcane_keyhole otherside:frozen_netherrack otherside:frozen_bricks",
+    10020: "otherside:arcane_keyhole otherside:frozen_netherrack otherside:frozen_bricks otherside:dawnstone otherside:rift_rock otherside:veined_rift_rock",
     10021: "otherside:sun_throne otherside:dune_bricks otherside:dune_glyphs otherside:dune_trim otherside:dune_tile otherside:dune_pillar "
-           "otherside:b75_plating otherside:b75_tiles otherside:b75_pillar otherside:b75_hazard",
+           "otherside:b75_plating otherside:b75_tiles otherside:b75_pillar otherside:b75_hazard "
+           "otherside:dawnstone_bricks otherside:dawnstone_brick_stairs otherside:dawnstone_brick_slab otherside:dawnstone_brick_wall",
     10023: "otherside:soul_bench otherside:soul_altar otherside:arcane_door otherside:druid_arcane_door otherside:sap_log:sap=false "
            "otherside:hand_crank otherside:water_wheel otherside:windmill otherside:counterweight otherside:shaft otherside:gearbox otherside:reduction_gear "
            "otherside:drum_stand otherside:escapement otherside:cam_cylinder otherside:conveyor otherside:sawmill otherside:strap_loom "
-           "otherside:grinder",
+           "otherside:grinder "
+           "otherside:blushwood_log otherside:blushwood_wood otherside:stripped_blushwood_log otherside:stripped_blushwood_wood otherside:blushwood_planks otherside:blushwood_stairs "
+           "otherside:blushwood_slab otherside:blushwood_fence otherside:blushwood_fence_gate otherside:blushwood_door otherside:blushwood_trapdoor otherside:veilcap_stem",
     10024: "otherside:celestial_arcane_door",
     10026: "otherside:item_cable",
     10027: "otherside:violet_crystal",
+    10028: "otherside:blush_sand",
+    10029: "otherside:blush_turf",
     10031: "otherside:infernal_arcane_door",
+    10033: "otherside:veilcap_block",
     10034: "otherside:solar_panel",
     10035: "otherside:electric_furnace:lit=false otherside:furnace_cooler otherside:surgery_table otherside:map_tracker "
            "otherside:saf_shutter otherside:server:burnt=true otherside:cable",
@@ -104,12 +110,20 @@ def blocks():
         text = text.replace("minecraft:redstone_block", "minecraft:redstone_block otherside:b75_circuit", 1)
     # 1.101.0: the low grass, the banana plant and the pineapple, with the plants and the leaves (once)
     if "otherside:low_grass" not in text:
-        text = text.replace("minecraft:short_grass", "minecraft:short_grass otherside:low_grass otherside:banana_sapling otherside:pineapple_plant", 1)
-        text = text.replace("minecraft:flowering_azalea_leaves", "minecraft:flowering_azalea_leaves otherside:banana_crown", 1)
+        text = text.replace("minecraft:short_grass", "minecraft:short_grass otherside:low_grass otherside:pineapple_plant", 1)
+        text = text.replace("minecraft:flowering_azalea_leaves", "minecraft:flowering_azalea_leaves otherside:banana_crown otherside:banana_sapling", 1)
     # 1.102.0: the violet caves: the leaves, the berries with the lights, the plants where the game's own are
     if "otherside:violet_azalea_leaves" not in text:
         text = text.replace("otherside:banana_crown", "otherside:banana_crown otherside:violet_azalea_leaves otherside:flowering_violet_azalea_leaves", 1)
         text = text.replace("minecraft:cave_vines_plant:berries=true", "minecraft:cave_vines_plant:berries=true otherside:violet_cave_vines:berries=true otherside:violet_cave_vines_plant:berries=true", 1)
+    # 1.104.0: the Crimson Eden: its plants, its leaves and veils, its fruit of light
+    if "otherside:blush_grass" not in text:
+        text = text.replace("minecraft:short_grass", "minecraft:short_grass otherside:blush_grass otherside:coral_star otherside:dawn_bell otherside:blushwood_sapling "
+                            "otherside:blushwood_petals otherside:tall_blush_grass:half=lower otherside:blush_reed:half=lower", 1)
+        text = text.replace("minecraft:flowering_azalea_leaves", "minecraft:flowering_azalea_leaves otherside:blushwood_leaves otherside:flowering_blushwood_leaves "
+                            "otherside:blush_veil otherside:blush_veil_plant", 1)
+        text = text.replace("minecraft:tall_grass:half=upper", "minecraft:tall_grass:half=upper otherside:tall_blush_grass:half=upper otherside:blush_reed:half=upper", 1)
+        text = text.replace("minecraft:glowstone", "minecraft:glowstone otherside:lume", 1)
     if "block.10003" not in text:
         text = text.replace("minecraft:flowering_azalea_leaves minecraft:vine",
                             "minecraft:flowering_azalea_leaves minecraft:vine otherside:violet_birch_leaves")

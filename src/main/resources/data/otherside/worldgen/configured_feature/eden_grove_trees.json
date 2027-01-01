@@ -1,0 +1,20 @@
+{
+  "type": "otherside:eden_tree",
+  "config": {
+    "trees": [
+      {
+        "kind": "bell",
+        "weight": 6
+      },
+      {
+        "kind": "broad",
+        "weight": 4
+      },
+      {
+        "kind": "sprout",
+        "weight": 5
+      }
+    ],
+    "seek": true
+  }
+}

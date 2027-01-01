@@ -13,11 +13,14 @@
     "EntityGetterMixin",
     "BiomeSourceMixin",
     "MultiNoiseBiomeSourceMixin",
-    "NetherPortalBlockMixin"
+    "NetherPortalBlockMixin",
+    "CombatRulesMixin",
+    "RangedAttributeAccessor"
   ],
   "client": [
     "CustomHeadLayerMixin",
     "EntityTurnMixin",
+    "GuiHeartsMixin",
     "HumanoidArmorLayerMixin",
     "HumanoidModelCastMixin",
     "LevelRendererRainMixin",

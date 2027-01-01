@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/lily_pad",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "texture": "otherside:block/blush_lily",
+    "particle": "otherside:block/blush_lily"
+  }
+}
