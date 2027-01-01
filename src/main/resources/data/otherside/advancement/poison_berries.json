@@ -1,0 +1,33 @@
+{
+  "parent": "otherside:root",
+  "display": {
+    "icon": {
+      "id": "otherside:violet_glow_berries"
+    },
+    "title": {
+      "translate": "advancements.otherside.poison_berries.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.poison_berries.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "violet_glow_berries": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "otherside:violet_glow_berries"
+          ]
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "violet_glow_berries"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

@@ -1,0 +1,52 @@
+{
+  "parent": "otherside:spirit_world",
+  "display": {
+    "icon": {
+      "id": "otherside:soul"
+    },
+    "title": {
+      "translate": "advancements.otherside.hollow_hunter.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.hollow_hunter.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "hollow_stalker": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "otherside:hollow_stalker"
+            }
+          }
+        ]
+      }
+    },
+    "hollow_deer": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "otherside:hollow_deer"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "hollow_stalker",
+      "hollow_deer"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

@@ -6,6 +6,24 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.105.0] - 2027-01-01
+
+### Adicionado
+- **Conquistas**: 38 delas, dos chefes às dimensões, criaturas e itens do mod. O **Livro de Aventuras** ganhou um capítulo só para elas: quantas você já fez, o que está ao seu alcance e o que cada uma pede. O que o bestiário já sabia de você conta logo de cara, e elas aparecem também na tela de progressos do jogo.
+- **Crocodilos** nos pântanos, manguezais e rios, e nos lagos das selvas e savanas. Nadam só com os olhos e as costas de fora, tomam sol na margem e mordem quem chega perto demais. Na água, prendem a presa e giram com ela. Não vão longe da água.
+- **Crocodilo Rubro**: maior, vermelho e com fogo na boca. Vive só no bioma novo do Éden Rubro.
+- **Brejo em Brasa**, o bioma mais vermelho do Éden Rubro: terra baixa cheia de lagoas entre paredões de Pedra-brasa.
+  - **A água de lá ferve**: machuca quem entra, solta vapor e borbulha sobre a rocha acesa. Resistência ao Fogo protege.
+  - **Pau-brasa**, uma árvore nova em quatro formas (uma delas gigante, outra de pé dentro da água), com o conjunto completo de madeira, folhas cor de fogo e muda.
+  - Relva, capim e Lama Vermelha, e a Flor-de-brasa, que brilha um pouco.
+- **Cavernas no Éden Rubro**: túneis e salões secos, mesmo abaixo do nível do mar, iluminados por **Cristais Rosados** e Frutos-lume. Lá há carvão, ferro, ouro e diamante na Pedra Aurora.
+
+### Alterado
+- **O Éden Rubro fica dentro da terra**, e agora dá para ver: no lugar do céu há uma abóbada de rocha com estalactites e cristais acesos, e um sol pálido debaixo dela. Não há mais nuvens nem anel.
+- **Onde você já explorou o Éden, o terreno continua como estava**; o brejo e as cavernas aparecem nas partes novas, e pode haver um degrau na divisa.
+
+---
+
 ## [1.104.0] - 2027-01-01
 
 ### Adicionado

@@ -1,0 +1,39 @@
+{
+  "parent": "otherside:star_atlas",
+  "display": {
+    "icon": {
+      "id": "otherside:celestial_key"
+    },
+    "title": {
+      "translate": "advancements.otherside.sky_palace.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.sky_palace.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "there": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "dimension": "otherside:sky_palace"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "there"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

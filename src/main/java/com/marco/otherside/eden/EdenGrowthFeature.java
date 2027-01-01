@@ -47,7 +47,7 @@ public class EdenGrowthFeature extends Feature<NoneFeatureConfiguration> {
         for (int x = cx; x < cx + 16; x++) {
             for (int z = cz; z < cz + 16; z++) {
                 var biome = chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(64), QuartPos.fromBlock(z));
-                EdenLand.Kind kind = biome.is(CrimsonEden.GROVE) ? EdenLand.Kind.GROVE : biome.is(CrimsonEden.MEADOWS) ? EdenLand.Kind.MEADOW
+                EdenLand.Kind kind = biome.is(CrimsonEden.EMBER) ? EdenLand.Kind.EMBER : biome.is(CrimsonEden.GROVE) ? EdenLand.Kind.GROVE : biome.is(CrimsonEden.MEADOWS) ? EdenLand.Kind.MEADOW
                         : biome.is(CrimsonEden.SHALLOWS) ? EdenLand.Kind.SHALLOWS : EdenLand.Kind.FOREST;
                 int free = 99;
                 BlockState above = Blocks.AIR.defaultBlockState();
@@ -55,7 +55,8 @@ public class EdenGrowthFeature extends Feature<NoneFeatureConfiguration> {
                     BlockState here = chunk.getBlockState(at.set(x, y, z));
                     if (here.isAir()) {
                         if (!above.isAir() && above.getFluidState().isEmpty()) {
-                            if (above.is(EdenBlocks.STONE) || above.is(EdenBlocks.TURF) || above.is(Blocks.WHITE_TERRACOTTA)) {
+                            if (above.is(EdenBlocks.STONE) || above.is(EdenBlocks.TURF) || above.is(Blocks.WHITE_TERRACOTTA)
+                                    || above.is(EmberBlocks.STONE) || above.is(EmberBlocks.VEINED_STONE)) {
                                 ceiling(chunk, random, x, y, z, kind, land);
                             }
                             free = 0;
@@ -64,6 +65,20 @@ public class EdenGrowthFeature extends Feature<NoneFeatureConfiguration> {
                     } else if (here.is(EdenBlocks.TURF)) {
                         if (above.isAir() && free > 1) {
                             turf(chunk, random, x, y + 1, z, kind, land);
+                        }
+                        free = 0;
+                    } else if (here.is(EmberBlocks.TURF)) {
+                        if (above.isAir() && free > 1) {
+                            scorched(chunk, random, x, y + 1, z, land);
+                        }
+                        free = 0;
+                    } else if (here.is(EmberBlocks.VEINED_STONE) && above.is(Blocks.WATER)) {
+                        bubbles(chunk, x, y + 1, z);
+                        free = 0;
+                    } else if (here.is(EdenBlocks.STONE) || here.is(Blocks.WHITE_TERRACOTTA) || here.is(EmberBlocks.STONE)) {
+                        // the bare floor of a cave
+                        if (above.isAir() && free > 2 && y < chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 6) {
+                            crystal(chunk, random, x, y + 1, z, Direction.UP, land);
                         }
                         free = 0;
                     } else if (here.is(EdenBlocks.SAND)) {
@@ -110,6 +125,9 @@ public class EdenGrowthFeature extends Feature<NoneFeatureConfiguration> {
         if (!air(chunk, x, y, z)) {
             return;
         }
+        if (kind == EdenLand.Kind.EMBER) {
+            kind = EdenLand.Kind.FOREST;
+        }
         double drift = land.patch(x, z, 19.0D, 11.0D);
         double roll = random.nextDouble();
         boolean high = air(chunk, x, y + 1, z);
@@ -118,7 +136,7 @@ public class EdenGrowthFeature extends Feature<NoneFeatureConfiguration> {
             case FOREST -> 0.30D;
             case GROVE -> 0.20D;
             case MEADOW -> 0.44D;
-            case SHALLOWS -> 0.26D;
+            case SHALLOWS, EMBER -> 0.26D;
         } * Mth.clamp(1.0D + drift * 2.6D, 0.12D, 2.0D);
         double star = land.patch(x, z, 13.0D, 29.0D);
         double bell = land.patch(x, z, 11.0D, 47.0D);
@@ -137,6 +155,44 @@ public class EdenGrowthFeature extends Feature<NoneFeatureConfiguration> {
             }
         } else if (kind != EdenLand.Kind.GROVE && land.patch(x, z, 15.0D, 71.0D) > 0.22D && random.nextInt(3) == 0) {
             petals(chunk, random, x, y, z, 3);
+        }
+    }
+
+    /** What grows on the turf of the fens: stiff dark grass and flowers like live coals. */
+    private static void scorched(ChunkAccess chunk, RandomSource random, int x, int y, int z, EdenLand land) {
+        double drift = land.patch(x, z, 15.0D, 11.0D);
+        if (land.patch(x, z, 10.0D, 29.0D) > 0.26D && random.nextInt(4) == 0) {
+            put(chunk, x, y, z, EmberBlocks.BLOOM.get().defaultBlockState());
+        } else if (random.nextDouble() < 0.30D * Mth.clamp(1.0D + drift * 2.8D, 0.1D, 2.2D)) {
+            put(chunk, x, y, z, EmberBlocks.GRASS.get().defaultBlockState());
+        }
+    }
+
+    /** Over a vein of fire at the bottom of the water: a column of bubbles up to its surface. */
+    private static void bubbles(ChunkAccess chunk, int x, int y, int z) {
+        for (int i = 0; i < 20 && chunk.getBlockState(new BlockPos(x, y + i, z)).is(Blocks.WATER); i++) {
+            put(chunk, x, y + i, z, Blocks.BUBBLE_COLUMN.defaultBlockState().setValue(net.minecraft.world.level.block.BubbleColumnBlock.DRAG_DOWN, false));
+        }
+    }
+
+    /** Rose crystals, in nests: here and there a great one, and clusters round it. */
+    private static void crystal(ChunkAccess chunk, RandomSource random, int x, int y, int z, Direction way, EdenLand land) {
+        double nest = land.patch(x + y * 0.7D, z - y * 0.4D, 11.0D, 301.0D);
+        if (nest < 0.30D || !air(chunk, x, y, z)) {
+            return;
+        }
+        int roll = random.nextInt(10);
+        if (nest > 0.42D && roll < 2) {
+            int tall = 1 + random.nextInt(3);
+            int i = 0;
+            for (; i < tall && air(chunk, x, y + way.getStepY() * (i + 2), z); i++) {
+                put(chunk, x, y + way.getStepY() * i, z, EmberBlocks.CRYSTAL.get().defaultBlockState());
+            }
+            if (i > 0) {
+                put(chunk, x, y + way.getStepY() * i, z, EmberBlocks.CLUSTER.get().defaultBlockState().setValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING, way));
+            }
+        } else if (roll < 6) {
+            put(chunk, x, y, z, EmberBlocks.CLUSTER.get().defaultBlockState().setValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING, way));
         }
     }
 
@@ -191,6 +247,12 @@ public class EdenGrowthFeature extends Feature<NoneFeatureConfiguration> {
         }
         if (room < 4) {
             return;
+        }
+        if (y < chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 6) {
+            crystal(chunk, random, x, y, z, Direction.DOWN, land);
+            if (!air(chunk, x, y, z)) {
+                return;
+            }
         }
         double drift = land.patch(x, z, 9.0D, 61.0D);
         if (random.nextInt(kind == EdenLand.Kind.GROVE ? 60 : 90) == 0) {

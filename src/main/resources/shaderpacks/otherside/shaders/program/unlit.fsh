@@ -157,7 +157,11 @@ void main() {
     }
 #endif
     float boost = renderStage == MC_RENDER_STAGE_SUN ? 4.0 : renderStage == MC_RENDER_STAGE_MOON ? 1.6 : 1.0;
-    outColor = vec4(toLinear(c.rgb) * boost, c.a);
+    vec3 lit = toLinear(c.rgb) * boost;
+#ifdef EDEN_WORLD
+    lit = mix(vec3(luma(lit)), lit, 1.35) * 1.45; // the vault of rock, in the same bright air as the land
+#endif
+    outColor = vec4(lit, c.a);
 #elif defined CLOUDS
 #if CLOUD_STYLE != 0
     if (heightLimit == 320 && bedrockLevel == 0) {

@@ -1,0 +1,39 @@
+{
+  "parent": "otherside:star_atlas",
+  "display": {
+    "icon": {
+      "id": "otherside:astral_key"
+    },
+    "title": {
+      "translate": "advancements.otherside.fountain_island.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.fountain_island.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "there": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "dimension": "otherside:fountain_grotto"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "there"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

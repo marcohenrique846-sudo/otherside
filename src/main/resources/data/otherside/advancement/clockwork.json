@@ -1,0 +1,35 @@
+{
+  "parent": "otherside:root",
+  "display": {
+    "icon": {
+      "id": "otherside:copper_spring"
+    },
+    "title": {
+      "translate": "advancements.otherside.clockwork.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.clockwork.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_copper_spring": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "otherside:copper_spring"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_copper_spring"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

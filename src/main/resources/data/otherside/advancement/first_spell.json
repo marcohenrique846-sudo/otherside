@@ -1,0 +1,26 @@
+{
+  "parent": "otherside:root",
+  "display": {
+    "icon": {
+      "id": "otherside:magic_book"
+    },
+    "title": {
+      "translate": "advancements.otherside.first_spell.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.first_spell.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

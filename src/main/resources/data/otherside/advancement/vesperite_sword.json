@@ -1,0 +1,35 @@
+{
+  "parent": "otherside:vesperite",
+  "display": {
+    "icon": {
+      "id": "otherside:vesperite_sword"
+    },
+    "title": {
+      "translate": "advancements.otherside.vesperite_sword.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.vesperite_sword.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "has_vesperite_sword": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "otherside:vesperite_sword"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_vesperite_sword"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

@@ -169,6 +169,90 @@ public enum EdenTree implements StringRepresentable {
             }
         }
     },
+    /** 1.105.0, of the Ember Fen: a black trunk that forks and forks again, and on each fork a flat parasol of scarlet, one over the other. */
+    EMBERWOOD(9, 14, 4, false, false) {
+        @Override
+        void draw(TreeSketch s, int h) {
+            double lean = s.between(0, 360);
+            Vec3 fork = out(FOOT, lean, s.between(0.6, 1.8), h * s.between(0.42, 0.52));
+            s.bough(FOOT, out(FOOT, lean + 170, 0.9, h * 0.25), fork, 1.05, 0.7, LOG_Y);
+            roots(s, FOOT, 5, 2.8, 1.2);
+            int arms = 3 + s.random.nextInt(2);
+            double turn = s.between(0, 360);
+            for (int i = 0; i < arms; i++) {
+                double a = turn + i * 360.0 / arms + s.between(-22, 22);
+                double far = s.between(3.0, 5.4);
+                Vec3 tip = out(fork, a, far, h * s.between(0.36, 0.54) - i * 0.9);
+                // (out first and then steeply up, as an elbow)
+                s.bough(fork, out(fork, a, far * 0.95, 0.4), tip, 0.55, 0.5, LOG_Y);
+                parasol(s, tip, s.between(3.0, 4.3));
+            }
+            Vec3 top = out(fork, lean + 180, 0.8, h * 0.56);
+            s.bough(fork, out(fork, lean, 0.9, h * 0.3), top, 0.6, 0.5, LOG_Y);
+            parasol(s, top, s.between(3.6, 4.8));
+            s.strands(0.16, 3);
+        }
+    },
+    /** An old one: four saplings thick, hollow-backed, its three storeys of parasols far over the fen. */
+    PYRE(17, 23, 7, false, true) {
+        @Override
+        void draw(TreeSketch s, int h) {
+            Vec3 foot = new Vec3(0.5, 0, 0.5);
+            double lean = s.between(0, 360);
+            Vec3 top = out(foot, lean, s.between(1.5, 3.5), h);
+            Vec3 bend = out(foot, lean + 180, s.between(2.0, 3.2), h * 0.55);
+            s.bough(foot, bend, top, 1.75, 0.7, LOG_Y);
+            roots(s, foot, 7, 5.2, 2.4);
+            double turn = s.between(0, 360);
+            for (int i = 0; i < 7; i++) {
+                double t = 0.42 + i * 0.08;
+                Vec3 from = bend(foot, bend, top, t);
+                double a = turn + i * 137.5;
+                double far = Mth.lerp(i / 6.0, 8.0, 4.4) * s.between(0.85, 1.1);
+                Vec3 tip = out(from, a, far, s.between(2.2, 3.6));
+                s.bough(from, out(from, a, far * 0.9, 0.2), tip, 0.6, 0.5, LOG_Y);
+                parasol(s, tip, s.between(3.4, 4.8));
+            }
+            parasol(s, top, s.between(4.6, 5.6));
+            s.strands(0.18, 4);
+        }
+    },
+    /** In the boiling ponds: on stilts, out of the heat. */
+    STILT(6, 10, 3, true, false) {
+        @Override
+        void draw(TreeSketch s, int h) {
+            Vec3 hub = new Vec3(0, 4, 0);
+            double way = s.between(0, 360);
+            int legs = 4 + s.random.nextInt(3);
+            for (int i = 0; i < legs; i++) {
+                double a = way + i * 360.0 / legs + s.between(-16, 16);
+                double far = s.between(2.2, 3.8);
+                s.bough(hub, out(hub, a, far * 0.9, 0.6), out(FOOT, a, far, -4), 0.5, 0.5, WOOD);
+            }
+            Vec3 top = out(hub, way, s.between(0.8, 2.6), h - 3);
+            s.bough(hub, out(hub, way + 170, 1.2, (h - 3) * 0.5), top, 0.6, 0.5, LOG_Y);
+            for (int i = 0; i < 2; i++) {
+                Vec3 from = hub.lerp(top, 0.45 + 0.25 * i);
+                double a = way + 90 + i * 170 + s.between(-25, 25);
+                Vec3 tip = out(from, a, s.between(2.6, 3.8), 1.6);
+                s.bough(from, out(from, a, 2.6, 0.1), tip, 0.5, 0.5, LOG_Y);
+                parasol(s, tip, s.between(2.2, 3.0));
+            }
+            parasol(s, top, s.between(3.0, 3.9));
+            s.strands(0.24, 3);
+        }
+    },
+    /** A young one, a single parasol on a crooked stick. */
+    SCION(4, 7, 2, false, false) {
+        @Override
+        void draw(TreeSketch s, int h) {
+            double lean = s.between(0, 360);
+            Vec3 top = out(FOOT, lean, s.between(0.6, 2.0), h);
+            s.bough(FOOT, out(FOOT, lean + 180, 1.0, h * 0.55), top, 0.5, 0.5, LOG_Y);
+            parasol(s, top, s.between(2.3, 3.1));
+            s.strands(0.12, 2);
+        }
+    },
     SPROUT(3, 6, 1, false, false) {
         @Override
         void draw(TreeSketch s, int h) {
@@ -212,6 +296,11 @@ public enum EdenTree implements StringRepresentable {
         return this.name().toLowerCase(Locale.ROOT);
     }
 
+    /** Of the Ember Fen, and of its wood. */
+    public boolean ember() {
+        return this == EMBERWOOD || this == PYRE || this == STILT || this == SCION;
+    }
+
     public boolean mushroom() {
         return this == BELL || this == BROAD || this == SPROUT;
     }
@@ -230,6 +319,12 @@ public enum EdenTree implements StringRepresentable {
 
     static Vec3 bend(Vec3 from, Vec3 by, Vec3 to, double t) {
         return from.scale((1 - t) * (1 - t)).add(by.scale(2 * t * (1 - t))).add(to.scale(t * t));
+    }
+
+    /** A flat roof of leaves, thin at its rim and with a low knob in the middle. */
+    static void parasol(TreeSketch s, Vec3 top, double wide) {
+        s.cloud(top.add(0, 0.5, 0), wide, 0.75, 0.3);
+        s.cloud(top.add(0, 1.2, 0), wide * 0.55, 0.8, 0.3);
     }
 
     static void roots(TreeSketch s, Vec3 foot, int count, double far, double high) {

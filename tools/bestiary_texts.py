@@ -636,6 +636,7 @@ DATES = {
     '1.102.0': '2026-12-30',
     '1.103.0': '2026-12-30',
     '1.104.0': '2027-01-01',
+    '1.105.0': '2027-01-01',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -1159,6 +1160,49 @@ for _id in ('banana_stem', 'banana_sapling', 'banana'):
     told(I, _id, 'Bananeiras refeitas: caule de bainhas, folhas arqueadas e rasgadas, cachos com o coração roxo e várias alturas. Agora só nascem nas selvas.',
          'Banana plants remade: a stem of sheaths, arched and torn leaves, bunches with their purple heart and several heights. They now only grow in jungles.')
 told(I, 'pineapple', 'Agora só nasce nas selvas.', 'Now only grows in jungles.')
+
+V = '1.105.0'
+for _id, _pt, _en in (
+    ('emberwood_log', 'Tronco escuro rachado por veios que brilham, das árvores do Brejo em Brasa.', 'A dark log cracked by veins that glow, from the trees of the Ember Fen.'),
+    ('stripped_emberwood_log', 'O tronco de Pau-brasa sem casca, vermelho e liso.', 'The emberwood log without its bark, red and smooth.'),
+    ('emberwood_wood', 'Casca de Pau-brasa em todos os lados.', 'Emberwood bark on every side.'),
+    ('stripped_emberwood_wood', 'Madeira de Pau-brasa lisa em todos os lados.', 'Smooth emberwood on every side.'),
+    ('emberwood_planks', 'Tábuas de um vermelho fechado.', 'Planks of a deep red.'),
+    ('emberwood_stairs', 'Escadas de madeira vermelho-escura.', 'Stairs of dark red wood.'),
+    ('emberwood_slab', 'Meio bloco de madeira vermelho-escura.', 'Half a block of dark red wood.'),
+    ('emberwood_fence', 'Cerca de madeira vermelho-escura.', 'A fence of dark red wood.'),
+    ('emberwood_fence_gate', 'Portão para a cerca de Pau-brasa.', 'A gate for the emberwood fence.'),
+    ('emberwood_door', 'Porta de madeira vermelho-escura.', 'A door of dark red wood.'),
+    ('emberwood_trapdoor', 'Alçapão de madeira vermelho-escura.', 'A trapdoor of dark red wood.'),
+    ('emberwood_button', 'Botão de madeira vermelho-escura.', 'A button of dark red wood.'),
+    ('emberwood_pressure_plate', 'Dá sinal quando algo pisa nela.', 'Gives a signal when something steps on it.'),
+    ('emberwood_leaves', 'Folhas da cor do fogo.', 'Leaves the colour of fire.'),
+    ('emberwood_sapling', 'Vira um Pau-brasa.', 'Grows into an emberwood.'),
+    ('emberstone', 'A rocha escura e quente debaixo do Brejo em Brasa.', 'The dark, warm rock under the Ember Fen.'),
+    ('veined_emberstone', 'Rocha com veios acesos. Debaixo da água, solta bolhas que empurram para cima.', 'Rock with burning veins. Under water it lets out bubbles that push upwards.'),
+    ('ember_turf', 'Relva vermelha sobre rocha; só sai inteira com Toque Suave.', 'Red turf on rock; only Silk Touch takes it whole.'),
+    ('ember_mud', 'Lama do fundo e das margens do brejo.', "Mud of the fen's beds and banks."),
+    ('ember_grass', 'Capim vermelho com pontas claras.', 'Red grass with pale tips.'),
+    ('ember_bloom', 'Flor que brilha um pouco no escuro.', 'A flower that glows a little in the dark.'),
+    ('rose_crystal_block', 'O cristal maciço de onde crescem os Cristais Rosados, nas cavernas do Éden Rubro.', 'The solid crystal Rose Crystals grow from, in the caves of the Crimson Eden.'),
+    ('rose_crystal_cluster', 'Um punhado de cristais que iluminam as cavernas do Éden Rubro.', 'A handful of crystals that light the caves of the Crimson Eden.'),
+    ('dawnstone_coal_ore', 'Carvão na Pedra Aurora, debaixo do Éden Rubro.', 'Coal in Dawnstone, under the Crimson Eden.'),
+    ('dawnstone_iron_ore', 'Ferro na Pedra Aurora, debaixo do Éden Rubro.', 'Iron in Dawnstone, under the Crimson Eden.'),
+    ('dawnstone_gold_ore', 'Ouro na Pedra Aurora, debaixo do Éden Rubro.', 'Gold in Dawnstone, under the Crimson Eden.'),
+    ('dawnstone_diamond_ore', 'Diamante na Pedra Aurora, no fundo do Éden Rubro.', 'Diamond in Dawnstone, deep under the Crimson Eden.'),
+):
+    DATA[(I, _id)] = (_pt, _en, [(V, 'Chegou com o Brejo em Brasa e as cavernas do Éden Rubro.', 'Came with the Ember Fen and the caves of the Crimson Eden.')])
+DATA[(C, 'crocodile')] = (
+    'Vive em pântanos, manguezais e rios, e nos lagos das selvas e savanas. Na água só aparecem os olhos e as costas; na margem, toma sol de boca aberta. Morde quem chega perto demais ou nada perto dele, e na água segura a presa e gira com ela. Não vai longe da água: fugir para terra firme funciona.',
+    'Lives in swamps, mangroves and rivers, and in the lakes of jungles and savannas. In the water only its eyes and back show; on the bank it basks with its jaws open. It bites whoever comes too near or swims by it, and in the water it holds its prey and rolls. It does not go far from water: running inland works.',
+    [(V, 'Apareceu nos lagos e pântanos.', 'Came to the lakes and swamps.')])
+DATA[(C, 'crimson_crocodile')] = (
+    'O crocodilo vermelho do Brejo em Brasa, no Éden Rubro. Maior e mais forte que o comum, vive na água fervente sem se queimar e cospe fogo em quem está longe da sua mordida. Resistência ao Fogo protege do sopro, não dos dentes.',
+    'The red crocodile of the Ember Fen, in the Crimson Eden. Larger and stronger than the common one, it lives in boiling water unharmed and breathes fire at whoever is out of reach of its bite. Fire Resistance guards against its breath, not its teeth.',
+    [(V, 'Apareceu no Brejo em Brasa.', 'Came to the Ember Fen.')])
+DATA[(I, 'dawnstone')] = ('A pedra pálida de que é feito o Éden Rubro, o mundo que fica dentro da terra.', 'The pale stone the Crimson Eden, the world inside the earth, is made of.', DATA[(I, 'dawnstone')][2])
+DATA[(I, 'rift_rock')] = ('A rocha vermelho-clara das paredes da Fenda Rubra, o buraco de luz dos Bosques de Bétulas Violeta que desce até o Éden Rubro, dentro da terra.', 'The light red rock of the walls of the Crimson Rift, the hole of light in the Violet Birch Forests that goes down to the Crimson Eden, inside the earth.', DATA[(I, 'rift_rock')][2])
+told(I, 'adventure_book', 'Novo capítulo: Conquistas, com tudo o que já foi feito no mod e o que falta fazer.', 'A new chapter: Deeds, with all that has been done in the mod and what is left to do.')
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

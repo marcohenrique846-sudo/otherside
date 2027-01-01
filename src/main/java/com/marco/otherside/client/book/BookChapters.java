@@ -11,6 +11,7 @@ import com.marco.otherside.client.race.RaceClient;
 import com.marco.otherside.client.reincarnation.ReincarnationClient;
 import com.marco.otherside.cyber.Cyber;
 import com.marco.otherside.cyber.Implant;
+import com.marco.otherside.deeds.Deeds;
 import com.marco.otherside.magic.Additions;
 import com.marco.otherside.magic.Bestiary;
 import com.marco.otherside.magic.Magic;
@@ -53,17 +54,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** The six chapters of the Adventure Book: the missions, the bestiary, the items, the spells, the implants and the soul. */
+/** The chapters of the Adventure Book: the missions, the deeds (1.105.0), the bestiary, the items, the Soul Bench, the spells, the implants and the soul. */
 final class BookChapters {
 
     static final int MISSIONS = 0;
-    static final int BEASTS = 1;
-    static final int ITEMS = 2;
-    static final int BENCH = 3;
-    static final int MAGIC = 4;
-    static final int BODY = 5;
-    static final int SOUL = 6;
-    static final String[] KEYS = {"missions", "beasts", "items", "bench", "magic", "body", "soul"};
+    static final int DEEDS = 1;
+    static final int BEASTS = 2;
+    static final int ITEMS = 3;
+    static final int BENCH = 4;
+    static final int MAGIC = 5;
+    static final int BODY = 6;
+    static final int SOUL = 7;
+    static final String[] KEYS = {"missions", "deeds", "beasts", "items", "bench", "magic", "body", "soul"};
 
     /** One chapter: how many pages it has (as large as {@code size} is), and each of them drawn. */
     interface Chapter {
@@ -72,7 +74,7 @@ final class BookChapters {
         void draw(BookScreen book, BookPage p, int page);
     }
 
-    static final Chapter[] ALL = {new MissionsChapter(), new BeastsChapter(), new ItemsChapter(), new BenchChapter(), new MagicChapter(), new BodyChapter(), new SoulChapter()};
+    static final Chapter[] ALL = {new MissionsChapter(), new DeedsChapter(), new BeastsChapter(), new ItemsChapter(), new BenchChapter(), new MagicChapter(), new BodyChapter(), new SoulChapter()};
 
     private static final Map<ResourceLocation, LivingEntity> MODELS = new HashMap<>();
 
@@ -553,6 +555,105 @@ final class BookChapters {
     }
 
     /** The first page tells what the bench is and how it is made; then a page for each thing it makes, with what one has of what it takes. */
+    /** 1.105.0: the achievements: the first page sums them up and names those within reach, the others hold them all, four or so to a page. */
+    private static final class DeedsChapter implements Chapter {
+
+        private static final float ROW = 28.0F;
+
+        private static int perPage(int h) {
+            return Math.max(2, (int) ((h - 9) / ROW));
+        }
+
+        @Override
+        public int pages(BookScreen book, int w, int h) {
+            return 1 + Math.max(1, Mth.positiveCeilDiv(Deeds.client.size(), perPage(h)));
+        }
+
+        @Override
+        public void draw(BookScreen book, BookPage p, int page) {
+            var all = Deeds.client;
+            if (page > 0) {
+                int per = perPage(p.h);
+                for (int i = 0; i < per && (page - 1) * per + i < all.size(); i++) {
+                    row(book, p, all.get((page - 1) * per + i), p.y + i * Math.min(32.0F, (p.h - 9) / (float) per), i);
+                }
+                return;
+            }
+            float y = p.title(bk("deeds_title").getString());
+            if (all.isEmpty()) {
+                p.para(bk("deeds_none"), p.x, y, p.w, BookPage.SOFT, p.small, p.bottom());
+                return;
+            }
+            int done = (int) all.stream().filter(Deeds.Deed::isDone).count();
+            String count = bk("deeds_count", done, all.size()).getString();
+            p.bar("deeds", p.x, y + 1, p.w - p.font.width(count) - 6, done / (float) all.size(), 0xFF6E9A3A);
+            p.write(count, p.x + p.w - p.font.width(count), y, BookPage.INK, 1.0F);
+            y += 13.0F;
+            y = p.para(bk(done == all.size() ? "deeds_all" : "deeds_how"), p.x, y, p.w, done == all.size() ? BookPage.GREEN : BookPage.INK, p.small, p.bottom()) + 2.0F;
+            // what comes next: those begun first, then the first that are not done
+            var next = all.stream().filter(d -> !d.isDone()).sorted(Comparator.comparingInt((Deeds.Deed d) -> d.done() > 0 ? 0 : 1)).toList();
+            if (!next.isEmpty() && y + 12 + ROW <= p.bottom() + 6) {
+                p.write(bk("deeds_last"), p.x, y, BookPage.RED, p.small);
+                y += 12.0F;
+                for (int i = 0; i < next.size() && y + ROW <= p.bottom() + 6; i++, y += ROW) {
+                    row(book, p, next.get(i), y, i + 2);
+                }
+            }
+        }
+
+        /** One of them: its picture in an inked frame (a great one's in gold, ticked when it is done), its name, what it asks. */
+        private static void row(BookScreen book, BookPage p, Deeds.Deed deed, float y, int n) {
+            GuiGraphics g = p.g;
+            boolean done = deed.isDone();
+            float in = p.appear(3 + n * 2);
+            if (in <= 0.0F) {
+                return;
+            }
+            float cx = p.x + 12.0F, cy = y + 12.0F;
+            boolean over = p.over(p.x, y, p.x + p.w, y + ROW - 2);
+            float lift = Motion.hover("book.deed." + deed.id(), over);
+            g.pose().pushPose();
+            g.pose().translate(cx, cy, 0.0F);
+            g.pose().scale(in * (1.0F + 0.08F * lift), in * (1.0F + 0.08F * lift), 1.0F);
+            int line = done ? deed.great() ? 0xFFC08A1E : 0xFF5A2D10 : 0x805A2D10;
+            if (deed.great()) { // (a lozenge behind it)
+                g.pose().pushPose();
+                g.pose().mulPose(Axis.ZP.rotationDegrees(45.0F));
+                g.fill(-10, -10, 10, 10, line);
+                g.fill(-9, -9, 9, 9, done ? 0xFFF2CF74 : 0xFFDDB877);
+                g.pose().popPose();
+            }
+            g.fill(-11, -11, 11, 11, line);
+            g.fill(-10, -10, 10, 10, done ? 0xFFF3D99A : 0xFFD9B374);
+            g.renderItem(deed.icon(), -8, -8);
+            if (!done) {
+                g.pose().translate(0.0F, 0.0F, 200.0F);
+                g.fill(-10, -10, 10, 10, 0x90D0A866); // (faded, as under the paper)
+            }
+            g.pose().popPose();
+            float tx = p.x + 28.0F;
+            float w = p.x + p.w - tx;
+            String state = !done && deed.total() > 1 ? deed.done() + "/" + deed.total() : "";
+            float wide = done ? 12.0F : state.isEmpty() ? 0.0F : p.font.width(state) * p.small + 5.0F;
+            p.line(deed.title().getString(), tx, y + 1, w - wide, done ? deed.great() ? 0xFF9A5A08 : BookPage.INK : BookPage.SOFT, 0.95F);
+            if (done) { // (ticked, in the two strokes of a pen)
+                float k = p.appear(6 + n * 2);
+                int x = Math.round(p.x + p.w) - 9;
+                int ty = Math.round(y) + 1;
+                for (int i = 0; i < 9 && i < k * 9.0F; i++) {
+                    int up = i < 3 ? 4 + i : 9 - i;
+                    g.fill(x + i, ty + up - 1, x + i + 1, ty + up + 1, BookPage.GREEN);
+                }
+            } else if (wide > 0.0F) {
+                p.write(state, p.x + p.w - wide + 5.0F, y + 2, BookPage.RED, p.small);
+            }
+            p.para(deed.text(), tx, y + 11, w, done ? BookPage.INK : BookPage.SOFT, 0.75F, y + ROW);
+            if (over) {
+                book.tip(deed.text());
+            }
+        }
+    }
+
     private static final class BenchChapter implements Chapter {
 
         @Override

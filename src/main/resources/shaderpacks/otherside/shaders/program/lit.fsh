@@ -184,7 +184,12 @@ void main() {
 #endif
     vec4 texel = textureGrad(gtexture, uv, dx, dy);
     vec4 albedo = texel * glcolor;
+#ifdef PARTICLE
+    // 1.105.0: a particle is cut where its picture is empty, not where it is faint: steam and smoke thin out without an edge
+    if (texel.a < 0.02 || albedo.a < 0.004) {
+#else
     if (albedo.a < 0.1) {
+#endif
         discard;
     }
 #if defined ENTITY || defined HAND

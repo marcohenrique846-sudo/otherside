@@ -34,7 +34,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** 1.104.0: the Crimson Eden, a bright world shaped like the Nether, of pale red woods and clear water under an open sky. */
+/** 1.104.0: the Crimson Eden, a bright world shaped like the Nether, of pale red woods and clear water. It lies inside the earth: its sky is a vault of rock far up. */
 public final class CrimsonEden {
 
     public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, id("crimson_eden"));
@@ -46,6 +46,8 @@ public final class CrimsonEden {
     public static final ResourceKey<Biome> MEADOWS = biome("dawn_meadows");
     /** The seas and their shores. */
     public static final ResourceKey<Biome> SHALLOWS = biome("rosewater_shallows");
+    /** 1.105.0: the red swamps, whose water boils ({@link Boiling}). */
+    public static final ResourceKey<Biome> EMBER = biome("ember_fen");
 
     private static final String RETURN = "otherside_eden_return";
 
@@ -62,6 +64,8 @@ public final class CrimsonEden {
 
     public static void register(IEventBus modEventBus) {
         EdenBlocks.register();
+        Boiling.register();
+        Steam.PARTICLES.register(modEventBus);
         modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(EdenBlocks::burn));
         var sources = DeferredRegister.create(Registries.BIOME_SOURCE, OtherSide.MODID);
         sources.register("crimson_eden", () -> EdenBiomeSource.CODEC);
@@ -147,7 +151,7 @@ public final class CrimsonEden {
     private static boolean open(ServerLevel level, LevelChunk chunk, BlockPos feet) {
         BlockState ground = chunk.getBlockState(feet.below());
         if (!ground.isFaceSturdy(level, feet.below(), Direction.UP) || ground.is(BlockTags.LEAVES) || ground.is(BlockTags.LOGS) || ground.is(EdenBlocks.CAP)
-                || !chunk.getFluidState(feet).isEmpty()) {
+                || !chunk.getFluidState(feet).isEmpty() || level.getBiome(feet).is(EMBER)) {
             return false;
         }
         for (int i = -1; i <= 1; i++) {

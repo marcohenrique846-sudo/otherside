@@ -7698,12 +7698,17 @@ public class OtherSideGameTests {
             helper.assertTrue(resource(root + "program/final.fsh").contains("UNDERWATER_BLUR"), "Blurred under the water");
             // 1.65.0: the Spirit Dimension draws from spirit/ (the same programs, SPIRIT_WORLD defined): ghosts on its ground
             helper.assertTrue(resource(root + "dimension.properties").contains("dimension.spirit = otherside:spirit"), "The Spirit Dimension's folder");
+            helper.assertTrue(resource(root + "dimension.properties").contains("dimension.eden = otherside:crimson_eden") && clouds.contains("#ifdef EDEN_WORLD"), "The Crimson Eden's folder");
             for (String program : programs) {
                 for (String stage : new String[]{".vsh", ".fsh"}) {
                     String twin = resource(root + "spirit/" + program + stage);
                     String own = resource(root + program + stage);
                     helper.assertTrue(twin.contains("#define SPIRIT_WORLD") && twin.replace("\r", "").replace("#define SPIRIT_WORLD\n", "").equals(own.replace("\r", "")),
                             "spirit/" + program + stage + " is the root's with SPIRIT_WORLD");
+                    // 1.105.0: and the Crimson Eden from eden/, with no clouds under its vault
+                    String deep = resource(root + "eden/" + program + stage);
+                    helper.assertTrue(deep.contains("#define EDEN_WORLD") && deep.replace("\r", "").replace("#define EDEN_WORLD\n", "").equals(own.replace("\r", "")),
+                            "eden/" + program + stage + " is the root's with EDEN_WORLD");
                 }
             }
             helper.assertTrue(lit.contains("spiritGround(") && lit.contains("#ifdef SPIRIT_WORLD")

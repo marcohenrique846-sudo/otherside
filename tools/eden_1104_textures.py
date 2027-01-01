@@ -746,7 +746,7 @@ def save():
 
 
 def sky():
-    """The pale sun (a soft disc in a wide glow) and a strip across the ring (from its inner to its outer edge): light, white where it is thickest."""
+    """The pale sun (a soft disc in a wide glow). The vault over it all: tools/eden_1105_vault.py."""
     n = 128
     sun = Image.new('RGBA', (n, n))
     for y in range(n):
@@ -756,19 +756,7 @@ def sky():
             glow = max(0.0, 1 - d) ** 2.6 * 0.75
             a = max(disc, glow)
             sun.putpixel((x, y), (255, round(236 + 16 * disc), round(206 + 36 * disc), round(255 * a)))
-    ring = Image.new('RGBA', (64, 4))
-    r = random.Random(77)
-    lanes = [r.random() for _ in range(17)]
-    for x in range(64):
-        u = x / 63
-        i = u * 15
-        v = lanes[int(i)] + (lanes[int(i) + 1] - lanes[int(i)]) * (i % 1)
-        gap = min(1.0, abs(u - 0.62) / 0.035)
-        edge = min(1.0, u / 0.10, (1 - u) / 0.05)
-        a = (0.30 + 0.70 * v) * gap * edge
-        for y in range(4):
-            ring.putpixel((x, y), (255, round(232 + 18 * v), round(218 + 24 * v), round(255 * a)))
-    return {'environment/eden_sun': sun, 'environment/eden_ring': ring}
+    return {'environment/eden_sun': sun}
 
 
 def sheet(out):

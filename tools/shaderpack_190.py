@@ -5,7 +5,7 @@
 - block.properties: what each block is made of (ids 10020-10036, lib/material.glsl), sorted out by name from the game's own
   blockstates (build/moddev/artifacts), after the plants and lights, which are written out by hand in LIGHTS below;
 - item.properties: the metal tools and armour (10040), after the held lights;
-- the entry files (a #version, the defines, the include) of the root and of spirit/ (the Spirit Dimension's);
+- the entry files (a #version, the defines, the include) of the root and of spirit/ (the Spirit Dimension's) and eden/ (the Crimson Eden's: under a vault, with no clouds);
 - shaders.properties and the two lang files.
 """
 import glob
@@ -63,7 +63,8 @@ KINDS = [
 
 # the mod's own blocks (those that give light are with the lights)
 MOD = {
-    10020: "otherside:arcane_keyhole otherside:frozen_netherrack otherside:frozen_bricks otherside:dawnstone otherside:rift_rock otherside:veined_rift_rock",
+    10020: "otherside:arcane_keyhole otherside:frozen_netherrack otherside:frozen_bricks otherside:dawnstone otherside:rift_rock otherside:veined_rift_rock "
+           "otherside:emberstone",
     10021: "otherside:sun_throne otherside:dune_bricks otherside:dune_glyphs otherside:dune_trim otherside:dune_tile otherside:dune_pillar "
            "otherside:b75_plating otherside:b75_tiles otherside:b75_pillar otherside:b75_hazard "
            "otherside:dawnstone_bricks otherside:dawnstone_brick_stairs otherside:dawnstone_brick_slab otherside:dawnstone_brick_wall",
@@ -72,18 +73,23 @@ MOD = {
            "otherside:drum_stand otherside:escapement otherside:cam_cylinder otherside:conveyor otherside:sawmill otherside:strap_loom "
            "otherside:grinder "
            "otherside:blushwood_log otherside:blushwood_wood otherside:stripped_blushwood_log otherside:stripped_blushwood_wood otherside:blushwood_planks otherside:blushwood_stairs "
-           "otherside:blushwood_slab otherside:blushwood_fence otherside:blushwood_fence_gate otherside:blushwood_door otherside:blushwood_trapdoor otherside:veilcap_stem",
+           "otherside:blushwood_slab otherside:blushwood_fence otherside:blushwood_fence_gate otherside:blushwood_door otherside:blushwood_trapdoor otherside:veilcap_stem "
+           "otherside:stripped_emberwood_log otherside:stripped_emberwood_wood otherside:emberwood_planks otherside:emberwood_stairs "
+           "otherside:emberwood_slab otherside:emberwood_fence otherside:emberwood_fence_gate otherside:emberwood_door otherside:emberwood_trapdoor",
     10024: "otherside:celestial_arcane_door",
     10026: "otherside:item_cable",
     10027: "otherside:violet_crystal",
-    10028: "otherside:blush_sand",
-    10029: "otherside:blush_turf",
+    10028: "otherside:blush_sand otherside:ember_mud",
+    10029: "otherside:blush_turf otherside:ember_turf",
+    # (with the ores: what is bright in them glows by itself)
+    10030: "otherside:dawnstone_coal_ore otherside:dawnstone_iron_ore otherside:dawnstone_gold_ore otherside:dawnstone_diamond_ore otherside:veined_emberstone "
+           "otherside:emberwood_log otherside:emberwood_wood",
     10031: "otherside:infernal_arcane_door",
     10033: "otherside:veilcap_block",
     10034: "otherside:solar_panel",
     10035: "otherside:electric_furnace:lit=false otherside:furnace_cooler otherside:surgery_table otherside:map_tracker "
            "otherside:saf_shutter otherside:server:burnt=true otherside:cable",
-    10036: "otherside:glowing_violet_crystal",
+    10036: "otherside:glowing_violet_crystal otherside:rose_crystal_block otherside:rose_crystal_cluster",
     10037: "otherside:clutch otherside:mechanical_arm otherside:end_bell otherside:spring_press otherside:forge_hammer otherside:expansion_furnace",
 }
 
@@ -124,6 +130,10 @@ def blocks():
                             "otherside:blush_veil otherside:blush_veil_plant", 1)
         text = text.replace("minecraft:tall_grass:half=upper", "minecraft:tall_grass:half=upper otherside:tall_blush_grass:half=upper otherside:blush_reed:half=upper", 1)
         text = text.replace("minecraft:glowstone", "minecraft:glowstone otherside:lume", 1)
+    # 1.105.0: the Ember Fen's plants and leaves
+    if "otherside:ember_grass" not in text:
+        text = text.replace("minecraft:short_grass", "minecraft:short_grass otherside:ember_grass otherside:ember_bloom otherside:emberwood_sapling", 1)
+        text = text.replace("minecraft:flowering_azalea_leaves", "minecraft:flowering_azalea_leaves otherside:emberwood_leaves", 1)
     if "block.10003" not in text:
         text = text.replace("minecraft:flowering_azalea_leaves minecraft:vine",
                             "minecraft:flowering_azalea_leaves minecraft:vine otherside:violet_birch_leaves")
@@ -183,6 +193,7 @@ def entries():
     for p in list(ROOT.glob("*.[vfc]sh")):
         version, rest = read(p).split("\n", 1)
         write(ROOT / "spirit" / p.name, f"{version}\n#define SPIRIT_WORLD\n{rest}")
+        write(ROOT / "eden" / p.name, f"{version}\n#define EDEN_WORLD\n{rest}")
 
 
 # ---------------------------------------------------------------- options

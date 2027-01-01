@@ -1,0 +1,39 @@
+{
+  "parent": "otherside:star_atlas",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_boots"
+    },
+    "title": {
+      "translate": "advancements.otherside.colossus.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.colossus.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "there": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "dimension": "otherside:colossus_isle"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "there"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

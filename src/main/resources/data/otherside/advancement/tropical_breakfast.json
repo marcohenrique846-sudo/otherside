@@ -1,0 +1,46 @@
+{
+  "parent": "otherside:root",
+  "display": {
+    "icon": {
+      "id": "otherside:pineapple"
+    },
+    "title": {
+      "translate": "advancements.otherside.tropical_breakfast.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.tropical_breakfast.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "banana": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "otherside:banana"
+          ]
+        }
+      }
+    },
+    "pineapple": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "otherside:pineapple"
+          ]
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "banana"
+    ],
+    [
+      "pineapple"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

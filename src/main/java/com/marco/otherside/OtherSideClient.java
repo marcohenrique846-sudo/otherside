@@ -594,6 +594,8 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.BLADE_FAMILIAR.get(), BladeFamiliarRenderer::new);
         event.registerEntityRenderer(OtherSide.BUTTERFLY.get(), ButterflyRenderer::new);
         event.registerEntityRenderer(OtherSide.TIGER.get(), com.marco.otherside.client.renderer.TigerRenderer::new);
+        event.registerEntityRenderer(OtherSide.CROCODILE.get(), com.marco.otherside.client.renderer.CrocodileRenderer::new);
+        event.registerEntityRenderer(OtherSide.CRIMSON_CROCODILE.get(), com.marco.otherside.client.renderer.CrocodileRenderer::new);
         event.registerEntityRenderer(OtherSide.FLESH_BRUTE.get(), com.marco.otherside.client.renderer.FleshBruteRenderer::new);
         event.registerEntityRenderer(OtherSide.HOLLOW_STALKER.get(), com.marco.otherside.client.renderer.HollowStalkerRenderer::new);
         event.registerEntityRenderer(OtherSide.HOLLOW_DEER.get(), com.marco.otherside.client.renderer.HollowDeerRenderer::new);
@@ -693,6 +695,7 @@ public class OtherSideClient {
         event.registerLayerDefinition(AncientBladeModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
         event.registerLayerDefinition(BladeFamiliarModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.TigerModel.LAYER_LOCATION, com.marco.otherside.client.model.TigerModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.model.CrocodileModel.LAYER_LOCATION, com.marco.otherside.client.model.CrocodileModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.FleshBruteModel.LAYER_LOCATION, com.marco.otherside.client.model.FleshBruteModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.HollowStalkerModel.LAYER_LOCATION, com.marco.otherside.client.model.HollowStalkerModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.HollowDeerModel.LAYER_LOCATION, com.marco.otherside.client.model.HollowDeerModel::createBodyLayer);

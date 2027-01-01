@@ -1,0 +1,39 @@
+{
+  "parent": "otherside:crimson_eden",
+  "display": {
+    "icon": {
+      "id": "otherside:ember_bloom"
+    },
+    "title": {
+      "translate": "advancements.otherside.ember_fen.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.ember_fen.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "there": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "otherside:ember_fen"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "there"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

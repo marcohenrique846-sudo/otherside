@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "group": "wooden_button",
+  "ingredients": [
+    {
+      "item": "otherside:emberwood_planks"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "otherside:emberwood_button"
+  }
+}

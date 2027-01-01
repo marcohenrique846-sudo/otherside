@@ -1,0 +1,35 @@
+{
+  "parent": "otherside:crimson_eden",
+  "display": {
+    "icon": {
+      "id": "otherside:rose_crystal_cluster"
+    },
+    "title": {
+      "translate": "advancements.otherside.rose_crystal.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.rose_crystal.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_rose_crystal_cluster": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "otherside:rose_crystal_cluster"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_rose_crystal_cluster"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

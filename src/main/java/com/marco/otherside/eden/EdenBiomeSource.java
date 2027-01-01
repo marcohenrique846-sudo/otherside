@@ -18,21 +18,24 @@ public final class EdenBiomeSource extends BiomeSource {
             RegistryOps.retrieveElement(CrimsonEden.FOREST),
             RegistryOps.retrieveElement(CrimsonEden.GROVE),
             RegistryOps.retrieveElement(CrimsonEden.MEADOWS),
-            RegistryOps.retrieveElement(CrimsonEden.SHALLOWS)
+            RegistryOps.retrieveElement(CrimsonEden.SHALLOWS),
+            RegistryOps.retrieveElement(CrimsonEden.EMBER)
     ).apply(i, EdenBiomeSource::new));
 
     private final Holder<Biome> forest;
     private final Holder<Biome> grove;
     private final Holder<Biome> meadows;
     private final Holder<Biome> shallows;
+    private final Holder<Biome> ember;
     /** The land of this world's seed, told by {@link EdenGenerator} before any of it is made. */
     volatile EdenLand land = new EdenLand(0L);
 
-    public EdenBiomeSource(Holder<Biome> forest, Holder<Biome> grove, Holder<Biome> meadows, Holder<Biome> shallows) {
+    public EdenBiomeSource(Holder<Biome> forest, Holder<Biome> grove, Holder<Biome> meadows, Holder<Biome> shallows, Holder<Biome> ember) {
         this.forest = forest;
         this.grove = grove;
         this.meadows = meadows;
         this.shallows = shallows;
+        this.ember = ember;
     }
 
     @Override
@@ -42,7 +45,7 @@ public final class EdenBiomeSource extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return Stream.of(this.forest, this.grove, this.meadows, this.shallows);
+        return Stream.of(this.forest, this.grove, this.meadows, this.shallows, this.ember);
     }
 
     @Override
@@ -52,6 +55,7 @@ public final class EdenBiomeSource extends BiomeSource {
             case GROVE -> this.grove;
             case MEADOW -> this.meadows;
             case SHALLOWS -> this.shallows;
+            case EMBER -> this.ember;
         };
     }
 }

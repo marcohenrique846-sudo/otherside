@@ -98,6 +98,7 @@ public class BookScreen extends Screen {
 
     /** The items' chapter, and the others by the number {@link #show} takes. */
     public static final int MISSIONS = BookChapters.MISSIONS;
+    public static final int DEEDS = BookChapters.DEEDS;
     public static final int BEASTS = BookChapters.BEASTS;
     public static final int ITEMS = BookChapters.ITEMS;
     public static final int BENCH = BookChapters.BENCH;

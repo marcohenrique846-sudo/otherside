@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "otherside:block/emberwood_slab"
+    },
+    "type=double": {
+      "model": "otherside:block/emberwood_planks"
+    },
+    "type=top": {
+      "model": "otherside:block/emberwood_slab_top"
+    }
+  }
+}

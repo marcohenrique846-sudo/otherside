@@ -47,10 +47,10 @@ final class EdenDemo {
         client(40, (mc, server, player) -> shot(mc, "eden_wide"));
         walk("eden_forest", 3);
         look("eden_sun", -90.0F, -32.0F);
-        look("eden_ring", 180.0F, -38.0F);
+        look("eden_vault", 180.0F, -38.0F);
         under();
         iris(false);
-        client(60, (mc, server, player) -> shot(mc, "eden_ring_plain"));
+        client(60, (mc, server, player) -> shot(mc, "eden_vault_plain"));
         look("eden_sun_plain", -90.0F, -32.0F);
         walk("eden_forest_plain", 1);
         iris(true);
@@ -77,7 +77,7 @@ final class EdenDemo {
     }
 
     /** To the middle of a land of that kind. */
-    private static void go(EdenLand.Kind kind, int seed) {
+    static void go(EdenLand.Kind kind, int seed) {
         server(1, (mc, server, player) -> {
             ServerLevel eden = server.getLevel(CrimsonEden.LEVEL);
             EdenLand land = ((EdenGenerator) eden.getChunkSource().getGenerator()).land();
@@ -110,7 +110,7 @@ final class EdenDemo {
     }
 
     /** Pictures from a walker's eyes, each from the place about the spot with the best view. */
-    private static void walk(String name, int count) {
+    static void walk(String name, int count) {
         for (int n = 0; n < count; n++) {
             int turn = n;
             server(5, (mc, server, player) -> best(player, turn, (level, at) -> turn == 0 || level.canSeeSky(at)));
@@ -126,7 +126,7 @@ final class EdenDemo {
         client(50, (mc, server, player) -> shot(mc, "eden_under"));
     }
 
-    private static void best(ServerPlayer player, int seed, BiPredicate<ServerLevel, BlockPos> good) {
+    static void best(ServerPlayer player, int seed, BiPredicate<ServerLevel, BlockPos> good) {
         ServerLevel level = player.serverLevel();
         RandomSource random = RandomSource.create(99L + seed * 31L);
         double most = -1.0D;
@@ -168,7 +168,7 @@ final class EdenDemo {
         }
     }
 
-    private static void look(String name, float yaw, float pitch) {
+    static void look(String name, float yaw, float pitch) {
         server(2, (mc, server, player) -> {
             Vec3 eye = WildsDemo.spot.getCenter().add(0.0D, 118.0D - WildsDemo.spot.getY(), 0.0D);
             view(player, eye, eye.add(Vec3.directionFromRotation(pitch, yaw).scale(10.0D)));
@@ -177,14 +177,14 @@ final class EdenDemo {
     }
 
     /** One of a kind by itself on a patch of its ground, high over the sea. */
-    private static void tree(EdenTree kind) {
+    static void tree(EdenTree kind) {
         server(2, (mc, server, player) -> {
             ServerLevel level = player.serverLevel();
             BlockPos at = new BlockPos(WildsDemo.spot.getX() + (kind.ordinal() - 4) * 56, 130, WildsDemo.spot.getZ() + 60);
             for (int x = -12; x <= 12; x++) {
                 for (int z = -12; z <= 12; z++) {
                     if (x * x + z * z < 150) {
-                        level.setBlock(at.offset(x, -1, z), com.marco.otherside.eden.EdenBlocks.TURF.get().defaultBlockState(), 2);
+                        level.setBlock(at.offset(x, -1, z), (kind.ember() ? com.marco.otherside.eden.EmberBlocks.TURF : com.marco.otherside.eden.EdenBlocks.TURF).get().defaultBlockState(), 2);
                         level.setBlock(at.offset(x, -2, z), com.marco.otherside.eden.EdenBlocks.STONE.get().defaultBlockState(), 2);
                     }
                 }
@@ -211,7 +211,7 @@ final class EdenDemo {
     }
 
     /** Turns the shader pack off and on again, if Iris is there. */
-    private static void iris(boolean on) {
+    static void iris(boolean on) {
         client(1, (mc, server, player) -> {
             try {
                 Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");

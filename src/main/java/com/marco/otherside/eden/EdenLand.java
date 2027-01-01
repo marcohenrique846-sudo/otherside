@@ -7,7 +7,8 @@ import net.minecraft.world.level.levelgen.synth.ImprovedNoise;
 /**
  * 1.104.0: the shape of the Crimson Eden's land, worked out from the world's seed: wide seas at {@link #SEA}, and over them land as
  * wild as the Nether's (overhangs, arches, hanging shelves, pillars out of the water, floating shoulders of rock), but with no roof:
- * from {@link #TOP} up there is only sky. Knows nothing of the world or its blocks, so that it can be looked at by itself.
+ * from {@link #TOP} up there is only sky. Since 1.105.0 there are caves under it, dry ones even below the sea, and the Ember Fen: low red
+ * swamps full of ponds, with cliffs round them. Knows nothing of the world or its blocks, so that it can be looked at by itself.
  */
 public final class EdenLand {
 
@@ -22,8 +23,18 @@ public final class EdenLand {
 
     /** What grows where; the biomes ({@link EdenBiomeSource}) are these. */
     public enum Kind {
-        FOREST, GROVE, MEADOW, SHALLOWS
+        FOREST, GROVE, MEADOW, SHALLOWS, EMBER
     }
+
+    /** What is at a place: open (air, or water below {@link #SEA}), rock, or a cave, which is dry at any depth. */
+    public static final byte OPEN = 0;
+    public static final byte ROCK = 1;
+    public static final byte CAVE = 2;
+
+    /** Nothing is hollowed out from here down. */
+    private static final int FLOOR = 7;
+    /** How much rock there has to be between a dry cave and the water. */
+    private static final double WALL = 0.95D;
 
     private final ImprovedNoise[] land;
     private final ImprovedNoise[] wild;
@@ -33,6 +44,11 @@ public final class EdenLand {
     private final ImprovedNoise[] pillar;
     private final ImprovedNoise[] shelf;
     private final ImprovedNoise[] band;
+    // (made after all the others, so that the land of 1.104.0 stays as it was)
+    private final ImprovedNoise[] ember;
+    private final ImprovedNoise[] tunnel;
+    private final ImprovedNoise[] across;
+    private final ImprovedNoise[] hall;
 
     public EdenLand(long seed) {
         RandomSource random = RandomSource.create(seed ^ 0xEDE7_1104L);
@@ -44,6 +60,10 @@ public final class EdenLand {
         this.pillar = octaves(random, 2);
         this.shelf = octaves(random, 2);
         this.band = octaves(random, 2);
+        this.ember = octaves(random, 3);
+        this.tunnel = octaves(random, 2);
+        this.across = octaves(random, 2);
+        this.hall = octaves(random, 2);
     }
 
     private static ImprovedNoise[] octaves(RandomSource random, int n) {
@@ -104,10 +124,18 @@ public final class EdenLand {
         return Mth.lerp(ramp(-0.10D, 0.14D, inland), w * w * 0.55D, 0.25D + 0.75D * w);
     }
 
+    /** Where the fens are, and how much they are. */
+    private double ember(double x, double z) {
+        return sum(this.ember, x / 290.0D, 0.0D, z / 290.0D);
+    }
+
     public Kind kindAt(int x, int z) {
         double inland = this.inland(x, z);
         if (inland < 0.035D) {
             return Kind.SHALLOWS;
+        }
+        if (inland > 0.05D && this.ember(x, z) > 0.17D) {
+            return Kind.EMBER;
         }
         double k = sum(this.kind, x / 260.0D, 0.0D, z / 260.0D);
         return k > 0.13D ? Kind.GROVE : k < -0.24D ? Kind.MEADOW : Kind.FOREST;
@@ -125,7 +153,18 @@ public final class EdenLand {
         double pillar = sum(this.pillar, x / 46.0D, 0.0D, z / 46.0D);
         double tall = 66.0D + 46.0D * sum(this.shelf, x / 120.0D, 7.5D, z / 120.0D);
         double slope = 1.0D / Mth.lerp(wild, 12.0D, 30.0D);
-        return new Column(x, z, rise(inland), wild, slope, Mth.lerp(wild, 0.34D, 2.05D), (slope * 3.9D + 0.22D * wild) * ramp(-0.02D, 0.09D, inland), pillar, tall,
+        double rise = rise(inland);
+        double flat = 1.0D;
+        // the fens: low and even, a pond at every few steps, and the land round them falls down to them in cliffs
+        double fen = ramp(0.11D, 0.20D, this.ember(x, z)) * ramp(0.03D, 0.08D, inland);
+        if (fen > 0.0D) {
+            double pond = sum(this.hall, x / 31.0D, 0.5D, z / 31.0D);
+            rise = Mth.lerp(fen, rise, 41.6D + Mth.clamp(pond * 11.0D, -5.5D, 2.6D));
+            wild *= 1.0D - 0.9D * fen;
+            slope = Mth.lerp(fen, slope, 1.0D / 9.0D);
+            flat = 1.0D - 0.92D * fen;
+        }
+        return new Column(x, z, rise, wild, slope, Mth.lerp(wild, 0.34D, 2.05D) * (0.3D + 0.7D * flat), (slope * 3.9D + 0.22D * wild) * ramp(-0.02D, 0.09D, inland) * flat, pillar, tall,
                 sum(this.shelf, x / 90.0D, 0.0D, z / 90.0D) * 2.2D);
     }
 
@@ -151,80 +190,105 @@ public final class EdenLand {
         return d - ramp(TOP - 26.0D, TOP - 4.0D, y) * 2.6D;
     }
 
+    /** What is worked out at each corner: the rock, and three fields the caves are made of. */
+    private static final int FIELDS = 4;
+
     private void corner(int x, int z, double[] out, int at) {
         Column c = this.above(x, z);
         for (int i = 0; i < LAYERS; i++) {
-            out[at + i] = this.density(c, i * CELL);
+            int y = i * CELL;
+            out[at + i] = this.density(c, y);
+            // two slow noises: where both are near nothing, a tunnel winds on and on; and a third, high where the halls are
+            out[at + LAYERS + i] = sum(this.tunnel, x / 74.0D, y / 40.0D, z / 74.0D);
+            out[at + 2 * LAYERS + i] = sum(this.across, x / 74.0D, y / 31.0D, z / 74.0D);
+            out[at + 3 * LAYERS + i] = sum(this.hall, x / 66.0D, y / 25.0D + 40.0D, z / 66.0D);
         }
     }
 
-    /** Which blocks of a chunk are rock: {@code out[(x * 16 + z) * TOP + y]}. */
-    public void fill(int chunkX, int chunkZ, boolean[] out) {
+    /** What is where in a chunk: {@code out[(x * 16 + z) * TOP + y]} is {@link #OPEN}, {@link #ROCK} or {@link #CAVE}. */
+    public void fill(int chunkX, int chunkZ, byte[] out) {
         int n = 16 / CELL + 1;
-        double[] corners = new double[n * n * LAYERS];
+        int size = FIELDS * LAYERS;
+        double[] corners = new double[n * n * size];
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
-                this.corner(chunkX * 16 + i * CELL, chunkZ * 16 + j * CELL, corners, (i * n + j) * LAYERS);
+                this.corner(chunkX * 16 + i * CELL, chunkZ * 16 + j * CELL, corners, (i * n + j) * size);
             }
         }
-        double[] line = new double[LAYERS];
+        double[] line = new double[size];
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                int a = (x / CELL * n + z / CELL) * LAYERS;
-                line(corners, a, a + LAYERS, a + n * LAYERS, a + (n + 1) * LAYERS, (x % CELL) / (double) CELL, (z % CELL) / (double) CELL, line);
+                int a = (x / CELL * n + z / CELL) * size;
+                line(corners, a, a + size, a + n * size, a + (n + 1) * size, (x % CELL) / (double) CELL, (z % CELL) / (double) CELL, line);
                 rock(line, out, (x * 16 + z) * TOP);
             }
         }
     }
 
     private static void line(double[] corners, int a, int b, int c, int d, double tx, double tz, double[] out) {
-        for (int i = 0; i < LAYERS; i++) {
+        for (int i = 0; i < out.length; i++) {
             out[i] = Mth.lerp(tx, Mth.lerp(tz, corners[a + i], corners[b + i]), Mth.lerp(tz, corners[c + i], corners[d + i]));
         }
     }
 
     /** A column's rock, without crumbs: nothing thinner than three blocks hangs in the air. */
-    private static void rock(double[] line, boolean[] out, int at) {
+    private static void rock(double[] line, byte[] out, int at) {
         int from = -1;
         for (int y = 0; y < TOP; y++) {
-            out[at + y] = solid(line, y);
-            if (out[at + y]) {
+            double d = field(line, 0, y);
+            out[at + y] = d <= 0.0D ? OPEN : y >= FLOOR && hollow(line, y, d) ? CAVE : ROCK;
+            if (out[at + y] == ROCK) {
                 from = from < 0 ? y : from;
             } else {
                 if (from > SEA && y - from < 3) {
-                    java.util.Arrays.fill(out, at + from, at + y, false);
+                    java.util.Arrays.fill(out, at + from, at + y, out[at + y]);
                 }
                 from = -1;
             }
         }
     }
 
-    private static boolean solid(double[] line, int y) {
+    /** Whether the rock there, {@code d} thick, is hollowed out by a cave. */
+    private static boolean hollow(double[] line, int y, double d) {
+        // below the sea, and a little over it, a cave never comes near the water; higher up it may open in a hillside
+        if (d < WALL * ramp(SEA + 7, SEA + 2, y)) {
+            return false;
+        }
+        double low = ramp(FLOOR - 1, FLOOR + 7, y);
+        double a = field(line, 1, y);
+        double b = field(line, 2, y);
+        double wide = 0.104D * low;
+        // (the halls lie deep: near the top they would only break the land up)
+        return a * a + b * b < wide * wide || field(line, 3, y) > 0.30D + 0.3D * (1.0D - low) + 0.5D * ramp(SEA - 2, SEA + 22, y);
+    }
+
+    private static double field(double[] line, int which, int y) {
         int i = y / CELL;
-        return i + 1 < LAYERS && Mth.lerp((y % CELL) / (double) CELL, line[i], line[i + 1]) > 0.0D;
+        return i + 1 < LAYERS ? Mth.lerp((y % CELL) / (double) CELL, line[which * LAYERS + i], line[which * LAYERS + i + 1]) : -1.0D;
     }
 
     /** One column of it, without its chunk. */
-    public boolean[] column(int x, int z) {
+    public byte[] column(int x, int z) {
         int x0 = Math.floorDiv(x, CELL) * CELL;
         int z0 = Math.floorDiv(z, CELL) * CELL;
-        double[] corners = new double[4 * LAYERS];
+        int size = FIELDS * LAYERS;
+        double[] corners = new double[4 * size];
         this.corner(x0, z0, corners, 0);
-        this.corner(x0, z0 + CELL, corners, LAYERS);
-        this.corner(x0 + CELL, z0, corners, 2 * LAYERS);
-        this.corner(x0 + CELL, z0 + CELL, corners, 3 * LAYERS);
-        double[] line = new double[LAYERS];
-        line(corners, 0, LAYERS, 2 * LAYERS, 3 * LAYERS, (x - x0) / (double) CELL, (z - z0) / (double) CELL, line);
-        boolean[] out = new boolean[TOP];
+        this.corner(x0, z0 + CELL, corners, size);
+        this.corner(x0 + CELL, z0, corners, 2 * size);
+        this.corner(x0 + CELL, z0 + CELL, corners, 3 * size);
+        double[] line = new double[size];
+        line(corners, 0, size, 2 * size, 3 * size, (x - x0) / (double) CELL, (z - z0) / (double) CELL, line);
+        byte[] out = new byte[TOP];
         rock(line, out, 0);
         return out;
     }
 
     /** The first free block over the highest rock at {@code (x, z)} (below {@link #SEA}: under water). */
     public int top(int x, int z) {
-        boolean[] rock = this.column(x, z);
+        byte[] rock = this.column(x, z);
         int y = TOP - 1;
-        while (y > 0 && !rock[y]) {
+        while (y > 0 && rock[y] != ROCK) {
             y--;
         }
         return y + 1;

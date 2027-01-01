@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "otherside:block/emberwood_log_x"
+    },
+    "axis=y": {
+      "model": "otherside:block/emberwood_log_y"
+    },
+    "axis=z": {
+      "model": "otherside:block/emberwood_log_z"
+    }
+  }
+}

@@ -89,7 +89,7 @@ public class EdenTreeFeature extends Feature<EdenTreeFeature.Config> {
     }
 
     private static boolean soil(BlockState state, EdenTree kind) {
-        return state.is(EdenBlocks.TURF) || kind.shore && state.is(BlockTags.SAND);
+        return state.is(kind.ember() ? EmberBlocks.TURF : EdenBlocks.TURF) || kind.shore && (kind.ember() ? state.is(EmberBlocks.MUD) || state.is(EmberBlocks.VEINED_STONE) : state.is(BlockTags.SAND));
     }
 
     private static boolean open(BlockState state, EdenTree kind) {
@@ -140,6 +140,10 @@ public class EdenTreeFeature extends Feature<EdenTreeFeature.Config> {
                     if (far == 0) {
                         continue;
                     }
+                    if (kind.ember()) {
+                        put = EmberBlocks.LEAVES.get().defaultBlockState().setValue(LeavesBlock.DISTANCE, (int) far);
+                        break;
+                    }
                     // the blossoms come in bunches, most of them on the outside of the crown
                     double bunch = Math.sin(cx * 0.9D + turn) + Math.sin(cy * 1.1D + turn * 1.7D) + Math.sin(cz * 0.9D - turn);
                     boolean bloom = bunch > 1.0D && fits.get(BlockPos.asLong(cx, cy + 1, cz)) == TreeSketch.NONE || random.nextInt(40) == 0;
@@ -160,22 +164,22 @@ public class EdenTreeFeature extends Feature<EdenTreeFeature.Config> {
                     }
                     put = EdenBlocks.LUME.get().defaultBlockState().setValue(LanternBlock.HANGING, true);
                 }
-                case TreeSketch.WOOD -> put = EdenBlocks.WOOD.get().defaultBlockState();
-                default -> put = EdenBlocks.LOG.get().defaultBlockState().setValue(RotatedPillarBlock.AXIS,
+                case TreeSketch.WOOD -> put = (kind.ember() ? EmberBlocks.WOOD : EdenBlocks.WOOD).get().defaultBlockState();
+                default -> put = (kind.ember() ? EmberBlocks.LOG : EdenBlocks.LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS,
                         part == TreeSketch.LOG_X ? Direction.Axis.X : part == TreeSketch.LOG_Z ? Direction.Axis.Z : Direction.Axis.Y);
             }
             level.setBlock(to, put, FLAGS);
             any = true;
         }
         // the feet go on down to the ground
-        BlockState down = (kind.mushroom() ? EdenBlocks.STEM : EdenBlocks.WOOD).get().defaultBlockState();
+        BlockState down = (kind.mushroom() ? EdenBlocks.STEM : kind.ember() ? EmberBlocks.WOOD : EdenBlocks.WOOD).get().defaultBlockState();
         for (BlockPos foot : feet) {
             at.set(foot).move(Direction.DOWN);
             for (int i = 0; i < 5 && open(level.getBlockState(at), kind); i++, at.move(Direction.DOWN)) {
                 level.setBlock(at, down, FLAGS);
             }
         }
-        if (any && !kind.mushroom() && kind != EdenTree.BUSH) {
+        if (any && !kind.mushroom() && !kind.ember() && kind != EdenTree.BUSH) {
             litter(level, random, pos, kind == EdenTree.GREAT ? 9 : 5);
             lumes(level, random, pos, fits, kind == EdenTree.GREAT ? 4 : random.nextInt(3));
         }

@@ -150,21 +150,22 @@ public final class EdenBlocks {
 
     /** Loads the class, so that all of it is registered. */
     static void register() {
+        EmberBlocks.register();
     }
 
     static List<Supplier<ItemStack>> tab() {
         return new ArrayList<>(TAB);
     }
 
-    private static ResourceKey<ConfiguredFeature<?, ?>> feature(String path) {
+    static ResourceKey<ConfiguredFeature<?, ?>> feature(String path) {
         return ResourceKey.create(Registries.CONFIGURED_FEATURE, CrimsonEden.id(path));
     }
 
-    private static BlockBehaviour.Properties copy(Block block, MapColor color) {
+    static BlockBehaviour.Properties copy(Block block, MapColor color) {
         return BlockBehaviour.Properties.ofFullCopy(block).mapColor(color);
     }
 
-    private static <T extends Block> DeferredBlock<T> block(String name, Function<BlockBehaviour.Properties, T> make, BlockBehaviour.Properties properties) {
+    static <T extends Block> DeferredBlock<T> block(String name, Function<BlockBehaviour.Properties, T> make, BlockBehaviour.Properties properties) {
         DeferredBlock<T> block = OtherSide.BLOCKS.registerBlock(name, make, properties);
         DeferredItem<BlockItem> item = OtherSide.ITEMS.registerSimpleBlockItem(block);
         TAB.add(() -> new ItemStack(item.get()));
@@ -177,7 +178,7 @@ public final class EdenBlocks {
         return block;
     }
 
-    private static <T extends Item> DeferredItem<T> item(String name, Supplier<T> make) {
+    static <T extends Item> DeferredItem<T> item(String name, Supplier<T> make) {
         DeferredItem<T> item = OtherSide.ITEMS.register(name, make);
         TAB.add(() -> new ItemStack(item.get()));
         return item;
@@ -194,6 +195,7 @@ public final class EdenBlocks {
         }
         fire.setFlammable(LEAVES.get(), 30, 60);
         fire.setFlammable(FLOWERING_LEAVES.get(), 30, 60);
+        EmberBlocks.burn(fire);
         for (var b : List.of(GRASS, TALL_GRASS, CORAL_STAR, DAWN_BELL, PETALS)) {
             fire.setFlammable(b.get(), 60, 100);
         }

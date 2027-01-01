@@ -24,18 +24,18 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 1.104.0: the sky of the Crimson Eden: an unending soft morning in rose and cream, a great pale sun, and a ring like a planet's that spans
- * it from one edge to the other. A shader pack draws the air its own way from the same colours; the sun and the ring are drawn over it.
+ * 1.104.0: the sky of the Crimson Eden. Since 1.105.0 there is none: the Eden lies inside the earth, and far over it, in an air of rose and
+ * cream that never darkens, hangs a vault of rock with crystals glowing in it ({@code tools/eden_1105_vault.py}) and, under the rock, a pale
+ * sun that never goes on. A shader pack draws the air its own way from the same colours; the vault and the sun are drawn over it.
  */
 public class EdenSky extends DimensionSpecialEffects {
 
     private static final ResourceLocation SUN = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/environment/eden_sun.png");
-    private static final ResourceLocation RING = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/environment/eden_ring.png");
-    private static final int PARTS = 72;
+    private static final ResourceLocation VAULT = ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "textures/environment/eden_vault.png");
 
-    /** (The last one: the undersides of things are nearly as bright as their tops, as in the Nether.) */
+    /** (No clouds: there is no weather under the rock. The last one: the undersides of things are nearly as bright as their tops, as in the Nether.) */
     public EdenSky() {
-        super(200.0F, true, SkyType.NORMAL, false, true);
+        super(Float.NaN, true, SkyType.NORMAL, false, true);
     }
 
     @Override
@@ -88,11 +88,7 @@ public class EdenSky extends DimensionSpecialEffects {
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         FogRenderer.setupNoFog();
-        // (light added to the sky's own)
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-        ring(tesselator, m);
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-
+        vault(tesselator, m);
         if (!CinematicShader.irisShaders()) { // (a pack has a sun of its own, along a path of its own)
             sun(tesselator, pose, level.getTimeOfDay(partialTick));
         }
@@ -121,32 +117,32 @@ public class EdenSky extends DimensionSpecialEffects {
         pose.popPose();
     }
 
-    /** A band over the whole sky, leaning to the north, fading into the haze at both its feet. */
-    private static void ring(Tesselator tesselator, Matrix4f m) {
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, RING);
-        BufferBuilder band = tesselator.begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_TEX_COLOR);
-        // from one point of the horizon, over the north of the sky, to the one across from it
-        Vector3f foot = new Vector3f(0.82F, 0.0F, 0.57F).normalize();
-        Vector3f over = new Vector3f(-0.44F, 0.64F, -0.63F).normalize();
-        over.sub(new Vector3f(foot).mul(over.dot(foot))).normalize();
-        Vector3f side = new Vector3f(foot).cross(over).normalize();
-        float strong = CinematicShader.irisShaders() ? 0.60F : 0.24F;
-        for (int i = 0; i <= PARTS; i++) {
-            float a = Mth.lerp(i / (float) PARTS, -0.12F, Mth.PI + 0.12F);
-            Vector3f way = new Vector3f(foot).mul(Mth.cos(a)).add(new Vector3f(over).mul(Mth.sin(a)));
-            // (nearer overhead, and so wider)
-            float wide = 0.055F + 0.085F * Math.max(0.0F, Mth.sin(a));
-            for (int e = -1; e <= 1; e += 2) {
-                Vector3f at = new Vector3f(way).add(new Vector3f(side).mul(e * wide)).normalize();
-                float fade = Mth.clamp((at.y - 0.02F) / 0.30F, 0.0F, 1.0F);
-                fade = fade * fade * (3.0F - 2.0F * fade) * strong;
-                at.mul(100.0F);
-                band.addVertex(m, at.x, at.y, at.z).setUv(e < 0 ? 0.0F : 1.0F, 0.5F).setColor(1.0F, 1.0F, 1.0F, fade);
+    /** A shader pack's sun goes its own way, to the side (ours: 25 degrees): the light on the rock goes with it. */
+    private static final float PACK_TURN = 0.466F;
+
+    /** The rock overhead: half a ball seen from its middle; its picture fades out by itself towards the horizon. */
+    private static void vault(Tesselator tesselator, Matrix4f m) {
+        int round = 48;
+        int up = 12;
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderTexture(0, VAULT);
+        BufferBuilder rock = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        for (int i = 0; i < round; i++) {
+            for (int j = 0; j < up; j++) {
+                corner(rock, m, i, j, round, up);
+                corner(rock, m, i + 1, j, round, up);
+                corner(rock, m, i + 1, j + 1, round, up);
+                corner(rock, m, i, j + 1, round, up);
             }
         }
         RenderSystem.disableCull();
-        BufferUploader.drawWithShader(band.buildOrThrow());
+        BufferUploader.drawWithShader(rock.buildOrThrow());
         RenderSystem.enableCull();
+    }
+
+    private static void corner(BufferBuilder rock, Matrix4f m, int i, int j, int round, int up) {
+        float a = Mth.TWO_PI * i / round + (CinematicShader.irisShaders() ? PACK_TURN : 0.0F);
+        float e = Mth.HALF_PI * (1.0F - j / (float) up);
+        rock.addVertex(m, 100.0F * Mth.cos(e) * Mth.cos(a), 100.0F * Mth.sin(e), 100.0F * Mth.cos(e) * Mth.sin(a)).setUv(i / (float) round, j / (float) up);
     }
 }

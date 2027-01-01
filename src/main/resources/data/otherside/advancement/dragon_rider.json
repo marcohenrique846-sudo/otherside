@@ -1,0 +1,39 @@
+{
+  "parent": "otherside:dragon_tamed",
+  "display": {
+    "icon": {
+      "id": "otherside:colossal_heart"
+    },
+    "title": {
+      "translate": "advancements.otherside.dragon_rider.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.dragon_rider.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "riding": {
+      "trigger": "minecraft:started_riding",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "vehicle": {
+                "type": "#otherside:dragons"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "riding"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

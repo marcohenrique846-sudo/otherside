@@ -1,0 +1,26 @@
+{
+  "parent": "otherside:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:heart_of_the_sea"
+    },
+    "title": {
+      "translate": "advancements.otherside.whale_rider.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.whale_rider.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

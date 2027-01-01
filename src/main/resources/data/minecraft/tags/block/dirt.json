@@ -1,6 +1,8 @@
 {
   "values": [
     "otherside:violet_moss_block",
-    "otherside:blush_turf"
+    "otherside:blush_turf",
+    "otherside:ember_turf",
+    "otherside:ember_mud"
   ]
 }

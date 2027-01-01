@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "otherside:adventure_book"
+    },
+    "title": {
+      "translate": "advancements.otherside.root.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.root.description"
+    },
+    "frame": "task",
+    "background": "otherside:textures/block/emberwood_planks.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_adventure_book": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "otherside:adventure_book"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_adventure_book"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

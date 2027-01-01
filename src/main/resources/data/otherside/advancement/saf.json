@@ -1,0 +1,26 @@
+{
+  "parent": "otherside:five_lords",
+  "display": {
+    "icon": {
+      "id": "otherside:saf_processor"
+    },
+    "title": {
+      "translate": "advancements.otherside.saf.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.saf.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

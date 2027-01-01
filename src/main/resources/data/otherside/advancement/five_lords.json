@@ -1,0 +1,105 @@
+{
+  "parent": "otherside:bone_nightmare",
+  "display": {
+    "icon": {
+      "id": "otherside:solid_soul"
+    },
+    "title": {
+      "translate": "advancements.otherside.five_lords.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.five_lords.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "dune_guardian": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "otherside:dune_guardian"
+            }
+          }
+        ]
+      }
+    },
+    "agent_b75": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "otherside:agent_b75"
+            }
+          }
+        ]
+      }
+    },
+    "ancient_blade": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "otherside:ancient_blade"
+            }
+          }
+        ]
+      }
+    },
+    "stone_sentinel": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "otherside:stone_sentinel"
+            }
+          }
+        ]
+      }
+    },
+    "bone_nightmare": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "otherside:bone_nightmare"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "dune_guardian"
+    ],
+    [
+      "agent_b75"
+    ],
+    [
+      "ancient_blade"
+    ],
+    [
+      "stone_sentinel"
+    ],
+    [
+      "bone_nightmare"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

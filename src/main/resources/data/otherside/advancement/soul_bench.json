@@ -1,0 +1,35 @@
+{
+  "parent": "otherside:spirit_world",
+  "display": {
+    "icon": {
+      "id": "otherside:soul_bench"
+    },
+    "title": {
+      "translate": "advancements.otherside.soul_bench.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.soul_bench.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_soul_bench": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "otherside:soul_bench"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_soul_bench"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

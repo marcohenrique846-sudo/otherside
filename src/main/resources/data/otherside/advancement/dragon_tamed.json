@@ -1,0 +1,37 @@
+{
+  "parent": "otherside:frozen_spires",
+  "display": {
+    "icon": {
+      "id": "otherside:colossal_heart"
+    },
+    "title": {
+      "translate": "advancements.otherside.dragon_tamed.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.dragon_tamed.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "tamed": {
+      "trigger": "minecraft:tame_animal",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "#otherside:dragons"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "tamed"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

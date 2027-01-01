@@ -175,6 +175,9 @@ vec4 skyClouds(vec3 dir, float maxDist) {
 
 /** Whether this world's sky has the pack's clouds (not in the Void Castle, which draws its own, nor where there is no sky). */
 bool skyHasClouds() {
+#ifdef EDEN_WORLD
+    return false; // under the rock there are none
+#endif
     return hasSkylight && !(heightLimit == 320 && bedrockLevel == 0);
 }
 

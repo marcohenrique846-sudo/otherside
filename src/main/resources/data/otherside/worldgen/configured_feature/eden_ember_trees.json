@@ -1,0 +1,16 @@
+{
+  "type": "otherside:eden_tree",
+  "config": {
+    "trees": [
+      {
+        "kind": "emberwood",
+        "weight": 7
+      },
+      {
+        "kind": "scion",
+        "weight": 4
+      }
+    ],
+    "seek": true
+  }
+}

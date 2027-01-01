@@ -1,0 +1,26 @@
+{
+  "parent": "otherside:root",
+  "display": {
+    "icon": {
+      "id": "otherside:cyber_optics"
+    },
+    "title": {
+      "translate": "advancements.otherside.more_than_human.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.more_than_human.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

@@ -1,6 +1,8 @@
 {
   "values": [
     "otherside:vesperite_ore",
-    "otherside:deepslate_vesperite_ore"
+    "otherside:deepslate_vesperite_ore",
+    "otherside:dawnstone_gold_ore",
+    "otherside:dawnstone_diamond_ore"
   ]
 }

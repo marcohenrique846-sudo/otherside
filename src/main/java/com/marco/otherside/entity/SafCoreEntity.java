@@ -1626,6 +1626,7 @@ public class SafCoreEntity extends SafEntity {
         this.restoreBridge(level);
         this.setShields(level, true);
         this.shutDown(level);
+        level.getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(64.0D), p -> !p.isSpectator()).forEach(p -> com.marco.otherside.deeds.Deeds.grant(p, "saf"));
         this.spawnAtLocation(new ItemStack(OtherSide.SAF_PROCESSOR.get()), 0.5F);
         ExperienceOrb.award(level, this.position().add(0.0D, 1.0D, 0.0D), 300);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY() + 1.5D, this.getZ(), 20, 1.0D, 0.8D, 0.3D, 0.02D);

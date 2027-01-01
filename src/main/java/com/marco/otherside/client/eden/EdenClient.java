@@ -22,8 +22,12 @@ public final class EdenClient {
         modEventBus.addListener((RegisterColorHandlersEvent.Block event) -> {
             event.register((state, level, pos, tint) -> 0xFA9A84, EdenBlocks.LEAVES.get());
             event.register((state, level, pos, tint) -> 0xFBE3CF, EdenBlocks.FLOWERING_LEAVES.get());
+            event.register((state, level, pos, tint) -> 0xE04A30, com.marco.otherside.eden.EmberBlocks.LEAVES.get());
         });
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) ->
+                event.registerSpriteSet(com.marco.otherside.eden.Steam.STEAM.get(), SteamParticle.Provider::new));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
+            SteamParticle.rise(Minecraft.getInstance());
             var level = Minecraft.getInstance().level;
             // (the weather is the whole world's; over the Eden the sky stays clear)
             if (level != null && level.dimension() == CrimsonEden.LEVEL && level.getRainLevel(1.0F) > 0.0F) {

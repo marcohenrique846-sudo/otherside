@@ -64,7 +64,7 @@ public final class WildsDemo {
 
     /** 1.104.0: demos that live in classes of their own; each fills in the steps. */
     private static final java.util.Map<String, Runnable> PARTS = java.util.Map.of("settle", SettleDemo::plan, "grove", GroveDemo::plan, "ancient", AncientDemo::plan,
-            "clinic", ClinicDemo::plan, "eden", EdenDemo::plan, "rift", RiftDemo::plan);
+            "clinic", ClinicDemo::plan, "eden", EdenDemo::plan, "rift", RiftDemo::plan, "fen", FenDemo::plan, "crocs", FenDemo::crocodiles, "deeds", FenDemo::deeds, "steam", FenDemo::steam);
 
     interface Act {
         void run(Minecraft mc, MinecraftServer server, ServerPlayer player);

@@ -1,0 +1,35 @@
+{
+  "parent": "otherside:soul_bench",
+  "display": {
+    "icon": {
+      "id": "otherside:vesperite"
+    },
+    "title": {
+      "translate": "advancements.otherside.vesperite.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.vesperite.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_vesperite": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "otherside:vesperite"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_vesperite"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

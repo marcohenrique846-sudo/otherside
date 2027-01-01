@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "otherside:block/emberwood_wood",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "otherside:block/emberwood_wood"
+    },
+    "axis=z": {
+      "model": "otherside:block/emberwood_wood",
+      "x": 90
+    }
+  }
+}

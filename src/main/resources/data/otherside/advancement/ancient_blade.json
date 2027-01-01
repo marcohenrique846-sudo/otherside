@@ -1,0 +1,37 @@
+{
+  "parent": "otherside:agent_b75",
+  "display": {
+    "icon": {
+      "id": "otherside:ancient_sword"
+    },
+    "title": {
+      "translate": "advancements.otherside.ancient_blade.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.ancient_blade.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "ancient_blade": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "otherside:ancient_blade"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ancient_blade"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

@@ -73,7 +73,7 @@ public class EdenGenerator extends ChunkGenerator {
 
     private ChunkAccess fill(ChunkAccess chunk) {
         ChunkPos at = chunk.getPos();
-        boolean[] rock = new boolean[256 * EdenLand.TOP];
+        byte[] rock = new byte[256 * EdenLand.TOP];
         this.land.fill(at.x, at.z, rock);
         EdenGround ground = new EdenGround(this.land);
         BlockState[] column = new BlockState[EdenLand.TOP];
@@ -142,13 +142,13 @@ public class EdenGenerator extends ChunkGenerator {
         return 0;
     }
 
-    private static BlockState plain(boolean[] rock, int y) {
-        return y < EdenLand.TOP && rock[y] ? Blocks.STONE.defaultBlockState() : y < EdenLand.SEA ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
+    private static BlockState plain(byte[] rock, int y) {
+        return y < EdenLand.TOP && rock[y] == EdenLand.ROCK ? Blocks.STONE.defaultBlockState() : y < EdenLand.SEA && rock[y] == EdenLand.OPEN ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
     }
 
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
-        boolean[] rock = this.land.column(x, z);
+        byte[] rock = this.land.column(x, z);
         for (int y = EdenLand.TOP - 1; y >= 0; y--) {
             if (type.isOpaque().test(plain(rock, y))) {
                 return y + 1;
@@ -159,7 +159,7 @@ public class EdenGenerator extends ChunkGenerator {
 
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
-        boolean[] rock = this.land.column(x, z);
+        byte[] rock = this.land.column(x, z);
         BlockState[] column = new BlockState[EdenLand.TOP];
         for (int y = 0; y < column.length; y++) {
             column[y] = plain(rock, y);

@@ -13,7 +13,12 @@
     [],
     [],
     [],
-    [],
+    [
+      "otherside:eden_coal",
+      "otherside:eden_iron",
+      "otherside:eden_gold",
+      "otherside:eden_diamond"
+    ],
     [],
     [
       "otherside:eden_falls"

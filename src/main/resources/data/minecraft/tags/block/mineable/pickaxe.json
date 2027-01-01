@@ -47,6 +47,15 @@
     "otherside:dawnstone_bricks",
     "otherside:dawnstone_brick_stairs",
     "otherside:dawnstone_brick_slab",
-    "otherside:dawnstone_brick_wall"
+    "otherside:dawnstone_brick_wall",
+    "otherside:emberstone",
+    "otherside:veined_emberstone",
+    "otherside:dawnstone_coal_ore",
+    "otherside:dawnstone_iron_ore",
+    "otherside:dawnstone_gold_ore",
+    "otherside:dawnstone_diamond_ore",
+    "otherside:ember_turf",
+    "otherside:rose_crystal_block",
+    "otherside:rose_crystal_cluster"
   ]
 }

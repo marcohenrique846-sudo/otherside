@@ -1,0 +1,35 @@
+{
+  "parent": "otherside:fountain_island",
+  "display": {
+    "icon": {
+      "id": "otherside:radiant_atlas"
+    },
+    "title": {
+      "translate": "advancements.otherside.radiant_atlas.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.radiant_atlas.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "has_radiant_atlas": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "otherside:radiant_atlas"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_radiant_atlas"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

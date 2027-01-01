@@ -1,0 +1,35 @@
+{
+  "parent": "otherside:first_spell",
+  "display": {
+    "icon": {
+      "id": "otherside:grimoire"
+    },
+    "title": {
+      "translate": "advancements.otherside.grimoire.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.grimoire.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "has_grimoire": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "otherside:grimoire"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_grimoire"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

@@ -27,7 +27,8 @@ public class EdenFallsFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static boolean rock(BlockState state) {
-        return state.is(EdenBlocks.STONE) || state.is(EdenBlocks.TURF) || state.is(Blocks.WHITE_TERRACOTTA);
+        return state.is(EdenBlocks.STONE) || state.is(EdenBlocks.TURF) || state.is(Blocks.WHITE_TERRACOTTA)
+                || state.is(EmberBlocks.STONE) || state.is(EmberBlocks.TURF) || state.is(EmberBlocks.VEINED_STONE);
     }
 
     @Override

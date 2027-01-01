@@ -1,0 +1,39 @@
+{
+  "parent": "otherside:root",
+  "display": {
+    "icon": {
+      "id": "otherside:portal_key"
+    },
+    "title": {
+      "translate": "advancements.otherside.spirit_world.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.spirit_world.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "there": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "dimension": "otherside:spirit"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "there"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

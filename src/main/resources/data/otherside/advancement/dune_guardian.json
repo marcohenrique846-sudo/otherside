@@ -1,0 +1,37 @@
+{
+  "parent": "otherside:root",
+  "display": {
+    "icon": {
+      "id": "otherside:dune_core"
+    },
+    "title": {
+      "translate": "advancements.otherside.dune_guardian.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.dune_guardian.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "dune_guardian": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "otherside:dune_guardian"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "dune_guardian"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_uv_locked_y",
+  "textures": {
+    "end": "otherside:block/stripped_emberwood_log_top",
+    "side": "otherside:block/stripped_emberwood_log"
+  }
+}

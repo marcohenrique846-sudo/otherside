@@ -1,0 +1,71 @@
+{
+  "has_precipitation": false,
+  "temperature": 2.0,
+  "downfall": 0.0,
+  "creature_spawn_probability": 0.2,
+  "carvers": {},
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "otherside:eden_coal",
+      "otherside:eden_iron",
+      "otherside:eden_gold",
+      "otherside:eden_diamond"
+    ],
+    [],
+    [
+      "otherside:eden_falls"
+    ],
+    [
+      "otherside:eden_ember_pyres",
+      "otherside:eden_ember_trees",
+      "otherside:eden_ember_stilts",
+      "otherside:eden_growth"
+    ],
+    []
+  ],
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "creature": [
+      {
+        "type": "otherside:crimson_crocodile",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 3
+      }
+    ],
+    "misc": [],
+    "monster": [],
+    "underground_water_creature": [],
+    "water_ambient": [],
+    "water_creature": []
+  },
+  "spawn_costs": {},
+  "effects": {
+    "fog_color": 15043180,
+    "sky_color": 14250078,
+    "water_color": 13787210,
+    "water_fog_color": 10238508,
+    "grass_color": 11741740,
+    "foliage_color": 12857388,
+    "ambient_sound": "minecraft:ambient.basalt_deltas.loop",
+    "particle": {
+      "options": {
+        "type": "minecraft:crimson_spore"
+      },
+      "probability": 0.008
+    },
+    "music": {
+      "sound": "minecraft:music.overworld.swamp",
+      "min_delay": 12000,
+      "max_delay": 24000,
+      "replace_current_music": false
+    }
+  }
+}

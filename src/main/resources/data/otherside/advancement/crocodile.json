@@ -1,0 +1,37 @@
+{
+  "parent": "otherside:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:leather"
+    },
+    "title": {
+      "translate": "advancements.otherside.crocodile.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.crocodile.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "crocodile": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "otherside:crocodile"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "crocodile"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

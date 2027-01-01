@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "otherside:block/emberstone"
+      },
+      {
+        "model": "otherside:block/emberstone",
+        "y": 90
+      },
+      {
+        "model": "otherside:block/emberstone",
+        "y": 180
+      },
+      {
+        "model": "otherside:block/emberstone",
+        "y": 270
+      }
+    ]
+  }
+}

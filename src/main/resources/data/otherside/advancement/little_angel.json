@@ -1,0 +1,37 @@
+{
+  "parent": "otherside:sky_palace",
+  "display": {
+    "icon": {
+      "id": "otherside:seraph_wing"
+    },
+    "title": {
+      "translate": "advancements.otherside.little_angel.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.little_angel.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "little_angel": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "otherside:little_angel"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "little_angel"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

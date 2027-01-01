@@ -683,6 +683,19 @@ public class OtherSide {
     public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.beast.FleshBruteEntity>> FLESH_BRUTE = ENTITY_TYPES.register("flesh_brute",
             () -> EntityType.Builder.of(com.marco.otherside.beast.FleshBruteEntity::new, MobCategory.MONSTER).sized(1.35F, 3.1F).eyeHeight(2.9F).clientTrackingRange(10).build("flesh_brute"));
     public static final DeferredItem<Item> FLESH_BRUTE_SPAWN_EGG = ITEMS.register("flesh_brute_spawn_egg", () -> new DeferredSpawnEggItem(FLESH_BRUTE, 0xB95468, 0xE2DCC2, new Item.Properties()));
+    // 1.105.0: the crocodiles: the green one of swamps, rivers and lakes, and the Crimson Eden's red one, which breathes fire
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.beast.CrocodileEntity>> CROCODILE = ENTITY_TYPES.register("crocodile",
+            () -> EntityType.Builder.of(com.marco.otherside.beast.CrocodileEntity::new, MobCategory.CREATURE).sized(1.3F, 0.85F).eyeHeight(0.7F).clientTrackingRange(10).build("crocodile"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.beast.CrocodileEntity>> CRIMSON_CROCODILE = ENTITY_TYPES.register("crimson_crocodile",
+            () -> EntityType.Builder.of(com.marco.otherside.beast.CrocodileEntity::new, MobCategory.CREATURE).sized(1.55F, 1.0F).eyeHeight(0.85F).fireImmune().clientTrackingRange(10).build("crimson_crocodile"));
+    public static final DeferredItem<Item> CROCODILE_SPAWN_EGG = ITEMS.register("crocodile_spawn_egg", () -> new DeferredSpawnEggItem(CROCODILE, 0x5A6433, 0xC5B573, new Item.Properties()));
+    public static final DeferredItem<Item> CRIMSON_CROCODILE_SPAWN_EGG = ITEMS.register("crimson_crocodile_spawn_egg", () -> new DeferredSpawnEggItem(CRIMSON_CROCODILE, 0x8C1C16, 0xFAD098, new Item.Properties()));
+    public static final DeferredHolder<SoundEvent, SoundEvent> CROCODILE_GROWL = sound("crocodile.growl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CROCODILE_HISS = sound("crocodile.hiss");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CROCODILE_BITE = sound("crocodile.bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CROCODILE_DEATH = sound("crocodile.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CROCODILE_FIRE_BREATH = sound("crocodile.fire_breath");
+
     public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_BRUTE_AMBIENT = sound("flesh_brute.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_BRUTE_HURT = sound("flesh_brute.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_BRUTE_DEATH = sound("flesh_brute.death");
@@ -1625,6 +1638,8 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(HUMPBACK_WHALE_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(TIGER_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(FLESH_BRUTE_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(CROCODILE_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(CRIMSON_CROCODILE_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(HOLLOW_STALKER_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(HOLLOW_DEER_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(ICE_MONSTER_SPAWN_EGG.get()),
@@ -1731,6 +1746,7 @@ public class OtherSide {
         com.marco.otherside.bench.SoulBench.register(modEventBus); // (1.102.0)
         com.marco.otherside.eden.CrimsonEden.register(modEventBus); // (1.104.0)
         com.marco.otherside.rift.Rift.register(modEventBus);
+        com.marco.otherside.deeds.Deeds.register(modEventBus); // (1.105.0)
         Accessories.register(modEventBus);
         com.marco.otherside.magic.Magic.register(modEventBus);
         com.marco.otherside.magic.Bestiary.register(modEventBus);
@@ -1808,6 +1824,8 @@ public class OtherSide {
         event.put(BUTTERFLY.get(), ButterflyEntity.createAttributes().build());
         event.put(HUMPBACK_WHALE.get(), com.marco.otherside.whale.HumpbackWhaleEntity.createAttributes().build());
         event.put(TIGER.get(), com.marco.otherside.entity.TigerEntity.createAttributes().build());
+        event.put(CROCODILE.get(), com.marco.otherside.beast.CrocodileEntity.createAttributes().build());
+        event.put(CRIMSON_CROCODILE.get(), com.marco.otherside.beast.CrocodileEntity.createCrimsonAttributes().build());
         event.put(FLESH_BRUTE.get(), com.marco.otherside.beast.FleshBruteEntity.createAttributes().build());
         event.put(HOLLOW_STALKER.get(), com.marco.otherside.beast.HollowStalkerEntity.createAttributes().build());
         event.put(HOLLOW_DEER.get(), com.marco.otherside.beast.HollowDeerEntity.createAttributes().build());
@@ -1841,6 +1859,10 @@ public class OtherSide {
                 com.marco.otherside.whale.HumpbackWhaleEntity::checkWhaleSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(TIGER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.marco.otherside.entity.TigerEntity::checkTigerSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(CROCODILE.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.marco.otherside.beast.CrocodileEntity::checkCrocodileSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(CRIMSON_CROCODILE.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.marco.otherside.beast.CrocodileEntity::checkCrocodileSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(HOLLOW_STALKER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.marco.otherside.beast.HollowEntity::checkHollowSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(HOLLOW_DEER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -1882,6 +1904,8 @@ public class OtherSide {
             event.accept(BUTTERFLY_SPAWN_EGG);
             event.accept(HUMPBACK_WHALE_SPAWN_EGG);
             event.accept(TIGER_SPAWN_EGG);
+            event.accept(CROCODILE_SPAWN_EGG);
+            event.accept(CRIMSON_CROCODILE_SPAWN_EGG);
             event.accept(FLESH_BRUTE_SPAWN_EGG);
             event.accept(HOLLOW_STALKER_SPAWN_EGG);
             event.accept(HOLLOW_DEER_SPAWN_EGG);

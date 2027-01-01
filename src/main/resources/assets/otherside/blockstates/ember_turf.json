@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "otherside:block/ember_turf"
+      },
+      {
+        "model": "otherside:block/ember_turf",
+        "y": 90
+      },
+      {
+        "model": "otherside:block/ember_turf",
+        "y": 180
+      },
+      {
+        "model": "otherside:block/ember_turf",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "parent": "otherside:void_castle",
+  "display": {
+    "icon": {
+      "id": "otherside:star_atlas"
+    },
+    "title": {
+      "translate": "advancements.otherside.star_atlas.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.star_atlas.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_star_atlas": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "otherside:star_atlas"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_star_atlas"
+    ]
+  ],
+  "sends_telemetry_event": false
+}
