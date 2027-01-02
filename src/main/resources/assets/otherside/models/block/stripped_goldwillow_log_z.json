@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_uv_locked_z",
+  "textures": {
+    "end": "otherside:block/stripped_goldwillow_log_top",
+    "side": "otherside:block/stripped_goldwillow_log"
+  }
+}

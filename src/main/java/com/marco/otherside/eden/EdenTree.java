@@ -253,6 +253,29 @@ public enum EdenTree implements StringRepresentable {
             s.strands(0.12, 2);
         }
     },
+    /** 1.107.0, of the Secret Garden: a willow: arms that go up and over, and from all of its crown golden vines down to the ground. */
+    GOLDWILLOW(8, 11, 4, false, false) {
+        @Override
+        void draw(TreeSketch s, int h) {
+            willow(s, FOOT, h, 1.0, 6, 3.6, 5.6, 2.2, 7);
+        }
+    },
+    /** The great willows, on the hill and over the terrace. */
+    OLD_WILLOW(13, 16, 7, false, true) {
+        @Override
+        void draw(TreeSketch s, int h) {
+            willow(s, new Vec3(0.5, 0, 0.5), h, 2.1, 9, 6.0, 9.6, 2.9, 12);
+        }
+    },
+    GOLD_SCION(4, 6, 2, false, false) {
+        @Override
+        void draw(TreeSketch s, int h) {
+            Vec3 top = out(FOOT, s.between(0, 360), s.between(0.3, 1.2), h);
+            s.bough(FOOT, new Vec3(0, h * 0.5, 0), top, 0.5, 0.5, LOG_Y);
+            s.cloud(top.add(0, 0.3, 0), s.between(2.0, 2.7), 1.6, 1.0);
+            curtain(s, 0.30, 3, 2);
+        }
+    },
     SPROUT(3, 6, 1, false, false) {
         @Override
         void draw(TreeSketch s, int h) {
@@ -299,6 +322,11 @@ public enum EdenTree implements StringRepresentable {
     /** Of the Ember Fen, and of its wood. */
     public boolean ember() {
         return this == EMBERWOOD || this == PYRE || this == STILT || this == SCION;
+    }
+
+    /** Of the Secret Garden, and of its wood. */
+    public boolean golden() {
+        return this == GOLDWILLOW || this == OLD_WILLOW || this == GOLD_SCION;
     }
 
     public boolean mushroom() {
@@ -358,6 +386,52 @@ public enum EdenTree implements StringRepresentable {
         }
         for (Vec3 at : clouds) {
             s.cloud(at.add(0, 0.4, 0), wide * s.between(0.82, 1.15), thick * s.between(0.85, 1.25), thick * 0.5);
+        }
+    }
+
+    /** A trunk with {@code count} arms that rise, bend over and end low, a cloud of leaves on each, and vines hanging from all of it. */
+    static void willow(TreeSketch s, Vec3 foot, int h, double thick, int count, double near, double far, double wide, int hang) {
+        double lean = s.between(0, 360);
+        Vec3 top = out(foot, lean, s.between(0.6, 1.0 + thick), h);
+        Vec3 bend = out(foot, lean + 170, s.between(0.6, 1.4), h * 0.5);
+        s.bough(foot, bend, top, thick, Math.max(0.5, thick * 0.55), LOG_Y);
+        roots(s, foot, 3 + (int) (thick * 2), 1.4 + thick * 1.4, 0.6 + thick * 0.9);
+        double turn = s.between(0, 360);
+        for (int i = 0; i < count; i++) {
+            Vec3 from = bend(foot, bend, top, 0.55 + 0.42 * i / (count - 1.0));
+            double a = turn + i * 137.5 + s.between(-14, 14);
+            double length = Mth.lerp(i / (count - 1.0), far, near) * s.between(0.88, 1.08);
+            Vec3 over = out(from, a, length * 0.55, length * 0.62);
+            Vec3 tip = out(from, a, length, length * 0.16);
+            s.bough(from, over, tip, thick > 1.5 && i < 4 ? 0.9 : 0.5, 0.5, LOG_Y);
+            s.cloud(tip.add(0, 0.5, 0), wide * s.between(0.85, 1.1), 1.5, 1.0);
+            s.cloud(bend(from, over, tip, 0.55).add(0, 0.8, 0), wide * s.between(0.9, 1.15), 1.7, 0.7);
+        }
+        s.cloud(top.add(0, 1.2, 0), wide * 1.35, 2.2, 1.0);
+        curtain(s, 0.42, hang, 1);
+    }
+
+    /** Vines from the undersides of the leaves, down to {@code clear} blocks over the foot at the lowest; longer towards the rim of the crown. */
+    static void curtain(TreeSketch s, double share, int most, int clear) {
+        double rim = 1.0;
+        for (long at : s.cells.keySet().toLongArray()) {
+            rim = Math.max(rim, Math.hypot(BlockPos.getX(at), BlockPos.getZ(at)));
+        }
+        for (long at : s.cells.keySet().toLongArray()) {
+            if (s.cells.get(at) != TreeSketch.LEAF) {
+                continue;
+            }
+            int x = BlockPos.getX(at);
+            int y = BlockPos.getY(at);
+            int z = BlockPos.getZ(at);
+            double out = Math.hypot(x, z) / rim;
+            if (s.get(x, y - 1, z) != TreeSketch.NONE || s.random.nextDouble() > share * (0.25 + out * 1.1)) {
+                continue;
+            }
+            int n = 1 + (int) ((0.35 + 0.65 * s.random.nextDouble()) * most * (0.3 + 0.7 * out));
+            for (int i = 1; i <= n && y - i > clear && s.get(x, y - i, z) == TreeSketch.NONE; i++) {
+                s.put(x, y - i, z, VEIL);
+            }
         }
     }
 

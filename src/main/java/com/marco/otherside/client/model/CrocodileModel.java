@@ -66,10 +66,13 @@ public class CrocodileModel extends HierarchicalModel<CrocodileEntity> {
         float going = Math.min(1.0F, limbSwingAmount * 3.0F) * (1.0F - swim) * (1.0F - lie);
         // (in the water the tail beats as fast as it goes; adrift it hardly stirs)
         float beat = Mth.clamp(limbSwingAmount * 2.2F, 0.0F, 1.0F);
-        this.play(CrocodileAnimations.NADAR, limbSwing * 1.5F + ageInTicks * 0.35F, swim * (0.35F + 0.65F * beat));
-        if (swim > 0.001F && beat < 0.999F) {
-            this.still(swim * 0.65F * (1.0F - beat));
-        }
+        // (1.107.0: adrift it paddles; at speed the legs are laid back and the tail does it; under the water it is all one long wave)
+        float under = swim * crocodile.under(this.partial), over = swim - under;
+        this.play(CrocodileAnimations.REMAR, limbSwing * 1.2F + ageInTicks * 0.6F, over * (1.0F - beat));
+        this.play(CrocodileAnimations.NADAR, limbSwing * 1.5F + ageInTicks * 0.35F, over * beat);
+        this.play(CrocodileAnimations.SUBMERSO, limbSwing * 1.3F + ageInTicks * 0.55F, under);
+        this.animate(crocodile.dive, CrocodileAnimations.MERGULHAR, ageInTicks);
+        this.animate(crocodile.rise, CrocodileAnimations.EMERGIR, ageInTicks);
         this.play(CrocodileAnimations.REPOUSO, ageInTicks, lie);
         this.play(CrocodileAnimations.ANDAR, limbSwing * 2.1F, going);
         this.play(CrocodileAnimations.PARADO, ageInTicks, (1.0F - going) * (1.0F - swim) * (1.0F - lie));
@@ -79,15 +82,14 @@ public class CrocodileModel extends HierarchicalModel<CrocodileEntity> {
         this.head.yRot += Mth.clamp(netHeadYaw, -35.0F, 35.0F) * Mth.DEG_TO_RAD * (1.0F - 0.6F * lie);
         this.head.xRot += Mth.clamp(headPitch, -22.0F, 16.0F) * Mth.DEG_TO_RAD * (1.0F - lie);
         if (swim > 0.0F) {
-            this.body.xRot += Mth.clamp(crocodile.getViewXRot(this.partial), -20.0F, 20.0F) * Mth.DEG_TO_RAD * swim * 0.3F;
-        }
-    }
-
-    /** Adrift: the legs hang as they do when it swims, and nothing else moves. */
-    private void still(float much) {
-        for (String k : new String[]{"E", "D"}) {
-            this.body.getChild("braco_" + k).xRot += 74.0F * Mth.DEG_TO_RAD * much;
-            this.body.getChild("coxa_" + k).xRot += 66.0F * Mth.DEG_TO_RAD * much;
+            this.body.xRot += Mth.clamp(crocodile.getViewXRot(this.partial), -20.0F, 20.0F) * Mth.DEG_TO_RAD * over * 0.3F;
+            // as steep as it goes, the tail a little late
+            float steep = -crocodile.pitch(this.partial) * Mth.DEG_TO_RAD * swim;
+            this.body.xRot += steep;
+            this.head.xRot -= steep * 0.25F;
+            for (ModelPart part : this.tail) {
+                part.xRot -= steep * 0.16F;
+            }
         }
     }
 }

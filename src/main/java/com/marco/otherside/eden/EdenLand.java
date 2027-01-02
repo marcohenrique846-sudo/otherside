@@ -23,7 +23,7 @@ public final class EdenLand {
 
     /** What grows where; the biomes ({@link EdenBiomeSource}) are these. */
     public enum Kind {
-        FOREST, GROVE, MEADOW, SHALLOWS, EMBER
+        FOREST, GROVE, MEADOW, SHALLOWS, EMBER, OCEAN
     }
 
     /** What is at a place: open (air, or water below {@link #SEA}), rock, or a cave, which is dry at any depth. */
@@ -34,7 +34,7 @@ public final class EdenLand {
     /** Nothing is hollowed out from here down. */
     private static final int FLOOR = 7;
     /** How much rock there has to be between a dry cave and the water. */
-    private static final double WALL = 0.95D;
+    private static final double WALL = 1.0D;
 
     private final ImprovedNoise[] land;
     private final ImprovedNoise[] wild;
@@ -49,6 +49,7 @@ public final class EdenLand {
     private final ImprovedNoise[] tunnel;
     private final ImprovedNoise[] across;
     private final ImprovedNoise[] hall;
+    private final ImprovedNoise[] ocean;
 
     public EdenLand(long seed) {
         RandomSource random = RandomSource.create(seed ^ 0xEDE7_1104L);
@@ -64,6 +65,7 @@ public final class EdenLand {
         this.tunnel = octaves(random, 2);
         this.across = octaves(random, 2);
         this.hall = octaves(random, 2);
+        this.ocean = octaves(random, 2);
     }
 
     private static ImprovedNoise[] octaves(RandomSource random, int n) {
@@ -98,11 +100,16 @@ public final class EdenLand {
 
     /** Below 0 the sea, above it land, the higher the farther from the shore. */
     public double inland(double x, double z) {
-        return sum(this.land, x / 330.0D, 0.0D, z / 330.0D) + 0.055D;
+        // (1.107.0: and far apart, where a slower noise is high, oceans)
+        double ocean = ramp(0.14D, 0.36D, sum(this.ocean, x / 760.0D, 0.0D, z / 760.0D));
+        return sum(this.land, x / 330.0D, 0.0D, z / 330.0D) * (1.0D - 0.55D * ocean) + 0.055D - 0.80D * ocean;
     }
 
-    private static final double[][] RISE = {{-0.60, 14}, {-0.32, 20}, {-0.16, 33}, {-0.07, 38.2}, {0.015, 40.8}, {0.06, 46}, {0.13, 49}, {0.17, 59}, {0.27, 63}, {0.32, 75},
+    private static final double[][] RISE = {{-0.95, 8}, {-0.60, 14}, {-0.32, 20}, {-0.16, 33}, {-0.07, 38.2}, {0.015, 40.8}, {0.06, 46}, {0.13, 49}, {0.17, 59}, {0.27, 63}, {0.32, 75},
             {0.44, 79}, {0.52, 91}};
+
+    /** Out from here it is the ocean: some twenty blocks of water. */
+    private static final double DEEP = -0.30D;
 
     /** How high the land would be were it not wild. */
     private static double rise(double inland) {
@@ -121,7 +128,8 @@ public final class EdenLand {
     private double wildness(double x, double z, double inland) {
         double w = ramp(-0.22D, 0.20D, sum(this.wild, x / 210.0D, 0.0D, z / 210.0D));
         // the shores and shallows are calm, but for a rock here and there
-        return Mth.lerp(ramp(-0.10D, 0.14D, inland), w * w * 0.55D, 0.25D + 0.75D * w);
+        // (1.107.0: and the open sea has none)
+        return Mth.lerp(ramp(-0.10D, 0.14D, inland), w * w * 0.55D * ramp(-0.44D, -0.26D, inland), 0.25D + 0.75D * w);
     }
 
     /** Where the fens are, and how much they are. */
@@ -131,6 +139,9 @@ public final class EdenLand {
 
     public Kind kindAt(int x, int z) {
         double inland = this.inland(x, z);
+        if (inland < DEEP) {
+            return Kind.OCEAN;
+        }
         if (inland < 0.035D) {
             return Kind.SHALLOWS;
         }
@@ -150,7 +161,7 @@ public final class EdenLand {
     private Column above(double x, double z) {
         double inland = this.inland(x, z);
         double wild = this.wildness(x, z, inland);
-        double pillar = sum(this.pillar, x / 46.0D, 0.0D, z / 46.0D);
+        double pillar = sum(this.pillar, x / 46.0D, 0.0D, z / 46.0D) - ramp(-0.24D, -0.36D, inland); // (1.107.0: none in the open sea)
         double tall = 66.0D + 46.0D * sum(this.shelf, x / 120.0D, 7.5D, z / 120.0D);
         double slope = 1.0D / Mth.lerp(wild, 12.0D, 30.0D);
         double rise = rise(inland);

@@ -51,7 +51,7 @@ public final class Deeds {
             "spirit_world", "hollow_hunter", "soul_bench", "vesperite", "vesperite_sword", "roused_wings",
             "void_castle", "star_atlas", "fountain_island", "colossus", "sky_palace", "little_angel", "radiant_atlas",
             "frozen_spires", "dragon_tamed", "dragon_rider", "flesh_brute", "flesh_bunker", "flesh_amalgam", "whale_rider", "poison_berries", "tropical_breakfast",
-            "crimson_eden", "rift_compass", "hollow_earth", "rose_crystal", "ember_fen", "hot_bath", "crocodile", "crimson_crocodile");
+            "crimson_eden", "rift_compass", "hollow_earth", "rose_crystal", "ember_fen", "hot_bath", "crocodile", "crimson_crocodile", "rose_ocean", "secret_garden");
 
     private Deeds() {
     }

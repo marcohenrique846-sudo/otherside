@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "otherside:block/goldwillow_leaves"
+      },
+      {
+        "model": "otherside:block/goldwillow_leaves",
+        "y": 90
+      },
+      {
+        "model": "otherside:block/goldwillow_leaves",
+        "y": 180
+      },
+      {
+        "model": "otherside:block/goldwillow_leaves",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -136,7 +136,7 @@ void main() {
     }
     vec3 dir = normalize(screenToView(gl_FragCoord.xy / vec2(viewWidth, viewHeight), 1.0));
     vec3 sky = skyAt(dir);
-#ifdef NIGHT_SKY
+#if defined NIGHT_SKY && !defined EDEN_WORLD
     if (hasSkylight) {
         sky += nightSky(normalize(mat3(gbufferModelViewInverse) * dir));
     }

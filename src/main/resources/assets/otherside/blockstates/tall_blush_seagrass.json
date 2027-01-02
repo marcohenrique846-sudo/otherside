@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "otherside:block/tall_blush_seagrass_bottom"
+    },
+    "half=upper": {
+      "model": "otherside:block/tall_blush_seagrass_top"
+    }
+  }
+}

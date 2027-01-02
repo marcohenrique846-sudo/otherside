@@ -1,0 +1,39 @@
+{
+  "parent": "otherside:crimson_eden",
+  "display": {
+    "icon": {
+      "id": "otherside:rose_coral"
+    },
+    "title": {
+      "translate": "advancements.otherside.rose_ocean.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.rose_ocean.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "there": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "otherside:rose_ocean"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "there"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

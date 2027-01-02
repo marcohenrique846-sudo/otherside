@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/template_seagrass",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "texture": "otherside:block/blush_seagrass",
+    "particle": "otherside:block/blush_seagrass"
+  }
+}

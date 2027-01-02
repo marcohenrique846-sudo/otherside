@@ -75,17 +75,19 @@ MOD = {
            "otherside:blushwood_log otherside:blushwood_wood otherside:stripped_blushwood_log otherside:stripped_blushwood_wood otherside:blushwood_planks otherside:blushwood_stairs "
            "otherside:blushwood_slab otherside:blushwood_fence otherside:blushwood_fence_gate otherside:blushwood_door otherside:blushwood_trapdoor otherside:veilcap_stem "
            "otherside:stripped_emberwood_log otherside:stripped_emberwood_wood otherside:emberwood_planks otherside:emberwood_stairs "
-           "otherside:emberwood_slab otherside:emberwood_fence otherside:emberwood_fence_gate otherside:emberwood_door otherside:emberwood_trapdoor",
+           "otherside:emberwood_slab otherside:emberwood_fence otherside:emberwood_fence_gate otherside:emberwood_door otherside:emberwood_trapdoor "
+           "otherside:goldwillow_log otherside:goldwillow_wood otherside:stripped_goldwillow_log otherside:stripped_goldwillow_wood otherside:goldwillow_planks otherside:goldwillow_stairs "
+           "otherside:goldwillow_slab otherside:goldwillow_fence otherside:goldwillow_fence_gate otherside:goldwillow_door otherside:goldwillow_trapdoor",
     10024: "otherside:celestial_arcane_door",
     10026: "otherside:item_cable",
     10027: "otherside:violet_crystal",
     10028: "otherside:blush_sand otherside:ember_mud",
-    10029: "otherside:blush_turf otherside:ember_turf",
+    10029: "otherside:blush_turf otherside:ember_turf otherside:golden_turf",
     # (with the ores: what is bright in them glows by itself)
     10030: "otherside:dawnstone_coal_ore otherside:dawnstone_iron_ore otherside:dawnstone_gold_ore otherside:dawnstone_diamond_ore otherside:veined_emberstone "
            "otherside:emberwood_log otherside:emberwood_wood",
     10031: "otherside:infernal_arcane_door",
-    10033: "otherside:veilcap_block",
+    10033: "otherside:veilcap_block otherside:golden_hedge otherside:rose_coral_block otherside:amber_coral_block",
     10034: "otherside:solar_panel",
     10035: "otherside:electric_furnace:lit=false otherside:furnace_cooler otherside:surgery_table otherside:map_tracker "
            "otherside:saf_shutter otherside:server:burnt=true otherside:cable otherside:lab_console otherside:lab_panel otherside:lab_pump otherside:lab_cart",
@@ -137,6 +139,13 @@ def blocks():
     if "otherside:ember_grass" not in text:
         text = text.replace("minecraft:short_grass", "minecraft:short_grass otherside:ember_grass otherside:ember_bloom otherside:emberwood_sapling", 1)
         text = text.replace("minecraft:flowering_azalea_leaves", "minecraft:flowering_azalea_leaves otherside:emberwood_leaves", 1)
+    # 1.107.0: the Secret Garden's plants and leaves, and the sea's lantern (what grows in the sea is left plain, as the game's own is)
+    if "otherside:golden_grass" not in text:
+        text = text.replace("minecraft:short_grass", "minecraft:short_grass otherside:golden_grass otherside:sunpetal otherside:honeybell otherside:goldwillow_sapling "
+                            "otherside:golden_petals otherside:tall_golden_grass:half=lower", 1)
+        text = text.replace("minecraft:flowering_azalea_leaves", "minecraft:flowering_azalea_leaves otherside:goldwillow_leaves otherside:golden_vine otherside:golden_vine_plant", 1)
+        text = text.replace("minecraft:tall_grass:half=upper", "minecraft:tall_grass:half=upper otherside:tall_golden_grass:half=upper", 1)
+        text = text.replace("minecraft:sea_lantern", "minecraft:sea_lantern otherside:sea_lume", 1)
     if "block.10003" not in text:
         text = text.replace("minecraft:flowering_azalea_leaves minecraft:vine",
                             "minecraft:flowering_azalea_leaves minecraft:vine otherside:violet_birch_leaves")

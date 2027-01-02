@@ -6,6 +6,30 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.107.0] - 2027-01-02
+
+### Adicionado
+- **Jardim Secreto**: uma ilha que flutua sobre o oceano do Éden Rubro. Tem um castelo em ruínas, uma torre de vigia com aqueduto, uma cascata que desce a colina, dois labirintos de sebe, uma estufa de vidro, um jardim murado com fonte e salgueiros enormes. **Toda a vegetação é dourada.**
+  - Ao chegar, o título **Jardim Secreto** cai letra por letra, como folhas, e um cipó cresce embaixo dele.
+  - **Dá para chegar sem asas**: procure no mar uma ilhota dourada com um círculo de pedras. Dela sobe um cipó até a ilha, com duas pedras no caminho para descansar.
+  - Baús na estufa, nos labirintos, no castelo e nas torres; o melhor fica no alto da torre da bandeira.
+  - A ilha é rara e só aparece sobre mar aberto, em partes do Éden ainda não exploradas.
+- **Oceano do Éden Rubro**, um bioma de mar fundo com plantas que só existem nele: florestas de Alga Rosada, Capim-marinho Rubro, Leque-do-mar, Anêmona, recifes de coral rosado e âmbar, e o **Lume-do-mar**, que ilumina o fundo.
+- **Noite no Éden Rubro**: o sol de dentro da terra esmaece aos poucos, o ar fica cor de vinho e os cristais da abóbada brilham como estrelas. Agora dá para dormir lá.
+- **Nuvens no Éden Rubro**, entre o chão e a rocha.
+- **Salgueiro-dourado**: conjunto completo de madeira, folhas, muda e cipós que servem de escada. Também Relva, Sebe, Capim, Hera, Nenúfar e Pétalas Douradas, Pétala-de-sol e Campânula-de-mel.
+- **Duas conquistas novas**: uma pelo oceano, outra pelo jardim.
+
+### Alterado
+- **Sombras no Éden Rubro**: a claridade que vinha de todo lado acabou, então embaixo das árvores e dentro das cavernas ficou mais escuro. Com o **Other Side Shaders**, árvores, morros, criaturas e a própria ilha projetam sombra.
+- **Crocodilos** ganharam animações de nado e de mergulho: remam com a cauda, afundam de cabeça, somem por um tempo e voltam à tona.
+
+### Corrigido
+- **Espada de Vesperita**: a guarda e os golpes foram para o lado e para baixo. O meio da tela e a mira ficam livres.
+- No Éden Rubro, cavernas secas não encostam mais na água em alguns lugares raros.
+
+---
+
 ## [1.106.0] - 2027-01-02
 
 ### Adicionado

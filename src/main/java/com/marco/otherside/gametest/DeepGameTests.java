@@ -167,13 +167,15 @@ public final class DeepGameTests {
     public static void testEdenCaves(GameTestHelper helper) {
         EdenLand land = new EdenLand(20261231L);
         int size = 176;
-        int x0 = -size / 2;
+        // (1.107.0: well inland; by the ocean and under it most are shut. ./gradlew caveReport looks at 24 places)
+        int x0 = 600 - size / 2;
+        int z0 = 600 - size / 2;
         byte[] all = new byte[size * size * EdenLand.TOP];
         long rock = 0;
         long cave = 0;
         for (int x = 0; x < size; x++) {
             for (int z = 0; z < size; z++) {
-                byte[] column = land.column(x0 + x, x0 + z);
+                byte[] column = land.column(x0 + x, z0 + z);
                 for (int y = 0; y < EdenLand.TOP; y++) {
                     all[(x * size + z) * EdenLand.TOP + y] = column[y];
                     rock += column[y] == EdenLand.ROCK ? 1 : 0;
@@ -196,7 +198,7 @@ public final class DeepGameTests {
                     for (int side : sides) {
                         if (all[at + side] == EdenLand.OPEN) {
                             int ny = (at + side) % EdenLand.TOP;
-                            helper.assertTrue(ny >= EdenLand.SEA, "No water beside a cave at " + (x0 + x) + " " + y + " " + (x0 + z));
+                            helper.assertTrue(ny >= EdenLand.SEA, "No water beside a cave at " + (x0 + x) + " " + y + " " + (z0 + z));
                             if (!seen[at]) {
                                 seen[at] = true;
                                 queue[tail++] = at;

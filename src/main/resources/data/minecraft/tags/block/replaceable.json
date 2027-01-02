@@ -4,6 +4,11 @@
     "otherside:low_grass",
     "otherside:blush_grass",
     "otherside:tall_blush_grass",
-    "otherside:ember_grass"
+    "otherside:ember_grass",
+    "otherside:golden_grass",
+    "otherside:tall_golden_grass",
+    "otherside:golden_ivy",
+    "otherside:blush_seagrass",
+    "otherside:tall_blush_seagrass"
   ]
 }

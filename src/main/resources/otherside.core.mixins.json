@@ -18,6 +18,7 @@
     "RangedAttributeAccessor"
   ],
   "client": [
+    "CloudColorMixin",
     "CustomHeadLayerMixin",
     "EntityTurnMixin",
     "GuiHeartsMixin",

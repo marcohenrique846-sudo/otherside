@@ -7,7 +7,18 @@
 #ifndef CLOUDS_GLSL
 #define CLOUDS_GLSL
 
+#ifdef EDEN_WORLD
+// 1.107.0: under the rock of the Crimson Eden: a thin low sea of them, which its floating garden stands over
+const float CLOUD_BASE = 132.0;
+const float CLOUD_THICK = 34.0;
+const float CLOUD_SPREAD = 0.0042;
+const float CLOUD_FAR = 620.0;
+#else
+const float CLOUD_BASE = CLOUD_HEIGHT;
 const float CLOUD_THICK = 110.0;
+const float CLOUD_SPREAD = 0.0024;
+const float CLOUD_FAR = 1400.0;
+#endif
 
 float cloudHash(vec3 p) {
     p = fract(p * 0.1031);
@@ -43,7 +54,7 @@ vec2 cloudWind() {
 }
 
 float cloudCover(vec2 xz) {
-    vec2 p = (xz + cloudWind()) * 0.0024;
+    vec2 p = (xz + cloudWind()) * CLOUD_SPREAD;
     float n = cloudNoise2(p) * 0.52 + cloudNoise2(p * mat2(1.84, -1.38, 1.38, 1.84) + 7.1) * 0.30 + cloudNoise2(p * 5.3 - 3.7) * 0.18;
     float amount = clamp(0.43 * sqrt(CLOUD_AMOUNT) + rainStrength * 0.35, 0.0, 0.95);
     return smoothstep(1.0 - amount, 1.0 - amount + 0.28, n);
@@ -59,7 +70,7 @@ float cloudBody(float cover, float h) {
 
 /** The same at a point of the world, with its billows (the volumetric style). */
 float cloudDensity(vec3 p, float cover) {
-    float d = cloudBody(cover, (p.y - CLOUD_HEIGHT) / CLOUD_THICK);
+    float d = cloudBody(cover, (p.y - CLOUD_BASE) / CLOUD_THICK);
     if (d > 0.0) {
         vec3 q = (p + vec3(cloudWind().x, 0.0, cloudWind().y)) * 0.045;
         q.y -= frameTimeCounter * 0.02 * CLOUD_SPEED; // they boil slowly
@@ -90,8 +101,8 @@ vec4 skyClouds(vec3 dir, float maxDist) {
 
 #if CLOUD_STYLE == 1
     // where the ray is within the layer
-    float lo = CLOUD_HEIGHT;
-    float hi = CLOUD_HEIGHT + CLOUD_THICK;
+    float lo = CLOUD_BASE;
+    float hi = CLOUD_BASE + CLOUD_THICK;
     float t0;
     float t1;
     if (abs(dir.y) < 1.0e-4) {
@@ -106,7 +117,7 @@ vec4 skyClouds(vec3 dir, float maxDist) {
         t0 = max(min(ta, tb), 0.0);
         t1 = max(ta, tb);
     }
-    t1 = min(t1, min(maxDist, t0 + 1400.0));
+    t1 = min(t1, min(maxDist, t0 + CLOUD_FAR));
     if (t1 <= t0 || t0 > 5000.0) {
         return vec4(0.0);
     }
@@ -123,7 +134,7 @@ vec4 skyClouds(vec3 dir, float maxDist) {
         float d = cloudDensity(p, cover);
         if (d > 0.01) {
             // how much cloud lies toward the light (near by, the cover is the same: it changes over hundreds of blocks)
-            float h = (p.y - CLOUD_HEIGHT) / CLOUD_THICK;
+            float h = (p.y - CLOUD_BASE) / CLOUD_THICK;
             float rise = toLight.y / CLOUD_THICK;
             float od = cloudBody(cover, h + rise * 6.0) * 6.0 + cloudBody(cover, h + rise * 24.0) * 12.0
                     + cloudBody(cloudCover(p.xz + toLight.xz * 54.0), h + rise * 54.0) * 18.0;
@@ -146,7 +157,7 @@ vec4 skyClouds(vec3 dir, float maxDist) {
     float haze = exp(-t0 * 0.00045) * smoothstep(0.0, 0.09, abs(dir.y));
     return vec4(light / max(a, 1.0e-4), a * haze);
 #elif CLOUD_STYLE == 2
-    float plane = CLOUD_HEIGHT + 30.0;
+    float plane = CLOUD_BASE + 30.0;
     if (abs(dir.y) < 1.0e-3) {
         return vec4(0.0);
     }
@@ -175,9 +186,6 @@ vec4 skyClouds(vec3 dir, float maxDist) {
 
 /** Whether this world's sky has the pack's clouds (not in the Void Castle, which draws its own, nor where there is no sky). */
 bool skyHasClouds() {
-#ifdef EDEN_WORLD
-    return false; // under the rock there are none
-#endif
     return hasSkylight && !(heightLimit == 320 && bedrockLevel == 0);
 }
 
@@ -186,11 +194,11 @@ bool skyHasClouds() {
  * and the sky, fading toward the horizon. Its colour (rgb) and how much it hides (a), in a direction (world space).
  */
 vec4 highClouds(vec3 dir, float maxDist) {
-#ifdef CLOUD_HIGH_LAYER
+#if defined CLOUD_HIGH_LAYER && !defined EDEN_WORLD
     if (dir.y < 0.01) {
         return vec4(0.0);
     }
-    float plane = CLOUD_HEIGHT + 560.0;
+    float plane = CLOUD_BASE + 560.0;
     float t = (plane - cameraPosition.y) / dir.y;
     if (t <= 0.0 || t > maxDist) {
         return vec4(0.0);
@@ -238,9 +246,9 @@ float cloudShadow(vec3 playerPos) {
         return 1.0;
     }
 #if CLOUD_STYLE == 2
-    float h = CLOUD_HEIGHT + 30.0;
+    float h = CLOUD_BASE + 30.0;
 #else
-    float h = CLOUD_HEIGHT + CLOUD_THICK * 0.3;
+    float h = CLOUD_BASE + CLOUD_THICK * 0.3;
 #endif
     float t = (h - w.y) / toLight.y;
     if (t < 0.0) {

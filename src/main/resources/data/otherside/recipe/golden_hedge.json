@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "otherside:goldwillow_leaves"
+    }
+  },
+  "result": {
+    "id": "otherside:golden_hedge",
+    "count": 2
+  }
+}

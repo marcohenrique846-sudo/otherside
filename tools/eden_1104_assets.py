@@ -260,7 +260,7 @@ def worldgen():
     # (bright by itself, always the same soft morning, and nothing hostile in any shade of it)
     write(os.path.join(D, 'dimension_type', 'crimson_eden.json'), {
         'ultrawarm': False, 'natural': True, 'piglin_safe': False, 'respawn_anchor_works': False, 'bed_works': True, 'has_raids': False, 'has_skylight': True, 'has_ceiling': False,
-        'coordinate_scale': 1.0, 'ambient_light': 0.55, 'fixed_time': 2600, 'min_y': 0, 'height': 256, 'logical_height': 256, 'effects': M + 'crimson_eden',
+        'coordinate_scale': 1.0, 'ambient_light': 0.10, 'min_y': 0, 'height': 256, 'logical_height': 256, 'effects': M + 'crimson_eden',
         'infiniburn': '#minecraft:infiniburn_overworld', 'monster_spawn_light_level': 0, 'monster_spawn_block_light_limit': 0})
     square, biome = {'type': 'minecraft:in_square'}, {'type': 'minecraft:biome'}
     count = lambda n: {'type': 'minecraft:count', 'count': n}

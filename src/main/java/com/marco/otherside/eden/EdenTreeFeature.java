@@ -89,7 +89,7 @@ public class EdenTreeFeature extends Feature<EdenTreeFeature.Config> {
     }
 
     private static boolean soil(BlockState state, EdenTree kind) {
-        return state.is(kind.ember() ? EmberBlocks.TURF : EdenBlocks.TURF) || kind.shore && (kind.ember() ? state.is(EmberBlocks.MUD) || state.is(EmberBlocks.VEINED_STONE) : state.is(BlockTags.SAND));
+        return state.is(kind.golden() ? GardenBlocks.TURF : kind.ember() ? EmberBlocks.TURF : EdenBlocks.TURF) || kind.shore && (kind.ember() ? state.is(EmberBlocks.MUD) || state.is(EmberBlocks.VEINED_STONE) : state.is(BlockTags.SAND));
     }
 
     private static boolean open(BlockState state, EdenTree kind) {
@@ -140,6 +140,10 @@ public class EdenTreeFeature extends Feature<EdenTreeFeature.Config> {
                     if (far == 0) {
                         continue;
                     }
+                    if (kind.golden()) {
+                        put = GardenBlocks.LEAVES.get().defaultBlockState().setValue(LeavesBlock.DISTANCE, (int) far);
+                        break;
+                    }
                     if (kind.ember()) {
                         put = EmberBlocks.LEAVES.get().defaultBlockState().setValue(LeavesBlock.DISTANCE, (int) far);
                         break;
@@ -153,10 +157,18 @@ public class EdenTreeFeature extends Feature<EdenTreeFeature.Config> {
                 case EdenTree.STEM -> put = EdenBlocks.STEM.get().defaultBlockState();
                 case EdenTree.VEIL -> {
                     byte over = fits.get(BlockPos.asLong(cx, cy + 1, cz));
+                    boolean below = fits.get(BlockPos.asLong(cx, cy - 1, cz)) == EdenTree.VEIL;
+                    if (kind.golden()) {
+                        if (over != EdenTree.VEIL && (over != TreeSketch.LEAF || held.get(BlockPos.asLong(cx, cy + 1, cz)) == 0)) {
+                            continue;
+                        }
+                        put = (below ? GardenBlocks.VINE_PLANT : GardenBlocks.VINE).get().defaultBlockState();
+                        break;
+                    }
                     if (over != EdenTree.CAP && over != EdenTree.VEIL) {
                         continue;
                     }
-                    put = (fits.get(BlockPos.asLong(cx, cy - 1, cz)) == EdenTree.VEIL ? EdenBlocks.VEIL_PLANT : EdenBlocks.VEIL_TIP).get().defaultBlockState();
+                    put = (below ? EdenBlocks.VEIL_PLANT : EdenBlocks.VEIL_TIP).get().defaultBlockState();
                 }
                 case EdenTree.LUME -> {
                     if (fits.get(BlockPos.asLong(cx, cy + 1, cz)) != EdenTree.CAP) {
@@ -164,22 +176,22 @@ public class EdenTreeFeature extends Feature<EdenTreeFeature.Config> {
                     }
                     put = EdenBlocks.LUME.get().defaultBlockState().setValue(LanternBlock.HANGING, true);
                 }
-                case TreeSketch.WOOD -> put = (kind.ember() ? EmberBlocks.WOOD : EdenBlocks.WOOD).get().defaultBlockState();
-                default -> put = (kind.ember() ? EmberBlocks.LOG : EdenBlocks.LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS,
+                case TreeSketch.WOOD -> put = (kind.golden() ? GardenBlocks.WOOD : kind.ember() ? EmberBlocks.WOOD : EdenBlocks.WOOD).get().defaultBlockState();
+                default -> put = (kind.golden() ? GardenBlocks.LOG : kind.ember() ? EmberBlocks.LOG : EdenBlocks.LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS,
                         part == TreeSketch.LOG_X ? Direction.Axis.X : part == TreeSketch.LOG_Z ? Direction.Axis.Z : Direction.Axis.Y);
             }
             level.setBlock(to, put, FLAGS);
             any = true;
         }
         // the feet go on down to the ground
-        BlockState down = (kind.mushroom() ? EdenBlocks.STEM : kind.ember() ? EmberBlocks.WOOD : EdenBlocks.WOOD).get().defaultBlockState();
+        BlockState down = (kind.mushroom() ? EdenBlocks.STEM : kind.golden() ? GardenBlocks.WOOD : kind.ember() ? EmberBlocks.WOOD : EdenBlocks.WOOD).get().defaultBlockState();
         for (BlockPos foot : feet) {
             at.set(foot).move(Direction.DOWN);
             for (int i = 0; i < 5 && open(level.getBlockState(at), kind); i++, at.move(Direction.DOWN)) {
                 level.setBlock(at, down, FLAGS);
             }
         }
-        if (any && !kind.mushroom() && !kind.ember() && kind != EdenTree.BUSH) {
+        if (any && !kind.mushroom() && !kind.ember() && !kind.golden() && kind != EdenTree.BUSH) {
             litter(level, random, pos, kind == EdenTree.GREAT ? 9 : 5);
             lumes(level, random, pos, fits, kind == EdenTree.GREAT ? 4 : random.nextInt(3));
         }

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "otherside:block/amber_coral_block"
+      },
+      {
+        "model": "otherside:block/amber_coral_block",
+        "y": 90
+      },
+      {
+        "model": "otherside:block/amber_coral_block",
+        "y": 180
+      },
+      {
+        "model": "otherside:block/amber_coral_block",
+        "y": 270
+      }
+    ]
+  }
+}

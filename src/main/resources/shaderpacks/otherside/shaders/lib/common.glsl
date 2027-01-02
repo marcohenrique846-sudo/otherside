@@ -106,7 +106,11 @@ vec3 celestialLight(out float strength) {
         return exp(-vec3(0.010, 0.062, 0.150) * min(air, 14.0)) * vec3(1.02, 1.03, 1.08);
     }
     strength = smoothstep(0.0, 0.1, -e) * 0.32;
+#ifdef EDEN_WORLD
+    return vec3(0.84, 0.60, 1.0); // (1.107.0: no moon under the rock: the light of its crystals)
+#else
     return vec3(0.50, 0.66, 1.0);
+#endif
 }
 
 /** The view direction's light scattered round the sun (Henyey-Greenstein; g above 0: forward). */
@@ -128,14 +132,19 @@ vec3 skyAt(vec3 dir) {
     // a clear night is deep blue, not black
     if (hasSkylight) {
         float night = smoothstep(0.0, 0.25, -e) * clear;
+#ifdef EDEN_WORLD
+        zenith += vec3(0.0110, 0.0050, 0.0200) * night;
+        horizon += vec3(0.0260, 0.0100, 0.0250) * night;
+#else
         zenith += vec3(0.0055, 0.0105, 0.0260) * night;
         horizon += vec3(0.0090, 0.0170, 0.0340) * night;
+#endif
     }
     float h = exp(-max(up, 0.0) * 5.5);
     vec3 col = mix(zenith, horizon, h);
-    // 1.104.0: the air of the Crimson Eden stays light, above and below
+    // 1.104.0: the air of the Crimson Eden is light above and below (1.107.0: by day)
 #ifdef EDEN_WORLD
-    float pale = 1.0;
+    float pale = smoothstep(-0.10, 0.22, e);
 #else
     float pale = 0.0;
 #endif

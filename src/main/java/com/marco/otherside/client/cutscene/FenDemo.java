@@ -302,6 +302,52 @@ final class FenDemo {
         client(6, (mc, server, player) -> shot(mc, "croc_bite"));
     }
 
+    /** {@code dive} (1.107.0): a crocodile swims in a deep basin, goes down and comes up, seen from under water and from over it. */
+    static void dive() {
+        client(1, (mc, server, player) -> mc.options.renderDistance().set(8));
+        EdenDemo.iris(false);
+        server(40, (mc, server, player) -> {
+            ServerLevel over = server.overworld();
+            BlockPos base = new BlockPos(0, 200, 0);
+            player.teleportTo(over, 0.5D, 212.0D, 0.5D, 0.0F, 0.0F);
+            for (BlockPos p : BlockPos.betweenClosed(base.offset(-14, -1, -10), base.offset(14, 8, 10))) {
+                boolean floor = p.getY() < 200;
+                boolean wall = Math.abs(p.getX()) == 14 || Math.abs(p.getZ()) == 10;
+                over.setBlock(p, (floor ? net.minecraft.world.level.block.Blocks.SAND : wall ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.WATER).defaultBlockState(), 2);
+            }
+            over.setDayTime(5000);
+            actor = null;
+        });
+        for (int k = 0; k < 2; k++) {
+            boolean red = k == 1;
+            String name = red ? "dive_red_" : "dive_";
+            server(40, (mc, server, player) -> {
+                player.serverLevel().getEntitiesOfClass(CrocodileEntity.class, player.getBoundingBox().inflate(60.0D)).forEach(net.minecraft.world.entity.Entity::discard);
+                croc(player, red, new Vec3(0.0D, 208.0D, 0.0D), 60.0F, false);
+                follow(player, 4.5D, red ? 2.2D : -1.2D);
+            });
+            for (int i = 0; i < 14; i++) {
+                int n = i;
+                server(1, (mc, server, player) -> {
+                    if (n == 3) {
+                        ((CrocodileEntity) actor).diveNow();
+                    }
+                    follow(player, 4.5D, red && n < 5 ? 2.2D : -0.6D);
+                });
+                client(11, (mc, server, player) -> shot(mc, name + String.format("%02d", n) + (((CrocodileEntity) actor).isDiving() ? "d" : "")));
+            }
+        }
+        EdenDemo.iris(true);
+    }
+
+    /** Beside the actor, a little before it. */
+    private static void follow(ServerPlayer player, double far, double up) {
+        double a = Math.toRadians(actor.getYRot());
+        Vec3 side = new Vec3(Math.cos(a), 0.0D, Math.sin(a));
+        Vec3 eye = actor.position().add(side.scale(far)).add(0.0D, up, 0.0D);
+        view(player, new Vec3(net.minecraft.util.Mth.clamp(eye.x, -13.0D, 13.0D), Math.max(eye.y, 200.6D), net.minecraft.util.Mth.clamp(eye.z, -9.0D, 9.0D)), actor.position().add(0.0D, 0.3D, 0.0D));
+    }
+
     /** {@code deeds}: the book's chapter of achievements, nothing done, some, all. */
     static void deeds() {
         client(40, (mc, server, player) -> mc.options.renderDistance().set(6));

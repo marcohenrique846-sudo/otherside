@@ -1,6 +1,8 @@
 """1.105.0: the vault over the Crimson Eden, which lies inside the earth: textures/environment/eden_vault.png, seen from below in every direction
 (across: all round; down: from straight overhead to the horizon). A ceiling of rock is made (ribs, terraces, hanging stone) and looked at ray by
-ray, lit by the inner sun and by the bright land under it, with crystals glowing in it. What is far off fades: the air lies before it.
+ray, lit by the bright land under it, with crystals glowing in it. What is far off fades: the air lies before it. Since 1.107.0 the sun goes
+on and sets, so its light is no longer painted on the rock, and the crystals have a picture of their own (eden_crystals.png), which shines by
+night as stars do elsewhere.
 
     python tools/eden_1105_vault.py            (from the root of the repository; some twenty seconds)
 """
@@ -12,8 +14,7 @@ from PIL import Image
 W, H = 1536, 384
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'otherside', 'textures', 'environment', 'eden_vault.png')
-# where the sun of the Eden stands (its time never goes on): to the east, half way up (client/eden/EdenSky)
-SUN = np.array([0.643, 0.766, 0.0])
+GEMS = os.path.join(os.path.dirname(OUT), 'eden_crystals.png')
 RNG = np.random.default_rng(1105)
 FAR = 7.0
 
@@ -109,14 +110,9 @@ def main():
     ln = np.sqrt(nx * nx + 1 + nz * nz)
     # (the gradient points to where the ceiling rises: out of the rock is down, and towards the higher ceiling)
     nx, ny, nz = nx / ln, ny / ln, nz / ln
-    # the sun hangs a little under the rock
-    px, py, pz = SUN * 0.80
-    vx, vy, vz = px - x, py - dy * t, pz - z
-    vl = np.sqrt(vx * vx + vy * vy + vz * vz)
-    sun = np.clip((nx * vx + ny * vy + nz * vz) / vl, 0, 1) / (0.45 + 0.9 * vl * vl)
     under = np.clip(-ny, 0, 1)
     hollow = np.clip(drop(x, z) * 2.6, 0, 1)
-    light = 0.10 + 0.20 * under + 0.34 * hollow + 0.42 * sun
+    light = 0.17 + 0.24 * under + 0.38 * hollow
     grain = noise(GRIDS[5], x * 9, z * 9) * 0.5 + noise(GRIDS[4], x * 27, z * 27) * 0.5
     light += (grain - 0.5) * 0.16
     ramp = np.array([[92, 50, 66], [132, 74, 82], [176, 104, 100], [214, 142, 124], [240, 182, 152], [255, 220, 188], [255, 240, 216]], float)
@@ -143,6 +139,21 @@ def main():
     rgb.putalpha(im.getchannel('A').point(lambda v: v // 12 * 12))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     rgb.save(OUT, optimize=True)
+    # by night: the same veins and nests, and many more single ones, each a little cross of light
+    far = noise(GRIDS[1], x * 37 + 7, z * 37 + 7)
+    some = np.where(far > 0.90, np.clip((far - 0.90) / 0.06, 0, 1) * (0.35 + 0.65 * noise(GRIDS[5], x * 3 + 11, z * 3 + 11)), 0)
+    shine = np.maximum(glow, some)
+    cool = np.array([214, 150, 255], float)
+    tone = noise(GRIDS[4], x * 2.1 + 31, z * 2.1 + 31)[:, None]
+    colour = (gem * (1 - 0.6 * tone) + cool * 0.6 * tone) * 0.75 + 255 * 0.25 * shine[:, None]
+    img = np.concatenate([np.clip(colour, 0, 255), np.clip(shine * np.sqrt(a) * 255, 0, 255)[:, None]], axis=1).reshape(H, W, 4)
+    # (a breath of light round each)
+    alpha = img[..., 3]
+    soft = alpha.copy()
+    for _ in range(3):
+        soft = (np.roll(soft, 1, 1) + np.roll(soft, -1, 1) + np.vstack([soft[:1], soft[:-1]]) + np.vstack([soft[1:], soft[-1:]]) + 2 * soft) / 6
+    img[..., 3] = np.maximum(alpha, soft * 0.55)
+    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8) // 8 * 8, 'RGBA').save(GEMS, optimize=True)
     return rgb
 
 

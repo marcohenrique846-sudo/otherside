@@ -48,7 +48,7 @@ public class EdenGrowthFeature extends Feature<NoneFeatureConfiguration> {
             for (int z = cz; z < cz + 16; z++) {
                 var biome = chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(64), QuartPos.fromBlock(z));
                 EdenLand.Kind kind = biome.is(CrimsonEden.EMBER) ? EdenLand.Kind.EMBER : biome.is(CrimsonEden.GROVE) ? EdenLand.Kind.GROVE : biome.is(CrimsonEden.MEADOWS) ? EdenLand.Kind.MEADOW
-                        : biome.is(CrimsonEden.SHALLOWS) ? EdenLand.Kind.SHALLOWS : EdenLand.Kind.FOREST;
+                        : biome.is(CrimsonEden.OCEAN) ? EdenLand.Kind.OCEAN : biome.is(CrimsonEden.SHALLOWS) ? EdenLand.Kind.SHALLOWS : EdenLand.Kind.FOREST;
                 int free = 99;
                 BlockState above = Blocks.AIR.defaultBlockState();
                 for (int y = EdenLand.TOP + 24; y > 1; y--) {
@@ -84,6 +84,8 @@ public class EdenGrowthFeature extends Feature<NoneFeatureConfiguration> {
                     } else if (here.is(EdenBlocks.SAND)) {
                         if (above.isAir() && free > 1) {
                             sand(chunk, random, x, y + 1, z, land);
+                        } else if (above.is(Blocks.WATER) && kind == EdenLand.Kind.OCEAN) {
+                            deep(chunk, random, x, y + 1, z, land);
                         } else if (above.is(Blocks.WATER)) {
                             bed(chunk, random, x, y + 1, z, land);
                         }
@@ -136,7 +138,7 @@ public class EdenGrowthFeature extends Feature<NoneFeatureConfiguration> {
             case FOREST -> 0.30D;
             case GROVE -> 0.20D;
             case MEADOW -> 0.44D;
-            case SHALLOWS, EMBER -> 0.26D;
+            case SHALLOWS, EMBER, OCEAN -> 0.26D;
         } * Mth.clamp(1.0D + drift * 2.6D, 0.12D, 2.0D);
         double star = land.patch(x, z, 13.0D, 29.0D);
         double bell = land.patch(x, z, 11.0D, 47.0D);
@@ -229,6 +231,48 @@ public class EdenGrowthFeature extends Feature<NoneFeatureConfiguration> {
         } else if (deep > 1 && weed < -0.2D && random.nextInt(14) == 0) {
             // (lights on the sea's floor)
             put(chunk, x, y, z, Blocks.SEA_PICKLE.defaultBlockState().setValue(SeaPickleBlock.PICKLES, 1 + random.nextInt(4)));
+        }
+    }
+
+    /** 1.107.0: the floor of the ocean: forests of rose kelp, reefs of two corals, meadows of blush seagrass, and lights in the deep between them. */
+    private static void deep(ChunkAccess chunk, RandomSource random, int x, int y, int z, EdenLand land) {
+        int deep = 0;
+        while (deep < 40 && chunk.getBlockState(new BlockPos(x, y + deep, z)).is(Blocks.WATER)) {
+            deep++;
+        }
+        boolean open = air(chunk, x, y + deep, z);
+        double forest = land.patch(x, z, 34.0D, 407.0D);
+        double reef = land.patch(x, z, 26.0D, 433.0D);
+        if (deep > 5 && reef > 0.20D) {
+            // a reef: heaps of coral, in lumps, with everything growing on them
+            double lump = land.patch(x, z, 5.0D, 457.0D);
+            int high = Math.min(deep - 4, (int) Math.round((reef - 0.20D) * 11.0D + lump * 4.5D));
+            boolean amber = land.patch(x, z, 9.0D, 479.0D) > 0.06D;
+            for (int i = 0; i < high; i++, y++, deep--) {
+                put(chunk, x, y, z, (amber ? OceanBlocks.AMBER_CORAL_BLOCK : OceanBlocks.ROSE_CORAL_BLOCK).get().defaultBlockState());
+            }
+            int roll = random.nextInt(20);
+            var plant = roll < 4 ? (amber ? OceanBlocks.AMBER_CORAL : OceanBlocks.ROSE_CORAL) : roll < 6 ? (amber ? OceanBlocks.ROSE_CORAL : OceanBlocks.AMBER_CORAL)
+                    : roll < 8 ? OceanBlocks.FAN : roll < 10 ? OceanBlocks.ANEMONE : roll == 10 ? OceanBlocks.LUME : null;
+            if (plant != null) {
+                put(chunk, x, y, z, plant.get().defaultBlockState());
+            }
+        } else if (deep > 6 && open && forest > 0.14D && random.nextInt(5) == 0) {
+            int n = Math.min(deep - 1, (int) (deep * (0.45D + 0.5D * random.nextDouble())) + 1);
+            for (int i = 0; i < n; i++) {
+                put(chunk, x, y + i, z, i == n - 1 ? OceanBlocks.KELP.get().defaultBlockState().setValue(KelpBlock.AGE, 20 + random.nextInt(4)) : OceanBlocks.KELP_PLANT.get().defaultBlockState());
+            }
+        } else if (random.nextInt(land.patch(x, z, 15.0D, 491.0D) > 0.26D ? 9 : 160) == 0) {
+            put(chunk, x, y, z, OceanBlocks.LUME.get().defaultBlockState());
+        } else if (random.nextDouble() < 0.10D + Math.max(0.0D, land.patch(x, z, 19.0D, 509.0D)) * 1.2D) {
+            if (deep > 2 && random.nextInt(3) == 0) {
+                put(chunk, x, y, z, OceanBlocks.TALL_SEAGRASS.get().defaultBlockState());
+                put(chunk, x, y + 1, z, OceanBlocks.TALL_SEAGRASS.get().defaultBlockState().setValue(TallSeagrassBlock.HALF, DoubleBlockHalf.UPPER));
+            } else {
+                put(chunk, x, y, z, OceanBlocks.SEAGRASS.get().defaultBlockState());
+            }
+        } else if (random.nextInt(70) == 0) {
+            put(chunk, x, y, z, (random.nextBoolean() ? OceanBlocks.FAN : OceanBlocks.ANEMONE).get().defaultBlockState());
         }
     }
 

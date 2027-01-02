@@ -296,3 +296,29 @@ tasks.register('treeReport', JavaExec) {
     mainClass = 'com.marco.otherside.tools.TreeReport'
     args project.projectDir.absolutePath
 }
+
+// 1.107.0: the Secret Garden's plan in build/garden, drawn by tools/garden_report.py
+tasks.register('gardenReport', JavaExec) {
+    group = 'otherside'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.marco.otherside.tools.GardenReport'
+    args project.projectDir.absolutePath, project.findProperty('seeds') ?: '0'
+}
+
+// 1.107.0: how common the Crimson Eden's ocean and the Secret Garden in it are: ./gradlew seaReport -Pspacing=30 -Pfar=84
+tasks.register('seaReport', JavaExec) {
+    group = 'otherside'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.marco.otherside.tools.SeaReport'
+    args project.findProperty('spacing') ?: '30', project.findProperty('far') ?: '84'
+}
+
+// 1.107.0: how much of the Crimson Eden's caves is open to the air, in 24 places: ./gradlew caveReport
+tasks.register('caveReport', JavaExec) {
+    group = 'otherside'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.marco.otherside.tools.CaveReport'
+}

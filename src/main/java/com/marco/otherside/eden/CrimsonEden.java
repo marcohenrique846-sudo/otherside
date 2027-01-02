@@ -49,6 +49,9 @@ public final class CrimsonEden {
     /** 1.105.0: the red swamps, whose water boils ({@link Boiling}). */
     public static final ResourceKey<Biome> EMBER = biome("ember_fen");
 
+    /** 1.107.0: the deep sea, with plants of its own ({@link OceanBlocks}), over which the Secret Garden floats. */
+    public static final ResourceKey<Biome> OCEAN = biome("rose_ocean");
+
     private static final String RETURN = "otherside_eden_return";
 
     private CrimsonEden() {
@@ -66,6 +69,8 @@ public final class CrimsonEden {
         EdenBlocks.register();
         Boiling.register();
         Steam.PARTICLES.register(modEventBus);
+        com.marco.otherside.eden.garden.GardenVisit.register(modEventBus);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(CrimsonEden::onSlept);
         modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(EdenBlocks::burn));
         var sources = DeferredRegister.create(Registries.BIOME_SOURCE, OtherSide.MODID);
         sources.register("crimson_eden", () -> EdenBiomeSource.CODEC);
@@ -85,6 +90,13 @@ public final class CrimsonEden {
         tab.add(() -> new ItemStack(com.marco.otherside.rift.Rift.ROCK.get()));
         tab.add(() -> new ItemStack(com.marco.otherside.rift.Rift.VEINED_ROCK.get()));
         return tab;
+    }
+
+    /** 1.107.0: there is night in the Eden now, and one may sleep through it: the hour is the whole world's, which only its first level can change. */
+    private static void onSlept(net.neoforged.neoforge.event.level.SleepFinishedTimeEvent event) {
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) {
+            level.getServer().overworld().setDayTime(event.getNewTime());
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------------------ coming down

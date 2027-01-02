@@ -52,7 +52,8 @@ import java.util.EnumSet;
 /**
  * 1.105.0: the crocodile of swamps, rivers and lakes (blockbench/crocodile.bbmodel), and the red one of the Crimson Eden's Ember Fen. It lies
  * in the water with only its eyes and its back out of it, or basks on the shore; whoever bathes near it, or comes too close, is bitten, and in
- * the water dragged round in its roll. The red one lives in water that boils and breathes fire.
+ * the water dragged round in its roll. The red one lives in water that boils and breathes fire. Since 1.107.0 it dives: where the water is deep
+ * it goes down by itself now and then, swims along under it and comes up elsewhere, and whom it hunts in such water it comes at from below.
  */
 public class CrocodileEntity extends PathfinderMob {
 
@@ -69,6 +70,9 @@ public class CrocodileEntity extends PathfinderMob {
     private static final int EVENTS = 70;
 
     private static final EntityDataAccessor<Boolean> BASKING = SynchedEntityData.defineId(CrocodileEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DIVING = SynchedEntityData.defineId(CrocodileEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Water this deep (blocks) it can dive in. */
+    public static final int DEEP = 3;
 
     private final AnimationState[] states = {new AnimationState(), new AnimationState(), new AnimationState()};
     /** Client: how far it swims, and how far it lies. */
@@ -76,6 +80,16 @@ public class CrocodileEntity extends PathfinderMob {
     private float swimO;
     private float lie;
     private float lieO;
+    /** Client: how far it is under, how steeply it goes up or down (degrees), and its going down and its coming up. */
+    private float under;
+    private float underO;
+    private float pitch;
+    private float pitchO;
+    public final AnimationState dive = new AnimationState();
+    public final AnimationState rise = new AnimationState();
+    /** How high it swims while it dives. */
+    private double depth;
+    private int diveAgain = 200;
     /** Client: ticks into its breath, or -1. */
     private int blowing = -1;
     private int fed = 300;
@@ -153,6 +167,61 @@ public class CrocodileEntity extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(BASKING, false);
+        builder.define(DIVING, false);
+    }
+
+    public boolean isDiving() {
+        return this.entityData.get(DIVING);
+    }
+
+    /** Goes down, to swim with its feet at {@code height}; only out of {@link #rise()} does it come up again. */
+    public void dive(double height) {
+        this.depth = height;
+        this.entityData.set(DIVING, true);
+    }
+
+    public void rise() {
+        this.entityData.set(DIVING, false);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (key == DIVING && this.level() != null && this.level().isClientSide && this.tickCount > 1) {
+            if (this.isDiving()) {
+                this.rise.stop();
+                this.dive.start(this.tickCount);
+            } else {
+                this.dive.stop();
+                this.rise.start(this.tickCount);
+            }
+        }
+    }
+
+    /** The lowest and the highest height its feet may have under the open water at {@code pos}, or null where it is not {@link #DEEP}. */
+    @Nullable
+    private double[] below(BlockPos pos) {
+        BlockPos.MutableBlockPos at = pos.mutable();
+        Level level = this.level();
+        if (!level.hasChunkAt(pos) || !level.getFluidState(at).is(FluidTags.WATER)) {
+            return null;
+        }
+        while (at.getY() > pos.getY() - 12 && level.getFluidState(at.below()).is(FluidTags.WATER) && level.getBlockState(at.below()).getCollisionShape(level, at.below()).isEmpty()) {
+            at.move(0, -1, 0);
+        }
+        int low = at.getY();
+        at.set(pos);
+        while (at.getY() < pos.getY() + 24 && level.getFluidState(at.above()).is(FluidTags.WATER)) {
+            at.move(0, 1, 0);
+        }
+        int top = at.getY() + 1;
+        return top - low < DEEP ? null : new double[]{low + 0.35D, top - this.getBbHeight() - 0.9D};
+    }
+
+    /** It holds its breath longer than any dive lasts. */
+    @Override
+    public boolean canDrownInFluidType(net.neoforged.neoforge.fluids.FluidType type) {
+        return type != net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value() && super.canDrownInFluidType(type);
     }
 
     public boolean isBasking() {
@@ -173,6 +242,7 @@ public class CrocodileEntity extends PathfinderMob {
         this.goalSelector.addGoal(1, new FightGoal());
         this.goalSelector.addGoal(3, new ToWaterGoal());
         this.goalSelector.addGoal(4, new BaskGoal());
+        this.goalSelector.addGoal(4, new DiveGoal());
         this.goalSelector.addGoal(5, new RandomStrollGoal(this, 0.75D, 160));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -228,6 +298,14 @@ public class CrocodileEntity extends PathfinderMob {
             this.lieO = this.lie;
             this.swim = Mth.clamp(this.swim + (this.isInWater() && !this.onGround() ? 0.12F : -0.12F), 0.0F, 1.0F);
             this.lie = Mth.clamp(this.lie + (this.isBasking() ? 0.05F : -0.1F), 0.0F, 1.0F);
+            this.underO = this.under;
+            this.pitchO = this.pitch;
+            boolean sunk = this.isUnderWater();
+            this.under = Mth.clamp(this.under + (sunk || this.isDiving() ? 0.07F : -0.08F), 0.0F, 1.0F);
+            double up = this.getY() - this.yo, along = Math.sqrt(Mth.square(this.getX() - this.xo) + Mth.square(this.getZ() - this.zo));
+            float want = this.isInWater() && !this.onGround() ? (float) Mth.clamp(Mth.atan2(up, along + 0.05D) * Mth.RAD_TO_DEG, -38.0D, 34.0D) * this.under : 0.0F;
+            this.pitch += (want - this.pitch) * 0.18F;
+            this.wake(sunk, along);
             if (this.blowing >= 0 && ++this.blowing > BREATH.at()[0]) {
                 this.flames();
                 this.blowing = this.blowing > BREATH.at()[1] ? -1 : this.blowing;
@@ -236,6 +314,10 @@ public class CrocodileEntity extends PathfinderMob {
             this.fed = Math.max(0, this.fed - 1);
             this.breathAgain = Math.max(0, this.breathAgain - 1);
             this.rollAgain = Math.max(0, this.rollAgain - 1);
+            this.diveAgain = Math.max(0, this.diveAgain - 1);
+            if (this.isDiving() && !this.isInWater()) {
+                this.rise();
+            }
             this.dry = this.isInWater() ? 0 : this.dry + 1;
         }
     }
@@ -246,6 +328,51 @@ public class CrocodileEntity extends PathfinderMob {
 
     public float lying(float partial) {
         return (float) Mth.smoothstep(Mth.lerp(partial, this.lieO, this.lie));
+    }
+
+    public float under(float partial) {
+        return (float) Mth.smoothstep(Mth.lerp(partial, this.underO, this.under));
+    }
+
+    /** How steeply it goes: below 0 down. */
+    public float pitch(float partial) {
+        return Mth.lerp(partial, this.pitchO, this.pitch);
+    }
+
+    /** What it leaves in the water: a splash where it goes under and where it comes up, bubbles from its nostrils, and little waves as it swims. */
+    private void wake(boolean sunk, double along) {
+        Level level = this.level();
+        Vec3 way = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+        double size = this.reach();
+        double top = this.getY() + Math.min(this.getFluidHeight(FluidTags.WATER), this.getBbHeight() * 0.8D);
+        if (this.isInWater() && !sunk) {
+            if (this.splash > 0) {
+                this.splash--;
+                for (int i = 0; i < 9; i++) {
+                    double a = this.random.nextDouble() * Math.PI * 2.0D, d = (0.3D + this.random.nextDouble() * 0.9D) * size;
+                    level.addParticle(ParticleTypes.SPLASH, this.getX() + way.x * size * 0.9D + Math.cos(a) * d, top + 0.05D, this.getZ() + way.z * size * 0.9D + Math.sin(a) * d, Math.cos(a) * 0.1D, 0.12D, Math.sin(a) * 0.1D);
+                }
+            } else if (along > 0.05D && this.tickCount % 2 == 0) {
+                // (two short lines of foam from its shoulders back)
+                int s = this.tickCount % 4 == 0 ? 1 : -1;
+                double back = this.random.nextDouble() * 1.6D * size;
+                level.addParticle(ParticleTypes.SPLASH, this.getX() + way.x * (0.9D * size - back) - way.z * s * (0.4D + back * 0.3D), top + 0.03D, this.getZ() + way.z * (0.9D * size - back) + way.x * s * (0.4D + back * 0.3D), 0.0D, 0.02D, 0.0D);
+            }
+        } else if (sunk) {
+            this.splash = 6; // (when it comes up)
+            if (this.random.nextInt(this.isDiving() && this.under < 1.0F ? 1 : 9) == 0) {
+                Vec3 nose = this.jaws();
+                level.addParticle(ParticleTypes.BUBBLE, nose.x + this.random.triangle(0.0D, 0.15D), nose.y, nose.z + this.random.triangle(0.0D, 0.15D), 0.0D, 0.05D, 0.0D);
+            }
+        }
+    }
+
+    private int splash;
+
+    /** For pictures: at once into how it swims under the water, and how steeply. */
+    public void poseUnder(float under, float pitch) {
+        this.under = this.underO = under;
+        this.pitch = this.pitchO = pitch;
     }
 
     /** For pictures: at once into how it lies or swims. */
@@ -263,6 +390,9 @@ public class CrocodileEntity extends PathfinderMob {
         // only the eyes and the back stand out of the water
         double deep = this.getFluidHeight(FluidTags.WATER) - this.getBbHeight() * 0.74D;
         double lift = Mth.clamp(deep * 0.05D, -0.05D, this.getNavigation().isDone() || this.getTarget() == null ? 0.045D : 0.012D);
+        if (this.isDiving()) {
+            lift = Mth.clamp((this.depth - this.getY()) * 0.03D - this.getDeltaMovement().y * 0.1D, -0.032D, 0.032D);
+        }
         this.setDeltaMovement(this.getDeltaMovement().add(0.0D, lift, 0.0D));
         this.move(MoverType.SELF, this.getDeltaMovement());
         Vec3 now = this.getDeltaMovement();
@@ -315,7 +445,7 @@ public class CrocodileEntity extends PathfinderMob {
             double pace = this.speedModifier * 0.024D * (this.mob.getTarget() != null ? 1.25D : 1.0D);
             Vec3 ahead = Vec3.directionFromRotation(0.0F, this.mob.getYRot());
             double turn = Math.max(0.25D, 1.0D - Mth.degreesDifferenceAbs(this.mob.getYRot(), yaw) / 90.0D);
-            this.mob.setDeltaMovement(this.mob.getDeltaMovement().add(ahead.x * pace * turn, Mth.clamp(to.y, -1.0D, 1.0D) * 0.03D, ahead.z * pace * turn));
+            this.mob.setDeltaMovement(this.mob.getDeltaMovement().add(ahead.x * pace * turn, CrocodileEntity.this.isDiving() ? 0.0D : Mth.clamp(to.y, -1.0D, 1.0D) * 0.03D, ahead.z * pace * turn));
         }
     }
 
@@ -420,6 +550,7 @@ public class CrocodileEntity extends PathfinderMob {
         @Override
         public void stop() {
             this.move = null;
+            CrocodileEntity.this.rise();
             CrocodileEntity.this.setAggressive(false);
             CrocodileEntity.this.setTarget(null);
             CrocodileEntity.this.getNavigation().stop();
@@ -429,6 +560,7 @@ public class CrocodileEntity extends PathfinderMob {
             this.move = next;
             this.time = 0;
             CrocodileEntity.this.getNavigation().stop();
+            CrocodileEntity.this.rise();
             CrocodileEntity.this.show(next);
         }
 
@@ -461,9 +593,34 @@ public class CrocodileEntity extends PathfinderMob {
             } else if (me.bites(target, 0.8D)) {
                 me.getNavigation().stop();
                 this.face(me, target, 12.0F);
-            } else if (me.getNavigation().isDone() || me.tickCount % 8 == 0) {
-                me.getNavigation().moveTo(target, 1.35D);
+            } else if (this.fromBelow(me, target, far, seen)) {
+                me.getNavigation().stop();
+                me.getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1.45D);
+            } else {
+                me.rise();
+                if (me.getNavigation().isDone() || me.tickCount % 8 == 0) {
+                    me.getNavigation().moveTo(target, 1.35D);
+                }
             }
+        }
+
+        /** Where the water is deep all the way to one who swims, it goes under and is seen no more until it is there. */
+        private boolean fromBelow(CrocodileEntity me, LivingEntity target, double far, boolean seen) {
+            if (!seen || far < 3.6D || !me.isInWater() || !target.isInWater()) {
+                return false;
+            }
+            Vec3 to = target.position().subtract(me.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
+            double low = -1.0E9D, high = 1.0E9D;
+            for (double d : new double[]{0.0D, 2.0D, Math.min(4.0D, far)}) {
+                double[] span = me.below(BlockPos.containing(me.getX() + to.x * d, me.getY() + 0.4D, me.getZ() + to.z * d));
+                if (span == null) {
+                    return false;
+                }
+                low = Math.max(low, span[0]);
+                high = Math.min(high, span[1]);
+            }
+            me.dive(Math.max(low, Math.min(high, target.getY() - 1.6D)));
+            return true;
         }
 
         private void face(CrocodileEntity me, LivingEntity target, float most) {
@@ -555,6 +712,85 @@ public class CrocodileEntity extends PathfinderMob {
         public void start() {
             CrocodileEntity.this.getNavigation().moveTo(this.to.getX() + 0.5D, this.to.getY(), this.to.getZ() + 0.5D, 0.9D);
         }
+    }
+
+    /** Of its own accord: down, along under the water for a while with slow strokes of its tail, and up again somewhere else. */
+    private final class DiveGoal extends Goal {
+        private int time;
+        private float way;
+        private double[] span;
+
+        DiveGoal() {
+            this.setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            CrocodileEntity me = CrocodileEntity.this;
+            if (me.diveAgain > 0 || !me.isInWater() || me.getTarget() != null || me.random.nextInt(reducedTickDelay(50)) != 0) {
+                return false;
+            }
+            this.span = me.below(me.blockPosition());
+            return this.span != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return this.time > 0 && CrocodileEntity.this.isInWater() && CrocodileEntity.this.getTarget() == null && this.span != null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            CrocodileEntity me = CrocodileEntity.this;
+            this.time = 140 + me.random.nextInt(140);
+            this.way = me.getYRot();
+            me.getNavigation().stop();
+            me.dive(Mth.lerp(me.random.nextDouble() * 0.7D, this.span[0], this.span[1]));
+            me.playSound(SoundEvents.PLAYER_SPLASH, 0.6F, 0.7F + me.random.nextFloat() * 0.2F);
+        }
+
+        @Override
+        public void tick() {
+            CrocodileEntity me = CrocodileEntity.this;
+            this.time--;
+            if (this.time % 5 == 0) {
+                // straight on, in a slow bend, while the water before it is deep; else whichever way it is
+                this.way += me.random.triangle(0.0D, 9.0D);
+                double[] on = null;
+                float turned = this.way;
+                for (int i = 0; i < 9 && on == null; i++) {
+                    turned = this.way + (i + 1) / 2 * 40.0F * (i % 2 == 0 ? 1.0F : -1.0F);
+                    Vec3 to = Vec3.directionFromRotation(0.0F, turned);
+                    double[] near = me.below(BlockPos.containing(me.getX() + to.x * 2.0D, me.getY() + 0.4D, me.getZ() + to.z * 2.0D));
+                    double[] far = near == null ? null : me.below(BlockPos.containing(me.getX() + to.x * 4.0D, me.getY() + 0.4D, me.getZ() + to.z * 4.0D));
+                    on = far == null ? null : new double[]{Math.max(near[0], far[0]), Math.min(near[1], far[1])};
+                }
+                if (on == null) {
+                    this.time = Math.min(this.time, 20); // (nowhere to go: up again)
+                } else {
+                    this.way = turned;
+                    me.depth = Mth.clamp(me.depth, Math.min(on[0], on[1]), on[1]);
+                }
+            }
+            Vec3 to = Vec3.directionFromRotation(0.0F, this.way).scale(4.0D);
+            me.getMoveControl().setWantedPosition(me.getX() + to.x, me.getY(), me.getZ() + to.z, 0.8D);
+        }
+
+        @Override
+        public void stop() {
+            CrocodileEntity.this.diveAgain = 260 + CrocodileEntity.this.random.nextInt(500);
+            CrocodileEntity.this.rise();
+        }
+    }
+
+    /** For the tests: it dives as soon as it may. */
+    public void diveNow() {
+        this.diveAgain = 0;
     }
 
     /** On the shore, by day, with its jaws a little open. */

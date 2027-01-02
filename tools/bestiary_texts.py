@@ -638,6 +638,7 @@ DATES = {
     '1.104.0': '2027-01-01',
     '1.105.0': '2027-01-01',
     '1.106.0': '2027-01-02',
+    '1.107.0': '2027-01-02',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -1244,6 +1245,51 @@ told(I, 'soul_bench', 'Não balança mais com o vento nos shaders, e a área de 
 told(I, 'lab_keycard', 'Agora aparece no bunker de carne, que tomou o lugar do laboratório em terras novas.', 'Now found in the flesh bunker, which takes the place of the laboratory in new lands.')
 for _id in ('flesh_fish', 'flesh_rat', 'flesh_brute'):
     told(C, _id, 'Agora vive também no bunker de carne, cada andar mais fundo com formas piores.', 'Now lives in the flesh bunker as well, in worse shapes the deeper its floors.')
+
+V = '1.107.0'
+for _id, _pt, _en in (
+    ('stripped_goldwillow_log', 'O tronco de Salgueiro-dourado sem casca.', 'The goldwillow log without its bark.'),
+    ('stripped_goldwillow_wood', 'Madeira lisa de Salgueiro-dourado em todos os lados.', 'Smooth goldwillow on every side.'),
+    ('goldwillow_log', 'Tronco claro e torcido do Salgueiro-dourado.', 'A pale, twisted log of the goldwillow.'),
+    ('goldwillow_wood', 'Casca de Salgueiro-dourado em todos os lados.', 'Goldwillow bark on every side.'),
+    ('goldwillow_planks', 'Tábuas da cor do mel claro.', 'Planks the colour of pale honey.'),
+    ('goldwillow_stairs', 'Escadas de madeira dourada.', 'Stairs of golden wood.'),
+    ('goldwillow_slab', 'Meio bloco de madeira dourada.', 'Half a block of golden wood.'),
+    ('goldwillow_fence', 'Cerca de madeira dourada.', 'A fence of golden wood.'),
+    ('goldwillow_fence_gate', 'Portão para a cerca de Salgueiro-dourado.', 'A gate for the goldwillow fence.'),
+    ('goldwillow_door', 'Porta de madeira dourada.', 'A door of golden wood.'),
+    ('goldwillow_trapdoor', 'Alçapão de madeira dourada.', 'A trapdoor of golden wood.'),
+    ('goldwillow_button', 'Botão de madeira dourada.', 'A button of golden wood.'),
+    ('goldwillow_pressure_plate', 'Dá sinal quando algo pisa nela.', 'Gives a signal when something steps on it.'),
+    ('goldwillow_leaves', 'Folhas douradas, de onde pendem cipós.', 'Golden leaves, from which vines hang.'),
+    ('goldwillow_sapling', 'Vira um Salgueiro-dourado, com cipós que chegam ao chão.', 'Grows into a goldwillow, with vines down to the ground.'),
+    ('golden_turf', 'Relva amarela sobre terra, o chão do Jardim Secreto. Espalha capim dourado com farinha de osso.', 'Yellow turf on earth, the ground of the Secret Garden. Bone meal spreads golden grass over it.'),
+    ('golden_hedge', 'Folhagem cerrada, podada em muros: os labirintos do Jardim Secreto são feitos dela.', 'Dense foliage clipped into walls: the mazes of the Secret Garden are made of it.'),
+    ('golden_grass', 'Capim amarelo do Jardim Secreto.', 'Yellow grass of the Secret Garden.'),
+    ('tall_golden_grass', 'Capim amarelo de dois blocos.', 'Yellow grass two blocks high.'),
+    ('sunpetal', 'Flor que parece um pequeno sol.', 'A flower like a small sun.'),
+    ('honeybell', 'Campânulas brancas com cheiro de mel.', 'White bells that smell of honey.'),
+    ('golden_petals', 'Pétalas amarelas caídas; até quatro punhados por bloco.', 'Fallen yellow petals; up to four handfuls to a block.'),
+    ('golden_vine', 'Cipó que pende e cresce para baixo. Dá para subir por ele: é assim que se chega ao Jardim Secreto sem asas.', 'A vine that hangs and grows downwards. It can be climbed: that is how one reaches the Secret Garden without wings.'),
+    ('golden_ivy', 'Hera amarela, que cobre paredes e serve de escada.', 'Yellow ivy that covers walls and can be climbed.'),
+    ('golden_lily', 'Nenúfar amarelo, dos lagos do Jardim Secreto.', 'A yellow lily pad, from the ponds of the Secret Garden.'),
+):
+    DATA[(I, _id)] = (_pt, _en, [(V, 'Chegou com o Jardim Secreto, a ilha que flutua sobre o oceano do Éden Rubro.', 'Came with the Secret Garden, the island that floats over the ocean of the Crimson Eden.')])
+for _id, _pt, _en in (
+    ('rose_kelp', 'Alga que cresce em florestas altas no oceano do Éden Rubro.', 'Kelp that grows in tall forests in the ocean of the Crimson Eden.'),
+    ('blush_seagrass', 'Capim vermelho do fundo do mar.', 'Red grass of the sea floor.'),
+    ('sea_fan', 'Leque roxo que balança nos recifes.', 'A purple fan that sways on the reefs.'),
+    ('sea_anemone', 'Anêmona que brilha um pouco no escuro.', 'An anemone that glows a little in the dark.'),
+    ('sea_lume', 'Planta com uma bolha de luz na ponta, a lanterna do fundo do mar.', 'A plant with a bulb of light at its tip, the lantern of the sea floor.'),
+    ('rose_coral_block', 'Coral rosado maciço; vive também fora da água.', 'Solid pink coral; it lives out of the water too.'),
+    ('amber_coral_block', 'Coral alaranjado maciço; vive também fora da água.', 'Solid orange coral; it lives out of the water too.'),
+    ('rose_coral', 'Galhos de coral rosado.', 'Branches of pink coral.'),
+    ('amber_coral', 'Galhos de coral alaranjado.', 'Branches of orange coral.'),
+):
+    DATA[(I, _id)] = (_pt, _en, [(V, 'Chegou com o oceano do Éden Rubro.', 'Came with the ocean of the Crimson Eden.')])
+told(C, 'crocodile', 'Nada e mergulha com movimentos próprios: afunda de cabeça, some lá embaixo e volta à tona.', 'Swims and dives with movements of its own: it goes under head first, is gone for a while and comes up again.')
+told(C, 'crimson_crocodile', 'Nada e mergulha com movimentos próprios.', 'Swims and dives with movements of its own.')
+told(I, 'vesperite_sword', 'A guarda e os golpes ficam mais para o lado e para baixo: o meio da tela está livre.', 'Its guard and its blows are further to the side and down: the middle of the screen is free.')
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

@@ -151,6 +151,8 @@ public final class EdenBlocks {
     /** Loads the class, so that all of it is registered. */
     static void register() {
         EmberBlocks.register();
+        OceanBlocks.register();
+        GardenBlocks.register();
     }
 
     static List<Supplier<ItemStack>> tab() {
@@ -172,7 +174,7 @@ public final class EdenBlocks {
         return block;
     }
 
-    private static <T extends Block> DeferredBlock<T> tall(String name, Function<BlockBehaviour.Properties, T> make, BlockBehaviour.Properties properties) {
+    static <T extends Block> DeferredBlock<T> tall(String name, Function<BlockBehaviour.Properties, T> make, BlockBehaviour.Properties properties) {
         DeferredBlock<T> block = OtherSide.BLOCKS.registerBlock(name, make, properties);
         item(name, () -> new DoubleHighBlockItem(block.get(), new Item.Properties()));
         return block;
@@ -196,6 +198,7 @@ public final class EdenBlocks {
         fire.setFlammable(LEAVES.get(), 30, 60);
         fire.setFlammable(FLOWERING_LEAVES.get(), 30, 60);
         EmberBlocks.burn(fire);
+        GardenBlocks.burn(fire);
         for (var b : List.of(GRASS, TALL_GRASS, CORAL_STAR, DAWN_BELL, PETALS)) {
             fire.setFlammable(b.get(), 60, 100);
         }
@@ -227,17 +230,27 @@ public final class EdenBlocks {
             super(properties);
         }
 
+        /** What it turns to in the dark, and creeps over. */
+        protected Block bare() {
+            return STONE.get();
+        }
+
+        /** What bone meal makes grow on it ({@code roll}: 0 to 19). */
+        protected BlockState sprout(int roll) {
+            return (roll == 0 ? CORAL_STAR : roll == 1 ? DAWN_BELL : GRASS).get().defaultBlockState();
+        }
+
         @Override
         protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
             BlockPos up = pos.above();
             BlockState over = level.getBlockState(up);
             if (over.getFluidState().is(FluidTags.WATER) || over.isSolidRender(level, up)) {
-                level.setBlockAndUpdate(pos, STONE.get().defaultBlockState());
+                level.setBlockAndUpdate(pos, this.bare().defaultBlockState());
             } else {
                 // and it creeps over the bare stone beside it
                 BlockPos to = pos.offset(random.nextInt(3) - 1, random.nextInt(4) - 2, random.nextInt(3) - 1);
                 BlockState above = level.getBlockState(to.above());
-                if (level.getBlockState(to).is(STONE.get()) && above.getFluidState().isEmpty() && !above.isSolidRender(level, to.above())) {
+                if (level.getBlockState(to).is(this.bare()) && above.getFluidState().isEmpty() && !above.isSolidRender(level, to.above())) {
                     level.setBlockAndUpdate(to, state);
                 }
             }
@@ -258,8 +271,7 @@ public final class EdenBlocks {
             for (int i = 0; i < 40; i++) {
                 BlockPos at = pos.above().offset(random.nextInt(5) - random.nextInt(5), random.nextInt(3) - 1, random.nextInt(5) - random.nextInt(5));
                 if (level.getBlockState(at).isAir() && level.getBlockState(at.below()).is(this)) {
-                    int roll = random.nextInt(20);
-                    BlockState plant = (roll == 0 ? CORAL_STAR : roll == 1 ? DAWN_BELL : GRASS).get().defaultBlockState();
+                    BlockState plant = this.sprout(random.nextInt(20));
                     if (random.nextInt(3) > 0 && plant.canSurvive(level, at)) {
                         level.setBlock(at, plant, 3);
                     }
@@ -279,9 +291,13 @@ public final class EdenBlocks {
             super(properties);
         }
 
+        protected BlockState taller() {
+            return TALL_GRASS.get().defaultBlockState();
+        }
+
         @Override
         public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
-            BlockState tall = TALL_GRASS.get().defaultBlockState();
+            BlockState tall = this.taller();
             if (tall.canSurvive(level, pos) && level.isEmptyBlock(pos.above())) {
                 DoublePlantBlock.placeAt(level, tall, pos, 2);
             }

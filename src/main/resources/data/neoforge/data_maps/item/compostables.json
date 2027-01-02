@@ -98,6 +98,48 @@
     },
     "otherside:ember_bloom": {
       "chance": 0.65
+    },
+    "otherside:goldwillow_leaves": {
+      "chance": 0.3
+    },
+    "otherside:goldwillow_sapling": {
+      "chance": 0.3
+    },
+    "otherside:golden_grass": {
+      "chance": 0.3
+    },
+    "otherside:golden_petals": {
+      "chance": 0.3
+    },
+    "otherside:rose_kelp": {
+      "chance": 0.3
+    },
+    "otherside:blush_seagrass": {
+      "chance": 0.3
+    },
+    "otherside:tall_golden_grass": {
+      "chance": 0.5
+    },
+    "otherside:golden_vine": {
+      "chance": 0.5
+    },
+    "otherside:golden_ivy": {
+      "chance": 0.5
+    },
+    "otherside:sunpetal": {
+      "chance": 0.65
+    },
+    "otherside:honeybell": {
+      "chance": 0.65
+    },
+    "otherside:golden_lily": {
+      "chance": 0.65
+    },
+    "otherside:golden_hedge": {
+      "chance": 0.65
+    },
+    "otherside:sea_lume": {
+      "chance": 0.65
     }
   }
 }

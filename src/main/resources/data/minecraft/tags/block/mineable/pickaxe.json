@@ -70,6 +70,8 @@
     "otherside:lab_arm",
     "otherside:lab_cables",
     "otherside:lab_pump",
-    "otherside:lab_cart"
+    "otherside:lab_cart",
+    "otherside:rose_coral_block",
+    "otherside:amber_coral_block"
   ]
 }

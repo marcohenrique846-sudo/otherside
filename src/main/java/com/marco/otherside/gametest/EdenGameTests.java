@@ -74,21 +74,21 @@ public final class EdenGameTests {
         helper.succeed();
     }
 
-    /** Its five biomes are there, with what grows in them, their animals and nothing hostile. */
+    /** Its six biomes are there, with what grows in them, their animals and nothing hostile. */
     @GameTest(template = "flat17")
     public static void testEdenBiomes(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
         var biomes = access.registryOrThrow(Registries.BIOME);
-        for (ResourceKey<Biome> key : List.of(CrimsonEden.FOREST, CrimsonEden.GROVE, CrimsonEden.MEADOWS, CrimsonEden.SHALLOWS, CrimsonEden.EMBER)) {
+        for (ResourceKey<Biome> key : List.of(CrimsonEden.FOREST, CrimsonEden.GROVE, CrimsonEden.MEADOWS, CrimsonEden.SHALLOWS, CrimsonEden.EMBER, CrimsonEden.OCEAN)) {
             Biome biome = biomes.get(key);
             helper.assertTrue(biome != null, "There is " + key.location());
             helper.assertTrue(biome.getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.MONSTER).isEmpty(), "No monsters in " + key.location());
-            helper.assertTrue(!biome.getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.CREATURE).isEmpty(), "Animals in " + key.location());
+            helper.assertTrue(key == CrimsonEden.OCEAN || !biome.getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.CREATURE).isEmpty(), "Animals in " + key.location());
             helper.assertTrue(key != CrimsonEden.EMBER || biome.getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.CREATURE).unwrap().stream().anyMatch(e -> e.type == OtherSide.CRIMSON_CROCODILE.get()),
                     "The red crocodiles live in the fen");
             helper.assertTrue(biome.getGenerationSettings().features().stream().mapToLong(net.minecraft.core.HolderSet::size).sum() >= 3, "Things grow in " + key.location());
         }
-        for (String name : List.of("blushwood", "blushwood_young", "blushwood_great", "veilcap_bell", "veilcap_broad", "emberwood", "emberwood_young")) {
+        for (String name : List.of("blushwood", "blushwood_young", "blushwood_great", "veilcap_bell", "veilcap_broad", "emberwood", "emberwood_young", "goldwillow", "goldwillow_young")) {
             helper.assertTrue(access.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(id(name)), "What the saplings grow into: " + name);
         }
         helper.succeed();
@@ -109,7 +109,7 @@ public final class EdenGameTests {
             dry += top > EdenLand.SEA ? 1 : 0;
             highest = Math.max(highest, top);
         }
-        helper.assertTrue(kinds.size() == EdenLand.Kind.values().length, "All five kinds of land: " + kinds);
+        helper.assertTrue(kinds.size() == EdenLand.Kind.values().length, "All kinds of land: " + kinds);
         helper.assertTrue(dry > 1600 * 0.35 && dry < 1600 * 0.85, "Land and water both: " + dry);
         helper.assertTrue(highest < EdenLand.TOP && EdenLand.HEIGHT - highest > 100, "A high sky over the highest land: " + highest);
         helper.succeed();
@@ -143,7 +143,7 @@ public final class EdenGameTests {
             BlockPos at = foot.above(n++ % 2 == 0 ? 0 : 1);
             clear(level, foot);
             for (BlockPos p : BlockPos.betweenClosed(at.offset(-9, -1, -9), at.offset(9, -1, 9))) {
-                level.setBlock(p, (kind.ember() ? com.marco.otherside.eden.EmberBlocks.TURF : EdenBlocks.TURF).get().defaultBlockState(), 2);
+                level.setBlock(p, (kind.golden() ? com.marco.otherside.eden.GardenBlocks.TURF : kind.ember() ? com.marco.otherside.eden.EmberBlocks.TURF : EdenBlocks.TURF).get().defaultBlockState(), 2);
             }
             helper.assertTrue(EdenTreeFeature.grow(level, kind, RandomSource.create(77L), at), "Grows: " + kind);
             int stem = 0;

@@ -189,6 +189,8 @@ entre as contas do Claude.
 - Desde a 1.106.0: o **Bunker de Carne** é `worldgen/bunker/` (`BunkerPlan` = a planta; a estrutura ainda tem o id `flesh_lab`, e o template antigo fica para os mundos antigos), blocos em `flesh/Bunker` (`tools/bunker_1106_assets.py`, textos e baús em `bunker_1106_texts.py`; `testFleshBunker` anda por ele todo).
   O chefe **Amálgama de Carne** é `flesh/FleshAmalgamEntity` (modelo `tools/flesh_amalgam_1106_model.*`, o resto em `flesh_1106_assets.py`; no tanque, o rato e as vacas são só desenho do `FleshAmalgamRenderer`). Bússola, Folha da Terra Oca (fonte `otherside:depths`) e asas despertas: `item/Curios` (`tools/curios_1106_assets.py`).
   As Asas de Morcego só voam com o componente `roused`. Demos: `bunker`, `flesh`, `curios`.
+- Desde a 1.107.0: o **Jardim Secreto** é `eden/garden/` (`SecretGardenPlan` = a planta; sobre o oceano do Éden), com título em `client/eden/GardenTitle`. Mexeu na ilha ou no oceano? confira fora do jogo com `./gradlew gardenReport` + `python tools/garden_report.py` e `tools/garden_walk.py`, e `./gradlew seaReport`.
+  Blocos e dados: `tools/garden_1107_textures.py` e `garden_1107_assets.py`. O Éden tem horas: noite, nuvens e cristais em `client/eden/EdenSky`. Demos: `garden`, `edennight`, `sea`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

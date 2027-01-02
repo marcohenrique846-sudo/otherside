@@ -1,0 +1,11 @@
+{
+  "type": "otherside:eden_tree",
+  "config": {
+    "trees": [
+      {
+        "kind": "gold_scion",
+        "weight": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "otherside:block/goldwillow_slab"
+    },
+    "type=double": {
+      "model": "otherside:block/goldwillow_planks"
+    },
+    "type=top": {
+      "model": "otherside:block/goldwillow_slab_top"
+    }
+  }
+}

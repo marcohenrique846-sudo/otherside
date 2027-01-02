@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "otherside:rose_coral"
+    }
+  },
+  "result": {
+    "id": "otherside:rose_coral_block",
+    "count": 1
+  }
+}

@@ -65,8 +65,9 @@ public final class WildsDemo {
     /** 1.104.0: demos that live in classes of their own; each fills in the steps. */
     private static final java.util.Map<String, Runnable> PARTS = java.util.Map.ofEntries(java.util.Map.entry("settle", SettleDemo::plan), java.util.Map.entry("grove", GroveDemo::plan), java.util.Map.entry("ancient", AncientDemo::plan),
             java.util.Map.entry("clinic", ClinicDemo::plan), java.util.Map.entry("eden", EdenDemo::plan), java.util.Map.entry("rift", RiftDemo::plan),
-            java.util.Map.entry("fen", FenDemo::plan), java.util.Map.entry("crocs", FenDemo::crocodiles), java.util.Map.entry("deeds", FenDemo::deeds), java.util.Map.entry("steam", FenDemo::steam),
-            java.util.Map.entry("bunker", BunkerDemo::plan), java.util.Map.entry("flesh", BunkerDemo::flesh), java.util.Map.entry("curios", CurioDemo::plan), java.util.Map.entry("v1106", BunkerDemo::all));
+            java.util.Map.entry("fen", FenDemo::plan), java.util.Map.entry("crocs", FenDemo::crocodiles), java.util.Map.entry("dive", FenDemo::dive), java.util.Map.entry("deeds", FenDemo::deeds), java.util.Map.entry("steam", FenDemo::steam),
+            java.util.Map.entry("bunker", BunkerDemo::plan), java.util.Map.entry("flesh", BunkerDemo::flesh), java.util.Map.entry("curios", CurioDemo::plan), java.util.Map.entry("v1106", BunkerDemo::all),
+            java.util.Map.entry("garden", GardenDemo::plan), java.util.Map.entry("edennight", GardenDemo::night), java.util.Map.entry("sea", GardenDemo::sea), java.util.Map.entry("v1107", GardenDemo::all));
 
     interface Act {
         void run(Minecraft mc, MinecraftServer server, ServerPlayer player);

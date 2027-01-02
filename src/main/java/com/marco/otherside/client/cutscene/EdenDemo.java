@@ -96,7 +96,7 @@ final class EdenDemo {
                     dry += land.top(px, pz) > EdenLand.SEA ? 1 : 0;
                 }
                 // (a shore is where land and sea meet)
-                int value = kind == EdenLand.Kind.SHALLOWS ? like - Math.abs(dry - 4) : Math.min(like, dry);
+                int value = kind == EdenLand.Kind.SHALLOWS ? like - Math.abs(dry - 4) : kind == EdenLand.Kind.OCEAN ? like - dry : Math.min(like, dry);
                 if (value > most) {
                     most = value;
                     best = new BlockPos(x, Math.max(EdenLand.SEA + 2, land.top(x, z) + 1), z);
@@ -184,7 +184,7 @@ final class EdenDemo {
             for (int x = -12; x <= 12; x++) {
                 for (int z = -12; z <= 12; z++) {
                     if (x * x + z * z < 150) {
-                        level.setBlock(at.offset(x, -1, z), (kind.ember() ? com.marco.otherside.eden.EmberBlocks.TURF : com.marco.otherside.eden.EdenBlocks.TURF).get().defaultBlockState(), 2);
+                        level.setBlock(at.offset(x, -1, z), (kind.golden() ? com.marco.otherside.eden.GardenBlocks.TURF : kind.ember() ? com.marco.otherside.eden.EmberBlocks.TURF : com.marco.otherside.eden.EdenBlocks.TURF).get().defaultBlockState(), 2);
                         level.setBlock(at.offset(x, -2, z), com.marco.otherside.eden.EdenBlocks.STONE.get().defaultBlockState(), 2);
                     }
                 }

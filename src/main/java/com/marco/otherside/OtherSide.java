@@ -674,6 +674,11 @@ public class OtherSide {
             "flesh_bunker", () -> () -> com.marco.otherside.worldgen.bunker.BunkerStructure.CODEC);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> BUNKER_PIECE =
             STRUCTURE_PIECES.register("flesh_bunker", () -> com.marco.otherside.worldgen.bunker.BunkerPiece::new);
+    /** 1.107.0: the Secret Garden, an island in the clouds over the Crimson Eden's ocean. */
+    public static final DeferredHolder<StructureType<?>, StructureType<com.marco.otherside.eden.garden.SecretGardenStructure>> SECRET_GARDEN = STRUCTURE_TYPES.register(
+            "secret_garden", () -> () -> com.marco.otherside.eden.garden.SecretGardenStructure.CODEC);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> SECRET_GARDEN_PIECE =
+            STRUCTURE_PIECES.register("secret_garden", () -> com.marco.otherside.eden.garden.SecretGardenPiece::new);
     public static final DeferredHolder<StructureType<?>, StructureType<com.marco.otherside.worldgen.base.AgentBaseStructure>> AGENT_BASE = STRUCTURE_TYPES.register(
             "agent_base", () -> () -> com.marco.otherside.worldgen.base.AgentBaseStructure.CODEC);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> AGENT_BASE_PIECE =

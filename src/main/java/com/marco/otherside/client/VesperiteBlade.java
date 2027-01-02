@@ -101,15 +101,16 @@ public final class VesperiteBlade implements IClientItemExtensions {
         }
     }
 
-    private static final Grip REST = Grip.of(0.24F, -0.33F, -0.78F, -0.42F, 0.74F, -0.52F, -0.86F, -0.36F, -0.36F);
-    private static final Grip PARRY = Grip.of(0.27F, -0.20F, -0.66F, -0.90F, 0.34F, -0.26F, 0.16F, 0.66F, -0.72F);
-    private static final Grip WALL = Grip.of(0.24F, -0.14F, -0.56F, -0.10F, 0.10F, -1.0F, 0.0F, -1.0F, 0.0F);
-    /** Each blow: drawn back, half way (before the eyes), through. */
+    // (1.107.0: all of it lower and to the side: the middle of the view, where one aims, stays free but for the blink in which a blow crosses under it)
+    private static final Grip REST = Grip.of(0.58F, -0.47F, -0.80F, -0.13F, 0.80F, -0.58F, -0.80F, -0.34F, -0.48F);
+    private static final Grip PARRY = Grip.of(0.46F, -0.38F, -0.72F, -0.92F, 0.27F, -0.28F, 0.16F, 0.66F, -0.72F);
+    private static final Grip WALL = Grip.of(0.44F, -0.26F, -0.56F, -0.10F, 0.10F, -1.0F, 0.0F, -1.0F, 0.0F);
+    /** Each blow: drawn back, half way (under the middle of the view), through. */
     private static final Grip[][] BLOW = {
-            {Grip.of(0.50F, 0.02F, -0.60F, 0.42F, 0.84F, 0.30F, -0.8F, -0.3F, -0.6F), Grip.of(0.10F, -0.26F, -0.88F, 0.16F, 0.34F, -0.93F, -1.0F, -0.7F, 0.0F), Grip.of(-0.34F, -0.46F, -0.66F, -0.86F, -0.28F, -0.42F, -0.3F, -0.6F, 0.8F)},
-            {Grip.of(-0.38F, -0.34F, -0.60F, -0.88F, 0.10F, 0.34F, 0.5F, 0.1F, -0.9F), Grip.of(0.04F, -0.28F, -0.90F, -0.12F, 0.16F, -0.98F, 1.0F, 0.2F, 0.0F), Grip.of(0.50F, -0.20F, -0.66F, 0.90F, 0.32F, -0.28F, 0.3F, 0.3F, 0.9F)},
-            {Grip.of(0.14F, 0.16F, -0.60F, 0.06F, 0.66F, 0.74F, 0.0F, 0.6F, -0.8F), Grip.of(0.10F, -0.02F, -0.88F, 0.02F, 0.60F, -0.80F, 0.0F, -0.8F, -0.6F), Grip.of(0.08F, -0.46F, -0.84F, -0.04F, -0.24F, -0.97F, 0.0F, -1.0F, 0.2F)},
-            {Grip.of(0.44F, -0.30F, -0.36F, -0.20F, 0.16F, -0.96F, -0.7F, -0.7F, 0.0F), Grip.of(0.26F, -0.26F, -0.70F, -0.13F, 0.12F, -0.98F, -0.6F, -0.8F, 0.0F), Grip.of(0.11F, -0.22F, -1.10F, -0.05F, 0.10F, -0.99F, -0.4F, -0.9F, 0.0F)}};
+            {Grip.of(0.72F, -0.12F, -0.62F, 0.46F, 0.80F, 0.30F, -0.8F, -0.3F, -0.6F), Grip.of(0.34F, -0.47F, -0.92F, 0.10F, 0.14F, -0.98F, -1.0F, -0.7F, 0.0F), Grip.of(-0.22F, -0.62F, -0.72F, -0.86F, -0.24F, -0.44F, -0.3F, -0.6F, 0.8F)},
+            {Grip.of(-0.26F, -0.58F, -0.64F, -0.88F, 0.06F, 0.34F, 0.5F, 0.1F, -0.9F), Grip.of(0.26F, -0.50F, -0.94F, -0.08F, 0.10F, -0.99F, 1.0F, 0.2F, 0.0F), Grip.of(0.74F, -0.38F, -0.70F, 0.88F, 0.38F, -0.28F, 0.3F, 0.3F, 0.9F)},
+            {Grip.of(0.52F, 0.00F, -0.62F, 0.10F, 0.66F, 0.74F, 0.0F, 0.6F, -0.8F), Grip.of(0.44F, -0.28F, -0.90F, 0.02F, 0.52F, -0.85F, 0.0F, -0.8F, -0.6F), Grip.of(0.36F, -0.60F, -0.86F, -0.08F, -0.22F, -0.97F, 0.0F, -1.0F, 0.2F)},
+            {Grip.of(0.62F, -0.44F, -0.40F, -0.20F, 0.16F, -0.96F, -0.7F, -0.7F, 0.0F), Grip.of(0.50F, -0.42F, -0.74F, -0.15F, 0.10F, -0.98F, -0.6F, -0.8F, 0.0F), Grip.of(0.34F, -0.38F, -1.10F, -0.11F, 0.09F, -0.99F, -0.4F, -0.9F, 0.0F)}};
 
     /** (For the demo's photographs.) The moment every blow is held at, or -1. */
     private static float held = -1.0F;
@@ -477,7 +478,7 @@ public final class VesperiteBlade implements IClientItemExtensions {
                 continue;
             }
             boolean own = player == mc.player && mc.options.getCameraType().isFirstPerson();
-            Vec3 at = player.getEyePosition(partial).add(0.0D, own ? -0.20D : -0.40D, 0.0D).subtract(eye);
+            Vec3 at = player.getEyePosition(partial).add(0.0D, own ? -0.62D : -0.40D, 0.0D).subtract(eye);
             int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
             PoseStack pose = new PoseStack();
             pose.translate(at.x, at.y, at.z);
@@ -493,8 +494,8 @@ public final class VesperiteBlade implements IClientItemExtensions {
             pose.mulPose(Axis.XP.rotationDegrees(own ? 4.0F : 0.0F));
             float radius = (own ? 1.95F : 2.1F) * (blow.step == 2 ? 1.1F : 1.0F);
             int way = blow.step == 1 ? -side : side;
-            crescent(buffers.getBuffer(RenderType.eyes(SLASH)), pose.last(), age, way, radius, blow.step == 2 ? 1.35F : 1.15F, own ? 0.50F : 0.10F, 0.0F, 1.0F);
-            crescent(buffers.getBuffer(RenderType.eyes(SLASH)), pose.last(), age - 0.8F, way, radius * 0.80F, 0.62F, own ? 0.16F : 0.04F, own ? -0.10F : 0.16F, 0.55F);
+            crescent(buffers.getBuffer(RenderType.eyes(SLASH)), pose.last(), age, way, radius, (blow.step == 2 ? 1.35F : 1.15F) * (own ? 0.72F : 1.0F), own ? 0.30F : 0.10F, 0.0F, own ? 0.75F : 1.0F);
+            crescent(buffers.getBuffer(RenderType.eyes(SLASH)), pose.last(), age - 0.8F, way, radius * 0.80F, 0.62F, own ? 0.16F : 0.04F, own ? -0.10F : 0.16F, own ? 0.30F : 0.55F);
             sparks(buffers.getBuffer(RenderType.lightning()), pose.last().pose(), age, way, radius, blow.step);
         }
         for (Map.Entry<Integer, Cut> one : CUTS.entrySet()) {
@@ -580,7 +581,7 @@ public final class VesperiteBlade implements IClientItemExtensions {
         float from = Mth.lerp(k * k, 0.5F, 2.2F), to = 0.8F + 3.6F * out;
         float wide = (own ? 0.34F : 0.42F) * (1.0F - k * 0.55F);
         pose.pushPose();
-        pose.translate(own ? -side * 0.10F : 0.0F, own ? -0.04F : 0.0F, 0.0F);
+        pose.translate(own ? -side * 0.22F : 0.0F, own ? 0.14F : 0.0F, 0.0F);
         VertexConsumer lance = buffers.getBuffer(RenderType.eyes(LANCE));
         for (int i = 0; i < 3; i++) {
             pose.pushPose();
