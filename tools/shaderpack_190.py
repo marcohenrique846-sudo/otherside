@@ -66,7 +66,7 @@ MOD = {
     10020: "otherside:arcane_keyhole otherside:frozen_netherrack otherside:frozen_bricks otherside:dawnstone otherside:rift_rock otherside:veined_rift_rock "
            "otherside:emberstone",
     10021: "otherside:sun_throne otherside:dune_bricks otherside:dune_glyphs otherside:dune_trim otherside:dune_tile otherside:dune_pillar "
-           "otherside:b75_plating otherside:b75_tiles otherside:b75_pillar otherside:b75_hazard "
+           "otherside:b75_plating otherside:b75_tiles otherside:b75_pillar otherside:b75_hazard otherside:bunker_bricks otherside:bunker_brick_stairs otherside:bunker_brick_slab otherside:lab_tiles otherside:lab_hazard "
            "otherside:dawnstone_bricks otherside:dawnstone_brick_stairs otherside:dawnstone_brick_slab otherside:dawnstone_brick_wall",
     10023: "otherside:soul_bench otherside:soul_altar otherside:arcane_door otherside:druid_arcane_door otherside:sap_log:sap=false "
            "otherside:hand_crank otherside:water_wheel otherside:windmill otherside:counterweight otherside:shaft otherside:gearbox otherside:reduction_gear "
@@ -88,9 +88,9 @@ MOD = {
     10033: "otherside:veilcap_block",
     10034: "otherside:solar_panel",
     10035: "otherside:electric_furnace:lit=false otherside:furnace_cooler otherside:surgery_table otherside:map_tracker "
-           "otherside:saf_shutter otherside:server:burnt=true otherside:cable",
+           "otherside:saf_shutter otherside:server:burnt=true otherside:cable otherside:lab_console otherside:lab_panel otherside:lab_pump otherside:lab_cart",
     10036: "otherside:glowing_violet_crystal otherside:rose_crystal_block otherside:rose_crystal_cluster",
-    10037: "otherside:clutch otherside:mechanical_arm otherside:end_bell otherside:spring_press otherside:forge_hammer otherside:expansion_furnace",
+    10037: "otherside:clutch otherside:mechanical_arm otherside:end_bell otherside:spring_press otherside:forge_hammer otherside:expansion_furnace otherside:lab_arm otherside:gas_cylinder otherside:biohazard_barrel",
 }
 
 
@@ -130,6 +130,9 @@ def blocks():
                             "otherside:blush_veil otherside:blush_veil_plant", 1)
         text = text.replace("minecraft:tall_grass:half=upper", "minecraft:tall_grass:half=upper otherside:tall_blush_grass:half=upper otherside:blush_reed:half=upper", 1)
         text = text.replace("minecraft:glowstone", "minecraft:glowstone otherside:lume", 1)
+    # 1.106.0: the bunker's tubes of light
+    if "otherside:lab_lamp" not in text:
+        text = text.replace("minecraft:sea_lantern", "minecraft:sea_lantern otherside:lab_lamp", 1)
     # 1.105.0: the Ember Fen's plants and leaves
     if "otherside:ember_grass" not in text:
         text = text.replace("minecraft:short_grass", "minecraft:short_grass otherside:ember_grass otherside:ember_bloom otherside:emberwood_sapling", 1)

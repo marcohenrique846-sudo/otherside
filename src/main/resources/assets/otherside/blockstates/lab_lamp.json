@@ -1,0 +1,58 @@
+{
+  "variants": {
+    "facing=down,turned=false": {
+      "model": "otherside:block/lab_lamp"
+    },
+    "facing=up,turned=false": {
+      "model": "otherside:block/lab_lamp",
+      "x": 180
+    },
+    "facing=north,turned=false": {
+      "model": "otherside:block/lab_lamp",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,turned=false": {
+      "model": "otherside:block/lab_lamp",
+      "x": 90
+    },
+    "facing=west,turned=false": {
+      "model": "otherside:block/lab_lamp",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,turned=false": {
+      "model": "otherside:block/lab_lamp",
+      "x": 90,
+      "y": 270
+    },
+    "facing=down,turned=true": {
+      "model": "otherside:block/lab_lamp",
+      "y": 90
+    },
+    "facing=up,turned=true": {
+      "model": "otherside:block/lab_lamp",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turned=true": {
+      "model": "otherside:block/lab_lamp",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,turned=true": {
+      "model": "otherside:block/lab_lamp",
+      "x": 90
+    },
+    "facing=west,turned=true": {
+      "model": "otherside:block/lab_lamp",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,turned=true": {
+      "model": "otherside:block/lab_lamp",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

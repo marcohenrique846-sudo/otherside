@@ -47,7 +47,29 @@ public record SoulBenchRecipe(List<SizedIngredient> ingredients, ItemStack resul
             laid += stack.isEmpty() ? 0 : 1;
         }
         int[] from = new int[this.ingredients.size()];
-        return laid == from.length && this.find(input, from, 0, 0) ? from : null;
+        return laid == from.length && this.find(input, from, 0, 0) && !this.done(input) ? from : null;
+    }
+
+    /** 1.106.0: what comes of it: the recipe's, or, when the thing itself was laid, that one (its name, its wear) with what is new to it. */
+    public ItemStack made(Slots input) {
+        for (ItemStack laid : input.stacks()) {
+            if (laid.is(this.result.getItem())) {
+                ItemStack better = laid.copyWithCount(this.result.getCount());
+                better.applyComponents(this.result.getComponentsPatch());
+                return better;
+            }
+        }
+        return this.result.copy();
+    }
+
+    /** Whether what was laid has already what this would give it. */
+    private boolean done(Slots input) {
+        for (ItemStack laid : input.stacks()) {
+            if (laid.is(this.result.getItem()) && ItemStack.isSameItemSameComponents(laid, this.made(input))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -101,7 +123,7 @@ public record SoulBenchRecipe(List<SizedIngredient> ingredients, ItemStack resul
 
     @Override
     public ItemStack assemble(Slots input, HolderLookup.Provider registries) {
-        return this.result.copy();
+        return this.made(input);
     }
 
     @Override

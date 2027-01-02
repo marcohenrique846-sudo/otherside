@@ -51,14 +51,14 @@ public class PyramidGameTests {
 
     // --- The pyramid
 
-    private static boolean open(ServerLevel level, BlockPos p) {
+    static boolean open(ServerLevel level, BlockPos p) {
         BlockState s = level.getBlockState(p);
         var shape = s.getCollisionShape(level, p);
         return s.getFluidState().isEmpty() && (shape.isEmpty() || shape.max(Direction.Axis.Y) <= 0.51D || s.getBlock() instanceof LadderBlock);
     }
 
     /** Every place one can get to on foot from there, with no more than a jump up and a drop of two. */
-    private static Set<BlockPos> walk(ServerLevel level, BoundingBox box, BlockPos from) {
+    static Set<BlockPos> walk(ServerLevel level, BoundingBox box, BlockPos from) {
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> next = new ArrayDeque<>();
         next.add(from);

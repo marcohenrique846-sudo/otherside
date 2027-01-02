@@ -145,6 +145,13 @@ void main() {
             }
             ground = 1.0 - heightOf(cell);
         }
+        if (blockId == 10029 && side.z < 0.5) {
+            // 1.106.0: the cut side of the turf that hangs over the earth would show the plain green under its tint: the earth runs up to it
+            vec3 cut = texelFetch(gtexture, wrapTexel(cell), 0).rgb;
+            if (cut.g > cut.r * 1.01) {
+                cell += ivec2(side.xy);
+            }
+        }
         uv = (vec2(wrapTexel(cell)) + 0.5) / sheet;
         bump = side;
         crease = 1.0 - depth * 0.35 * near01 * mat.relief;

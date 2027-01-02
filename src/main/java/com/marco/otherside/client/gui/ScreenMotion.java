@@ -86,14 +86,14 @@ public final class ScreenMotion {
         return s instanceof BookScreen || s instanceof CityShopScreen || s instanceof PlazaShopScreen || s instanceof StarAtlasScreen
                 || s instanceof AtlasPagesScreen || s instanceof SurgeryScreen || s instanceof ComputerScreen || s instanceof HoloChatScreen
                 || s instanceof BuildModeScreen || s instanceof MitDialogueScreen || s instanceof SafChatScreen
-                || s instanceof MorphMenuScreen;
+                || s instanceof MorphMenuScreen || s instanceof com.marco.otherside.client.HollowEarthScreen;
     }
 
     /** Whether the menu can be drawn once more after it closed (it only draws, and holds nothing that is gone by then). */
     private static boolean leaves(Screen s) {
         return s instanceof BookScreen || s instanceof PlazaShopScreen || s instanceof CamScreen || s instanceof ClockMachineScreen
                 || s instanceof ComputerCaseScreen || s instanceof ElectricFurnaceScreen || s instanceof SolarPanelScreen
-                || s instanceof MorphMenuScreen || s instanceof DragonScreen || s instanceof ParticleSettingsScreen || s instanceof HearthTalk.TradeScreen;
+                || s instanceof MorphMenuScreen || s instanceof DragonScreen || s instanceof ParticleSettingsScreen || s instanceof HearthTalk.TradeScreen || s instanceof com.marco.otherside.client.HollowEarthScreen;
     }
 
     /** The menu's own colour, for its buttons and what a click leaves. */

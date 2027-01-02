@@ -1,0 +1,21 @@
+{
+  "type": "otherside:soul_bench",
+  "ingredients": [
+    {
+      "item": "minecraft:compass",
+      "count": 1
+    },
+    {
+      "item": "otherside:soul",
+      "count": 2
+    },
+    {
+      "item": "otherside:vesperite",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "otherside:rift_compass",
+    "count": 1
+  }
+}

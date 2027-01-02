@@ -56,6 +56,20 @@
     "otherside:dawnstone_diamond_ore",
     "otherside:ember_turf",
     "otherside:rose_crystal_block",
-    "otherside:rose_crystal_cluster"
+    "otherside:rose_crystal_cluster",
+    "otherside:bunker_bricks",
+    "otherside:bunker_brick_stairs",
+    "otherside:bunker_brick_slab",
+    "otherside:lab_tiles",
+    "otherside:lab_hazard",
+    "otherside:lab_lamp",
+    "otherside:lab_console",
+    "otherside:lab_panel",
+    "otherside:biohazard_barrel",
+    "otherside:gas_cylinder",
+    "otherside:lab_arm",
+    "otherside:lab_cables",
+    "otherside:lab_pump",
+    "otherside:lab_cart"
   ]
 }

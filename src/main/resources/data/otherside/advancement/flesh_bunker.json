@@ -1,0 +1,39 @@
+{
+  "parent": "otherside:root",
+  "display": {
+    "icon": {
+      "id": "otherside:lab_console"
+    },
+    "title": {
+      "translate": "advancements.otherside.flesh_bunker.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.flesh_bunker.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "there": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": "otherside:flesh_lab"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "there"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

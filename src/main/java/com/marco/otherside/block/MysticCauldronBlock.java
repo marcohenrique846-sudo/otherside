@@ -39,11 +39,11 @@ public class MysticCauldronBlock extends Block {
     public static final IntegerProperty STAGE = IntegerProperty.create("stage", 0, 2);
     public static final int BREW_TICKS = 100;
 
-    // Same outline as the vanilla cauldron: hollow box on four short legs
-    private static final VoxelShape INSIDE = box(2.0D, 4.0D, 2.0D, 14.0D, 16.0D, 14.0D);
-    private static final VoxelShape SHAPE = Shapes.join(Shapes.block(),
-            Shapes.or(box(0.0D, 0.0D, 4.0D, 16.0D, 3.0D, 12.0D), box(4.0D, 0.0D, 0.0D, 12.0D, 3.0D, 16.0D),
-                    box(2.0D, 0.0D, 2.0D, 14.0D, 3.0D, 14.0D), INSIDE), BooleanOp.ONLY_FIRST);
+    // (1.106.0) a round pot on four claws (tools/cauldron_1106_model.py), near enough
+    private static final VoxelShape INSIDE = box(3.0D, 4.0D, 3.0D, 13.0D, 16.0D, 13.0D);
+    private static final VoxelShape SHAPE = Shapes.join(Shapes.or(box(1.0D, 4.6D, 3.5D, 15.0D, 15.0D, 12.5D), box(3.5D, 4.6D, 1.0D, 12.5D, 15.0D, 15.0D), box(2.0D, 2.4D, 2.0D, 14.0D, 15.0D, 14.0D),
+            box(2.5D, 0.0D, 2.5D, 4.5D, 2.4D, 4.5D), box(11.5D, 0.0D, 2.5D, 13.5D, 2.4D, 4.5D), box(2.5D, 0.0D, 11.5D, 4.5D, 2.4D, 13.5D), box(11.5D, 0.0D, 11.5D, 13.5D, 2.4D, 13.5D)),
+            INSIDE, BooleanOp.ONLY_FIRST);
 
     public MysticCauldronBlock(Properties properties) {
         super(properties);

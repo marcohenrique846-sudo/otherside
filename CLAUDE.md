@@ -186,6 +186,9 @@ entre as contas do Claude.
   Os sons da Guardiã são arquivos do próprio jogo, escolhidos em `tools/dune_1104_sounds.py`. Demos: `settle`, `grove`, `ancient`, `clinic`, `eden`, `rift`.
 - Desde a 1.105.0: as **conquistas** são advancements (`deeds/Deeds`, `tools/deeds_1105_assets.py`; conquista nova: uma linha no script e o nome em `Deeds.ORDER`), com capítulo próprio no livro. O **Éden Rubro fica dentro da terra**: céu = abóbada de `tools/eden_1105_vault.py` (`EdenSky`) e pasta `eden/` no shader (`EDEN_WORLD`).
   Bioma **Brejo em Brasa** e cavernas: `eden/EmberBlocks`, `EdenLand` (`CAVE`, `Kind.EMBER`), `tools/ember_1105_assets.py` (rode depois do `eden_1104_assets.py`); a água ferve pelo bioma (`eden/Boiling`). **Crocodilos**: `beast/CrocodileEntity`, `tools/crocodile_1105_model.*` e `_assets.py`. Demos: `fen`, `steam`, `crocs`, `deeds`.
+- Desde a 1.106.0: o **Bunker de Carne** é `worldgen/bunker/` (`BunkerPlan` = a planta; a estrutura ainda tem o id `flesh_lab`, e o template antigo fica para os mundos antigos), blocos em `flesh/Bunker` (`tools/bunker_1106_assets.py`, textos e baús em `bunker_1106_texts.py`; `testFleshBunker` anda por ele todo).
+  O chefe **Amálgama de Carne** é `flesh/FleshAmalgamEntity` (modelo `tools/flesh_amalgam_1106_model.*`, o resto em `flesh_1106_assets.py`; no tanque, o rato e as vacas são só desenho do `FleshAmalgamRenderer`). Bússola, Folha da Terra Oca (fonte `otherside:depths`) e asas despertas: `item/Curios` (`tools/curios_1106_assets.py`).
+  As Asas de Morcego só voam com o componente `roused`. Demos: `bunker`, `flesh`, `curios`.
 - Não commitar `build/`, `run/`, `.gradle/`, logs nem jars.
 - Na máquina do Marco há uma **barra de progresso** no canto do Windows alimentada por hooks (`tools/progress_bar/`,
   ver "Comandos úteis" no `LOGS.md`): escreva as etapas do `update_plan` e as `description` dos comandos em pt-BR.

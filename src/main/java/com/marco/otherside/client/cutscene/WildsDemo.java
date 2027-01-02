@@ -63,8 +63,10 @@ public final class WildsDemo {
     }
 
     /** 1.104.0: demos that live in classes of their own; each fills in the steps. */
-    private static final java.util.Map<String, Runnable> PARTS = java.util.Map.of("settle", SettleDemo::plan, "grove", GroveDemo::plan, "ancient", AncientDemo::plan,
-            "clinic", ClinicDemo::plan, "eden", EdenDemo::plan, "rift", RiftDemo::plan, "fen", FenDemo::plan, "crocs", FenDemo::crocodiles, "deeds", FenDemo::deeds, "steam", FenDemo::steam);
+    private static final java.util.Map<String, Runnable> PARTS = java.util.Map.ofEntries(java.util.Map.entry("settle", SettleDemo::plan), java.util.Map.entry("grove", GroveDemo::plan), java.util.Map.entry("ancient", AncientDemo::plan),
+            java.util.Map.entry("clinic", ClinicDemo::plan), java.util.Map.entry("eden", EdenDemo::plan), java.util.Map.entry("rift", RiftDemo::plan),
+            java.util.Map.entry("fen", FenDemo::plan), java.util.Map.entry("crocs", FenDemo::crocodiles), java.util.Map.entry("deeds", FenDemo::deeds), java.util.Map.entry("steam", FenDemo::steam),
+            java.util.Map.entry("bunker", BunkerDemo::plan), java.util.Map.entry("flesh", BunkerDemo::flesh), java.util.Map.entry("curios", CurioDemo::plan), java.util.Map.entry("v1106", BunkerDemo::all));
 
     interface Act {
         void run(Minecraft mc, MinecraftServer server, ServerPlayer player);
@@ -1247,11 +1249,14 @@ public final class WildsDemo {
             mc.options.hideGui = false;
         });
         client(16, (mc, server, player) -> shot(mc, "blade_first"));
-        float[] ages = {1.3F, 2.8F, 3.9F, 5.6F};
+        client(6, (mc, server, player) -> mc.options.keyUse.setDown(true));
+        client(2, (mc, server, player) -> shot(mc, "blade_parry"));
+        client(6, (mc, server, player) -> mc.options.keyUse.setDown(false));
+        float[] ages = {1.7F, 3.0F, 4.0F, 6.2F};
         for (int view = 0; view < 2; view++) {
             boolean own = view == 0;
-            for (int blow = 0; blow < 3; blow++) {
-                for (int i = own ? 1 : 0; i < (own ? 4 : 3); i++) {
+            for (int blow = 0; blow < 4; blow++) {
+                for (int i = 0; i < 4; i++) {
                     int step = blow;
                     float age = ages[i];
                     String name = (own ? "blade_a" : "blade_b") + blow + "_" + i;

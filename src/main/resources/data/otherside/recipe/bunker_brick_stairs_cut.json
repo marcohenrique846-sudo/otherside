@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "otherside:bunker_bricks"
+  },
+  "result": {
+    "id": "otherside:bunker_brick_stairs",
+    "count": 1
+  }
+}

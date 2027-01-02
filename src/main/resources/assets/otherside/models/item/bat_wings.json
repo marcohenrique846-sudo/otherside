@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "otherside:item/bat_wings"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "otherside:roused": 1
+      },
+      "model": "otherside:item/bat_wings_roused"
+    }
+  ]
 }

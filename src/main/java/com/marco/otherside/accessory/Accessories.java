@@ -86,6 +86,8 @@ public final class Accessories {
     public static final ResourceLocation WINGS_FLIGHT = rl("bat_wings_flight");
     /** Speed (blocks per tick, along the look) added by the beat that opens a bat-wing glide. */
     public static final double GLIDE_BOOST = 0.7D;
+    /** 1.106.0: the same for wings that only glide. */
+    public static final double GLIDE_HOP = 0.35D;
     /** Speed added each tick of a bat-wing glide by the wings beating, up to {@link #GLIDE_TOP_SPEED}. */
     public static final double GLIDE_THRUST = 0.04D;
     /** Fastest a bat-wing glide gets on its own (a firework rocket reaches about 1.7). */
@@ -177,6 +179,15 @@ public final class Accessories {
     /** Wings that fly and glide: the Bat Wings or (1.58.0) the Seraph Wing. */
     public static boolean hasWings(Player player) {
         return hasBatWings(player) || SeraphWing.worn(player);
+    }
+
+    /** 1.106.0: wings that fly: the Seraph Wing, or Bat Wings roused with Vesperite at the Soul Bench (the others only glide). */
+    public static boolean canFly(Player player) {
+        return hasBatWings(player) && roused(of(player).getStackInSlot(BACK)) || SeraphWing.worn(player);
+    }
+
+    public static boolean roused(ItemStack wings) {
+        return Boolean.TRUE.equals(wings.get(com.marco.otherside.item.Curios.ROUSED.get()));
     }
 
     /** Fastest a glide gets on the wings worn. */
@@ -285,7 +296,7 @@ public final class Accessories {
     private static void tickBatWings(ServerPlayer player, AccessoryInventory inv) {
         boolean wings = hasWings(player) && player.isAlive();
         // Flight for as long as they are worn; taking them off takes it away (NeoForge stops the flying itself)
-        toggle(player, NeoForgeMod.CREATIVE_FLIGHT, WINGS_FLIGHT, 1.0D, AttributeModifier.Operation.ADD_VALUE, wings && !player.isSpectator());
+        toggle(player, NeoForgeMod.CREATIVE_FLIGHT, WINGS_FLIGHT, 1.0D, AttributeModifier.Operation.ADD_VALUE, wings && canFly(player) && !player.isSpectator());
         if (inv.gliding) {
             if (wings && canGlide(player)) {
                 player.startFallFlying(); // vanilla clears the elytra flag without an elytra on the chest: keep it on
@@ -303,7 +314,7 @@ public final class Accessories {
 
     /** The beat that opens a glide: a burst of speed along the look (client side: the owner moves the player). */
     public static void glideBoost(Player player) {
-        push(player, GLIDE_BOOST);
+        push(player, canFly(player) ? GLIDE_BOOST : GLIDE_HOP);
     }
 
     /**
@@ -311,6 +322,9 @@ public final class Accessories {
      * up to {@link #GLIDE_TOP_SPEED} (client side: the owner moves the player).
      */
     public static void glideThrust(Player player) {
+        if (!canFly(player)) {
+            return; // (1.106.0: wings not yet roused bear one down the air, no more)
+        }
         push(player, GLIDE_THRUST);
     }
 

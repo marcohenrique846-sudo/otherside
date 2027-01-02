@@ -5,6 +5,7 @@ Usage (needs: pip install numpy imageio-ffmpeg):
     python tools/make_boss_theme.py agent_b75
     python tools/make_boss_theme.py saf_boss
     python tools/make_boss_theme.py little_angel
+    python tools/make_boss_theme.py flesh_amalgam
 
 Each theme is cut into:
     <name>_intro.ogg = source[0, P)            played once
@@ -36,6 +37,10 @@ THEMES = {
     # downbeat 50 bars later, as the last great hit (188.9 s) rings
     'little_angel': dict(src='F:/Mod/assets/Som/The Reveal.mp3', mode='ending',
                          L=26.122, E=190.527, T=2.0, PRE=0.03, TAIL=1.8),
+    # the Flesh Amalgam's (1.106.0): 142.05 BPM; its first great blows come at 4.05, 7.45 and 10.96 s (the rat bursts on the first, its
+    # name comes on the second: FleshAmalgamEntity), the last at 210.84 s, which becomes the third
+    'flesh_amalgam': dict(src='F:/Mod/assets/Som/The Flesh Awakens.mp3', mode='ending',
+                          L=10.56, E=210.44, T=2.0, PRE=0.03, TAIL=1.0),
 }
 OUT = 'src/main/resources/assets/otherside/sounds/music'
 

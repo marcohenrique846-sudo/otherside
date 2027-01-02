@@ -857,40 +857,7 @@ public final class AssetGenerator {
         ImageIO.write(liquid, "PNG", block.resolve("mystic_sap_still.png").toFile());
         Files.writeString(block.resolve("mystic_sap_still.png.mcmeta"), "{\n  \"animation\": {\n    \"frametime\": 3,\n    \"interpolate\": true\n  }\n}\n");
 
-        // Cauldron: dark slate stone with amethyst bands
-        int stone = 0x2E2A38, stoneDark = 0x221F2A, amethyst = 0x8E5BD6;
-        String[] names = {"mystic_cauldron_side", "mystic_cauldron_top", "mystic_cauldron_bottom", "mystic_cauldron_inner"};
-        for (String name : names) {
-            BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-            for (int y = 0; y < 16; y++) {
-                for (int x = 0; x < 16; x++) {
-                    boolean speck = ((x * 7 + y * 13) % 11) == 0;
-                    int rgb = speck ? stoneDark : stone;
-                    if (name.endsWith("side") && (y == 2 || y == 13)) {
-                        rgb = amethyst;
-                    }
-                    if (name.endsWith("side") && y >= 14 && x >= 4 && x <= 11) {
-                        rgb = stoneDark;
-                    }
-                    if (name.endsWith("top") && (x <= 1 || x >= 14 || y <= 1 || y >= 14)) {
-                        rgb = (x + y) % 4 == 0 ? amethyst : 0x3A3546;
-                    }
-                    if (name.endsWith("inner")) {
-                        rgb = speck ? 0x1A1820 : stoneDark;
-                    }
-                    img.setRGB(x, y, 0xFF000000 | rgb);
-                }
-            }
-            if (name.endsWith("top")) {
-                for (int y = 2; y < 14; y++) {
-                    for (int x = 2; x < 14; x++) {
-                        img.setRGB(x, y, 0);
-                    }
-                }
-            }
-            ImageIO.write(img, "PNG", block.resolve(name + ".png").toFile());
-        }
-
+        // (the cauldron: since 1.106.0 tools/cauldron_1106_model.py)
         // Bottle of Mystic Sap (the player's drawing): a round flask with a copper cork, the sap swirling purple and cyan
         ImageIO.write(pixelArt(new String[]{
                 "................",

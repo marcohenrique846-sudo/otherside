@@ -1418,12 +1418,18 @@ public class OtherSideGameTests {
         helper.succeed();
     }
 
+    private static ItemStack rousedWings() {
+        ItemStack wings = new ItemStack(OtherSide.BAT_WINGS.get());
+        wings.set(com.marco.otherside.item.Curios.ROUSED.get(), true);
+        return wings;
+    }
+
     /** Bat Wings: flight with no time limit while worn; sprint in the air glides like an elytra until landing. */
     @GameTest(template = "flat17")
     public static void testBatWingsFlightAndGlide(GameTestHelper helper) {
         var player = mockPlayerAt(helper, new BlockPos(8, 7, 8));
         player.setOnGround(false);
-        Accessories.of(player).setStackInSlot(Accessories.BACK, new ItemStack(OtherSide.BAT_WINGS.get()));
+        Accessories.of(player).setStackInSlot(Accessories.BACK, rousedWings());
         Accessories.tick(player);
         helper.assertTrue(player.mayFly() && !FairyFlight.hasFlight(player), "The wings let their wearer fly (their own flight, not the fairy's)");
         player.getAbilities().flying = true;
@@ -1455,6 +1461,18 @@ public class OtherSideGameTests {
         var player = mockPlayerAt(helper, new BlockPos(8, 7, 8));
         player.setXRot(0.0F);
         player.setYRot(0.0F);
+        // as they are made they only bear one down
+        Accessories.of(player).setStackInSlot(Accessories.BACK, new ItemStack(OtherSide.BAT_WINGS.get()));
+        Accessories.tick(player);
+        helper.assertFalse(player.mayFly(), "Wings not roused do not fly");
+        player.setDeltaMovement(Vec3.ZERO);
+        Accessories.glideBoost(player);
+        helper.assertTrue(Math.abs(player.getDeltaMovement().length() - Accessories.GLIDE_HOP) < 1.0E-6D, "A small push to open them");
+        Accessories.glideThrust(player);
+        helper.assertTrue(player.getDeltaMovement().length() < Accessories.GLIDE_HOP + 1.0E-6D, "And no beating of them");
+        Accessories.of(player).setStackInSlot(Accessories.BACK, rousedWings());
+        Accessories.tick(player);
+        helper.assertTrue(player.mayFly(), "Roused ones fly");
         player.setDeltaMovement(Vec3.ZERO);
         Accessories.glideBoost(player);
         double boosted = player.getDeltaMovement().length();
@@ -3246,7 +3264,7 @@ public class OtherSideGameTests {
         Magic.train(player, Spell.FLIGHT);
         data.setManaRaising(200);
         data.setNoCooldown(true);
-        Accessories.of(player).setStackInSlot(Accessories.BACK, new ItemStack(OtherSide.BAT_WINGS.get()));
+        Accessories.of(player).setStackInSlot(Accessories.BACK, rousedWings());
         Accessories.tick(player);
         helper.assertTrue(Magic.cast(player) && com.marco.otherside.magic.UtilitySpells.flying(player) && player.mayFly(), "Flying by the spell (and the wings)");
         var guardian = helper.spawnWithNoFreeWill(OtherSide.DUNE_GUARDIAN.get(), new BlockPos(4, 2, 4));
@@ -4882,8 +4900,8 @@ public class OtherSideGameTests {
     @GameTest(template = "flat17")
     public static void testMissionsInOrder(GameTestHelper helper) {
         var missions = com.marco.otherside.magic.Missions.ALL;
-        helper.assertTrue(missions.size() == 5 && missions.get(0).boss().getPath().equals("dune_guardian")
-                && missions.get(4).boss().getPath().equals("bone_nightmare"), "The five bosses of the mod");
+        helper.assertTrue(missions.size() == 6 && missions.get(5).boss().getPath().equals("flesh_amalgam") && missions.get(0).boss().getPath().equals("dune_guardian")
+                && missions.get(4).boss().getPath().equals("bone_nightmare"), "The six bosses of the missions");
         var kills = new java.util.HashMap<net.minecraft.resources.ResourceLocation, Integer>();
         helper.assertTrue(com.marco.otherside.magic.Missions.current(kills) == 0, "First the Dune Guardian");
         kills.put(missions.get(0).boss(), 1);
@@ -6607,6 +6625,8 @@ public class OtherSideGameTests {
         }
         var player = mockPlayerAt(helper, new BlockPos(6, 2, 6));
         clearArena(helper, core, player);
+        // those that the tests before this one left fighting lock the ground about them too (the player goes 60 blocks off)
+        helper.getLevel().getEntitiesOfClass(com.marco.otherside.entity.SafCoreEntity.class, helper.getBounds().inflate(140.0D), c -> c != core).forEach(net.minecraft.world.entity.Entity::discard);
         BlockPos somewhere = helper.absolutePos(new BlockPos(4, 2, 4));
         helper.runAfterDelay(5, () -> helper.assertFalse(com.marco.otherside.entity.SafFight.locked(helper.getLevel(), player, helper.absolutePos(new BlockPos(1, 2, 16)))
                 && core.getState() == com.marco.otherside.entity.SafEntity.STATE_OFF, "Building is fine before she wakes"));

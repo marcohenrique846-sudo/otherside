@@ -1,0 +1,35 @@
+{
+  "parent": "otherside:crimson_eden",
+  "display": {
+    "icon": {
+      "id": "otherside:hollow_earth_sheet"
+    },
+    "title": {
+      "translate": "advancements.otherside.hollow_earth.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.hollow_earth.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_hollow_earth_sheet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "otherside:hollow_earth_sheet"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_hollow_earth_sheet"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

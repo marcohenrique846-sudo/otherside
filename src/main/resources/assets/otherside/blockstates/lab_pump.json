@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "otherside:block/lab_pump"
+    },
+    "facing=east": {
+      "model": "otherside:block/lab_pump",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "otherside:block/lab_pump",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "otherside:block/lab_pump",
+      "y": 270
+    }
+  }
+}

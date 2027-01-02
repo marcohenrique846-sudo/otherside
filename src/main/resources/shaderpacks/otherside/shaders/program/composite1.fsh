@@ -1,7 +1,7 @@
 // 1.90.0: the frames blended together (TAA): each pixel is looked for where it was a frame ago, kept only as far as it still
 // fits what is round it now (so nothing that moves leaves a trail), and mixed with this frame, whose picture is shifted under a
 // pixel each time: smooth edges, and the grain of the shadows, the mirrors and the light in the air melts away. The picture's
-// exposure rides along in the history's alpha.
+// exposure rides along in the history's alpha (1.106.0: below zero where the hand was, so that it leaves no ghost of itself).
 
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
@@ -78,7 +78,8 @@ void main() {
     mean /= 9.0;
     vec3 spread = sqrt(max(square / 9.0 - mean * mean, 0.0));
     vec2 before = texcoord;
-    if (depth > 0.56) { // (the hand moves with the eye)
+    bool hand = depth <= 0.56;
+    if (!hand) { // (the hand moves with the eye)
         vec3 player = (gbufferModelViewInverse * vec4(screenToView(texcoord, depth), 1.0)).xyz;
         if (depth < 1.0) {
             player += cameraPosition - previousCameraPosition;
@@ -89,7 +90,7 @@ void main() {
     if (onScreen(before)) {
         vec3 old = toYcocg(squash(history(before)));
         // drawn in to the box of the colours round the pixel
-        vec3 room = spread * 1.25 + 0.0015;
+        vec3 room = spread * 1.25 + min(0.0015, mean.x * 0.06 + 1.0e-5); // (in the dark too a narrow one)
         vec3 off = old - mean;
         vec3 over = abs(off / room);
         float most = max(over.x, max(over.y, over.z));
@@ -98,9 +99,19 @@ void main() {
         }
         float moved = length((before - texcoord) * vec2(viewWidth, viewHeight));
         float keep = mix(0.93, 0.82, clamp(moved * 0.06, 0.0, 1.0));
+        bool wasHand = textureLod(colortex1, before, 0.0).a < 0.0;
+        if (wasHand != hand) {
+            keep = 0.0; // the hand has just come over it, or has left it
+        } else if (hand) {
+            keep = 0.6;
+        }
         now = max(unsquash(fromYcocg(mix(toYcocg(squash(now)), old, keep))), 0.0);
     }
 #endif
     outColor = vec4(now, 1.0);
+#ifdef TAA
+    outHistory = vec4(now, hand ? -exposure : exposure);
+#else
     outHistory = vec4(now, exposure);
+#endif
 }

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "otherside:bunker_bricks"
+    }
+  },
+  "result": {
+    "id": "otherside:bunker_brick_slab",
+    "count": 6
+  }
+}

@@ -175,7 +175,7 @@ public final class Hanging {
             return true;
         }
         for (BlockPos p : piece) {
-            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+            Village.clear(level, p);
         }
         taken += piece.size();
         return false;

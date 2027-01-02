@@ -130,6 +130,15 @@ public final class BossMusicController {
                 theme = BossTheme.LITTLE_ANGEL;
             }
         }
+        // 1.106.0: the Flesh Amalgam's, from its first cow on
+        for (com.marco.otherside.flesh.FleshAmalgamEntity flesh : mc.level.getEntitiesOfClass(com.marco.otherside.flesh.FleshAmalgamEntity.class, area,
+                f -> f.isAlive() && f.deathTime == 0 && f.phase() != com.marco.otherside.flesh.FleshAmalgamEntity.TANK)) {
+            double d = flesh.distanceToSqr(mc.player);
+            if (d < best) {
+                best = d;
+                theme = BossTheme.FLESH_AMALGAM;
+            }
+        }
         return theme;
     }
 

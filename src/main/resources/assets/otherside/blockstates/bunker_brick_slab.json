@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "otherside:block/bunker_brick_slab"
+    },
+    "type=double": {
+      "model": "otherside:block/bunker_bricks"
+    },
+    "type=top": {
+      "model": "otherside:block/bunker_brick_slab_top"
+    }
+  }
+}

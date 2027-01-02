@@ -14,6 +14,8 @@ public final class BossIntro {
     public static final int LITTLE_ANGEL_TICKS = 150;
     public static final int SILHOUETTE_TICKS = 160;
     public static final int DUNE_GUARDIAN_TICKS = 156;
+    /** From the first cow to its name, on the second great blow of its theme, and back to the player. */
+    public static final int FLESH_AMALGAM_TICKS = 190;
 
     private BossIntro() {
     }

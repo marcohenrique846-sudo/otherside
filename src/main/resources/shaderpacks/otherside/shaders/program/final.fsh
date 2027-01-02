@@ -133,7 +133,7 @@ void main() {
 #endif
     c *= EXPOSURE;
 #ifdef AUTO_EXPOSURE
-    c *= clamp(texelFetch(colortex1, ivec2(1, 1), 0).a, 0.4, 2.5);
+    c *= clamp(abs(texelFetch(colortex1, ivec2(1, 1), 0).a), 0.4, 2.5);
 #endif
 #if TONEMAP == 1
     c = filmCurve(c * 0.72);

@@ -100,7 +100,7 @@ public final class VesperGameTests {
             helper.assertTrue(player.getMainHandItem().isEmpty(), "Laid down");
         }
         SoulBenchBlockEntity master = (SoulBenchBlockEntity) level.getBlockEntity(at);
-        var known = level.getRecipeManager().getAllRecipesFor(SoulBench.RECIPE.get());
+        var known = level.getRecipeManager().getAllRecipesFor(SoulBench.RECIPE.get()).stream().filter(r -> r.value().result().is(SoulBench.SWORD.get())).toList();
         helper.assertTrue(!known.isEmpty(), "The bench knows a recipe");
         for (var needed : known.getFirst().value().ingredients()) {
             helper.assertTrue(java.util.Arrays.stream(quarters).anyMatch(q -> needed.test(((SoulBenchBlockEntity) level.getBlockEntity(q)).item())), "Laid: " + needed.count() + " " + needed.ingredient().getItems()[0]);

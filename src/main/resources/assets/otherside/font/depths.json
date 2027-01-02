@@ -1,0 +1,158 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        " ": 5
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "otherside:font/depths.png",
+      "height": 12,
+      "ascent": 10,
+      "chars": [
+        "ABCDEFG",
+        "HIJKLMN",
+        "OPQRSTU",
+        "VWXYZÇÆ"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "otherside:font/depths.png",
+      "height": 12,
+      "ascent": 10,
+      "chars": [
+        "abcdefg",
+        "hijklmn",
+        "opqrstu",
+        "vwxyzçæ"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "otherside:font/depths.png",
+      "height": 12,
+      "ascent": 10,
+      "chars": [
+        "Á\u0000\u0000\u0000É\u0000\u0000",
+        "\u0000Í\u0000\u0000\u0000\u0000Ñ",
+        "Ó\u0000\u0000\u0000\u0000\u0000Ú",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "otherside:font/depths.png",
+      "height": 12,
+      "ascent": 10,
+      "chars": [
+        "á\u0000\u0000\u0000é\u0000\u0000",
+        "\u0000í\u0000\u0000\u0000\u0000ñ",
+        "ó\u0000\u0000\u0000\u0000\u0000ú",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "otherside:font/depths.png",
+      "height": 12,
+      "ascent": 10,
+      "chars": [
+        "À\u0000\u0000\u0000È\u0000\u0000",
+        "\u0000Ì\u0000\u0000\u0000\u0000\u0000",
+        "Ò\u0000\u0000\u0000\u0000\u0000Ù",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "otherside:font/depths.png",
+      "height": 12,
+      "ascent": 10,
+      "chars": [
+        "à\u0000\u0000\u0000è\u0000\u0000",
+        "\u0000ì\u0000\u0000\u0000\u0000\u0000",
+        "ò\u0000\u0000\u0000\u0000\u0000ù",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "otherside:font/depths.png",
+      "height": 12,
+      "ascent": 10,
+      "chars": [
+        "Â\u0000\u0000\u0000Ê\u0000\u0000",
+        "\u0000Î\u0000\u0000\u0000\u0000\u0000",
+        "Ô\u0000\u0000\u0000\u0000\u0000Û",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "otherside:font/depths.png",
+      "height": 12,
+      "ascent": 10,
+      "chars": [
+        "â\u0000\u0000\u0000ê\u0000\u0000",
+        "\u0000î\u0000\u0000\u0000\u0000\u0000",
+        "ô\u0000\u0000\u0000\u0000\u0000û",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "otherside:font/depths.png",
+      "height": 12,
+      "ascent": 10,
+      "chars": [
+        "Ã\u0000\u0000\u0000Ë\u0000\u0000",
+        "\u0000Ï\u0000\u0000\u0000\u0000\u0000",
+        "Õ\u0000\u0000\u0000\u0000\u0000Ü",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "otherside:font/depths.png",
+      "height": 12,
+      "ascent": 10,
+      "chars": [
+        "ã\u0000\u0000\u0000ë\u0000\u0000",
+        "\u0000ï\u0000\u0000\u0000\u0000\u0000",
+        "õ\u0000\u0000\u0000\u0000\u0000ü",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "otherside:font/depths.png",
+      "height": 12,
+      "ascent": 10,
+      "chars": [
+        "Ä\u0000\u0000\u0000\u0000\u0000\u0000",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+        "Ö\u0000\u0000\u0000\u0000\u0000\u0000",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "otherside:font/depths.png",
+      "height": 12,
+      "ascent": 10,
+      "chars": [
+        "ä\u0000\u0000\u0000\u0000\u0000\u0000",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+        "ö\u0000\u0000\u0000\u0000\u0000\u0000",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/default"
+    }
+  ]
+}

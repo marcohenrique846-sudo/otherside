@@ -6,6 +6,34 @@ O formato segue as diretrizes do [Keep a Changelog](https://keepachangelog.com/p
 
 ---
 
+## [1.106.0] - 2027-01-02
+
+### Adicionado
+- **Bunker de Carne**, no lugar do Laboratório de Carne: uma guarita de concreto na superfície e três andares embaixo dela, com salas de vigia, dormitório, biblioteca, câmara fria, refeitório, servidores, arquivo, sala de cirurgia, incinerador e celas. Cada andar tem formas piores: **Flesh Fish** no primeiro, **Flesh Rat** no segundo, **Bruto de Carne** no terceiro.
+  - Oito relatórios novos ou reescritos ficam abertos nas estantes de leitura e contam o que aconteceu lá.
+  - Só aparece em terras ainda não exploradas. Os laboratórios que já existem continuam onde estão.
+- **Amálgama de Carne**, o chefe do último andar. Ele espera no **Tanque 0** ainda como rato, ao lado de três vacas. Quando você entra, uma cutscene: ele as come, incha e explode o tanque.
+  - Cospe coágulos que **escorrem sangue pela sua tela**, ataca com um tentáculo de longe, varre a sala com outro e se joga no chão. Ferido, fica furioso, e Flesh Fish saem dele.
+  - Tem trilha sonora própria, *The Flesh Awakens*, barra de vida própria e é a sexta missão do Livro de Aventuras.
+  - No fim explode em sangue e deixa o **Tentáculo de Carne**. Por enquanto só dá para guardar: ele terá uso em outra atualização.
+- **Bússola da Fenda**: aponta para a Fenda Rubra mais próxima; dentro do Éden Rubro, para a que leva de volta. Feita na Bancada das Almas com uma bússola, 1 Vesperita e 2 Almas.
+- **Folha da Terra Oca**: um papel que se abre e fala do mundo dentro da terra, todo escrito num **alfabeto novo**. Segure Shift para decifrar. Aparece nos baús do bunker.
+- **Blocos do bunker**: tijolos (com escada e laje), azulejos, lâmpada de tubo, console, caixa de força, barril, cilindro, cadeira, carrinho, bomba, cabos, braço robótico, faixas de perigo, vidro de tanque e mancha de sangue, numa seção própria do modo criativo. O Éden Rubro também ganhou a faixa dele.
+- **Cinco conquistas novas.**
+
+### Alterado
+- **Asas de Morcego só planam.** Para voar, desperte-as na Bancada das Almas com **12 Vesperitas**: elas mudam de cor e guardam o nome e o desgaste. **As asas que você já tem também precisam disso.**
+- **Espada de Vesperita**: o braço do jogador aparece nos golpes e na guarda, as poses foram refeitas e os cortes ganharam novos rastros de luz e faíscas.
+- **Caldeirão Místico** com modelo e texturas novos, e um visual para cada estado: vazio, com seiva e fervendo.
+
+### Corrigido
+- **Com shaders**, a Bancada das Almas não balança mais como se fosse planta. O contorno dela agora acompanha o modelo.
+- **Com shaders**, a lateral do bloco de grama não mostra mais manchas verdes no relevo.
+- **Com shaders**, a mão não deixa mais rastro fantasma no escuro.
+- Nas vilas, cercas não esticam mais braços para o nada.
+
+---
+
 ## [1.105.0] - 2027-01-01
 
 ### Adicionado

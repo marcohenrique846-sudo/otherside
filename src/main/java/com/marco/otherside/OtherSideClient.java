@@ -104,6 +104,8 @@ public class OtherSideClient {
         modEventBus.addListener(com.marco.otherside.client.VesperiteBlade::registerExtensions); // (1.102.0)
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.VesperiteBlade::tick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.VesperiteBlade::render);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.VesperiteBlade::hands);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.VesperiteBlade::onCameraAngles);
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) -> {
             event.register(com.marco.otherside.energy.Energy.SOLAR_PANEL_MENU.get(), com.marco.otherside.client.energy.SolarPanelScreen::new);
             event.register(com.marco.otherside.energy.Energy.ELECTRIC_FURNACE_MENU.get(), com.marco.otherside.client.energy.ElectricFurnaceScreen::new);
@@ -385,6 +387,8 @@ public class OtherSideClient {
         // 1.72.0: arriving on an island (the camera sweeping down onto the traveller, the island's name)
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.IslandIntro::onClientTick);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AgentBossBar::onBossBar);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.flesh.FleshBossBar::onBossBar);
+        com.marco.otherside.flesh.Blood.screen = com.marco.otherside.client.flesh.BloodScreen::splash;
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AncientBladeBossBar::onBossBar);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AncientBladeBossBar::onLayer);
         NeoForge.EVENT_BUS.addListener(com.marco.otherside.client.cutscene.AngelBossBar::onBossBar);
@@ -564,6 +568,14 @@ public class OtherSideClient {
     private void onClientSetup(FMLClientSetupEvent event) {
         OtherSide.LOGGER.info("OtherSide Client Setup running.");
         // The Fairy's icon turns dark at level 2 (the Dark Fairy)
+        // 1.106.0: the Rift Compass's needle, the roused Bat Wings, the sheet on the hollow earth
+        event.enqueueWork(() -> {
+            net.minecraft.client.renderer.item.ItemProperties.register(com.marco.otherside.item.Curios.RIFT_COMPASS.get(), net.minecraft.resources.ResourceLocation.withDefaultNamespace("angle"),
+                    new net.minecraft.client.renderer.item.CompassItemPropertyFunction((level, stack, entity) -> stack.get(com.marco.otherside.item.Curios.RIFT.get())));
+            net.minecraft.client.renderer.item.ItemProperties.register(OtherSide.BAT_WINGS.get(), net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "roused"),
+                    (stack, level, entity, seed) -> com.marco.otherside.accessory.Accessories.roused(stack) ? 1.0F : 0.0F);
+        });
+        com.marco.otherside.item.HollowEarthItem.open = () -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.marco.otherside.client.HollowEarthScreen());
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(OtherSide.FAIRY.get(),
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OtherSide.MODID, "level"),
                 (stack, level, entity, seed) -> com.marco.otherside.accessory.AccessoryLevel.of(stack).level()));
@@ -596,6 +608,8 @@ public class OtherSideClient {
         event.registerEntityRenderer(OtherSide.TIGER.get(), com.marco.otherside.client.renderer.TigerRenderer::new);
         event.registerEntityRenderer(OtherSide.CROCODILE.get(), com.marco.otherside.client.renderer.CrocodileRenderer::new);
         event.registerEntityRenderer(OtherSide.CRIMSON_CROCODILE.get(), com.marco.otherside.client.renderer.CrocodileRenderer::new);
+        event.registerEntityRenderer(OtherSide.FLESH_AMALGAM.get(), com.marco.otherside.client.flesh.FleshAmalgamRenderer::new);
+        event.registerEntityRenderer(OtherSide.BLOOD_CLOT.get(), com.marco.otherside.client.flesh.BloodClotRenderer::new);
         event.registerEntityRenderer(OtherSide.FLESH_BRUTE.get(), com.marco.otherside.client.renderer.FleshBruteRenderer::new);
         event.registerEntityRenderer(OtherSide.HOLLOW_STALKER.get(), com.marco.otherside.client.renderer.HollowStalkerRenderer::new);
         event.registerEntityRenderer(OtherSide.HOLLOW_DEER.get(), com.marco.otherside.client.renderer.HollowDeerRenderer::new);
@@ -643,6 +657,7 @@ public class OtherSideClient {
         event.registerAboveAll(com.marco.otherside.client.hearth.LightRebirth.FLASH_LAYER, com.marco.otherside.client.hearth.LightRebirth::renderFlash);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.hearth.HearthTalk.LAYER,
                 com.marco.otherside.client.hearth.HearthTalk::renderHud);
+        event.registerBelow(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.flesh.BloodScreen.LAYER, com.marco.otherside.client.flesh.BloodScreen::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, com.marco.otherside.client.BenchHud.LAYER, com.marco.otherside.client.BenchHud::render);
         event.registerAboveAll(com.marco.otherside.client.AngelEffects.LAYER, com.marco.otherside.client.AngelEffects::renderFlash);
         event.registerAboveAll(BossCutscene.LAYER, CutsceneOverlay::render);
@@ -696,6 +711,8 @@ public class OtherSideClient {
         event.registerLayerDefinition(BladeFamiliarModel.LAYER_LOCATION, AncientBladeModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.TigerModel.LAYER_LOCATION, com.marco.otherside.client.model.TigerModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.CrocodileModel.LAYER_LOCATION, com.marco.otherside.client.model.CrocodileModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.flesh.FleshAmalgamModel.LAYER_LOCATION, com.marco.otherside.client.flesh.FleshAmalgamModel::createBodyLayer);
+        event.registerLayerDefinition(com.marco.otherside.client.flesh.BloodClotRenderer.LAYER, com.marco.otherside.client.flesh.BloodClotRenderer::createLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.FleshBruteModel.LAYER_LOCATION, com.marco.otherside.client.model.FleshBruteModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.HollowStalkerModel.LAYER_LOCATION, com.marco.otherside.client.model.HollowStalkerModel::createBodyLayer);
         event.registerLayerDefinition(com.marco.otherside.client.model.HollowDeerModel.LAYER_LOCATION, com.marco.otherside.client.model.HollowDeerModel::createBodyLayer);

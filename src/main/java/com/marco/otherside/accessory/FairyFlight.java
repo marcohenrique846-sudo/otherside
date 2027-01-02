@@ -87,7 +87,7 @@ public class FairyFlight implements INBTSerializable<CompoundTag> {
             return;
         }
         this.lastTick = now;
-        if (player.getAbilities().instabuild || player.isSpectator() || Accessories.hasWings(player)) {
+        if (player.getAbilities().instabuild || player.isSpectator() || Accessories.canFly(player)) {
             return; // they fly anyway
         }
         ServerLevel level = player.serverLevel();

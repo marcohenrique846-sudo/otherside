@@ -34,7 +34,7 @@ public class SoulBenchRenderer implements BlockEntityRenderer<SoulBenchBlockEnti
     /** The slots' top, and the middle of their arcs from the bench's; the tops of the board and of the disc. */
     private static final float TOP = 16.6F / 16.0F;
     private static final float ARC = 12.2F / 16.0F;
-    private static final float BOARD = 15.9F / 16.0F;
+    private static final float BOARD = 15.6F / 16.0F;
     private static final float DISC = 16.75F / 16.0F;
 
     private static final RenderType RUNES = glow("runes");

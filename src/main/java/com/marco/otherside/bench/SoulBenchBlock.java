@@ -30,7 +30,6 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
@@ -46,11 +45,10 @@ public class SoulBenchBlock extends BaseEntityBlock {
     /** How far from the middle of the bench still is its circle. */
     public static final double CIRCLE = 0.36D;
 
-    private static final VoxelShape TOP = Block.box(0, 11, 0, 16, 16, 16);
-    private static final VoxelShape ALONE = Shapes.or(TOP, Block.box(1, 0, 1, 4, 11, 4), Block.box(12, 0, 1, 15, 11, 4), Block.box(1, 0, 12, 4, 11, 15), Block.box(12, 0, 12, 15, 11, 15));
-    /** (By {@link Direction#get2DDataValue}: south, west, north, east.) The top and the one leg at the bench's outer corner. */
-    private static final VoxelShape[] CORNERS = {Shapes.or(TOP, Block.box(11, 0, 11, 15, 11, 15)), Shapes.or(TOP, Block.box(1, 0, 11, 5, 11, 15)),
-            Shapes.or(TOP, Block.box(1, 0, 1, 5, 11, 5)), Shapes.or(TOP, Block.box(11, 0, 1, 15, 11, 5))};
+    /** 1.106.0: what the eye sees of it, cloth and all, is what the hand meets (there were holes between the legs). */
+    private static final VoxelShape ALONE = Block.box(0.2, 0, 0.2, 15.8, 16, 15.8);
+    /** (By {@link Direction#get2DDataValue}: south, west, north, east.) A quarter: drawn in a little on the bench's two outer sides. */
+    private static final VoxelShape[] CORNERS = {Block.box(0, 0, 0, 15.8, 16, 15.8), Block.box(0.2, 0, 0, 16, 16, 15.8), Block.box(0.2, 0, 0.2, 16, 16, 16), Block.box(0, 0, 0.2, 15.8, 16, 16)};
 
     public SoulBenchBlock(Properties properties) {
         super(properties);

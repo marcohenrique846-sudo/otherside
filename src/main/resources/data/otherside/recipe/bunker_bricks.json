@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "ab",
+    "ba"
+  ],
+  "key": {
+    "a": {
+      "item": "minecraft:stone_bricks"
+    },
+    "b": {
+      "item": "minecraft:light_gray_concrete"
+    }
+  },
+  "result": {
+    "id": "otherside:bunker_bricks",
+    "count": 4
+  }
+}

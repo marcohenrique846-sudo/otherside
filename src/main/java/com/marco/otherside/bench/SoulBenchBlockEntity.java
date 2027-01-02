@@ -150,7 +150,8 @@ public class SoulBenchBlockEntity extends BlockEntity {
             return;
         }
         SoulBenchBlockEntity master = all.getFirst();
-        ItemStack made = this.recipe(all).map(r -> r.value().result().copy()).orElse(ItemStack.EMPTY);
+        SoulBenchRecipe.Slots laid = new SoulBenchRecipe.Slots(all.stream().map(SoulBenchBlockEntity::item).toList());
+        ItemStack made = this.recipe(all).map(r -> r.value().made(laid)).orElse(ItemStack.EMPTY);
         boolean fresh = !made.isEmpty() && master.result.isEmpty();
         master.result = made;
         master.changed();
@@ -170,13 +171,14 @@ public class SoulBenchBlockEntity extends BlockEntity {
             return;
         }
         SoulBenchRecipe recipe = found.get().value();
-        int[] from = recipe.slots(new SoulBenchRecipe.Slots(all.stream().map(SoulBenchBlockEntity::item).toList()));
+        SoulBenchRecipe.Slots laid = new SoulBenchRecipe.Slots(all.stream().map(SoulBenchBlockEntity::item).toList());
+        int[] from = recipe.slots(laid);
+        ItemStack made = recipe.made(laid); // (before they are used up)
         for (int i = 0; from != null && i < from.length; i++) {
             SoulBenchBlockEntity one = all.get(from[i]);
             one.item.shrink(recipe.ingredients().get(i).count());
             one.changed();
         }
-        ItemStack made = recipe.result().copy();
         made.onCraftedBy(this.level, player, made.getCount());
         player.getInventory().placeItemBackInInventory(made);
         if (this.level instanceof ServerLevel server) {

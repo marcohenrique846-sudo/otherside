@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "otherside:block/lab_tiles",
+        "weight": 6
+      },
+      {
+        "model": "otherside:block/lab_tiles_1",
+        "weight": 1
+      },
+      {
+        "model": "otherside:block/lab_tiles_2",
+        "weight": 5
+      }
+    ]
+  }
+}

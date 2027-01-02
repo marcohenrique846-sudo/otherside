@@ -211,7 +211,7 @@ def relief(kind, turned):
                 faces['north'] = face
             if y < 15 and any(at(i, y + 1) != k for i in range(x, end)):
                 faces['south'] = face
-            out.append(el([x, 15.6, y], [end, top, y + 1], **faces))
+            out.append(el([x, 15.5, y], [end, top, y + 1], **faces))
             x = end
     return out
 
@@ -250,7 +250,8 @@ def models():
         it.append(wood([4.1, 6.2, 0.8], [16, 10.4, 1.5], ('south', 'east', 'west')))
         it.append(wood([0.8, 6.2, 4.1], [1.5, 10.4, 16], ('east', 'north', 'south')))
         # the board on top, with its teal rim, and the cloth
-        it.append(el([-0.5, 14.9, -0.5], [16, 15.9, 16], north=rim, west=rim, up={'uv': [0, 0, 16, 16], 'texture': '#top'}, down={'uv': [0, 8, 8, 16], 'texture': '#panel'}))
+        # (1.106.0: its top a little under the block's: at a block's height, near its corners, the wind takes it for a plant; see tools/sway_scan.py)
+        it.append(el([-0.5, 14.9, -0.5], [16, 15.6, 16], north=rim, west=rim, up={'uv': [0, 0, 16, 16], 'texture': '#top'}, down={'uv': [0, 8, 8, 16], 'texture': '#panel'}))
         it += [cloth('north', -0.3, 16), cloth('west', -0.3, 16)]
         it += relief(kind, turned)
         name = 'soul_bench_quarter' + ('_turned' if turned else '')
@@ -271,7 +272,7 @@ def models():
             it.append(wood([x + 0.5, 2.4, z + 0.5], [x + 3.1, 14.9, z + 3.1], ('up', 'down')))
     it.append(wood([3.3, 6.2, 0.9], [12.7, 10.4, 15.1], ('up', 'east', 'west')))
     it.append(wood([0.9, 6.2, 3.3], [15.1, 10.4, 12.7], ('up', 'north', 'south')))
-    it.append(el([-0.5, 14.9, -0.5], [16.5, 15.9, 16.5], north=rim, west=rim, south=rim, east=rim, up={'uv': [0, 0, 16, 16], 'texture': '#top'}, down={'uv': [0, 8, 8, 16], 'texture': '#panel'}))
+    it.append(el([-0.5, 14.9, -0.5], [16.5, 15.6, 16.5], north=rim, west=rim, south=rim, east=rim, up={'uv': [0, 0, 16, 16], 'texture': '#top'}, down={'uv': [0, 8, 8, 16], 'texture': '#panel'}))
     it += [cloth(s, -0.3, 16.3) for s in ('north', 'south', 'west', 'east')]
     write(os.path.join(A, 'models', 'block', 'soul_bench.json'), base | {'textures': tex | {'top': 'otherside:block/soul_bench_alone'}, 'elements': it})
     turns = {'north': 0, 'east': 90, 'south': 180, 'west': 270}

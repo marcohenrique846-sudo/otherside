@@ -1,0 +1,36 @@
+{
+  "parent": "otherside:vesperite",
+  "display": {
+    "icon": {
+      "id": "otherside:bat_wings"
+    },
+    "title": {
+      "translate": "advancements.otherside.roused_wings.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.roused_wings.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "has": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "otherside:bat_wings",
+            "components": {
+              "otherside:roused": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

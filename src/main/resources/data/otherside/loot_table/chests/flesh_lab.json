@@ -182,6 +182,31 @@
               }
             }
           ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "otherside:lab_keycard",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "otherside:hollow_earth_sheet",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "otherside:scrap",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
         }
       ]
     },

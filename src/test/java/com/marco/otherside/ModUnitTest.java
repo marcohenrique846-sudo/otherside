@@ -176,8 +176,7 @@ public class ModUnitTest {
     void testButterflySapAndFairyTexturesExist() {
         for (String tex : new String[]{"entity/butterfly_0", "entity/butterfly_1", "entity/butterfly_2", "entity/butterfly_3",
                 "entity/fairy_orb", "entity/fairy_glow", "item/butterfly_body", "item/mystic_sap", "item/fairy_crystal", "item/fairy",
-                "block/sap_log_vein", "block/mystic_sap_still", "block/mystic_cauldron_side", "block/mystic_cauldron_top",
-                "block/mystic_cauldron_bottom", "block/mystic_cauldron_inner"}) {
+                "block/sap_log_vein", "block/mystic_sap_still", "block/mystic_cauldron"}) {
             assertTrue(Files.exists(RESOURCES.resolve("assets/otherside/textures/" + tex + ".png")), "Missing texture " + tex);
         }
     }

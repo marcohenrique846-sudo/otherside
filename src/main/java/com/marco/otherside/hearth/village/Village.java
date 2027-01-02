@@ -63,7 +63,7 @@ public final class Village {
     public static final int LAYOUT = 3; // (3: the walls of 1.102.0)
     public int layout = LAYOUT;
     /** 1.104.0: whether what earlier versions left hanging over it was looked for and taken away ({@link #sweep}). */
-    public static final int SWEEP = 1;
+    public static final int SWEEP = 2;
     public int swept;
     private int sweeping;
     private Hanging hanging;
@@ -804,7 +804,20 @@ public final class Village {
             hanging = new Hanging(level, this, false);
         }
         for (int n = 0; n < columns && sweeping < side * side; n++, sweeping++) {
-            hanging.column(center.getX() - GR + sweeping % side, center.getZ() - GR + sweeping / side);
+            int x = center.getX() - GR + sweeping % side, z = center.getZ() - GR + sweeping / side;
+            if (swept < 1) {
+                hanging.column(x, z);
+            }
+            // 1.106.0: fences that still reach for earth long dug away
+            if (level.hasChunk(x >> 4, z >> 4)) {
+                int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+                for (int y = top; y > top - 20 && y > level.getMinBuildHeight(); y--) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    if (!(level.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.StairBlock)) {
+                        rejoin(level, p);
+                    }
+                }
+            }
         }
         if (sweeping >= side * side) {
             if (hanging.taken > 0) {
@@ -820,7 +833,7 @@ public final class Village {
         for (int dy = 0; dy <= 1; dy++) {
             BlockState st = level.getBlockState(p.above(dy));
             if (plant(st)) {
-                level.setBlock(p.above(dy), Blocks.AIR.defaultBlockState(), 2 | 16);
+                clear(level, p.above(dy));
             } else {
                 return;
             }
@@ -852,10 +865,10 @@ public final class Village {
                 continue;
             }
             if (wild ? wild(st) || !st.getFluidState().isEmpty() : natural(st)) {
-                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                clear(level, p);
                 gone.add(p);
             } else if (growth(st) && !st.is(BlockTags.LEAVES)) {
-                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                clear(level, p);
                 gone.add(p);
             }
         }
@@ -889,7 +902,7 @@ public final class Village {
         if (body.size() > LAKE) {
             return java.util.Set.of();
         }
-        body.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
+        body.forEach(p -> clear(level, p));
         prune(level, body);
         return body;
     }
@@ -965,9 +978,9 @@ public final class Village {
                     int z = BlockPos.getZ(c) + dz;
                     BlockPos p = new BlockPos(center.getX() + x, top, center.getZ() + z);
                     if (Math.min(Math.abs(x), Math.abs(z)) <= 3 && (level.getBlockState(p).is(style.floor) || level.getBlockState(p).is(style.fence))) {
-                        level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                        clear(level, p);
                         if (level.getBlockState(p.above()).is(style.fence)) {
-                            level.setBlock(p.above(), Blocks.AIR.defaultBlockState(), 2 | 16);
+                            clear(level, p.above());
                         }
                         columns.add(BlockPos.asLong(x, 0, z));
                         road = true;
@@ -1261,7 +1274,7 @@ public final class Village {
             if (woody(st)) {
                 felled = fellTree(level, p); // (a bough over it: cut off by itself, it left a bare trunk standing beside)
             } else if (growth(st) && !plant(st) || st.is(Blocks.VINE)) {
-                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                clear(level, p);
                 gone.add(p);
                 felled = true;
             }
@@ -1305,7 +1318,7 @@ public final class Village {
      */
     public static boolean fellTree(ServerLevel level, BlockPos start) {
         java.util.Set<BlockPos> wood = joined(level, start);
-        wood.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
+        wood.forEach(p -> clear(level, p));
         prune(level, wood);
         return true;
     }
@@ -1332,7 +1345,7 @@ public final class Village {
                     if (stands(level, q.immutable(), stands, bough)) {
                         stands.addAll(bough);
                     } else {
-                        bough.forEach(b -> level.setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16));
+                        bough.forEach(b -> clear(level, b));
                         open.addAll(bough);
                     }
                     continue;
@@ -1345,7 +1358,7 @@ public final class Village {
                         : st.is(Blocks.BEE_NEST) && java.util.Arrays.stream(net.minecraft.core.Direction.values()).noneMatch(d -> woody(level.getBlockState(q.relative(d))))
                         || growth(st) && !st.is(BlockTags.LEAVES) && !st.canSurvive(level, q);
                 if (falls) {
-                    level.setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 16);
+                    clear(level, q);
                     open.add(q.immutable());
                 }
             }
@@ -1464,7 +1477,7 @@ public final class Village {
             for (int dy = 1; dy <= 7; dy++) {
                 BlockPos p = new BlockPos(x + o[0], y + dy, z + o[1]);
                 if (lampPart(level.getBlockState(p))) {
-                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                    clear(level, p);
                 }
             }
         }
@@ -1505,7 +1518,7 @@ public final class Village {
             BlockPos p = pos.above(dy);
             BlockState up = level.getBlockState(p);
             if (!up.isAir() && growth(up)) {
-                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                clear(level, p);
                 gone.add(p);
             }
         }
@@ -1660,6 +1673,25 @@ public final class Village {
                 }
             }
         }
+    }
+
+    /** 1.106.0: takes a block away as quietly, and lets go of it the fences and walls that were joined to it. */
+    static boolean clear(ServerLevel level, BlockPos pos) {
+        boolean gone = level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
+        for (Direction d : Direction.values()) {
+            rejoin(level, pos.relative(d));
+        }
+        return gone;
+    }
+
+    /** A fence, a wall or bars with the arms its neighbours ask for. */
+    private static boolean rejoin(ServerLevel level, BlockPos pos) {
+        BlockState now = level.getBlockState(pos);
+        if (!VillageBuilds.shaped(now)) {
+            return false;
+        }
+        BlockState shaped = Block.updateFromNeighbourShapes(now, level, pos);
+        return shaped != now && !shaped.isAir() && level.setBlock(pos, shaped, 2 | 16);
     }
 
     /** Whether a block gives way to a foundation (air, water, plants, flowers too, leaves, snow). */

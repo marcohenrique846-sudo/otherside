@@ -48,10 +48,10 @@ public final class Deeds {
     public static final List<String> ORDER = List.of(
             "root", "first_spell", "grimoire", "more_than_human", "clockwork",
             "dune_guardian", "agent_b75", "ancient_blade", "stone_sentinel", "bone_nightmare", "five_lords", "silhouette", "saf",
-            "spirit_world", "hollow_hunter", "soul_bench", "vesperite", "vesperite_sword",
+            "spirit_world", "hollow_hunter", "soul_bench", "vesperite", "vesperite_sword", "roused_wings",
             "void_castle", "star_atlas", "fountain_island", "colossus", "sky_palace", "little_angel", "radiant_atlas",
-            "frozen_spires", "dragon_tamed", "dragon_rider", "flesh_brute", "whale_rider", "poison_berries", "tropical_breakfast",
-            "crimson_eden", "rose_crystal", "ember_fen", "hot_bath", "crocodile", "crimson_crocodile");
+            "frozen_spires", "dragon_tamed", "dragon_rider", "flesh_brute", "flesh_bunker", "flesh_amalgam", "whale_rider", "poison_berries", "tropical_breakfast",
+            "crimson_eden", "rift_compass", "hollow_earth", "rose_crystal", "ember_fen", "hot_bath", "crocodile", "crimson_crocodile");
 
     private Deeds() {
     }

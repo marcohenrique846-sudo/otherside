@@ -22,7 +22,10 @@ public enum CutsceneKind {
             SoundEvents.LIGHTNING_BOLT_THUNDER, SoundEvents.WARDEN_SONIC_BOOM),
     /** 1.99.0: four shots of her (her face as she wakes, her rising, her leap, her roar), see {@link BossCutscene#duneShot}. */
     DUNE_GUARDIAN("dune_guardian", BossIntro.DUNE_GUARDIAN_TICKS, 1024, 150, 0.52F, 0.62F, 0xFFD257,
-            SoundEvents.BELL_RESONATE, SoundEvents.TOTEM_USE, 1.0F, com.marco.otherside.entity.DuneGuardianEntity.DESCEND_FALL, 100.0F / BossIntro.DUNE_GUARDIAN_TICKS, 0.9F);
+            SoundEvents.BELL_RESONATE, SoundEvents.TOTEM_USE, 1.0F, com.marco.otherside.entity.DuneGuardianEntity.DESCEND_FALL, 100.0F / BossIntro.DUNE_GUARDIAN_TICKS, 0.9F),
+    /** 1.106.0: the tank, the rat at its cows, what bursts out of it, and its name ({@link BossCutscene#fleshShot}). */
+    FLESH_AMALGAM("flesh_amalgam", BossIntro.FLESH_AMALGAM_TICKS, 1024, 150, 0.56F, 0.7F, 0xE0404E,
+            SoundEvents.WARDEN_HEARTBEAT, SoundEvents.RAVAGER_ROAR, 1.0F, com.marco.otherside.flesh.FleshAmalgamEntity.BURST, 149.0F / BossIntro.FLESH_AMALGAM_TICKS, 0.915F);
 
     public static final ResourceLocation BOSS_BADGE = tex("boss_badge");
     public static final int BADGE_WIDTH = 1024;

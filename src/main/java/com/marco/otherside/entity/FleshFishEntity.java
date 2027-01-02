@@ -112,7 +112,7 @@ public class FleshFishEntity extends Monster {
     /** Flesh creatures hunt every living thing except their own kind. */
     public static boolean isPrey(LivingEntity target) {
         return target.isAlive() && !(target instanceof FleshFishEntity) && !(target instanceof FleshRatEntity)
-                && !(target instanceof com.marco.otherside.beast.FleshBruteEntity);
+                && !(target instanceof com.marco.otherside.beast.FleshBruteEntity) && !(target instanceof com.marco.otherside.flesh.FleshAmalgamEntity);
     }
 
     public boolean isMutating() {

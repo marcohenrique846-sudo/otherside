@@ -112,7 +112,7 @@ float texelHeight(int id, vec3 texel, vec3 mean) {
     if (id == 10029 && texel.g > texel.r * 1.01) {
         // what hangs over a grass block's side is drawn once more in the biome's green, flat on the face: it stands full height
         // here, so the two lie on each other and only the earth under it is sunk in
-        h = max(h, h * 0.4 + 0.75);
+        h = 1.0;
     }
     // in steps, as if carved: no thousand tiny edges
     return floor(clamp(h, 0.0, 1.0) * 8.0 + 0.5) / 8.0;

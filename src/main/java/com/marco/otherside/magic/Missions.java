@@ -48,7 +48,8 @@ public final class Missions {
             mission("agent_b75", "agent_camp", Items.IRON_BLOCK),
             mission("ancient_blade", "ancestral_sword", Items.IRON_SWORD),
             mission("stone_sentinel", "sentinel_temple", Items.SHIELD),
-            mission("bone_nightmare", "nightmare_pit", Items.SKELETON_SKULL));
+            mission("bone_nightmare", "nightmare_pit", Items.SKELETON_SKULL),
+            mission("flesh_amalgam", "flesh_lab", Items.ROTTEN_FLESH));
 
     /** The coordinates are told to this many blocks. */
     public static final int ROUND = 50;

@@ -184,6 +184,13 @@ public final class BossCutscene {
                 start(mc, CutsceneKind.DUNE_GUARDIAN, guardian);
             }
         }
+        for (com.marco.otherside.flesh.FleshAmalgamEntity flesh : mc.level.getEntitiesOfClass(com.marco.otherside.flesh.FleshAmalgamEntity.class, area)) {
+            int state = flesh.phase();
+            seen.put(flesh.getId(), state);
+            if (state == com.marco.otherside.flesh.FleshAmalgamEntity.FEEDING && justWoke(flesh, com.marco.otherside.flesh.FleshAmalgamEntity.TANK)) {
+                start(mc, CutsceneKind.FLESH_AMALGAM, flesh);
+            }
+        }
         LAST_STATE.clear();
         LAST_STATE.putAll(seen);
     }
@@ -261,6 +268,11 @@ public final class BossCutscene {
             focus = made[0];
             shot = made[1];
             roll = (float) made[2].x;
+        } else if (kind == CutsceneKind.FLESH_AMALGAM) {
+            Vec3[] made = fleshShot(age + partial, boss.getPosition(partial));
+            focus = made[0];
+            shot = made[1];
+            roll = (float) made[2].x;
         } else if (t < kind.cutAt) {
             // Shot 1: low, wide, slowly orbiting: the boss towers over the frame
             float k = ease(t / kind.cutAt);
@@ -292,6 +304,14 @@ public final class BossCutscene {
         float shake = shakeAt(age + partial, kind.impactTick, 10.0F, 1.6F) + shakeAt(age + partial, kind.duration * kind.cutAt, 6.0F, 0.8F);
         if (kind == CutsceneKind.DUNE_GUARDIAN) {
             shake += shakeAt(age + partial, DuneGuardianEntity.DESCEND_LEAP, 7.0F, 0.7F) + shakeAt(age + partial, DuneGuardianEntity.DESCEND_ROAR, 16.0F, 1.3F);
+        } else if (kind == CutsceneKind.FLESH_AMALGAM) {
+            float now = age + partial;
+            for (int bite : com.marco.otherside.flesh.FleshAmalgamEntity.BITES) {
+                shake += shakeAt(now, bite, 5.0F, 0.6F);
+            }
+            int burst = com.marco.otherside.flesh.FleshAmalgamEntity.BURST;
+            shake += now > 56.0F && now < burst ? 0.7F * (now - 56.0F) / (burst - 56.0F) : 0.0F;
+            shake += shakeAt(now, burst, 22.0F, 2.2F) + shakeAt(now, burst + 46.0F, 20.0F, 1.2F);
         }
         float sx = Mth.sin((age + partial) * 2.9F) * shake;
         float sy = Mth.cos((age + partial) * 3.7F) * shake;
@@ -321,7 +341,7 @@ public final class BossCutscene {
         }
         if (kind != null && event.usedConfiguredFov()) {
             float t = progress((float) event.getPartialTick());
-            float zoom = kind == CutsceneKind.DUNE_GUARDIAN ? duneZoom(age + (float) event.getPartialTick()) : t < kind.cutAt ? 1.0F : Mth.lerp(ease((t - kind.cutAt) / (1.0F - kind.cutAt)), 0.92F, 0.82F);
+            float zoom = kind == CutsceneKind.FLESH_AMALGAM ? fleshZoom(age + (float) event.getPartialTick()) : kind == CutsceneKind.DUNE_GUARDIAN ? duneZoom(age + (float) event.getPartialTick()) : t < kind.cutAt ? 1.0F : Mth.lerp(ease((t - kind.cutAt) / (1.0F - kind.cutAt)), 0.92F, 0.82F);
             float blend = t > kind.returnAt ? 1.0F - ease((t - kind.returnAt) / (1.0F - kind.returnAt)) : 1.0F;
             event.setFOV(event.getFOV() * Mth.lerp(blend, 1.0F, zoom));
         }
@@ -372,6 +392,46 @@ public final class BossCutscene {
             return 0.95F;
         }
         return t < DUNE_TITLE ? Mth.lerp(ease((t - DUNE_FLIGHT) / 26.0F), 0.9F, 0.58F) : 0.9F;
+    }
+
+    // --- The Flesh Amalgam's four (1.106.0)
+
+    private static final float FLESH_NEAR = 24.0F;
+    private static final float FLESH_LOW = 79.0F;
+    private static final float FLESH_TITLE = 140.0F;
+
+    /**
+     * (1) The whole tank from the hall's floor, as the first cow goes; (2) up against the glass, creeping in while the rat eats and swells;
+     * (3) low and far on the other side as it bursts and the heap stands up; (4) close, from under its teeth, for its name.
+     */
+    static Vec3[] fleshShot(float t, Vec3 now) {
+        Vec3 f = baseDir;
+        Vec3 r = new Vec3(-f.z, 0.0D, f.x);
+        if (t < FLESH_NEAR) {
+            float k = ease(t / (FLESH_NEAR + 10.0F));
+            return new Vec3[]{baseAt.add(0.0D, 3.9D, 0.0D), baseAt.add(f.scale(Mth.lerp(k, 15.5F, 13.0F))).add(r.scale(Mth.lerp(k, 5.0F, 3.0F))).add(0.0D, Mth.lerp(k, 0.6F, 1.6F), 0.0D), new Vec3(-2.0D, 0.0D, 0.0D)};
+        }
+        if (t < FLESH_LOW) {
+            float k = ease((t - FLESH_NEAR) / (FLESH_LOW - FLESH_NEAR));
+            return new Vec3[]{baseAt.add(0.0D, Mth.lerp(k, 3.1F, 3.7F), 0.0D), baseAt.add(f.scale(Mth.lerp(k, 9.6F, 7.9F))).add(r.scale(Mth.lerp(k, -3.4F, -1.0F))).add(0.0D, Mth.lerp(k, 2.2F, 3.3F), 0.0D), new Vec3(Mth.lerp(k, 3.0F, -4.0F), 0.0D, 0.0D)};
+        }
+        Vec3 floor = new Vec3(baseAt.x, now.y, baseAt.z);
+        if (t < FLESH_TITLE) {
+            float k = ease((t - FLESH_LOW) / (FLESH_TITLE - FLESH_LOW));
+            return new Vec3[]{floor.add(0.0D, Mth.lerp(k, 2.4F, 3.6F), 0.0D), floor.add(f.scale(Mth.lerp(k, 14.0F, 11.0F))).add(r.scale(Mth.lerp(k, -7.0F, -4.0F))).add(0.0D, Mth.lerp(k, 2.6F, 0.9F), 0.0D), new Vec3(Mth.lerp(k, -5.0F, -2.0F), 0.0D, 0.0D)};
+        }
+        float k = ease((t - FLESH_TITLE) / 40.0F);
+        return new Vec3[]{now.add(0.0D, Mth.lerp(k, 4.0F, 4.3F), 0.0D), now.add(f.scale(Mth.lerp(k, 10.2F, 8.6F))).add(r.scale(Mth.lerp(k, 3.4F, 1.6F))).add(0.0D, Mth.lerp(k, 2.0F, 2.6F), 0.0D), new Vec3(Mth.lerp(k, 4.0F, 0.0F), 0.0D, 0.0D)};
+    }
+
+    private static float fleshZoom(float t) {
+        if (t < FLESH_NEAR) {
+            return 1.0F;
+        }
+        if (t < FLESH_LOW) {
+            return Mth.lerp(ease((t - FLESH_NEAR) / (FLESH_LOW - FLESH_NEAR)), 1.0F, 0.82F);
+        }
+        return t < FLESH_TITLE ? 1.05F : 0.95F;
     }
 
     private static Vec3 orbit(Vec3 focus, float angleDeg, double distance, double height) {

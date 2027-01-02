@@ -637,6 +637,7 @@ DATES = {
     '1.103.0': '2026-12-30',
     '1.104.0': '2027-01-01',
     '1.105.0': '2027-01-01',
+    '1.106.0': '2027-01-02',
     '1.92.0': '2026-12-26',
     '1.91.0': '2026-12-23',
     '1.77.0': '2026-11-30', '1.78.0': '2026-12-01', '1.79.0': '2026-12-01', '1.80.0': '2026-12-01', '1.81.0': '2026-12-02', '1.82.0': '2026-12-02', '1.83.0': '2026-12-03', '1.84.0': '2026-12-03', '1.85.0': '2026-12-03', '1.86.0': '2026-12-21', '1.87.0': '2026-12-21', '1.88.0': '2026-12-21',
@@ -1203,6 +1204,46 @@ DATA[(C, 'crimson_crocodile')] = (
 DATA[(I, 'dawnstone')] = ('A pedra pálida de que é feito o Éden Rubro, o mundo que fica dentro da terra.', 'The pale stone the Crimson Eden, the world inside the earth, is made of.', DATA[(I, 'dawnstone')][2])
 DATA[(I, 'rift_rock')] = ('A rocha vermelho-clara das paredes da Fenda Rubra, o buraco de luz dos Bosques de Bétulas Violeta que desce até o Éden Rubro, dentro da terra.', 'The light red rock of the walls of the Crimson Rift, the hole of light in the Violet Birch Forests that goes down to the Crimson Eden, inside the earth.', DATA[(I, 'rift_rock')][2])
 told(I, 'adventure_book', 'Novo capítulo: Conquistas, com tudo o que já foi feito no mod e o que falta fazer.', 'A new chapter: Deeds, with all that has been done in the mod and what is left to do.')
+
+V = '1.106.0'
+for _id, _pt, _en in (
+    ('bunker_bricks', 'Blocos cinzentos grandes, das paredes do bunker de carne.', 'Large grey blocks, from the walls of the flesh bunker.'),
+    ('bunker_brick_stairs', 'Escadas de Tijolos de Bunker.', 'Stairs of Bunker Bricks.'),
+    ('bunker_brick_slab', 'Meio bloco de Tijolos de Bunker.', 'Half a block of Bunker Bricks.'),
+    ('lab_tiles', 'Azulejos brancos dos pisos e paredes do bunker.', 'White tiles from the floors and walls of the bunker.'),
+    ('tank_glass', 'O vidro do grande tanque. Não se quebra: só cede ao que cresce lá dentro.', 'The glass of the great tank. It cannot be broken: it only gives way to what grows inside.'),
+    ('lab_lamp', 'Luz em tubo, para o teto ou a parede. Várias em linha formam um tubo só.', 'A tube of light, for a ceiling or a wall. Several in a row make one long tube.'),
+    ('lab_console', 'Mesa de controle com uma tela acesa.', 'A control desk with a lit screen.'),
+    ('lab_panel', 'Caixa de força para pendurar na parede.', 'A fuse box to hang on a wall.'),
+    ('biohazard_barrel', 'Barril amarelo lacrado. Melhor não abrir.', 'A sealed yellow barrel. Better not opened.'),
+    ('gas_cylinder', 'Cilindro verde de gás, de enfeite.', 'A green cylinder of gas, for looks.'),
+    ('lab_chair', 'Cadeira de rodinhas dos laboratórios.', "A laboratory's chair on wheels."),
+    ('lab_arm', 'Braço robótico que se pendura no teto.', 'A robotic arm that hangs from a ceiling.'),
+    ('lab_cart', 'Carrinho com gavetas e um aparelho em cima.', 'A cart with drawers and a device on top.'),
+    ('lab_pump', 'Bomba azul com um cano de metal.', 'A blue pump with a metal pipe.'),
+    ('lab_cables', 'Cabos que correm pelo chão. Não atrapalham quem passa.', "Cables that run over the floor. They are in nobody's way."),
+    ('lab_hazard', 'Listras amarelas e pretas: cuidado com o que há depois delas.', 'Yellow and black stripes: mind what is beyond them.'),
+    ('blood_stain', 'Uma mancha no chão. Quanto mais fundo no bunker, mais delas.', 'A stain on the floor. The deeper in the bunker, the more of them.'),
+):
+    DATA[(I, _id)] = (_pt, _en, [(V, 'Chegou com o bunker de carne.', 'Came with the flesh bunker.')])
+DATA[(I, 'flesh_tentacle')] = ('O que sobra do Amálgama de Carne depois que ele explode. Ainda se mexe. Por enquanto só se guarda: terá uso em outra atualização.',
+                               'What is left of the Flesh Amalgam once it has burst. It still moves. For now it can only be kept: another update will find a use for it.', [(V, 'Cai do Amálgama de Carne.', 'Dropped by the Flesh Amalgam.')])
+DATA[(I, 'rift_compass')] = ('Aponta para a Fenda Rubra mais próxima; dentro do Éden Rubro, para a fenda que leva de volta. Feita na Bancada das Almas com uma bússola, 1 Vesperita e 2 Almas.',
+                             'Points to the nearest Crimson Rift; inside the Crimson Eden, to the rift that leads back. Made at the Soul Bench with a compass, 1 Vesperite and 2 Souls.', [(V, 'Primeira versão.', 'First version.')])
+DATA[(I, 'hollow_earth_sheet')] = ('Uma folha escrita em letras que ninguém conhece, sobre o mundo que existe dentro da terra. Aparece nos baús do bunker de carne. Abra-a para ler; com paciência, dá para decifrar.',
+                                   'A sheet written in letters nobody knows, about the world that lies inside the earth. Found in the chests of the flesh bunker. Open it to read; with patience it can be deciphered.', [(V, 'Primeira versão.', 'First version.')])
+DATA[(C, 'flesh_amalgam')] = (
+    'O chefe do bunker de carne. Espera no Tanque 0, no terceiro andar, ainda como rato, ao lado de três vacas; quando alguém entra na sala, ele as come, incha e explode o tanque. Cospe coágulos que cobrem a sua tela de sangue, estica um tentáculo de longe, varre a sala com outro e se joga no chão. Com pouca vida fica furioso e mais rápido. Dele saem Flesh Fish. Se você fugir, ele se cura.',
+    "The flesh bunker's boss. It waits in Tank 0, on the third floor, still a rat, beside three cows; when someone enters the hall it eats them, swells and bursts the tank. It spits clots that cover your screen in blood, reaches out with a tentacle, sweeps the hall with another and throws itself on the floor. Low on life it rages and grows quicker. Flesh Fish come out of it. If you flee, it mends.",
+    [(V, 'Apareceu no fundo do bunker de carne.', 'Came to the bottom of the flesh bunker.')])
+told(I, 'bat_wings', 'Como são feitas, só planam. Para voar, desperte-as com 12 Vesperitas na Bancada das Almas: elas mudam de cor e guardam o nome e o desgaste.',
+     'As they are made, they only glide. To fly, rouse them with 12 Vesperite at the Soul Bench: they change colour and keep their name and wear.')
+told(I, 'vesperite_sword', 'Golpes e guarda refeitos, agora com o braço do jogador à mostra, e novos rastros de luz, faíscas e cortes.', "Its blows and guard redone, now with the player's arm in sight, and new trails of light, sparks and cuts.")
+told(I, 'mystic_cauldron', 'Modelo e texturas novos.', 'A new model and textures.')
+told(I, 'soul_bench', 'Não balança mais com o vento nos shaders, e a área de clique acompanha o modelo. Aprendeu a despertar as Asas de Morcego e a fazer a Bússola da Fenda.', 'No longer sways in the wind with shaders, and its outline follows the model. It learnt to rouse the Bat Wings and to make the Rift Compass.')
+told(I, 'lab_keycard', 'Agora aparece no bunker de carne, que tomou o lugar do laboratório em terras novas.', 'Now found in the flesh bunker, which takes the place of the laboratory in new lands.')
+for _id in ('flesh_fish', 'flesh_rat', 'flesh_brute'):
+    told(C, _id, 'Agora vive também no bunker de carne, cada andar mais fundo com formas piores.', 'Now lives in the flesh bunker as well, in worse shapes the deeper its floors.')
 
 for (k, i), (_, _, h) in DATA.items():
     for v, _, _ in h:

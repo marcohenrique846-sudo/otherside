@@ -1,0 +1,35 @@
+{
+  "parent": "otherside:crimson_eden",
+  "display": {
+    "icon": {
+      "id": "otherside:rift_compass"
+    },
+    "title": {
+      "translate": "advancements.otherside.rift_compass.title"
+    },
+    "description": {
+      "translate": "advancements.otherside.rift_compass.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_rift_compass": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "otherside:rift_compass"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_rift_compass"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

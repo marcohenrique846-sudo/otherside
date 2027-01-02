@@ -24,7 +24,7 @@ void main() {
     }
     // halfway to an even picture only: the night stays night
     float want = clamp(pow(0.42 / exp(sum / all), 0.34), 0.62, 2.1);
-    float was = texelFetch(colortex1, ivec2(1, 1), 0).a;
+    float was = abs(texelFetch(colortex1, ivec2(1, 1), 0).a);
     if (!(was > 0.3 && was < 3.0)) {
         was = want;
     }

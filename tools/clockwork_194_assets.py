@@ -735,7 +735,7 @@ def models():
                         box((7, 9, 0), (9, 10.5, 1.5), 'steel'), box((7, 9, 14.5), (9, 10.5, 16), 'steel'), box((2.5, 10.5, 1), (3.5, 12, 15), 'dark'), box((12.5, 10.5, 1), (13.5, 12, 15), 'dark'), dial(9.5, 2)] + ports()
     parts['blade'] = [box((7.9, 1.5, 1.5), (8.1, 14.5, 14.5), 'saw', fit=('west', 'east'), skip=('north', 'south', 'up', 'down'))]
     still['grinder'] = [box((0, 0, 0), (16, 5, 16), 'casing', {'up': 'wood', 'down': 'wood'}, fit=('north', 'south', 'west', 'east')), box((1, 5, 1), (15, 6, 15), 'iron'), box((4, 5.9, -0.4), (12, 7, 3), 'iron'), dial(2, 0.2, s=4.6),
-                        box((1, 6, 13), (3, 16, 15), 'dark'), box((13, 6, 13), (15, 16, 15), 'dark'), box((1, 14, 6), (3, 16, 13), 'dark'), box((13, 14, 6), (15, 16, 13), 'dark'),
+                        box((1, 6, 13), (3, 15.6, 15), 'dark'), box((13, 6, 13), (15, 15.6, 15), 'dark'), box((1, 14, 6), (3, 15.6, 13), 'dark'), box((13, 14, 6), (15, 15.6, 13), 'dark'),
                         box((3, 14.4, 6.5), (13, 15.6, 9.5), 'dark')] + shifted(disc(6.6, 6, 9, 'stone', 'stone_top', 'y')) + ports()
     parts['runner'] = disc(6.2, 9.2, 12.2, 'stone', 'stone_top', 'y') + [box((7, 12, 7), (9, 14.6, 9), 'iron'), box((3.2, 12.2, 7.2), (4.8, 14.4, 8.8), 'wood')]
     still['strap_loom'] = [box((0, 0, 0), (16, 5, 16), 'casing', {'up': 'wood', 'down': 'wood'}, fit=('north', 'south', 'west', 'east')), box((0, 5, 6), (2, 16, 10), 'dark'), box((14, 5, 6), (16, 16, 10), 'dark'), box((2, 14, 6.5), (14, 16, 9.5), 'dark'),

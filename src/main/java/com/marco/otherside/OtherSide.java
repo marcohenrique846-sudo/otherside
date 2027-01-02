@@ -669,6 +669,11 @@ public class OtherSide {
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> SUN_PYRAMID_PIECE =
             STRUCTURE_PIECES.register("sun_pyramid", () -> com.marco.otherside.worldgen.pyramid.SunPyramidPiece::new);
     /** 1.100.0: the Agent B-75's base. */
+    /** 1.106.0: the flesh bunker. */
+    public static final DeferredHolder<StructureType<?>, StructureType<com.marco.otherside.worldgen.bunker.BunkerStructure>> BUNKER = STRUCTURE_TYPES.register(
+            "flesh_bunker", () -> () -> com.marco.otherside.worldgen.bunker.BunkerStructure.CODEC);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> BUNKER_PIECE =
+            STRUCTURE_PIECES.register("flesh_bunker", () -> com.marco.otherside.worldgen.bunker.BunkerPiece::new);
     public static final DeferredHolder<StructureType<?>, StructureType<com.marco.otherside.worldgen.base.AgentBaseStructure>> AGENT_BASE = STRUCTURE_TYPES.register(
             "agent_base", () -> () -> com.marco.otherside.worldgen.base.AgentBaseStructure.CODEC);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> AGENT_BASE_PIECE =
@@ -696,6 +701,24 @@ public class OtherSide {
     public static final DeferredHolder<SoundEvent, SoundEvent> CROCODILE_DEATH = sound("crocodile.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> CROCODILE_FIRE_BREATH = sound("crocodile.fire_breath");
 
+    /** 1.106.0: the boss of the flesh bunker, and the blood it spits. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.flesh.FleshAmalgamEntity>> FLESH_AMALGAM = ENTITY_TYPES.register("flesh_amalgam",
+            () -> EntityType.Builder.of(com.marco.otherside.flesh.FleshAmalgamEntity::new, MobCategory.MONSTER).sized(5.6F, 5.8F).eyeHeight(4.6F).fireImmune().clientTrackingRange(12).build("flesh_amalgam"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.marco.otherside.flesh.BloodClotEntity>> BLOOD_CLOT = ENTITY_TYPES.register("blood_clot",
+            () -> EntityType.Builder.<com.marco.otherside.flesh.BloodClotEntity>of(com.marco.otherside.flesh.BloodClotEntity::new, MobCategory.MISC).sized(0.6F, 0.6F).clientTrackingRange(6).updateInterval(4).build("blood_clot"));
+    public static final DeferredItem<Item> FLESH_AMALGAM_SPAWN_EGG = ITEMS.register("flesh_amalgam_spawn_egg", () -> new DeferredSpawnEggItem(FLESH_AMALGAM, 0xA23A4C, 0xF0C9B0, new Item.Properties()));
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_AMALGAM_AMBIENT = sound("flesh_amalgam.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_AMALGAM_HURT = sound("flesh_amalgam.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_AMALGAM_DEATH = sound("flesh_amalgam.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_AMALGAM_ROAR = sound("flesh_amalgam.roar");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_AMALGAM_SWELL = sound("flesh_amalgam.swell");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_AMALGAM_BURST = sound("flesh_amalgam.burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_AMALGAM_GULP = sound("flesh_amalgam.gulp");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_AMALGAM_SPIT = sound("flesh_amalgam.spit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_AMALGAM_SPLAT = sound("flesh_amalgam.splat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_AMALGAM_LASH = sound("flesh_amalgam.lash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_AMALGAM_SLAM = sound("flesh_amalgam.slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_AMALGAM_MUSIC = sound("music.flesh_amalgam");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_BRUTE_AMBIENT = sound("flesh_brute.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_BRUTE_HURT = sound("flesh_brute.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> FLESH_BRUTE_DEATH = sound("flesh_brute.death");
@@ -1595,6 +1618,8 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.SPIRIT_WEAVE_LEGGINGS.get()),
                             () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.armor.SubArmor.SPIRIT_WEAVE_SHOES.get()),
                             () -> new net.minecraft.world.item.ItemStack(LAB_KEYCARD.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.item.Curios.RIFT_COMPASS.get()),
+                            () -> new net.minecraft.world.item.ItemStack(com.marco.otherside.item.Curios.HOLLOW_EARTH.get()),
                             () -> new net.minecraft.world.item.ItemStack(FAIRY_CRYSTAL.get()),
                             () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_BODY.get()),
                             () -> new net.minecraft.world.item.ItemStack(RED_BAT_WING.get()),
@@ -1637,7 +1662,7 @@ public class OtherSide {
                             () -> new net.minecraft.world.item.ItemStack(BUTTERFLY_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(HUMPBACK_WHALE_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(TIGER_SPAWN_EGG.get()),
-                            () -> new net.minecraft.world.item.ItemStack(FLESH_BRUTE_SPAWN_EGG.get()),
+                            () -> new net.minecraft.world.item.ItemStack(FLESH_BRUTE_SPAWN_EGG.get()), () -> new net.minecraft.world.item.ItemStack(FLESH_AMALGAM_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(CROCODILE_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(CRIMSON_CROCODILE_SPAWN_EGG.get()),
                             () -> new net.minecraft.world.item.ItemStack(HOLLOW_STALKER_SPAWN_EGG.get()),
@@ -1722,6 +1747,7 @@ public class OtherSide {
                     // 1.94.0: the clockwork
                     new com.marco.otherside.item.SectionMarkerItem.Section("clockwork", com.marco.otherside.clockwork.Clockwork.tab()),
                     // 1.104.0: the Crimson Eden
+                    new com.marco.otherside.item.SectionMarkerItem.Section("bunker", com.marco.otherside.flesh.Bunker.tab()),
                     new com.marco.otherside.item.SectionMarkerItem.Section("eden", com.marco.otherside.eden.CrimsonEden.tab())))).build());
 
     public OtherSide(IEventBus modEventBus, ModContainer modContainer) {
@@ -1746,6 +1772,10 @@ public class OtherSide {
         com.marco.otherside.bench.SoulBench.register(modEventBus); // (1.102.0)
         com.marco.otherside.eden.CrimsonEden.register(modEventBus); // (1.104.0)
         com.marco.otherside.rift.Rift.register(modEventBus);
+        com.marco.otherside.item.Curios.init(); // (1.106.0)
+        com.marco.otherside.flesh.Bunker.init();
+        modEventBus.addListener(com.marco.otherside.flesh.Blood::register);
+        NeoForge.EVENT_BUS.addListener(com.marco.otherside.rift.RiftFinder::forget);
         com.marco.otherside.deeds.Deeds.register(modEventBus); // (1.105.0)
         Accessories.register(modEventBus);
         com.marco.otherside.magic.Magic.register(modEventBus);
@@ -1826,6 +1856,7 @@ public class OtherSide {
         event.put(TIGER.get(), com.marco.otherside.entity.TigerEntity.createAttributes().build());
         event.put(CROCODILE.get(), com.marco.otherside.beast.CrocodileEntity.createAttributes().build());
         event.put(CRIMSON_CROCODILE.get(), com.marco.otherside.beast.CrocodileEntity.createCrimsonAttributes().build());
+        event.put(FLESH_AMALGAM.get(), com.marco.otherside.flesh.FleshAmalgamEntity.createAttributes().build());
         event.put(FLESH_BRUTE.get(), com.marco.otherside.beast.FleshBruteEntity.createAttributes().build());
         event.put(HOLLOW_STALKER.get(), com.marco.otherside.beast.HollowStalkerEntity.createAttributes().build());
         event.put(HOLLOW_DEER.get(), com.marco.otherside.beast.HollowDeerEntity.createAttributes().build());
@@ -1907,6 +1938,7 @@ public class OtherSide {
             event.accept(CROCODILE_SPAWN_EGG);
             event.accept(CRIMSON_CROCODILE_SPAWN_EGG);
             event.accept(FLESH_BRUTE_SPAWN_EGG);
+            event.accept(FLESH_AMALGAM_SPAWN_EGG);
             event.accept(HOLLOW_STALKER_SPAWN_EGG);
             event.accept(HOLLOW_DEER_SPAWN_EGG);
             event.accept(ICE_MONSTER_SPAWN_EGG);

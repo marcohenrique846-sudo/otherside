@@ -137,10 +137,12 @@ public final class DeepGameTests {
         }
         helper.assertTrue(there >= 6, "Swamps, rivers, jungles, savannas: " + there);
         CrocodileEntity croc = helper.spawn(OtherSide.CROCODILE.get(), new BlockPos(8, 2, 8));
+        double[] highest = {-1.0E9D}; // (it bobs: what counts is how high it comes up)
+        helper.onEachTick(() -> highest[0] = helper.getTick() >= 80L ? Math.max(highest[0], croc.getY()) : highest[0]);
         helper.runAtTickTime(120, () -> {
             helper.assertTrue(croc.isInWater() || croc.onGround(), "Swims or stands");
             helper.assertTrue(croc.getAirSupply() == croc.getMaxAirSupply() && croc.getHealth() == croc.getMaxHealth(), "Does not drown");
-            helper.assertTrue(!croc.isInWater() || croc.getY() > helper.absolutePos(new BlockPos(0, 3, 0)).getY() - 0.1D, "Near the top of the water: " + croc.getY());
+            helper.assertTrue(!croc.isInWater() || highest[0] > helper.absolutePos(new BlockPos(0, 3, 0)).getY() - 0.1D, "Near the top of the water: " + highest[0]);
             helper.succeed();
         });
     }

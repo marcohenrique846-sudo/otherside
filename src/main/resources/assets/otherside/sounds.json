@@ -3370,5 +3370,182 @@
         "pitch": 0.6
       }
     ]
+  },
+  "flesh_amalgam.ambient": {
+    "subtitle": "subtitles.otherside.flesh_amalgam.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.hoglin.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:entity.warden.ambient",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.bubble_column.upwards_inside",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "flesh_amalgam.hurt": {
+    "subtitle": "subtitles.otherside.flesh_amalgam.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.hurt",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.ravager.hurt",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "flesh_amalgam.death": {
+    "subtitle": "subtitles.otherside.flesh_amalgam.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.death",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "flesh_amalgam.roar": {
+    "subtitle": "subtitles.otherside.flesh_amalgam.roar",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "flesh_amalgam.swell": {
+    "subtitle": "subtitles.otherside.flesh_amalgam.swell",
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.slide",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "flesh_amalgam.burst": {
+    "subtitle": "subtitles.otherside.flesh_amalgam.burst",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.death",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "flesh_amalgam.gulp": {
+    "subtitle": "subtitles.otherside.flesh_amalgam.gulp",
+    "sounds": [
+      {
+        "name": "minecraft:entity.strider.eat",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.generic.drink",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.45
+      }
+    ]
+  },
+  "flesh_amalgam.spit": {
+    "subtitle": "subtitles.otherside.flesh_amalgam.spit",
+    "sounds": [
+      {
+        "name": "minecraft:entity.llama.spit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "flesh_amalgam.splat": {
+    "subtitle": "subtitles.otherside.flesh_amalgam.splat",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish_small",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.slime_block.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "flesh_amalgam.lash": {
+    "subtitle": "subtitles.otherside.flesh_amalgam.lash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:block.slime_block.fall",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "flesh_amalgam.slam": {
+    "subtitle": "subtitles.otherside.flesh_amalgam.slam",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_ground_heavy",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "music.flesh_amalgam": {
+    "sounds": [
+      {
+        "name": "otherside:music/flesh_amalgam_intro",
+        "stream": true
+      }
+    ]
   }
 }

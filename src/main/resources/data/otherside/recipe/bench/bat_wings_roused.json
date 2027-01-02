@@ -1,0 +1,20 @@
+{
+  "type": "otherside:soul_bench",
+  "ingredients": [
+    {
+      "item": "otherside:bat_wings",
+      "count": 1
+    },
+    {
+      "item": "otherside:vesperite",
+      "count": 12
+    }
+  ],
+  "result": {
+    "id": "otherside:bat_wings",
+    "count": 1,
+    "components": {
+      "otherside:roused": true
+    }
+  }
+}
